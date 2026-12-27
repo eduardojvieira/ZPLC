@@ -67,6 +67,7 @@ import { useDeviceLogQueue } from './useDeviceLogQueue';
 import { useDebugControllerPolling } from './useDebugControllerPolling';
 import { useDebugControllerForces } from './useDebugControllerForces';
 import { t } from '../i18n';
+import { useBoardProgram } from '../store/boardProgram';
 
 // =============================================================================
 // Hook Implementation
@@ -389,6 +390,7 @@ export function useDebugController(): DebugController {
     setPolling(false);
     setCurrentExecution(null, null, null);
     setDebugMode('none');
+    useBoardProgram.getState().forgetBoard(null);
   }, [
     breakpointSyncer,
     clearLiveValues,
@@ -525,6 +527,7 @@ export function useDebugController(): DebugController {
       if (adapterRef.current) {
         await disconnect();
       }
+      useBoardProgram.getState().forgetBoard(null);
 
       invalidateNativeTrace();
       await connectionManager.connect();
@@ -585,6 +588,7 @@ export function useDebugController(): DebugController {
 
       try {
         // Upload bytecode
+        const deploy = isHardware ? useBoardProgram.getState().beginDeploy(currentAdapter) : null;
         if (isHardware) {
           await connectionManager.deployProgram(bytecode, projectBoard, { ...options, trace: logUploadTrace });
         } else {
@@ -601,6 +605,11 @@ export function useDebugController(): DebugController {
 
         if (newDebugMap) {
           setDebugMap(newDebugMap);
+        }
+        if (deploy) {
+          useBoardProgram
+            .getState()
+            .finishDeploy(deploy, currentAdapter, newDebugMap ?? useIDEStore.getState().debug.debugMap);
         }
 
         bindAdapterEventHandlers(currentAdapter, true);

@@ -22,7 +22,6 @@ import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
 import type { DebugMap } from '../compiler';
-import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
   isCompileResultCurrent,
@@ -54,6 +53,7 @@ import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
 import { heldProgramOf, type HeldProgram } from './heldProgram';
+import { boardProgramView, useBoardProgram } from '../store/boardProgram';
 import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
@@ -184,14 +184,15 @@ export function Toolbar({ debugController }: ToolbarProps) {
     : vmState === 'idle' || vmState === 'disconnected' || (vmState === 'error' && executionMode === EXECUTION_MODE.SIMULATE);
   const controlsBusy = isConnecting || isUploading || isModeTransitioning || isRunPreparing;
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
+  const compilerRunIdNow = useIDEStore((s) => s.compilerRunId);
+  const debugMapNow = useIDEStore((s) => s.debug.debugMap);
   // A connection has an adapter of its own. A deploy counts for the connection that confirmed it, and so does what a board said it holds.
-  const [deployedTo, setDeployedTo] = useState<IDebugAdapter | null>(null);
-  const [toldHeld, setToldHeld] = useState<{ adapter: IDebugAdapter; result: LastCompileResult; held: HeldProgram } | null>(null);
-  const deployedHere = programLoadState === PROGRAM_LOAD_STATE.LOADED && deployedTo !== null && deployedTo === adapter;
-  const held =
-    hasCurrentCompileResult && toldHeld?.adapter === adapter && toldHeld?.result === lastCompileResult ? toldHeld.held : 'untold';
+  const boardState = useBoardProgram();
+  const board = boardProgramView(boardState, adapter, { compilerRunId: compilerRunIdNow, debugMap: debugMapNow });
+  const deployedHere = board.deployedHere;
+  const held = board.held;
   const programLoaded =
-    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : deployedHere || held === 'current';
+    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : board.programLoaded;
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
   const currentCompileResult = () => {
     const result = lastCompileRef.current;
@@ -200,6 +201,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const storeCompileResult = (result: LastCompileResult) => {
     lastCompileRef.current = result;
     setLastCompileResult(result);
+    useBoardProgram.getState().recordBuild({ compilerRunId: result.compilerRunId, debugMap: result.debugMap });
     if (result.debugMap) useIDEStore.setState({ builtProgram: { debugMap: result.debugMap, compilerRunId: result.compilerRunId } });
   };
 
@@ -817,18 +819,21 @@ export function Toolbar({ debugController }: ToolbarProps) {
     try {
       if (isConnected) {
         await disconnect();
+        useBoardProgram.getState().forgetBoard(null);
         setProgramLoadState(nextProgramLoadStateAfterConnect());
         notices.finish(operation, { kind: 'connection', status: 'success', title: t('toolbarMsg.disconnected'), details: 'output' });
         return;
       }
       if (executionMode === 'simulate') {
         await startSimulation();
+        useBoardProgram.getState().forgetBoard(null);
         setProgramLoadState(nextProgramLoadStateAfterConnect());
         setLiveValues(true);
         addConsoleEntry({ type: 'success', message: t('toolbarMsg.simulatorReady'), source: 'runtime' });
         notices.finish(operation, { kind: 'connection', status: 'success', title: t('toolbarMsg.simulatorReady'), details: 'output' });
       } else {
         await connectHardware();
+        useBoardProgram.getState().forgetBoard(null);
         setProgramLoadState(nextProgramLoadStateAfterConnect());
         setLiveValues(false);
         addConsoleEntry({ type: 'success', message: t('toolbarMsg.hardwareConnected'), source: 'runtime' });
@@ -874,6 +879,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     }
 
     setIsModeTransitioning(true);
+    useBoardProgram.getState().forgetBoard(null);
     setProgramLoadState(nextProgramLoadStateAfterConnect());
     try {
       if (isConnected) {
@@ -897,6 +903,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     uploadInFlightRef.current = true;
     setIsUploading(true);
     try {
+      let deploy: { token: number; epoch: number } | null = null;
       await performHardwareDeploy({
         result,
         running: isRunning || isPaused,
@@ -910,13 +917,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
         systemInfo: getHardwareSystemInfo,
         heldProgram: async () => (await adapter?.heldProgram?.()) ?? null,
         loadProgram: (...program) => {
-          setToldHeld(null); // from here on the board has neither the program of before for certain, nor the new one yet
-          setDeployedTo(null);
+          if (adapter) deploy = useBoardProgram.getState().beginDeploy(adapter); // neither the program of before nor the new one is certain yet
           return loadProgram(...program);
         },
         setProgramLoadState: (state) => {
           setProgramLoadState(state);
-          setDeployedTo(state === PROGRAM_LOAD_STATE.LOADED ? adapter : null);
+          if (state === PROGRAM_LOAD_STATE.LOADED && adapter && deploy !== null)
+            useBoardProgram.getState().finishDeploy(deploy, adapter, result.debugMap);
         },
         log: addConsoleEntry,
       });
@@ -937,11 +944,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (!result || !isConnected || !adapter) return 'untold';
     const held = await heldProgramOf(adapter, selectRuntimeArtifact(result));
     if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
-    setToldHeld({ adapter, result, held });
+    useBoardProgram.getState().recordHeld(adapter, result.compilerRunId, result.debugMap, held);
     if (held === 'current') {
       const { debug, setDebugMap } = useIDEStore.getState();
       if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
-    } else if (held !== 'untold') setDeployedTo(null);
+    }
     return held;
   };
 
@@ -1172,6 +1179,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     setIsConnecting(true);
     try {
       await startSimulation();
+      useBoardProgram.getState().forgetBoard(null);
       setProgramLoadState(nextProgramLoadStateAfterConnect());
       setLiveValues(true);
       useNotifications

@@ -6,6 +6,7 @@ import { useEffect, type RefObject } from 'react';
 import { monitoredKeys } from '../monitoring/registry';
 import { recordReadFaults } from '../monitoring/readFaults';
 import { useIDEStore, type LiveValue } from '../store/useIDEStore';
+import { boardMapHeld, useBoardProgram } from '../store/boardProgram';
 import type { IDebugAdapter, VMState } from '../runtime/debugAdapter';
 import type { DebugMap } from '../compiler';
 import { buildPolledDebugPaths, describePolledDebugVariable } from './debugPollingPaths';
@@ -34,16 +35,30 @@ export function useDebugControllerPolling({
 }) {
   const setPolling = useIDEStore((state) => state.setPolling);
   const updateLiveValues = useIDEStore((state) => state.updateLiveValues);
+  const clearLiveValues = useIDEStore((state) => state.clearLiveValues);
+  const boardState = useBoardProgram();
+  // A board that is not known to hold the build of the debug map cannot be read by its addresses: the names would belong to another
+  // build, and a value with the name of another variable would be on the screen (S2).
+  const boardHoldsMap = adapter?.type === 'serial' ? boardMapHeld(boardState, adapter, debugMap) : true;
 
   useEffect(() => {
     // Poll whenever connected and running/paused.
     // Explicit watch-table variables are always polled.
     // Extra debug-map variables for inline editor preview are only added when
     // the Live button is enabled in hardware mode.
-    const shouldPoll = adapter?.connected && (vmState === 'running' || vmState === 'paused');
+    const shouldPoll = adapter?.connected && boardHoldsMap && (vmState === 'running' || vmState === 'paused');
 
     // A program that faulted scans no more: its values are read once, and stay on screen as its last ones.
-    const readLast = adapter?.connected && vmState === 'error';
+    const readLast = adapter?.connected && boardHoldsMap && vmState === 'error';
+
+    if (adapter?.type === 'serial' && !boardHoldsMap) {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+      setPolling(false);
+      if (useIDEStore.getState().debug.liveValues.size > 0) clearLiveValues();
+    }
 
     if (shouldPoll || readLast) {
       // Always clear any existing interval before (re-)starting.
@@ -124,6 +139,8 @@ export function useDebugControllerPolling({
   }, [
     adapter,
     adapterRef,
+    boardHoldsMap,
+    clearLiveValues,
     pollingIntervalRef,
     vmState,
     watchVariables,

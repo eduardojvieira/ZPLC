@@ -23,6 +23,8 @@ import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
 import { confirmedByBoard } from './boardCommand';
 import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from './forceReconciliation';
+import { BoardProgramMismatchError, refuseForceUnlessBoardHolds } from './boardForceGuard';
+import { useBoardProgram } from '../store/boardProgram';
 
 const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
 
@@ -48,6 +50,10 @@ export function useDebugControllerForces({
   const clearForcedValue = useIDEStore((state) => state.clearForcedValue);
   const clearForcedValues = useIDEStore((state) => state.clearForcedValues);
   const markForcedValuesUnconfirmed = useIDEStore((state) => state.markForcedValuesUnconfirmed);
+  const setSession = useBoardProgram((state) => state.setSession);
+  useEffect(() => {
+    setSession(adapter);
+  }, [adapter, setSession]);
 
   const setValue = useCallback(
     async (address: number, value: number | boolean | string, type: WatchVariable['type'], maxLength?: number, bitOffset?: number) => {
@@ -124,6 +130,7 @@ export function useDebugControllerForces({
       if (force && value === null) {
         throw new Error('A value that has not been read cannot be forced.');
       }
+      if (force) refuseForceUnlessBoardHolds(currentAdapter);
 
       await inTurn(currentAdapter, async () => {
         const point = { address, size: getTypeSize(type, maxLength), bitOffset };
@@ -140,6 +147,8 @@ export function useDebugControllerForces({
               bytes = await byteWithBit(memory, { address, bitOffset }, Boolean(value));
               if (adapterRef.current !== currentAdapter) throw new WriteNotSentError('unreadable');
             }
+            // The person may have taken a minute in the question, and a build or a deploy may have come in between.
+            refuseForceUnlessBoardHolds(currentAdapter);
             await currentAdapter.forceValue(address, bytes);
             setForcedValue(buildForceEntry(path, address, type, bytes, maxLength, WATCH_FORCE_STATE.FORCED, bitOffset));
             return;
@@ -160,7 +169,11 @@ export function useDebugControllerForces({
           // A release lifts every spelling of the path that names this variable.
           for (const entry of forceEntries()) if (samePoint(entry, point)) clearForcedValue(entry.path);
         } catch (error) {
-          if (!(error instanceof WriteNotSentError) && shouldMarkForceCommandFailureUnconfirmed(adapterRef.current, currentAdapter)) {
+          if (
+            !(error instanceof WriteNotSentError) &&
+            !(error instanceof BoardProgramMismatchError) &&
+            shouldMarkForceCommandFailureUnconfirmed(adapterRef.current, currentAdapter)
+          ) {
             markForcedValuesUnconfirmed();
           }
           throw error;

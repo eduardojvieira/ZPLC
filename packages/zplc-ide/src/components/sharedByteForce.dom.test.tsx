@@ -22,6 +22,7 @@ const { describePolledDebugVariable } = await import('../hooks/debugPollingPaths
 const { useIDEStore } = await import('../store/useIDEStore');
 const { useNotifications } = await import('../store/notifications');
 const { useDebugControllerForces } = await import('../hooks/useDebugControllerForces');
+const { useBoardProgram } = await import('../store/boardProgram');
 const { answerConfirmation, currentConfirmation, mountConfirmHost } = await import('../store/actionConfirm');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
 
@@ -84,7 +85,9 @@ const bytes = async () => (await adapter.listForcedValues()).map((entry) => [ent
 async function open(make: () => Promise<IDebugAdapter>) {
   adapter = await make();
   cleanups.push(() => adapter.disconnect().catch(() => undefined));
+  const deploy = adapter.type === 'serial' ? useBoardProgram.getState().beginDeploy(adapter) : null;
   await adapter.loadProgram(built.zplcFile);
+  if (deploy) useBoardProgram.getState().finishDeploy(deploy, adapter, built.debugMap);
   await adapter.start();
   dom.patchStore(useIDEStore, {
     debug: {

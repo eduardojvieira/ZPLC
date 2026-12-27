@@ -584,6 +584,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.error.noPath': 'No se indicó la ruta de la variable',
   'panel.watch.error.noDebugMap': 'No hay un mapa de depuración disponible',
   'panel.watch.error.notFound': 'No se encontró la variable "{path}"',
+  'panel.watch.forceHint.otherProgram': 'La placa tiene otro programa. Cargue esta compilación para forzar sus variables.',
   'panel.watch.forceHint.forced': 'Forzado hasta que se libere',
   'panel.watch.forceHint.waiting': 'Esperando el primer valor de esta variable',
   'panel.watch.forceHint.force': 'Forzar el valor actual',
