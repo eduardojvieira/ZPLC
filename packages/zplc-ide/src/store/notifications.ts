@@ -48,6 +48,8 @@ export interface AppNotification {
   cancel?: () => void;
   /** Present on a failure or a warning that the person can recover from in one step (UX-021), and on an information that offers one. */
   recover?: NotificationRecovery;
+  /** What the notice is about, where the rules of its kind must tell two of them apart (a force the board released stays when none is held). */
+  tag?: 'board-release';
   startedAt: number;
   finishedAt?: number;
 }
@@ -67,6 +69,7 @@ export interface NotificationResult {
   detail?: string;
   details: ConsoleTab;
   recover?: NotificationRecovery;
+  tag?: 'board-release';
 }
 
 export const NOTIFICATION_LIMIT = 8;
@@ -121,6 +124,7 @@ export function finishNotification(list: AppNotification[], id: string, result: 
     startedAt: existing?.startedAt ?? now,
     finishedAt: now,
     ...(result.detail ? { detail: result.detail } : {}),
+    ...(result.tag ? { tag: result.tag } : {}),
     ...(result.recover && result.status !== 'success' && result.status !== 'cancelled' ? { recover: result.recover } : {}),
   };
   // The latest finished result of a kind replaces the earlier one, except that a success never replaces a failure that is not

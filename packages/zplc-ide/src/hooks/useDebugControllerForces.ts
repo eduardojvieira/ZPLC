@@ -36,6 +36,7 @@ export function useDebugControllerForces({
   watchVariables,
   debugMap,
   forcesEpoch,
+  lastCommandForcesEpochRef,
 }: {
   adapter: IDebugAdapter | null;
   adapterRef: RefObject<IDebugAdapter | null>;
@@ -45,6 +46,8 @@ export function useDebugControllerForces({
   debugMap: DebugMap | null;
   /** Counts the `onForcesMayHaveChanged` of the adapter: after each the list is read again. */
   forcesEpoch: number;
+  /** The event epoch of a Stop, Reset or deploy of the controller: its empty list is not a release by the board. */
+  lastCommandForcesEpochRef?: RefObject<number> | undefined;
 }) {
   const setForcedValue = useIDEStore((state) => state.setForcedValue);
   const clearForcedValue = useIDEStore((state) => state.clearForcedValue);
@@ -83,6 +86,8 @@ export function useDebugControllerForces({
 
   /** One change of the forces at a time: two bits of a byte that are forced together must each see what the other sent. */
   const line = useRef<{ adapter: IDebugAdapter | null; last: Promise<void> }>({ adapter: null, last: Promise.resolve() });
+  /** Addresses whose release the person asked for: the list of the board no longer holding them is no news. */
+  const releasesRequested = useRef(new Set<number>());
   const inTurn = useCallback(async (currentAdapter: IDebugAdapter, change: () => Promise<void>): Promise<void> => {
     const before = line.current.adapter === currentAdapter ? line.current.last : Promise.resolve();
     const mine = before.then(change);
@@ -150,14 +155,22 @@ export function useDebugControllerForces({
             // The person may have taken a minute in the question, and a build or a deploy may have come in between.
             refuseForceUnlessBoardHolds(currentAdapter);
             await currentAdapter.forceValue(address, bytes);
+            releasesRequested.current.delete(address);
             setForcedValue(buildForceEntry(path, address, type, bytes, maxLength, WATCH_FORCE_STATE.FORCED, bitOffset));
             return;
           }
 
           // Another bit of the byte is forced too: releasing the byte would let go of it, so this bit is held with it from now on.
           const others = forceEntries().filter((entry) => entry.address === address && !samePoint(entry, point));
-          if (others.length === 0) await confirmedByBoard('release', currentAdapter, () => currentAdapter.clearForcedValue(address));
-          else {
+          if (others.length === 0) {
+            releasesRequested.current.add(address);
+            try {
+              await confirmedByBoard('release', currentAdapter, () => currentAdapter.clearForcedValue(address));
+            } catch (error) {
+              releasesRequested.current.delete(address);
+              throw error;
+            }
+          } else {
             const detail = stillHeldText(
               path,
               others.map((entry) => entry.path),
@@ -187,6 +200,8 @@ export function useDebugControllerForces({
     const currentAdapter = adapterRef.current;
     if (!currentAdapter) return;
     const isHardware = currentAdapter.type === 'serial';
+    const addresses = forceEntries().map((entry) => entry.address);
+    for (const address of addresses) releasesRequested.current.add(address);
     try {
       await confirmedByBoard('release', currentAdapter, () => inTurn(currentAdapter, () => currentAdapter.clearAllForcedValues()));
       if (isHardware && isCurrentSerialAdapter(adapterRef.current, currentAdapter) && currentAdapter.connected) {
@@ -195,6 +210,7 @@ export function useDebugControllerForces({
         clearForcedValues();
       }
     } catch (error) {
+      for (const address of addresses) releasesRequested.current.delete(address);
       if (isHardware && !(error instanceof WriteNotSentError) && isCurrentSerialAdapter(adapterRef.current, currentAdapter)) {
         markForcedValuesUnconfirmed();
       }
@@ -204,7 +220,10 @@ export function useDebugControllerForces({
 
   const anyForce = useIDEStore((state) => state.debug.forcedValues.size > 0);
   useEffect(() => {
-    if (!anyForce) useNotifications.getState().dismissKind('force'); // nothing is held any more
+    if (anyForce) return;
+    // The notice of a force the board released stays until the person closes it or a new change of the forces starts.
+    const { items, dismiss } = useNotifications.getState();
+    for (const item of items) if (item.kind === 'force' && item.tag !== 'board-release') dismiss(item.id);
   }, [anyForce]);
 
   // Stop, Reset, a load and a fault empty the force table of the runtime (R4-11). A fault shows as a change of state; a request does not
@@ -236,6 +255,29 @@ export function useDebugControllerForces({
           return;
         }
         const known = forceEntries().filter((entry) => entry.state === WATCH_FORCE_STATE.FORCED);
+        const fromCommand = (lastCommandForcesEpochRef?.current ?? -1) >= forcesEpoch;
+        const missing = known.filter((entry) => {
+          if (entries.some((listed) => listed.address === entry.address)) {
+            releasesRequested.current.delete(entry.address);
+            return false;
+          }
+          if (releasesRequested.current.has(entry.address)) {
+            releasesRequested.current.delete(entry.address);
+            return false;
+          }
+          return !fromCommand && vmState !== 'error';
+        });
+        if (missing.length > 0) {
+          const names = [...new Set(missing.map((entry) => entry.path))].join(', ');
+          useNotifications.getState().report({
+            kind: 'force',
+            status: 'warning',
+            title: t('forceBoard.releasedTitle'),
+            detail: t('forceBoard.releasedDetail', { names }),
+            details: 'watch',
+            tag: 'board-release',
+          });
+        }
         clearForcedValues();
         for (const entry of entries) for (const force of forcesOfListed(entry, known, debugMap, watchVariables)) setForcedValue(force);
       })
@@ -249,7 +291,18 @@ export function useDebugControllerForces({
     return () => {
       cancelled = true;
     };
-  }, [adapter, adapterRef, clearForcedValues, debugMap, forcesEpoch, markForcedValuesUnconfirmed, setForcedValue, vmState, watchVariables]);
+  }, [
+    adapter,
+    adapterRef,
+    clearForcedValues,
+    debugMap,
+    forcesEpoch,
+    lastCommandForcesEpochRef,
+    markForcedValuesUnconfirmed,
+    setForcedValue,
+    vmState,
+    watchVariables,
+  ]);
 
   return { setValue, toggleForceValue, clearAllForcedValues };
 }
