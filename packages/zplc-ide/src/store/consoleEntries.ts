@@ -1,9 +1,14 @@
 import type { ConsoleEntry } from '../types';
 import type { OutputLevel } from '../utils/appSettings';
 
+/** The newest entries of each kind kept in Output: the ordinary ones shown at the normal level, and the detailed ones. */
 export const MAX_CONSOLE_ENTRIES = 1000;
 
 export type NewConsoleEntry = Omit<ConsoleEntry, 'id' | 'timestamp'>;
+
+/** Errors, warnings, successes and steps stay at the normal level, where a detailed flood cannot push them out. */
+const isOrdinary = (entry: ConsoleEntry): boolean =>
+  entry.type === 'error' || entry.type === 'warning' || entry.type === 'success' || entry.step === true;
 
 function materializeEntry(entry: NewConsoleEntry): ConsoleEntry {
   return {
@@ -19,11 +24,14 @@ export function appendConsoleEntries(existingEntries: ConsoleEntry[], entries: N
   }
 
   const nextEntries = [...existingEntries, ...entries.map(materializeEntry)];
-  if (nextEntries.length <= MAX_CONSOLE_ENTRIES) {
+  const ordinary = nextEntries.filter(isOrdinary);
+  const detailed = nextEntries.filter((entry) => !isOrdinary(entry));
+  if (ordinary.length <= MAX_CONSOLE_ENTRIES && detailed.length <= MAX_CONSOLE_ENTRIES) {
     return nextEntries;
   }
 
-  return nextEntries.slice(-MAX_CONSOLE_ENTRIES);
+  const kept = new Set([...ordinary.slice(-MAX_CONSOLE_ENTRIES), ...detailed.slice(-MAX_CONSOLE_ENTRIES)]);
+  return nextEntries.filter((entry) => kept.has(entry));
 }
 
 /**
@@ -32,7 +40,7 @@ export function appendConsoleEntries(existingEntries: ConsoleEntry[], entries: N
  */
 export function entriesForLevel(entries: readonly ConsoleEntry[], level: OutputLevel): readonly ConsoleEntry[] {
   if (level === 'detailed') return entries;
-  return entries.filter((entry) => entry.type === 'error' || entry.type === 'warning' || entry.type === 'success' || entry.step === true);
+  return entries.filter(isOrdinary);
 }
 
 /** Brings the console's output tab into view, where a failed action reports why. */
