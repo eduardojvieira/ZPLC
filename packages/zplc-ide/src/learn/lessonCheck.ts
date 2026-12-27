@@ -246,21 +246,13 @@ function nativeRuntimeVersion(environment: NodeJS.ProcessEnv): Promise<string> {
       clientVersion: productManifest.version,
       environment: { ...environment, ZPLC_PERSIST_ROOT: persistRoot, ZPLC_NATIVE_SCENARIO_VIRTUAL_CLOCK: '1' },
     });
-    let failure: unknown;
-    let version: string | undefined;
     try {
-      version = (await supervisor.startSession()).runtime_version;
-    } catch (error) {
-      failure = error;
+      const hello = await supervisor.startSession();
+      return hello.runtime_version;
+    } finally {
+      await supervisor.stopSession().catch(() => undefined);
+      await removeTemporary(persistRoot);
     }
-    try {
-      await supervisor.stopSession();
-    } catch (error) {
-      failure ??= error;
-    }
-    await removeTemporary(persistRoot);
-    if (failure !== undefined) throw failure;
-    return version!;
   })();
   runtimeVersionRead = { key, version };
   version.catch(() => {

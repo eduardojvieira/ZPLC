@@ -17,7 +17,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { access, chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { removeTemporary } from '../shared/temporaryRemoval';
+import { removeTemporary } from '../shared/temporaryRemoval.js';
 
 import {
   PROJECT_FILES_CHANNEL,

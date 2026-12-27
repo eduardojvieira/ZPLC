@@ -11,7 +11,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, sep } from 'node:path';
 
-import { removeTemporary } from '../../shared/temporaryRemoval';
+import { removeTemporary } from '../../shared/temporaryRemoval.js';
 
 export const MCP_CLIENTS = ['claude-code', 'cursor', 'vscode'] as const;
 export type McpClient = (typeof MCP_CLIENTS)[number];
