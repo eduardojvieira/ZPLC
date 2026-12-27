@@ -167,6 +167,18 @@ export function shellLine(
   let historyBackup = '';
   const byteMs = options.byteMs ?? 0;
   let due = 0;
+  const queue: Array<{ character: string; at: number }> = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const schedule = (): void => {
+    if (timer !== null || queue.length === 0) return;
+    const wait = Math.max(0, Math.ceil(queue[0]!.at - Date.now()));
+    timer = setTimeout(() => {
+      timer = null;
+      const now = Date.now();
+      while (queue.length > 0 && queue[0]!.at <= now + 0.001) send(queue.shift()!.character);
+      schedule();
+    }, wait);
+  };
   const emit = (text: string): void => {
     if (byteMs <= 0) {
       send(text);
@@ -174,8 +186,9 @@ export function shellLine(
     }
     for (const character of text) {
       due = Math.max(due, Date.now()) + byteMs;
-      setTimeout(() => send(character), Math.max(0, due - Date.now()));
+      queue.push({ character, at: due });
     }
+    schedule();
   };
 
   const cell = (position: number): { row: number; col: number } => ({

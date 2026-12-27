@@ -615,17 +615,22 @@ describe('COM-029 the checked command of the text link', () => {
           writer: { write: async () => undefined },
         } as unknown as SerialConnection;
         let due = 0;
-        const timers: ReturnType<typeof setTimeout>[] = [];
+        const queue: Array<{ text: string; at: number }> = [];
+        let pacerTimer: ReturnType<typeof setTimeout> | null = null;
+        const schedule = (): void => {
+          if (pacerTimer !== null || queue.length === 0) return;
+          const wait = Math.max(0, Math.ceil(queue[0]!.at - Date.now()));
+          pacerTimer = setTimeout(() => {
+            pacerTimer = null;
+            const now = Date.now();
+            while (queue.length > 0 && queue[0]!.at <= now + 0.001) connection._rxBuffer += queue.shift()!.text;
+            schedule();
+          }, wait);
+        };
         const emit = (text: string): void => {
           due = Math.max(due, Date.now()) + 0.08;
-          timers.push(
-            setTimeout(
-              () => {
-                connection._rxBuffer += text;
-              },
-              Math.max(0, due - Date.now()),
-            ),
-          );
+          queue.push({ text, at: due });
+          schedule();
         };
         const ran: string[] = [];
         const shell = shellLine(
@@ -639,7 +644,7 @@ describe('COM-029 the checked command of the text link', () => {
         connection.writer = {
           write: async (data: Uint8Array) => shell(new TextDecoder().decode(data)),
         } as unknown as SerialConnection['writer'];
-        const timer = interval > 0 && log !== null ? setInterval(() => shell.log(log.trimEnd()), interval) : null;
+        const logTimer = interval > 0 && log !== null ? setInterval(() => shell.log(log.trimEnd()), interval) : null;
         const started = Date.now();
         try {
           for (let index = 0; index < 50; index++) {
@@ -648,8 +653,10 @@ describe('COM-029 the checked command of the text link', () => {
             expect(answer, `${log ?? 'no log'} every ${interval} ms, command ${index}`).toStartWith('OK: Wrote');
           }
         } finally {
-          if (timer !== null) clearInterval(timer);
-          for (const pending of timers) clearTimeout(pending);
+          if (logTimer !== null) clearInterval(logTimer);
+          if (pacerTimer !== null) clearTimeout(pacerTimer);
+          pacerTimer = null;
+          queue.length = 0;
         }
         const elapsed = Date.now() - started;
         console.log(
