@@ -5,6 +5,7 @@
  */
 import type { Translator } from '../i18n';
 import { draftMismatchMessage } from '../runtime/draftCounter';
+import type { HeldProgram } from './heldProgram';
 
 export interface DeployFacts {
   project: {
@@ -30,12 +31,14 @@ export interface DeployFacts {
     maxArtifactBytes: number | null;
     maxTasks: number | null;
   } | null;
+  /** The program that the device says it holds; null when it does not say, as every firmware older than 2.1.0. */
+  held: { program: HeldProgram; size: number; crc32: number } | null;
   declaredSafe: ReadonlyArray<{ address: string; value: boolean }>;
   transfer: 'framed' | 'text-shell';
 }
 
 export type DeployRowId = 'board' | 'profile' | 'firmware' | 'abi' | 'identity' | 'size' | 'tasks';
-export type DeployRowStatus = 'match' | 'mismatch' | 'unreported' | 'info';
+export type DeployRowStatus = 'match' | 'mismatch' | 'replaced' | 'unreported' | 'info';
 
 export interface DeployRow {
   id: DeployRowId;
@@ -59,6 +62,7 @@ export interface DeployComparison {
 }
 
 const HASH_SHOWN = 12;
+const HELD_STATUS: Record<HeldProgram, DeployRowStatus> = { current: 'match', other: 'replaced', none: 'info', untold: 'info' };
 
 export function compareDeployFacts(facts: DeployFacts, t: Translator['t']): DeployComparison {
   const { project, device } = facts;
@@ -66,6 +70,13 @@ export function compareDeployFacts(facts: DeployFacts, t: Translator['t']): Depl
   const abiText = (major: number, minor: number, draft: number | null): string =>
     draft === null ? t('deploy.value.abiNoDraft', { major, minor }) : t('deploy.value.abi', { major, minor, draft });
   const projectAbi = project.abi ? abiText(project.abi.major, project.abi.minor, project.abi.draft) : notReported;
+
+  const heldText =
+    facts.held === null
+      ? notReported
+      : facts.held.program === 'none'
+        ? t('deploy.value.noProgram')
+        : t('deploy.value.held', { size: facts.held.size, crc: facts.held.crc32.toString(16).padStart(8, '0') });
 
   const profileMatches = device !== null && device.boardProfile === project.boardProfile;
   const abiMatches =
@@ -123,9 +134,9 @@ export function compareDeployFacts(facts: DeployFacts, t: Translator['t']): Depl
       id: 'identity',
       label: t('deploy.row.identity'),
       project: t('deploy.value.identity', { name: project.name ?? '', hash: project.sha256.slice(0, HASH_SHOWN) }).replace(/^, /, ''),
-      // The device protocol has no command that reports the identity of the program it holds.
-      device: notReported,
-      status: 'unreported',
+      // The device gives the size and the CRC-32 of its program and not the SHA-256. Another program is no mismatch: a deploy replaces it.
+      device: heldText,
+      status: facts.held === null ? 'unreported' : HELD_STATUS[facts.held.program],
       message: null,
     },
     {

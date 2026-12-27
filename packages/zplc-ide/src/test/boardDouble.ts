@@ -21,6 +21,7 @@ import { decodeEvent, decodeFields, decodeResponse, encodeRequest, encodeRespons
 import { eventNameOf, messageNameOf, type ResponseOf } from '../runtime/link/messages';
 import { CAPABILITY, ENUMS, MESSAGES, type MessageName } from '../runtime/link/protocol.generated';
 import { bytesToLowerHex, hexToBytes } from '../runtime/link/shellTransport';
+import { shellLine } from './shellLine';
 import { firmwareAnswer, frameLine, shellAnswer, shellJson, type ShellState } from './firmwareShell';
 
 const HELLO_LINE = /ZF:([0-9a-f]+)/.exec(firmwareAnswer('link hello'))![1]!;
@@ -109,22 +110,23 @@ export class BoardDouble {
   }
 
   /** What ZPLC writes on the port. */
-  type(text: string): void {
-    for (const raw of text.split(/\r?\n/)) {
-      const line = raw.trim();
-      if (line === '') continue;
-      this.transcript.push(line);
-      if (line.startsWith('zplc link ')) {
-        this.toPage(`${line}\r\n`); // the shell echoes what it is typed
-        this.child.stdin.write(this.asked(hexToBytes(line.slice('zplc link '.length))));
-        continue;
-      }
-      // the firmware's own words; a line that nobody recorded gets no answer, and the transcript says why
-      try {
-        this.toPage(shellAnswer(line, this.board, this.now));
-      } catch (error) {
-        this.transcript.push(`! ${error instanceof Error ? error.message : String(error)}`);
-      }
+  readonly type = shellLine(
+    (text) => this.toPage(text),
+    (line) => this.run(line),
+  );
+
+  private run(line: string): void {
+    this.transcript.push(line);
+    if (line.startsWith('zplc link ')) {
+      this.toPage(`${line}\r\n`); // the shell echoes what it is typed
+      this.child.stdin.write(this.asked(hexToBytes(line.slice('zplc link '.length))));
+      return;
+    }
+    // the firmware's own words; a line that nobody recorded gets no answer, and the transcript says why
+    try {
+      this.toPage(shellAnswer(line, this.board, this.now));
+    } catch (error) {
+      this.transcript.push(`! ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 

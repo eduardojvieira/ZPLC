@@ -10,7 +10,7 @@ const { connectionManager } = await import('../runtime/connectionManager');
 const { SerialAdapter } = await import('../runtime/serialAdapter');
 const { useNotifications } = await import('../store/notifications');
 const { useIDEStore } = await import('../store/useIDEStore');
-const { SLOW_ANSWER_MS } = await import('./askWithNotice');
+const { SLOW_ANSWER_MS, SLOW_STOP_ANSWER_MS } = await import('./askWithNotice');
 const { useDebugController } = await import('./useDebugController');
 
 const debugBefore = useIDEStore.getState().debug;
@@ -48,7 +48,7 @@ it.each(['stop', 'reset'] as const)(
       jest.useFakeTimers();
       const ended = controller[command]();
       expect(asked).toHaveBeenCalledTimes(1);
-      jest.advanceTimersByTime(SLOW_ANSWER_MS);
+      jest.advanceTimersByTime(command === 'stop' ? SLOW_STOP_ANSWER_MS : SLOW_ANSWER_MS);
       expect(titles()).toEqual([dom.t(`notices.${command}.waiting`)]);
       jest.useRealTimers();
       await dom.act(async () => {

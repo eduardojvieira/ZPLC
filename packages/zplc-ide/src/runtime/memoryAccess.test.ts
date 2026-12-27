@@ -8,6 +8,7 @@ import { SerialAdapter } from './serialAdapter';
 import { WASMAdapter } from './wasmAdapter';
 import { groupVariablesForBatchPeek } from './peekParser';
 import type { IDebugAdapter, WatchVariable } from './debugAdapter';
+import { shellLine } from '../test/shellLine';
 import type { SerialConnection } from '../uploader/webserial';
 
 // The access cases are written once, in tools/contract/protocol.json, and generated into the vectors file. The
@@ -55,15 +56,14 @@ function serialAdapter(): SerialAdapter {
     _rxBuffer: '',
     isConnected: true,
     writer: {
-      write: async (data: Uint8Array) => {
-        const command = new TextDecoder().decode(data).trim();
-        if (command) {
-          const peek = /dbg peek 0x([0-9a-f]+) (\d+)/.exec(command);
-          connection._rxBuffer = peek ? `Memory at 0x${peek[1]}:\r\n0000: ${'00 '.repeat(Number(peek[2]))}\r\nOK\r\n` : 'OK: accepted\r\n';
-        }
-      },
+      write: async (data: Uint8Array) => type(new TextDecoder().decode(data)),
     },
   } as unknown as SerialConnection;
+  const send = (text: string) => void (connection._rxBuffer += text);
+  const type = shellLine(send, (command) => {
+    const peek = /dbg peek 0x([0-9a-f]+) (\d+)/.exec(command);
+    send(peek ? `Memory at 0x${peek[1]}:\r\n0000: ${'00 '.repeat(Number(peek[2]))}\r\nOK\r\n` : 'OK: accepted\r\n');
+  });
   const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
   internals._connected = true;
   internals.connection = connection;

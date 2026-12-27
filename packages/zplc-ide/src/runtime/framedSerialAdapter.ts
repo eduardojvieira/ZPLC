@@ -23,12 +23,17 @@ import { describeFirmware, type FirmwareReport } from './link/firmwareProtocol';
 import { ENUMS, EVENT_MASK } from './link/protocol.generated';
 import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
 import { t } from '../i18n';
+import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from './stopErrors';
+import { abortable } from './abortable';
+import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
+import { TextStopSender } from './stopText';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
 const VM_AT_BREAKPOINT = 10;
 /** Longer than the 20 ms between two looks of the firmware at its own state (LINK_SERVICE_MS, shell_cmds.c). */
 const SETTLE_MS = 60;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function vmStateOf(state: number): VMState {
   if (state === ENUMS.RUN_STATE.RUNNING) return 'running';
@@ -255,27 +260,34 @@ export class FramedSerialAdapter extends SerialAdapter {
   // -------------------------------------------------------------------------------------------------------------
   // Requests
 
-  private async ask<R>(run: (link: DeviceLink) => Promise<R>): Promise<R> {
+  protected override abortTransportCommand(): void {
+    this.link?.abortPending(new StopInterruptedError());
+  }
+
+  private async ask<R>(run: (link: DeviceLink) => Promise<R>, options: { dangerous?: boolean; priority?: boolean } = {}): Promise<R> {
     const link = this.link;
     if (!link) throw new Error('Not connected');
-    return this.withCommandMutex(() => run(link));
+    return this.withCommandMutex(() => run(link), options);
+  }
+
+  private async ensureSession(link: DeviceLink): Promise<void> {
+    if (link.session !== null) return;
+    try {
+      await link.openSession({ name: SESSION_NAME });
+    } catch (error) {
+      if (error instanceof LinkError && error.errorName === 'SESSION_BUSY') {
+        throw new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
+      }
+      throw error;
+    }
   }
 
   /** A request that changes the device needs a session; Studio opens it when it first needs one, and again after it ended. */
-  private async changing<R>(run: (link: DeviceLink) => Promise<R>): Promise<R> {
+  private async changing<R>(run: (link: DeviceLink) => Promise<R>, options: { dangerous?: boolean; priority?: boolean } = {}): Promise<R> {
     return this.ask(async (link) => {
-      if (link.session === null) {
-        try {
-          await link.openSession({ name: SESSION_NAME });
-        } catch (error) {
-          if (error instanceof LinkError && error.errorName === 'SESSION_BUSY') {
-            throw new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
-          }
-          throw error;
-        }
-      }
+      await this.ensureSession(link);
       return run(link);
-    });
+    }, options);
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -331,26 +343,26 @@ export class FramedSerialAdapter extends SerialAdapter {
           'ZPLC does not write it in parts: the scan could run between them.',
       );
     }
-    await this.changing((link) => link.request('MEM_WRITE', { address, data: bytes }));
+    await this.changing((link) => link.request('MEM_WRITE', { address, data: bytes }), { dangerous: true });
   }
 
   override async forceValue(address: number, bytes: Uint8Array): Promise<void> {
     if (!this.link) return super.forceValue(address, bytes);
     if (!this._connected) throw new Error('Not connected');
     assertMemoryAccess(address, bytes.length, 'force', this.regionSizes());
-    await this.changing((link) => link.request('FORCE_SET', { address, data: bytes }));
+    await this.changing((link) => link.request('FORCE_SET', { address, data: bytes }), { dangerous: true });
   }
 
   override async clearForcedValue(address: number): Promise<void> {
     if (!this.link) return super.clearForcedValue(address);
     if (!this._connected) throw new Error('Not connected');
     assertMemoryAccess(address, 1, 'force', this.regionSizes());
-    await this.changing((link) => link.request('FORCE_CLEAR', { address }));
+    await this.changing((link) => link.request('FORCE_CLEAR', { address }), { dangerous: true });
   }
 
   override async clearAllForcedValues(): Promise<void> {
     if (!this.link) return super.clearAllForcedValues();
-    await this.changing((link) => link.request('FORCE_CLEAR_ALL', {}));
+    await this.changing((link) => link.request('FORCE_CLEAR_ALL', {}), { dangerous: true });
   }
 
   override async listForcedValues(): Promise<WatchForceEntry[]> {
@@ -395,7 +407,9 @@ export class FramedSerialAdapter extends SerialAdapter {
     const goesOn = name === 'RUN' || name === 'RESUME';
     if (goesOn) this.toldBreakpoint = null;
     // an answer that is an error, or that does not come, does not say that the board did nothing
-    const answer = await this.changing((link) => link.request(name, {})).finally(() => {
+    const answer = await this.changing((link) => link.request(name, {}), {
+      dangerous: name === 'RUN' || name === 'RESUME' || name === 'STEP',
+    }).finally(() => {
       if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
     });
     // A program that faults or stops in its first scan says so before this reply is read: that event is newer than the `running` in it.
@@ -418,7 +432,97 @@ export class FramedSerialAdapter extends SerialAdapter {
 
   override async stop(): Promise<void> {
     if (!this.link) return super.stop();
-    await this.control('STOP');
+    await this.withCommandMutex(
+      async (signal) => {
+        try {
+          const link = this.link;
+          const connection = this.connection;
+          if (!link || !connection) throw new Error('Not connected');
+          const started = Date.now();
+          const deadline = started + STOP_TIMEOUT_MS;
+          const text = new TextStopSender(connection, started, { signal, firstDelayMs: STOP_RETRY_MS });
+          let lastFrameSent = 0;
+          let framePending = false;
+          let frameConfirmed: number | null = null;
+          let busyError: Error | null = null;
+          let opening: Promise<void> | null = null;
+          let lastOpenAt = 0;
+          const intervalAt = (now: number) => (now - started < STOP_SLOW_AFTER_MS ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS);
+          const openSession = (now: number) => {
+            if (busyError !== null || link.session !== null || opening !== null) return;
+            if (lastOpenAt !== 0 && now - lastOpenAt < intervalAt(now)) return;
+            lastOpenAt = now;
+            opening = this.ensureSession(link)
+              .catch((error: unknown) => {
+                if (error instanceof Error && error.message.includes('another session')) busyError = error;
+              })
+              .finally(() => {
+                opening = null;
+              });
+          };
+          const sendFrame = (timeoutMs: number) => {
+            if (link.session === null || framePending) return;
+            framePending = true;
+            lastFrameSent = Date.now();
+            void link.request('STOP', {}, { timeoutMs }).then(
+              (answer) => {
+                framePending = false;
+                if (answer.state !== ENUMS.RUN_STATE.RUNNING) frameConfirmed = answer.state;
+              },
+              (error: unknown) => {
+                framePending = false;
+                if (error instanceof LinkError && error.errorName === 'NO_SESSION') return;
+                if (error instanceof LinkError && error.errorName === 'SESSION_BUSY')
+                  busyError = new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
+              },
+            );
+          };
+          const finish = () => {
+            if (signal.aborted) return;
+            link.abortPending(new Error('Stop confirmed'));
+            connection._rxBuffer = '';
+            connection.lineUnknown = false;
+          };
+          try {
+            while (Date.now() < deadline) {
+              if (signal.aborted) throw new StopInterruptedError();
+              if (frameConfirmed !== null) {
+                this.setState(vmStateOf(frameConfirmed));
+                finish();
+                return;
+              }
+              const now = Date.now();
+              const interval = intervalAt(now);
+              if (link.session === null) {
+                text.permit(now);
+                openSession(now);
+              }
+              const textAnswer = text.poll(now, true);
+              if (textAnswer !== undefined) {
+                if (/remains faulted/i.test(textAnswer)) this.setState('error');
+                else if (this._state !== 'error') this.setState('idle');
+                finish();
+                return;
+              }
+              if (link.session !== null && !framePending && (lastFrameSent === 0 || now - lastFrameSent >= interval)) {
+                sendFrame(interval);
+              }
+              await sleep(10);
+            }
+            if (signal.aborted) throw new StopInterruptedError();
+            finish();
+            if (busyError !== null) throw busyError;
+            throw new Error('Command timeout');
+          } catch (error) {
+            finish();
+            throw error;
+          }
+        } finally {
+          if (!signal.aborted) this.events.onForcesMayHaveChanged?.();
+        }
+      },
+      { priority: true },
+    );
   }
 
   override async pause(): Promise<void> {
@@ -510,41 +614,72 @@ export class FramedSerialAdapter extends SerialAdapter {
     if (!this._connected) throw new Error('Not connected');
     const trace = options?.trace;
     const checksum = crc32(bytecode);
+    let commitSent = false;
     trace?.({ kind: 'stage', message: t('link.transferring', { bytes: bytecode.length, crc: checksum.toString(16).padStart(8, '0') }) });
     try {
-      const begun = await this.changing((link) => link.request('PROGRAM_BEGIN', { size: bytecode.length, crc32: checksum }));
-      const chunk = Math.max(1, begun.chunk_max);
-      const chunks = Math.ceil(bytecode.length / chunk);
-      for (let index = 0; index < chunks; index++) {
-        const offset = index * chunk;
-        await this.ask((link) => link.request('PROGRAM_CHUNK', { offset, data: bytecode.subarray(offset, offset + chunk) }));
-        trace?.({
-          kind: 'stage',
-          message: t('link.sent', { sent: Math.min(offset + chunk, bytecode.length), bytes: bytecode.length, index: index + 1, chunks }),
-        });
-      }
-      if (this.link.info?.signatureRequired) {
-        const signer = this.signer;
-        if (signer === null) {
-          throw new Error('This device accepts only signed programs and ZPLC has no signing key for it.');
-        }
-        const signature = await signer(bytecode);
-        trace?.({ kind: 'stage', message: t('link.signature') });
-        await this.ask((link) => link.request('PROGRAM_SIGN', { signature }));
-      }
-      trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
-      options?.onStoring?.();
-      const done = await this.ask((link) => link.request('PROGRAM_COMMIT', {}));
-      trace?.({ kind: 'response', message: t('link.holds', { bytes: done.size, crc: done.crc32.toString(16).padStart(8, '0') }) });
-      if (done.size !== bytecode.length || done.crc32 !== checksum) {
-        throw new Error('The device read back a program that is not the one that was sent.');
-      }
+      await this.withCommandMutex(
+        async (signal) => {
+          const link = this.link;
+          if (!link) throw new Error('Not connected');
+          const interrupted = () => new DeployInterruptedError(!commitSent);
+          try {
+            if (signal.aborted) throw interrupted();
+            await abortable(this.ensureSession(link), signal);
+            if (signal.aborted) throw interrupted();
+            const begun = await abortable(link.request('PROGRAM_BEGIN', { size: bytecode.length, crc32: checksum }), signal);
+            const chunk = Math.max(1, begun.chunk_max);
+            const chunks = Math.ceil(bytecode.length / chunk);
+            for (let index = 0; index < chunks; index++) {
+              if (signal.aborted) throw interrupted();
+              const offset = index * chunk;
+              await abortable(link.request('PROGRAM_CHUNK', { offset, data: bytecode.subarray(offset, offset + chunk) }), signal);
+              trace?.({
+                kind: 'stage',
+                message: t('link.sent', {
+                  sent: Math.min(offset + chunk, bytecode.length),
+                  bytes: bytecode.length,
+                  index: index + 1,
+                  chunks,
+                }),
+              });
+            }
+            if (signal.aborted) throw interrupted();
+            if (link.info?.signatureRequired) {
+              const signer = this.signer;
+              if (signer === null) {
+                throw new Error('This device accepts only signed programs and ZPLC has no signing key for it.');
+              }
+              const signature = await signer(bytecode);
+              trace?.({ kind: 'stage', message: t('link.signature') });
+              if (signal.aborted) throw interrupted();
+              await abortable(link.request('PROGRAM_SIGN', { signature }), signal);
+            }
+            trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
+            options?.onStoring?.();
+            if (signal.aborted) throw interrupted();
+            commitSent = true;
+            const done = await abortable(link.request('PROGRAM_COMMIT', {}), signal);
+            trace?.({ kind: 'response', message: t('link.holds', { bytes: done.size, crc: done.crc32.toString(16).padStart(8, '0') }) });
+            if (done.size !== bytecode.length || done.crc32 !== checksum) {
+              throw new Error('The device read back a program that is not the one that was sent.');
+            }
+          } catch (error) {
+            if (signal.aborted || error instanceof StopInterruptedError || error instanceof StopCancelledError) {
+              throw new DeployInterruptedError(!commitSent);
+            }
+            await link.request('PROGRAM_ABORT', {}).catch(() => undefined);
+            throw error;
+          }
+        },
+        { dangerous: true },
+      );
+      this.setState('idle');
     } catch (error) {
-      await this.ask((link) => link.request('PROGRAM_ABORT', {})).catch(() => undefined);
+      if (error instanceof DeployInterruptedError) throw error;
+      if (error instanceof StopCancelledError || error instanceof StopInterruptedError) throw new DeployInterruptedError(!commitSent);
       throw error;
     } finally {
       this.events.onForcesMayHaveChanged?.();
     }
-    this.setState('idle');
   }
 }

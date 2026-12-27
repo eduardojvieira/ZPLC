@@ -22,6 +22,7 @@ import type { LoadProgramOptions, RuntimeSnapshot } from './debugAdapter';
 import { deriveHardwareDebugState } from './debugStatus';
 import type { UploadTraceCallback } from './uploadTrace';
 import { DeviceAdmissionError, DEVICE_ADMISSION_CODE, parseDeviceHandshake, validateHardwareDeployAdmission } from './deviceHandshake';
+import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from './stopErrors';
 
 /** Connection state change callback */
 export type ConnectionCallback = (connected: boolean) => void;
@@ -567,8 +568,8 @@ export class ConnectionManager {
       throw new Error('Not connected');
     }
 
-    await this.adapter.setModbusAddress(index, address);
-    await this.refreshCommunicationMap();
+    // also after a failure: the board says which address it has
+    await this.adapter.setModbusAddress(index, address).finally(() => this.refreshCommunicationMap());
   }
 
   async clearModbusAddress(index: number): Promise<void> {
@@ -576,8 +577,7 @@ export class ConnectionManager {
       throw new Error('Not connected');
     }
 
-    await this.adapter.clearModbusAddress(index);
-    await this.refreshCommunicationMap();
+    await this.adapter.clearModbusAddress(index).finally(() => this.refreshCommunicationMap());
   }
 
   // =========================================================================
@@ -738,6 +738,12 @@ export class ConnectionManager {
     try {
       await adapter.loadProgram(bytecode, options);
     } catch (error) {
+      if (error instanceof DeployInterruptedError)
+        throw new DeviceAdmissionError(
+          error.programKept ? DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_KEPT : DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_UNKNOWN,
+        );
+      if (error instanceof StopCancelledError || error instanceof StopInterruptedError)
+        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_KEPT);
       // Only a refusal says what the board holds. After a lost answer it can have taken the program, and nothing it says later tells it.
       // FAILED is no refusal at the commit: the device can have stored the new program, or cleared both (lk_program_commit, shell_cmds.c).
       const refused = error instanceof LinkError && !(error.request === 'PROGRAM_COMMIT' && error.errorName === 'FAILED');

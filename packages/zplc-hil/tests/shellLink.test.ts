@@ -173,7 +173,7 @@ describe('the shell link speaks the firmware grammar (HIL-001)', () => {
     expect(shell.sent.filter((line) => line.startsWith('zplc sched data'))).toHaveLength(1);
   });
 
-  test('a piece that lost a byte on its way fails the deploy: the board still holds the program from before', async () => {
+  test('a chunk that arrives short fails the deploy, although the device answers OK (HIL-001.05)', async () => {
     for (const loseAt of [1, 3]) {
       const shell = new Shell();
       shell.loseAt = loseAt;

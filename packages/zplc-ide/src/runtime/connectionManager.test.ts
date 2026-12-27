@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 
 import { ConnectionManager } from './connectionManager';
-import { DeviceAdmissionError } from './deviceHandshake';
+import { DeviceAdmissionError, DEVICE_ADMISSION_CODE } from './deviceHandshake';
+import { DeployInterruptedError } from './stopErrors';
+import { deployRefusalText, deployRefusalTitle } from './refusalText';
+import { translatorFor } from '../i18n';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
 
@@ -276,6 +279,31 @@ describe('ConnectionManager lifecycle', () => {
     for (const unknown of [failed('PROGRAM_COMMIT'), ...lost])
       expect(await outcome(unknown, true)).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
     expect(await outcome(refused, true, 'running')).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
+  });
+
+  it('says that Stop interrupted a deploy before or after its last part, in both languages', async () => {
+    const outcome = async (kept: boolean) =>
+      runningBoard({
+        loadProgram: async () => {
+          throw new DeployInterruptedError(kept);
+        },
+      }).manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true });
+    const kept = (await outcome(true).catch((error: unknown) => error)) as DeviceAdmissionError;
+    const unknown = (await outcome(false).catch((error: unknown) => error)) as DeviceAdmissionError;
+    expect(kept.code).toBe(DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_KEPT);
+    expect(unknown.code).toBe(DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_UNKNOWN);
+    const en = translatorFor('en');
+    const es = translatorFor('es');
+    expect(deployRefusalTitle(kept)).toBe('refusal.title.deployInterrupted');
+    expect(deployRefusalTitle(unknown)).toBe('refusal.title.deployInterrupted');
+    expect(en.t('refusal.title.deployInterrupted')).toBe('Stop interrupted the deploy');
+    expect(es.t('refusal.title.deployInterrupted')).toContain('Detener');
+    expect(deployRefusalText(kept, en.t)).toContain('Stop interrupted the deploy');
+    expect(deployRefusalText(kept, en.t)).toContain('keeps the program');
+    expect(deployRefusalText(kept, es.t)).toContain('Detener interrumpió la carga');
+    expect(deployRefusalText(kept, es.t)).toContain('conserva el programa');
+    expect(deployRefusalText(unknown, en.t)).toContain('not known');
+    expect(deployRefusalText(unknown, es.t)).toContain('No se sabe');
   });
 
   it('shares concurrent connects and publishes connected once', async () => {

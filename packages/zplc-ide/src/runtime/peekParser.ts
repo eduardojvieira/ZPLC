@@ -2,12 +2,19 @@ import type { WatchVariable } from './debugAdapter';
 import { getTypeSize } from './debugAdapter';
 import { sameRegion } from './memoryAccess';
 
-export function parsePeekBytes(lines: string[], length: number): Uint8Array {
+/**
+ * The bytes of a dump of `length` bytes at `address`. The answer names both, and a question that lost a digit gets the memory of another
+ * place, or less of it: that is no answer, because a BOOL is written with the other seven bits of the byte that was read.
+ */
+export function parsePeekBytes(lines: string[], length: number, address: number): Uint8Array {
   const result = new Uint8Array(length);
   let byteIndex = 0;
 
   for (const line of lines) {
-    if (line.startsWith('Memory at')) {
+    const header = /^Memory at 0x([0-9A-Fa-f]+)(?: \((\d+) bytes\))?/.exec(line);
+    if (header) {
+      if (parseInt(header[1]!, 16) !== address || (header[2] !== undefined && Number(header[2]) !== length))
+        throw new Error('The board answered with the memory of another place.');
       continue;
     }
 
@@ -23,6 +30,7 @@ export function parsePeekBytes(lines: string[], length: number): Uint8Array {
       }
     }
   }
+  if (byteIndex < length) throw new Error('The board answered with less memory than it was asked for.');
 
   return result;
 }

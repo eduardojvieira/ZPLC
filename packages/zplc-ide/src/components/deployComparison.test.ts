@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { translatorFor } from '../i18n';
 import { compareDeployFacts, type DeployFacts } from './deployComparison';
+import type { HeldProgram } from './heldProgram';
 
 const { t } = translatorFor('en');
 const facts: DeployFacts = {
@@ -23,6 +24,7 @@ const facts: DeployFacts = {
     maxArtifactBytes: 4096,
     maxTasks: 4,
   },
+  held: null,
   declaredSafe: [],
   transfer: 'framed',
 };
@@ -55,6 +57,19 @@ describe('UX-019 deploy comparison of the project and the device', () => {
     expect(row(compared, 'size')).toMatchObject({ device: 'Not reported by the board', status: 'unreported' });
     expect(row(compared, 'tasks')).toMatchObject({ device: 'Not reported by the board', status: 'unreported' });
     expect(compared.blocked).toBe(false);
+  });
+
+  it('UX-019 says which program the board holds, by its size and CRC-32, and never blocks on it', () => {
+    const says = (program: HeldProgram) => {
+      const compared = compareDeployFacts({ ...facts, held: { program, size: 302, crc32: 0x1a2b } }, t);
+      expect(compared.blocked).toBe(false);
+      const { device, status } = row(compared, 'identity');
+      return [device, status];
+    };
+    expect(says('current')).toEqual(['302 bytes, CRC-32 00001a2b', 'match']);
+    expect(says('other')).toEqual(['302 bytes, CRC-32 00001a2b', 'replaced']);
+    expect(says('untold')).toEqual(['302 bytes, CRC-32 00001a2b', 'info']);
+    expect(says('none')).toEqual(['No program', 'info']);
   });
 
   it('UX-019 highlights a different board profile on the board and the profile rows, with a message for the profile', () => {

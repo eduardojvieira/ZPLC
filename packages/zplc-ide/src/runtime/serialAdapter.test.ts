@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
+import { uploadAnswers } from '../test/uploadAnswers';
 import type { SerialConnection } from '../uploader/webserial';
 import { WATCH_FORCE_STATE } from './debugAdapter';
 import { FramedSerialAdapter } from './framedSerialAdapter';
@@ -98,15 +99,18 @@ describe('SerialAdapter program control', () => {
 
   it('keeps a deployed program idle until explicit start', async () => {
     const transcript: string[] = [];
+    const answer = uploadAnswers();
     const connection = {
       _rxBuffer: '',
       isConnected: true,
       writer: {
         write: async (data: Uint8Array) => {
-          const command = new TextDecoder().decode(data).trim();
+          const text = new TextDecoder().decode(data);
+          const command = text.trim();
           if (command) {
             transcript.push(command);
-            connection._rxBuffer = 'OK: accepted\\n';
+            const mark = command.includes('zplc stop') ? (/zz\d+"/.exec(command)?.[0] ?? '') : '';
+            connection._rxBuffer = mark === '' ? answer(command) : `${command}\r\n${mark}\r\n${answer(command)}`;
           }
         },
       },

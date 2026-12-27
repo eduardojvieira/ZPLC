@@ -1,0 +1,529 @@
+import { describe, expect, it, jest } from 'bun:test';
+
+import { lineMarkState, runChecked, startOver } from './checkedCommand';
+import { SerialAdapter } from './serialAdapter';
+import { SPOIL_LINE, checkedLine } from './shellText';
+import { shellLine } from '../test/shellLine';
+import type { SerialConnection } from '../uploader/webserial';
+
+type Damage =
+  | { kind: 'lost'; position: number }
+  | { kind: 'changed'; position: number; value: number }
+  | { kind: 'added'; position: number; value: number };
+
+const CLEAR_LINE = 0x15;
+
+interface Board {
+  connection: SerialConnection;
+  executed: string[];
+  typed: string[];
+}
+
+/** A board behind the shell double whose commands of the test act on one address or value. */
+function board(
+  command: string,
+  damage?: Damage,
+  transform?: (text: string, phase: 'line' | 'enter' | 'other') => string,
+  previous?: string,
+  startOverDamage?: Damage,
+): Board {
+  const executed: string[] = [];
+  const typed: string[] = [];
+  const line = checkedLine(command);
+  const commandText = String.fromCharCode(CLEAR_LINE) + line;
+  const commandBytes = [...commandText].map((character) => character.charCodeAt(0));
+  let push: (text: string) => void = () => undefined;
+  const send = (text: string) => push(text);
+  const run = (received: string) => {
+    const tokens = received.split(' ');
+    const knownCount =
+      (tokens[0] === 'zplc' &&
+        tokens[1] === 'dbg' &&
+        ((tokens[2] === 'force' && tokens[3] === 'set' && tokens.length === 6) ||
+          (tokens[2] === 'force' && tokens[3] === 'clear' && tokens.length === 5) ||
+          (tokens[2] === 'poke' && tokens.length === 5) ||
+          (tokens[2] === 'bp' && tokens[3] === 'add' && tokens.length === 5))) === true;
+    if (knownCount) {
+      executed.push(received);
+      send('OK: done\r\n');
+      return;
+    }
+    const wrongCount =
+      tokens[0] === 'zplc' &&
+      tokens[1] === 'dbg' &&
+      ((tokens[2] === 'force' && (tokens[3] === 'set' || tokens[3] === 'clear')) ||
+        tokens[2] === 'poke' ||
+        (tokens[2] === 'bp' && tokens[3] === 'add'));
+    if (wrongCount) send(`${tokens[2]}: wrong parameter count\r\n`);
+  };
+  const type = shellLine(send, run);
+  const apply = (which: Damage | undefined, bytes: number[], base: number, length: number): number[] => {
+    if (which === undefined) return bytes;
+    const at = which.position - base;
+    if (at < 0) return bytes;
+    if (which.kind === 'added') {
+      if (at > length) return bytes;
+      const out = [...bytes];
+      out.splice(at, 0, which.value);
+      return out;
+    }
+    if (at >= length) return bytes;
+    if (which.kind === 'lost') return [...bytes.slice(0, at), ...bytes.slice(at + 1)];
+    const out = [...bytes];
+    out[at] = which.value;
+    return out;
+  };
+  const connection = {
+    _rxBuffer: '',
+    isConnected: true,
+    lineUnknown: false,
+    writer: {
+      write: async (data: Uint8Array) => {
+        const bytes = [...data];
+        const text = String.fromCharCode(...bytes);
+        typed.push(text);
+        let changed = bytes;
+        if (text === String.fromCharCode(CLEAR_LINE) + line) changed = apply(damage, bytes, 0, commandBytes.length);
+        else if (text === '\r') changed = apply(damage, bytes, commandBytes.length, 1);
+        else if (startOverDamage !== undefined && text.includes('shell echo on')) changed = apply(startOverDamage, bytes, 0, bytes.length);
+        let out = String.fromCharCode(...changed);
+        const phase =
+          text.startsWith(String.fromCharCode(CLEAR_LINE)) && text.includes('zplc') ? 'line' : text === '\r\n' ? 'enter' : 'other';
+        if (transform) out = transform(out, phase);
+        type(out);
+      },
+    },
+  } as unknown as SerialConnection;
+  push = (text) => {
+    connection._rxBuffer += text;
+  };
+  if (previous !== undefined) {
+    type(checkedLine(previous) + '\r');
+    type(`${String.fromCharCode(CLEAR_LINE)}${String.fromCharCode(CLEAR_LINE)}zz900"\r\n`);
+    executed.length = 0;
+    connection._rxBuffer = '';
+  }
+  return { connection, executed, typed };
+}
+
+const SYNCHRONOUS = { echoTimeoutMs: 0, answerTimeoutMs: 0, syncTimeoutMs: 0 } as const;
+
+const COMMANDS = [
+  'zplc dbg force set 0x1000 01',
+  'zplc dbg force clear 0x1000',
+  'zplc dbg poke 0x28 12',
+  'zplc dbg bp add 0x1000',
+] as const;
+
+describe('COM-029 the checked command of the text link', () => {
+  it('compares the raw echo, so a Backspace or Delete that changed the line is not accepted', async () => {
+    for (const control of [0x08, 0x7f, 0x15, 0x17]) {
+      const command = 'zplc dbg poke 0x28 12';
+      const line = checkedLine(command);
+      const bytes = [CLEAR_LINE, ...new TextEncoder().encode(line)];
+      const at = bytes.length - 2; // before the value and its closing quote
+      bytes.splice(at, 0, control);
+      // The same bytes through the real echo of the shell double, not a plain string compare.
+      const damage = { kind: 'added' as const, position: at, value: control };
+      const { connection, executed } = board(command, damage);
+      await runChecked(connection, command, 100, SYNCHRONOUS).catch(() => undefined);
+      expect(executed.every((done) => done === command)).toBe(true);
+      expect(bytes).toContain(control);
+    }
+  });
+
+  it('quotes the last word and ends in a space, so an early Enter runs nothing and an extra character is refused', async () => {
+    for (const command of COMMANDS) {
+      expect(checkedLine(command).endsWith('" ')).toBe(true);
+    }
+    const enteredEarly = board('zplc dbg poke 0x28 12', { kind: 'changed', position: CLEAR_LINE + 19, value: 0x0d });
+    await runChecked(enteredEarly.connection, 'zplc dbg poke 0x28 12', 100, SYNCHRONOUS).catch(() => undefined);
+    expect(enteredEarly.executed.every((line) => line === 'zplc dbg poke 0x28 12')).toBe(true);
+    // \r of the Enter arrives as '0': the trailing space makes it one more argument and the firmware refuses it by count.
+    const atEnter = board('zplc dbg poke 0x28 12', {
+      kind: 'changed',
+      position: CLEAR_LINE + checkedLine('zplc dbg poke 0x28 12').length,
+      value: 0x30,
+    });
+    await runChecked(atEnter.connection, 'zplc dbg poke 0x28 12', 100, SYNCHRONOUS).catch(() => undefined);
+    expect(atEnter.executed).toEqual(['zplc dbg poke 0x28 12']);
+  });
+
+  it('does not accept a Backspace or Delete inserted into the wire that changes the value', async () => {
+    const command = 'zplc dbg poke 0x28 12';
+    for (const control of [0x08, 0x7f]) {
+      let hurt = false;
+      const made = board(command, undefined, (text, phase) => {
+        if (hurt || phase !== 'line') return text;
+        hurt = true;
+        let at = text.length - 1;
+        while (at > 0 && !/[0-9]/.test(text[at]!)) at -= 1;
+        return `${text.slice(0, at)}${String.fromCharCode(control)}${text.slice(at)}`;
+      });
+      await runChecked(made.connection, command, 100, SYNCHRONOUS).catch(() => undefined);
+      expect(made.executed.every((done) => done === command)).toBe(true);
+      expect(made.executed).toContain(command);
+    }
+  });
+
+  it('does not accept a digit appended where the Enter should be', async () => {
+    const command = 'zplc dbg poke 0x28 12';
+    let hurt = false;
+    const made = board(command, undefined, (text, phase) => {
+      if (hurt || phase !== 'enter') return text;
+      hurt = true;
+      return `0${text.slice(1)}`;
+    });
+    await runChecked(made.connection, command, 100, SYNCHRONOUS).catch(() => undefined);
+    expect(made.executed.every((done) => done === command)).toBe(true);
+    expect(made.executed).toContain(command);
+  });
+
+  for (const command of COMMANDS) {
+    it(`${command}: one byte lost, changed to each value or added, at every position including Enter`, async () => {
+      const line = checkedLine(command);
+      const total = CLEAR_LINE + line.length + 1;
+      const wrong: string[] = [];
+      const previous = 'zplc dbg force set 0x100 02';
+      const check = async (damage: Damage) => {
+        const made = board(command, damage, undefined, previous);
+        await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
+        for (const done of made.executed) if (done !== command) wrong.push(`${JSON.stringify(damage)} -> ${done}`);
+      };
+      for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
+      for (let position = 0; position < total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
+      for (let position = 0; position <= total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
+      expect(wrong).toEqual([]);
+    });
+  }
+
+  it('a log line and a prompt between Enter and the answer do not run the command twice', async () => {
+    const command = 'zplc dbg force set 0x1000 01';
+    let runs = 0;
+    let push: (text: string) => void = () => undefined;
+    const type = shellLine(
+      (text) => push(text),
+      () => {
+        runs += 1;
+        push('\r\n[12:00:00.000,000] <inf> zplc: a log line\r\nzplc:~$ \r\n');
+        setTimeout(() => push('OK: done\r\n'), 20);
+      },
+    );
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: async (data: Uint8Array) => type(new TextDecoder().decode(data)) },
+    } as unknown as SerialConnection;
+    push = (text) => {
+      connection._rxBuffer += text;
+    };
+    await expect(runChecked(connection, command, 100, { answerTimeoutMs: 300 })).resolves.toBe('OK: done');
+    expect(runs).toBe(1);
+  });
+
+  it('an answer whose OK: arrived damaged leaves the outcome unknown, and the command runs once', async () => {
+    const command = 'zplc dbg force set 0x1000 01';
+    let runs = 0;
+    let push: (text: string) => void = () => undefined;
+    const type = shellLine(
+      (text) => push(text),
+      () => {
+        runs += 1;
+        push('0K: done\r\nzplc:~$ ');
+      },
+    );
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: async (data: Uint8Array) => type(new TextDecoder().decode(data)) },
+    } as unknown as SerialConnection;
+    push = (text) => {
+      connection._rxBuffer += text;
+    };
+    const error = await runChecked(connection, command, 100, { answerTimeoutMs: 80 }).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect(error!.message).not.toContain('Nothing was changed');
+    expect(runs).toBe(1);
+  });
+
+  it('an added Ctrl+P or a Ctrl+P at Enter recalls nothing that runs: a different previous force stays once', async () => {
+    const previous = 'zplc dbg force set 0x100 01';
+    const target = 'zplc dbg force set 0x1000 02';
+    for (const mode of ['added', 'enter'] as const) {
+      let armed = false;
+      let hurt = false;
+      const made = board(target, undefined, (text, phase) => {
+        if (!armed || hurt || phase !== 'enter') return text;
+        hurt = true;
+        return mode === 'added' ? `\x10${text}` : `\x10${text.slice(1)}`;
+      });
+      await runChecked(made.connection, previous, 100, SYNCHRONOUS);
+      made.executed.length = 0;
+      armed = true;
+      await runChecked(made.connection, target, 100, SYNCHRONOUS).catch(() => undefined);
+      expect(
+        made.executed.filter((line) => line === previous),
+        mode,
+      ).toHaveLength(0);
+      expect(
+        made.executed.every((line) => line === target),
+        mode,
+      ).toBe(true);
+      expect(made.executed, mode).toContain(target);
+    }
+  });
+
+  it('quotes only the last word, and leaves a last value already in quotes as it is', () => {
+    expect(checkedLine('zplc dbg force set 0x1000 01')).toBe('zplc dbg force set 0x1000 "01" ');
+    expect(checkedLine('zplc dbg poke 0x28 1')).toBe('zplc dbg poke 0x28 "1" ');
+    expect(checkedLine('zplc load "12"')).toBe('zplc load "12" ');
+  });
+
+  it('does not start over before a known line, so a damaged mark cannot recall the previous force', async () => {
+    const previous = 'zplc dbg force set 0x100 01';
+    const target = 'zplc dbg force set 0x1000 02';
+    let armed = false;
+    let hurt = false;
+    const made = board(target, undefined, (text) => {
+      if (!armed || hurt || !text.includes('shell echo on')) return text;
+      hurt = true;
+      return text.replace('\r\n', '\x10\r\n');
+    });
+    await runChecked(made.connection, previous, 100, SYNCHRONOUS);
+    made.executed.length = 0;
+    armed = true;
+    await runChecked(made.connection, target, 100, SYNCHRONOUS).catch(() => undefined);
+    expect(made.executed.filter((line) => line === previous)).toHaveLength(0);
+    expect(made.executed).toContain(target);
+  });
+
+  it('a damaged closing mark on paced output never gives its repeat OK to the next plain command', async () => {
+    let push: (text: string) => void = () => undefined;
+    let hurt = false;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: async () => undefined },
+    } as unknown as SerialConnection;
+    const command = `zplc dbg force set 0x100 ${'01'.repeat(64)}`;
+    const type = shellLine(
+      (text) => push(text),
+      (line, reply) => {
+        if (line === command) reply('OK: Forced 64 byte(s) at 0x0100\r\n');
+        else if (line === 'zplc start') reply('ERROR: Scheduler start failed (-2)\r\n');
+      },
+      { byteMs: 0.08 },
+    );
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        let text = new TextDecoder().decode(data);
+        if (!hurt && text.startsWith('\x15\x15zz') && !text.includes('zplc stop') && text.endsWith('"\r\n')) {
+          hurt = true;
+          text = text.replace(/\r\n$/, '\x10\r\n');
+        }
+        type(text);
+      },
+    } as unknown as SerialConnection['writer'];
+    push = (text) => {
+      connection._rxBuffer += text;
+    };
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
+    internals._connected = true;
+    internals.connection = connection;
+    await runChecked(connection, command, 2000, { answerTimeoutMs: 2000 });
+    const error = await adapter.start().then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(hurt).toBe(true);
+    expect(error).toBeInstanceOf(Error);
+    expect(error?.message).toMatch(/Scheduler start failed/);
+    expect(adapter.state).not.toBe('running');
+  });
+
+  it('every single damaged byte of the closing mark on paced output still makes the next plain command fail', async () => {
+    jest.useFakeTimers();
+    try {
+      const original = `\x15\x15zz1"\r\n`;
+      const command = 'zplc dbg force set 0x100 01';
+      const drive = async <T>(promise: Promise<T>, maxMs = 20_000): Promise<T> => {
+        let settled = false;
+        let value!: T;
+        let failure: unknown;
+        let failed = false;
+        void promise.then(
+          (result) => {
+            settled = true;
+            value = result;
+          },
+          (cause: unknown) => {
+            settled = true;
+            failed = true;
+            failure = cause;
+          },
+        );
+        for (let elapsed = 0; !settled && elapsed < maxMs;) {
+          const step = elapsed < 500 ? 5 : 10_000;
+          jest.advanceTimersByTime(step);
+          elapsed += step;
+          for (let flush = 0; flush < 10; flush++) await Promise.resolve();
+        }
+        if (!settled) throw new Error('the paced double did not settle');
+        if (failed) throw failure;
+        return value;
+      };
+      const wrong: string[] = [];
+      const check = async (what: string, harm: (text: string) => string) => {
+        jest.clearAllTimers();
+        let push: (text: string) => void = () => undefined;
+        let hurt = false;
+        const connection = {
+          _rxBuffer: '',
+          isConnected: true,
+          lineUnknown: false,
+          writer: { write: async () => undefined },
+        } as unknown as SerialConnection;
+        const type = shellLine(
+          (text) => push(text),
+          (line, reply) => {
+            if (line === command) reply('OK: Forced 1 byte(s) at 0x0100\r\n');
+            else if (line === 'zplc start') reply('ERROR: Scheduler start failed (-2)\r\n');
+          },
+          { byteMs: 0.08 },
+        );
+        connection.writer = {
+          write: async (data: Uint8Array) => {
+            let text = new TextDecoder().decode(data);
+            if (!hurt && text.startsWith('\x15\x15zz') && !text.includes('zplc stop') && text.endsWith('"\r\n')) {
+              hurt = true;
+              text = harm(text);
+            }
+            type(text);
+          },
+        } as unknown as SerialConnection['writer'];
+        push = (text) => {
+          connection._rxBuffer += text;
+        };
+        const adapter = new SerialAdapter();
+        const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
+        internals._connected = true;
+        internals.connection = connection;
+        let outcome: Error | null;
+        try {
+          await drive(runChecked(connection, command, 2000, { answerTimeoutMs: 2000 }));
+          outcome = await drive(
+            adapter.start().then(
+              () => null,
+              (cause: Error) => cause,
+            ),
+          );
+        } catch (error) {
+          throw new Error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        if (!hurt) wrong.push(`${what}: the closing mark was not written`);
+        else if (!(outcome instanceof Error) || adapter.state === 'running') wrong.push(what);
+      };
+      for (let position = 0; position < original.length; position++)
+        await check(`lost ${position}`, (text) => text.slice(0, position) + text.slice(position + 1));
+      for (let position = 0; position < original.length; position++)
+        for (let value = 0; value < 256; value++)
+          await check(
+            `changed ${position} to ${value}`,
+            (text) => text.slice(0, position) + String.fromCharCode(value) + text.slice(position + 1),
+          );
+      for (let position = 0; position <= original.length; position++)
+        for (let value = 0; value < 256; value++)
+          await check(
+            `added ${value} at ${position}`,
+            (text) => text.slice(0, position) + String.fromCharCode(value) + text.slice(position),
+          );
+      expect(wrong).toEqual([]);
+    } finally {
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  }, 120_000);
+
+  it('settles a mark only after its refusal and prompt, and treats anything else as damaged', async () => {
+    const connection = { _rxBuffer: '' } as unknown as SerialConnection;
+    const mark = 'zz1"';
+    expect(lineMarkState(connection, mark)).toBe('waiting');
+    connection._rxBuffer = `${mark}\r\n\x1b[1;31mnot terminated: "\r\n\x1b[m\x1b[1;32mzplc:~$ \x1b[m`;
+    expect(lineMarkState(connection, mark)).toBe('settled');
+    for (const after of ['\r\nOK: Forced\r\n', '\r\nERROR: no\r\n', '\r\nzplc:~$ ']) {
+      connection._rxBuffer = `${mark}${after}`;
+      expect(lineMarkState(connection, mark), after).toBe('damaged');
+    }
+    connection._rxBuffer = `${mark}\r\n\x1b[1;3`;
+    expect(lineMarkState(connection, mark)).toBe('waiting');
+  });
+
+  it('a line of the log of the board beside a mark does not make it a damaged one', () => {
+    const mark = 'zz7"';
+    const log = '\x1b[8D\x1b[J\x1b[1;32m[00:00:01.100,000] <inf> zplc: scan\x1b[0m\r\n';
+    // the shell prints its prompt and the line again after each line of the log
+    const steps = [`zplc:~$ ${mark}${log.slice(0, 30)}`, log.slice(30), `zplc:~$ ${mark}\r\nnot terminated: "\r\n`, log, 'zplc:~$ '];
+    const connection = { _rxBuffer: '' } as unknown as SerialConnection;
+    const seen = steps.map((text) => {
+      connection._rxBuffer += text;
+      return lineMarkState(connection, mark);
+    });
+    expect(seen).toEqual(['waiting', 'waiting', 'waiting', 'waiting', 'settled']);
+  });
+
+  it('startOver uses the same condition for its own mark', async () => {
+    const attempt = async (answer: (mark: string) => string) => {
+      let push: (text: string) => void = () => undefined;
+      const connection = {
+        _rxBuffer: '',
+        isConnected: true,
+        lineUnknown: true,
+        writer: { write: async () => undefined },
+      } as unknown as SerialConnection;
+      connection.writer = {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+          push(`${mark}${answer(mark)}`);
+        },
+      } as unknown as SerialConnection['writer'];
+      push = (text) => {
+        connection._rxBuffer += text;
+      };
+      await startOver(connection, { syncTimeoutMs: 20 });
+      return connection.lineUnknown;
+    };
+    await expect(attempt(() => '\r\nnot terminated: "\r\nzplc:~$ ')).resolves.toBe(false);
+    await expect(attempt(() => '\r\nOK: Forced\r\nzplc:~$ ')).resolves.toBe(true);
+  });
+
+  it('covers the lines of startOver too: a damaged byte there never acts on another address or value', async () => {
+    const previous = 'zplc dbg force set 0x100 02';
+    const template = `${SPOIL_LINE}shell echo on\r\nzz1"\r\n`;
+    const total = template.length;
+    for (const command of COMMANDS) {
+      const wrong: string[] = [];
+      const check = async (harm: Damage) => {
+        const made = board(command, undefined, undefined, previous, harm);
+        (made.connection as unknown as { lineUnknown: boolean }).lineUnknown = true;
+        await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
+        for (const done of made.executed) if (done !== command) wrong.push(`${JSON.stringify(harm)} -> ${done}`);
+      };
+      for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
+      for (let position = 0; position < total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
+      for (let position = 0; position <= total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
+      expect(wrong).toEqual([]);
+    }
+  });
+});

@@ -2063,10 +2063,15 @@
     {"kind":"manual","ref":"firmware/tests/app_device_link/test_app_device_link.py","partial":true,"note":"the download is proven on the engine, the native runtime and the Zephyr shell (announced CRC-32, read-back, STOP before and Run as its own request); no download is run against a board, which AGENTS.md rule 8 keeps with a person"}
   ],
   "COM-029": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/ControllerView.dom.test.tsx","test":"COM-029 a change that did not reach the board is said, and the address that the board has stays beside the typed one"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/Toolbar.dom.test.tsx","test":"COM-029 starts nothing after a deploy that failed, also after a good one, and says that the result is not known"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/forceRelease.dom.test.tsx","test":"COM-029 a change of the forces that fails on a board"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/firmwareAnswers.test.ts","test":"COM-029 an answer that comes after ZPLC gave up on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/framedSerialAdapter.native.test.ts","test":"the serial adapter on firmware that speaks only the text shell (COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"a hello and an identity recognise the device (COM-019, COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/linkParts.test.ts","test":"which firmware this is (COM-029)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/uploadProtocol.test.ts","test":"COM-029 the answers that count as success of an upload"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/uploader/webserial.test.ts","test":"COM-029 half a line is no answer"},
     {"kind":"manual","ref":"firmware/tests/app_device_link/test_app_device_link.py","note":"a firmware that has the link answers the hello with its protocol version and capabilities and keeps the text shell, and the zplc sys info --json keys are unchanged; the same suite runs with the link absent from the command set only through the Studio adapter test"}
   ],
   "COM-030": [
@@ -2739,6 +2744,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 highlights a different board profile on the board and the profile rows, with a message for the profile"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 highlights a program larger than the device accepts and more tasks than it supports"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 says how the program travels, and that the older text shell does not read it back (COM-028)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 says which program the board holds, by its size and CRC-32, and never blocks on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 shows what the device does not report as such and never invents it, and does not block on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 speaks Spanish with the words of the rest of the interface"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 states the safe values of the outputs during the transfer exactly as the runtime guarantees them (RT-023)"},
@@ -2747,6 +2753,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 never writes when no dialog can be shown, because nobody was asked"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 sends nothing when the person cancels, and says so"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 shows the rows that do not match when the device refuses the program, and writes nothing"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 the dialog says what the board answered about its program, and opens too when it did not answer"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/hardwareDeployConfirmation.test.ts","test":"UX-019 gathers facts without throwing when the device said nothing valid or the bytes are not an artifact"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/hardwareDeployConfirmation.test.ts","test":"UX-019 gathers the facts of a deploy that admission refuses, so the dialog can show what does not match"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"44 The connection indicator, the deploy dialog and the alert dialogs","partial":true}
@@ -3463,6 +3470,7 @@
     {"kind":"unit","ref":"packages/zplc-hil/tests/opcodes/memory.test.ts","test":"HIL cases: memory opcodes (HIL-001)"},
     {"kind":"unit","ref":"packages/zplc-hil/tests/opcodes/stack.test.ts","test":"HIL cases: stack opcodes (HIL-001)"},
     {"kind":"unit","ref":"packages/zplc-hil/tests/runner.test.ts","test":"the runner compiles, deploys, starts and observes (HIL-001)","partial":true,"note":"the deploy goes through the shell grammar of the firmware, which is the control path of the boards today; the framed protocol of COM-019 is one more DeviceLink when it is on the device, and a board run is made by a person"},
+    {"kind":"unit","ref":"packages/zplc-hil/tests/shellLink.test.ts","test":"a chunk that arrives short fails the deploy, although the device answers OK (HIL-001.05)"},
     {"kind":"unit","ref":"packages/zplc-hil/tests/shellLink.test.ts","test":"a chunk the device refuses fails the deploy at once, with the text of the device (HIL-001.05)"},
     {"kind":"unit","ref":"packages/zplc-hil/tests/shellLink.test.ts","test":"the shell link speaks the firmware grammar (HIL-001)","partial":true,"note":"the deploy goes through the shell grammar of the firmware, which is the control path of the boards today; the framed protocol of COM-019 is one more DeviceLink when it is on the device, and a board run is made by a person"},
     {"kind":"unit","ref":"tools/ci/hil-emulator.test.ts","test":"emulated HIL bench (HIL-001, HIL-012)"},

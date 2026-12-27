@@ -1,4 +1,5 @@
 import type { CommandId } from '../commands/registry';
+import { useNotifications } from '../store/notifications';
 import { focusFromProgram } from '../ui/logic/programFocus';
 
 /** The commands whose behaviour lives in the toolbar (UX-015). */
@@ -24,6 +25,12 @@ export const TOOLBAR_COMMANDS = [
   'debug.liveValues',
 ] as const satisfies readonly CommandId[];
 export type ToolbarCommandId = (typeof TOOLBAR_COMMANDS)[number];
+
+/** Takes away the notices that offer the step that is missing before Run; the other warnings of a run offer nothing. */
+export function dismissOffers(): void {
+  const { items, dismiss } = useNotifications.getState();
+  for (const item of items) if (item.kind === 'run' && item.status === 'warning' && item.recover) dismiss(item.id);
+}
 
 /**
  * Moves the focus to a control of the bar after a keyboard action, unless the user moved it elsewhere meanwhile (a palette or

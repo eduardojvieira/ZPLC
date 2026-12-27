@@ -55,6 +55,10 @@ export const DEVICE_ADMISSION_CODE = {
   STOP_FAILED: 'ZPLC_DEVICE_STOP_FAILED',
   /** The device refused the program, so it is stopped with the one it had. */
   PROGRAM_KEPT: 'ZPLC_DEVICE_PROGRAM_KEPT',
+  /** Stop interrupted the deploy before its last part was sent: the board keeps the program it had. */
+  STOP_INTERRUPTED_KEPT: 'ZPLC_DEVICE_STOP_INTERRUPTED_KEPT',
+  /** Stop interrupted the deploy after its last part was sent: the board may hold the new program or the old one. */
+  STOP_INTERRUPTED_UNKNOWN: 'ZPLC_DEVICE_STOP_INTERRUPTED_UNKNOWN',
   /** The device refused the program, and it had none. */
   PROGRAM_REFUSED: 'ZPLC_DEVICE_PROGRAM_REFUSED',
   RESULT_UNKNOWN: 'ZPLC_DEVICE_RESULT_UNKNOWN',
