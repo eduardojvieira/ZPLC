@@ -432,9 +432,9 @@ export class FramedSerialAdapter extends SerialAdapter {
 
   override async stop(): Promise<void> {
     if (!this.link) return super.stop();
-    try {
-      await this.withCommandMutex(
-        async (signal) => {
+    await this.withCommandMutex(
+      async (signal) => {
+        try {
           const link = this.link;
           const connection = this.connection;
           if (!link || !connection) throw new Error('Not connected');
@@ -478,6 +478,7 @@ export class FramedSerialAdapter extends SerialAdapter {
             );
           };
           const finish = () => {
+            if (signal.aborted) return;
             link.abortPending(new Error('Stop confirmed'));
             connection._rxBuffer = '';
             connection.lineUnknown = false;
@@ -508,6 +509,7 @@ export class FramedSerialAdapter extends SerialAdapter {
               }
               await sleep(10);
             }
+            if (signal.aborted) throw new StopInterruptedError();
             finish();
             if (busyError !== null) throw busyError;
             throw new Error('Command timeout');
@@ -515,12 +517,12 @@ export class FramedSerialAdapter extends SerialAdapter {
             finish();
             throw error;
           }
-        },
-        { priority: true },
-      );
-    } finally {
-      this.events.onForcesMayHaveChanged?.();
-    }
+        } finally {
+          if (!signal.aborted) this.events.onForcesMayHaveChanged?.();
+        }
+      },
+      { priority: true },
+    );
   }
 
   override async pause(): Promise<void> {

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, jest } from 'bun:test';
 
-import { runChecked } from './checkedCommand';
+import { lineMarkState, runChecked, startOver } from './checkedCommand';
 import { SerialAdapter } from './serialAdapter';
 import { SPOIL_LINE, checkedLine } from './shellText';
 import { shellLine } from '../test/shellLine';
@@ -348,6 +348,149 @@ describe('COM-029 the checked command of the text link', () => {
     expect(error).toBeInstanceOf(Error);
     expect(error?.message).toMatch(/Scheduler start failed/);
     expect(adapter.state).not.toBe('running');
+  });
+
+  it('every single damaged byte of the closing mark on paced output still makes the next plain command fail', async () => {
+    jest.useFakeTimers();
+    try {
+      const original = `\x15\x15zz1"\r\n`;
+      const command = 'zplc dbg force set 0x100 01';
+      const drive = async <T>(promise: Promise<T>, maxMs = 20_000): Promise<T> => {
+        let settled = false;
+        let value!: T;
+        let failure: unknown;
+        let failed = false;
+        void promise.then(
+          (result) => {
+            settled = true;
+            value = result;
+          },
+          (cause: unknown) => {
+            settled = true;
+            failed = true;
+            failure = cause;
+          },
+        );
+        for (let elapsed = 0; !settled && elapsed < maxMs;) {
+          const step = elapsed < 500 ? 5 : 10_000;
+          jest.advanceTimersByTime(step);
+          elapsed += step;
+          for (let flush = 0; flush < 10; flush++) await Promise.resolve();
+        }
+        if (!settled) throw new Error('the paced double did not settle');
+        if (failed) throw failure;
+        return value;
+      };
+      const wrong: string[] = [];
+      const check = async (what: string, harm: (text: string) => string) => {
+        jest.clearAllTimers();
+        let push: (text: string) => void = () => undefined;
+        let hurt = false;
+        const connection = {
+          _rxBuffer: '',
+          isConnected: true,
+          lineUnknown: false,
+          writer: { write: async () => undefined },
+        } as unknown as SerialConnection;
+        const type = shellLine(
+          (text) => push(text),
+          (line, reply) => {
+            if (line === command) reply('OK: Forced 1 byte(s) at 0x0100\r\n');
+            else if (line === 'zplc start') reply('ERROR: Scheduler start failed (-2)\r\n');
+          },
+          { byteMs: 0.08 },
+        );
+        connection.writer = {
+          write: async (data: Uint8Array) => {
+            let text = new TextDecoder().decode(data);
+            if (!hurt && text.startsWith('\x15\x15zz') && !text.includes('zplc stop') && text.endsWith('"\r\n')) {
+              hurt = true;
+              text = harm(text);
+            }
+            type(text);
+          },
+        } as unknown as SerialConnection['writer'];
+        push = (text) => {
+          connection._rxBuffer += text;
+        };
+        const adapter = new SerialAdapter();
+        const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
+        internals._connected = true;
+        internals.connection = connection;
+        let outcome: Error | null;
+        try {
+          await drive(runChecked(connection, command, 2000, { answerTimeoutMs: 2000 }));
+          outcome = await drive(
+            adapter.start().then(
+              () => null,
+              (cause: Error) => cause,
+            ),
+          );
+        } catch (error) {
+          throw new Error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        if (!hurt) wrong.push(`${what}: the closing mark was not written`);
+        else if (!(outcome instanceof Error) || adapter.state === 'running') wrong.push(what);
+      };
+      for (let position = 0; position < original.length; position++)
+        await check(`lost ${position}`, (text) => text.slice(0, position) + text.slice(position + 1));
+      for (let position = 0; position < original.length; position++)
+        for (let value = 0; value < 256; value++)
+          await check(
+            `changed ${position} to ${value}`,
+            (text) => text.slice(0, position) + String.fromCharCode(value) + text.slice(position + 1),
+          );
+      for (let position = 0; position <= original.length; position++)
+        for (let value = 0; value < 256; value++)
+          await check(
+            `added ${value} at ${position}`,
+            (text) => text.slice(0, position) + String.fromCharCode(value) + text.slice(position),
+          );
+      expect(wrong).toEqual([]);
+    } finally {
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  }, 120_000);
+
+  it('settles a mark only after its refusal and prompt, and treats anything else as damaged', async () => {
+    const connection = { _rxBuffer: '' } as unknown as SerialConnection;
+    const mark = 'zz1"';
+    expect(lineMarkState(connection, mark)).toBe('waiting');
+    connection._rxBuffer = `${mark}\r\n\x1b[1;31mnot terminated: "\r\n\x1b[m\x1b[1;32mzplc:~$ \x1b[m`;
+    expect(lineMarkState(connection, mark)).toBe('settled');
+    for (const after of ['\r\nOK: Forced\r\n', '\r\nERROR: no\r\n', '\r\nzplc:~$ ']) {
+      connection._rxBuffer = `${mark}${after}`;
+      expect(lineMarkState(connection, mark), after).toBe('damaged');
+    }
+    connection._rxBuffer = `${mark}\r\n\x1b[1;3`;
+    expect(lineMarkState(connection, mark)).toBe('waiting');
+  });
+
+  it('startOver uses the same condition for its own mark', async () => {
+    const attempt = async (answer: (mark: string) => string) => {
+      let push: (text: string) => void = () => undefined;
+      const connection = {
+        _rxBuffer: '',
+        isConnected: true,
+        lineUnknown: true,
+        writer: { write: async () => undefined },
+      } as unknown as SerialConnection;
+      connection.writer = {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+          push(`${mark}${answer(mark)}`);
+        },
+      } as unknown as SerialConnection['writer'];
+      push = (text) => {
+        connection._rxBuffer += text;
+      };
+      await startOver(connection, { syncTimeoutMs: 20 });
+      return connection.lineUnknown;
+    };
+    await expect(attempt(() => '\r\nnot terminated: "\r\nzplc:~$ ')).resolves.toBe(false);
+    await expect(attempt(() => '\r\nOK: Forced\r\nzplc:~$ ')).resolves.toBe(true);
   });
 
   it('covers the lines of startOver too: a damaged byte there never acts on another address or value', async () => {

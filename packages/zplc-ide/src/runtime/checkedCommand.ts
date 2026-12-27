@@ -8,6 +8,7 @@
 import type { SerialConnection } from '../uploader/webserial';
 import { WriteNotSentError } from './sharedByte';
 import { CLEAR_LINE, SPOIL_LINE, checkedEcho, checkedLine } from './shellText';
+import { abortable } from './abortable';
 import { StopInterruptedError } from './stopErrors';
 
 export { runStop } from './stopText';
@@ -18,17 +19,54 @@ const ECHO_MS = 1000;
 const ECHO_MS_PER_CHARACTER = 2;
 const SYNC_MS = 2000;
 
-const write = (connection: SerialConnection, text: string) => connection.writer.write(new TextEncoder().encode(text));
+const write = (connection: SerialConnection, text: string, signal?: AbortSignal): Promise<void> => {
+  if (signal?.aborted) return Promise.reject(new StopInterruptedError());
+  return abortable(connection.writer.write(new TextEncoder().encode(text)), signal);
+};
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const throwIfAborted = (signal: AbortSignal | undefined) => {
   if (signal?.aborted) throw new StopInterruptedError();
 };
 
-/** What the board sent, without colours and cursor moves. */
 // eslint-disable-next-line no-control-regex
-const plain = (connection: SerialConnection) => connection._rxBuffer.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '');
-/** The same without the breaks that the shell puts in a long line. */
-const shown = (connection: SerialConnection) => plain(connection).replace(/[\r\n]/g, '');
+const ansi = /\x1B\[[0-9;]*[a-zA-Z]/g;
+/** What the board sent, without colours and cursor moves. */
+const plain = (connection: SerialConnection) => connection._rxBuffer.replace(ansi, '');
+// eslint-disable-next-line no-control-regex
+const incompleteAnsi = /\x1B(?:\[[0-9;]*)?$/;
+const REFUSAL = 'not terminated: "';
+const PROMPT = 'zplc:~$ ';
+
+export type LineMarkState = 'waiting' | 'settled' | 'damaged';
+
+/**
+ * Whether a refused mark has finished its line: its echo, then the refusal `not terminated: "` and then the prompt. Anything else after
+ * the mark (a repeated command's OK, an ERROR, a prompt without the refusal) means the mark was damaged.
+ */
+export function lineMarkState(connection: SerialConnection, mark: string): LineMarkState {
+  const at = connection._rxBuffer.indexOf(mark);
+  if (at < 0) return 'waiting';
+  let after = connection._rxBuffer.slice(at + mark.length).replace(ansi, '');
+  const pending = incompleteAnsi.exec(after);
+  if (pending) after = after.slice(0, pending.index);
+  let index = 0;
+  const skipBreaks = (): void => {
+    while (index < after.length && (after[index] === '\r' || after[index] === '\n')) index += 1;
+  };
+  skipBreaks();
+  for (const character of REFUSAL) {
+    if (index >= after.length) return 'waiting';
+    if (after[index] !== character) return 'damaged';
+    index += 1;
+  }
+  skipBreaks();
+  for (const character of PROMPT) {
+    if (index >= after.length) return 'waiting';
+    if (after[index] !== character) return 'damaged';
+    index += 1;
+  }
+  return pending ? 'waiting' : 'settled';
+}
 /** Text of a whole terminal line (terminated by a break), or a refusal of the shell itself. */
 const lineIn = (text: string, pattern: RegExp) => {
   const lines = text.split(/\r?\n/);
@@ -118,11 +156,12 @@ const nextMark = (connection: SerialConnection): string => {
  * Leaves a refused mark as the newest shell history entry without waiting for its echo. A damaged byte in this closing mark can repeat
  * at once the command that has just run, with the same address and value.
  */
-function leaveMark(connection: SerialConnection, echoOn = false): void {
+function leaveMark(connection: SerialConnection, echoOn = false, signal?: AbortSignal): void {
+  if (signal?.aborted) return;
   const mark = nextMark(connection);
   connection.lineMark = mark;
   const lines = echoOn ? `shell echo on\r\n${mark}\r\n` : `${mark}\r\n`;
-  void write(connection, CLEAR_LINE + CLEAR_LINE + lines).catch(() => undefined);
+  void write(connection, CLEAR_LINE + CLEAR_LINE + lines, signal).catch(() => undefined);
 }
 
 /**
@@ -130,18 +169,26 @@ function leaveMark(connection: SerialConnection, echoOn = false): void {
  * The mark is a line with an open quote, which the shell never runs.
  */
 export async function startOver(connection: SerialConnection, options: StartOverOptions = {}): Promise<void> {
+  throwIfAborted(options.signal);
   const mark = nextMark(connection);
   connection._rxBuffer = '';
-  await write(connection, `${SPOIL_LINE}shell echo on\r\n${mark}\r\n`);
-  connection.lineUnknown =
-    (await until(connection, options.syncTimeoutMs ?? SYNC_MS, () => shown(connection).includes(mark) || undefined, options.signal)) ===
-    undefined;
+  await write(connection, `${SPOIL_LINE}shell echo on\r\n${mark}\r\n`, options.signal);
+  const state = await until(
+    connection,
+    options.syncTimeoutMs ?? SYNC_MS,
+    () => {
+      const current = lineMarkState(connection, mark);
+      return current === 'waiting' ? undefined : current;
+    },
+    options.signal,
+  );
+  connection.lineUnknown = state !== 'settled';
 }
 
-function leaveUnknown(connection: SerialConnection): void {
+function leaveUnknown(connection: SerialConnection, signal?: AbortSignal): void {
   connection.gaveUp = true;
   connection.lineUnknown = false;
-  leaveMark(connection, true);
+  leaveMark(connection, true, signal);
 }
 
 export interface RunCheckedOptions {
@@ -170,23 +217,25 @@ export async function runChecked(
     if (connection.lineUnknown) continue;
     connection._rxBuffer = '';
     connection.lineUnknown = true;
-    await write(connection, CLEAR_LINE + line);
+    await write(connection, CLEAR_LINE + line, options.signal);
     if (await waitEcho(connection, echo, echoTimeout, options.signal)) {
       connection._rxBuffer = ''; // the answer to an earlier line, of the Terminal, came before the echo of this one
-      await write(connection, '\r');
+      await write(connection, '\r', options.signal);
       const outcome = await waitOutcome(connection, answerTimeout, options.signal);
       if (outcome.kind === 'answer') {
+        throwIfAborted(options.signal);
         connection.lineUnknown = false;
-        leaveMark(connection);
+        leaveMark(connection, false, options.signal);
         return outcome.text!;
       }
       if (outcome.kind === 'refusal') {
         // The shell refused the line by count or left a quote open: nothing ran, so another try is safe.
+        throwIfAborted(options.signal);
         connection.lineUnknown = false;
         continue;
       }
       throwIfAborted(options.signal);
-      leaveUnknown(connection);
+      leaveUnknown(connection, options.signal);
       throw new Error('Command timeout');
     } else if (answerIn(connection) === undefined) {
       continue;

@@ -164,8 +164,8 @@ export function shellLine(
       return;
     }
     for (const character of text) {
-      due = Math.max(due, performance.now()) + byteMs;
-      setTimeout(() => send(character), Math.max(0, due - performance.now()));
+      due = Math.max(due, Date.now()) + byteMs;
+      setTimeout(() => send(character), Math.max(0, due - Date.now()));
     }
   };
 
@@ -405,15 +405,18 @@ export function shellLine(
       const whole = parsed.args.join(' ');
       if (parsed.openQuote !== null) {
         emit(`not terminated: ${parsed.openQuote}\r\n`);
+        emit('zplc:~$ ');
         return;
       }
       if (whole === '') return;
       if (whole === 'shell echo on') {
         echo = true;
+        emit('zplc:~$ ');
         return;
       }
       if (whole === 'shell echo off') {
         echo = false;
+        emit('zplc:~$ ');
         return;
       }
       run(whole, emit);
