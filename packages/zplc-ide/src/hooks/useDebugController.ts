@@ -705,7 +705,9 @@ export function useDebugController(): DebugController {
     if (!currentAdapter) return;
     const endForcesCommand = beginForcesCommand();
     try {
-      await confirmedByBoard('stop', currentAdapter, () => askWithNotice(currentAdapter, 'stop'));
+      await askWithNotice(currentAdapter, 'stop', () =>
+        confirmedByBoard('stop', currentAdapter, () => currentAdapter.stop()),
+      );
       setCurrentExecution(null, null, null);
     } finally {
       endForcesCommand();
@@ -759,7 +761,9 @@ export function useDebugController(): DebugController {
     invalidateNativeTrace();
     const endForcesCommand = beginForcesCommand();
     try {
-      await confirmedByBoard('reset', currentAdapter, () => askWithNotice(currentAdapter, 'reset'));
+      await askWithNotice(currentAdapter, 'reset', () =>
+        confirmedByBoard('reset', currentAdapter, () => currentAdapter.reset()),
+      );
       clearLiveValues();
       setCurrentExecution(null, null, null);
       if (adapterRef.current === currentAdapter) {
