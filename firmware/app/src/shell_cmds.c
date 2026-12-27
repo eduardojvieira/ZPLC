@@ -4587,6 +4587,10 @@ static void link_service(struct k_work *work) {
     link_plant_service(&link_dev);
 #endif
     k_mutex_unlock(&link_mutex);
+  } else {
+    /* A print stuck on a cable that went out holds link_mutex: the idle watch needs no lock of the port and
+     * clears the forces under the scheduler lock; the engine ends the marked session when it gets its lock. */
+    (void)zplc_proto_dev_watch_idle(&link_dev);
   }
   (void)k_work_reschedule(&link_service_work, K_MSEC(LINK_SERVICE_MS));
 }

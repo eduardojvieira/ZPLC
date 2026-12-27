@@ -13,6 +13,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 
+#include <errno.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdio.h>
@@ -565,10 +566,13 @@ typedef struct {
 
 static zplc_proto_dev_t dev;
 static zplc_proto_ops_t ops;
+static void watch_print_wait(void);
 
 static int client_write(void *context, const uint8_t *frame, size_t length) {
   client_t *c = (client_t *)context;
   zplc_proto_frame_t f;
+
+  watch_print_wait();
 
   if (c->all_output_len + length <= sizeof(c->all_output)) {
     memcpy(c->all_output + c->all_output_len, frame, length);
@@ -1145,6 +1149,102 @@ static void test_a_busy_pending_release_ends_the_tick_and_rotates(void) {
   zplc_proto_dev_service(&dev, links, 1U);
   CHECK(forces_in_use() == 0U && fake.clear_request_count == start + 4U,
         "a tick where the lock is free releases both");
+}
+
+/* ---- a print that never returns holds the link lock: the idle watch releases the forces without it ---- */
+static pthread_mutex_t watch_print_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t watch_link_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t watch_print_cond = PTHREAD_COND_INITIALIZER;
+static int watch_print_entered;
+static int watch_print_release;
+static int watch_print_block;
+
+static void watch_print_wait(void) {
+  if (watch_print_block == 0) {
+    return;
+  }
+  pthread_mutex_lock(&watch_print_mutex);
+  watch_print_entered = 1;
+  pthread_cond_broadcast(&watch_print_cond);
+  while (watch_print_release == 0) {
+    pthread_cond_wait(&watch_print_cond, &watch_print_mutex);
+  }
+  pthread_mutex_unlock(&watch_print_mutex);
+}
+
+typedef struct {
+  client_t *c;
+} watch_thread_arg_t;
+
+static void *watch_send_thread(void *arg) {
+  watch_thread_arg_t *a = (watch_thread_arg_t *)arg;
+  const uint8_t read_req[4] = {0x00U, 0x20U, 0x01U, 0x00U};
+
+  pthread_mutex_lock(&watch_link_mutex);
+  (void)send_session(a->c, ZPLC_PROTO_MSG_MEM_READ, read_req, sizeof(read_req));
+  pthread_mutex_unlock(&watch_link_mutex);
+  return NULL;
+}
+
+static void test_an_idle_watch_releases_forces_while_the_print_is_stuck(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  const uint8_t data[3] = {0x00U, 0x20U, 0xAAU};
+  watch_thread_arg_t arg;
+  pthread_t thread;
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U, "a session sets a force");
+  fake.now = 1000U;
+  watch_print_block = 1;
+  watch_print_entered = 0;
+  watch_print_release = 0;
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 0 && forces_in_use() == 1U, "a watch before the idle time does nothing");
+
+  arg.c = &c;
+  {
+    const int spawned = pthread_create(&thread, NULL, watch_send_thread, &arg);
+
+    CHECK(spawned == 0, "the printing thread starts");
+  }
+  pthread_mutex_lock(&watch_print_mutex);
+  while (watch_print_entered == 0) {
+    pthread_cond_wait(&watch_print_cond, &watch_print_mutex);
+  }
+  /* The printing thread is inside the port write, with the port lock held: the watch is taken without it. */
+  CHECK(pthread_mutex_trylock(&watch_link_mutex) == EBUSY, "the printing thread holds the port lock");
+  fake.now = 1000U + 31000U;
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U,
+        "the idle watch releases the force while the print never returns");
+  pthread_mutex_unlock(&watch_print_mutex);
+
+  pthread_mutex_lock(&watch_print_mutex);
+  watch_print_release = 1;
+  pthread_cond_broadcast(&watch_print_cond);
+  pthread_mutex_unlock(&watch_print_mutex);
+  pthread_join(thread, NULL);
+  watch_print_block = 0;
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U && dev.pending_count == 0U && forces_in_use() == 0U,
+        "the engine ends the marked session with nothing owned when it gets its lock");
+
+  /* the same for a force set with the text shell (a lease of its own) */
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  CHECK(zplc_proto_session_lease(&c.link) == 0, "the text shell opens a lease");
+  CHECK(port_force_set(NULL, 0x2000U, data + 2U, 1U) == 0, "the text shell sets a force");
+  zplc_proto_session_force_changed(&c.link, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET, 0x2000U);
+  fake.now = 1000U + 29000U;
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 0 && forces_in_use() == 1U, "29 seconds keep the console force");
+  fake.now += 2000U;
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U, "31 seconds release it without the port lock");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U && forces_in_use() == 0U,
+        "and the engine ends the console session too");
 }
 
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
@@ -2180,6 +2280,7 @@ int main(void) {
   test_a_force_still_held_is_not_reported_as_released();
   test_a_busy_pending_release_ends_the_tick_and_rotates();
   test_a_force_set_takes_its_address_out_of_pending_for_any_path();
+  test_an_idle_watch_releases_forces_while_the_print_is_stuck();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();
   test_configuration_and_credentials_follow_the_session_rule();

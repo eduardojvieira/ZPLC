@@ -571,12 +571,35 @@ static void end_session(zplc_proto_dev_t *dev, uint8_t reason, int notify) {
   finish_session(dev, link, reason, notify, released);
 }
 
+/* A watch set while the port lock was busy: every force is already cleared; end the session it belonged to. */
+static void apply_watch_expiry(zplc_proto_dev_t *dev) {
+  if (dev->watch_expired == 0U) {
+    return;
+  }
+  dev->watch_expired = 0U;
+  if (dev->session_open != 0U) {
+    zplc_proto_link_t *link = dev->owner;
+    const uint8_t released = dev->owned_count;
+
+    dev->owned_count = 0U;
+    dev->pending_count = 0U;
+    dev->pending_next = 0U;
+    leave_plant_for_session_end(dev, (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END);
+    finish_session(dev, link, (uint8_t)ZPLC_PROTO_SESSION_END_IDLE, 1, released);
+  } else {
+    dev->owned_count = 0U;
+    dev->pending_count = 0U;
+    dev->pending_next = 0U;
+  }
+}
+
 static void begin_session(zplc_proto_dev_t *dev, zplc_proto_link_t *link, uint8_t authenticated) {
   dev->session_open = 1U;
   dev->session_authenticated = authenticated;
   dev->owner = link;
   dev->session_id = ++dev->last_session_id;
   dev->last_activity_ms = now_ms(dev);
+  dev->watch_expired = 0U;
   dev->owned_count = 0U;
   dev->transfer_active = 0U;
   dev->cred_active = 0U;
@@ -596,6 +619,7 @@ void zplc_proto_link_line(zplc_proto_link_t *link, int up) {
 int zplc_proto_session_lease(zplc_proto_link_t *link) {
   zplc_proto_dev_t *dev = link->dev;
 
+  apply_watch_expiry(dev);
   if (link->transport != ZPLC_PROTO_TRANSPORT_SERIAL) {
     return (int)ZPLC_PROTO_ERR_AUTH_REQUIRED;
   }
@@ -612,7 +636,10 @@ int zplc_proto_session_lease(zplc_proto_link_t *link) {
 
 void zplc_proto_session_force_changed(zplc_proto_link_t *link, uint8_t change, uint16_t address) {
   zplc_proto_dev_t *dev = link->dev;
-  const int ours = dev->session_open != 0U && dev->owner == link;
+  int ours;
+
+  apply_watch_expiry(dev);
+  ours = dev->session_open != 0U && dev->owner == link;
 
   if (change == (uint8_t)ZPLC_PROTO_FORCE_CHANGE_CLEARED_ALL) {
     dev->owned_count = 0U; /* the force table is empty: no session owns anything in it */
@@ -636,6 +663,20 @@ void zplc_proto_session_force_changed(zplc_proto_link_t *link, uint8_t change, u
 }
 
 int zplc_proto_session_is_open(const zplc_proto_dev_t *dev) { return dev->session_open != 0U; }
+
+int zplc_proto_dev_watch_idle(zplc_proto_dev_t *dev) {
+  if (dev == NULL || dev->session_open == 0U || dev->watch_expired != 0U) {
+    return 0;
+  }
+  if (elapsed_ms(now_ms(dev), dev->last_activity_ms) < (uint32_t)dev->idle_timeout_s * 1000U) {
+    return 0;
+  }
+  if (dev->ops->force_clear_all != NULL && ops_error(dev->ops->force_clear_all(dev->ops->context)) != 0) {
+    return 0; /* the scheduler lock was busy; the next service attempts it again */
+  }
+  dev->watch_expired = 1U;
+  return 1;
+}
 
 void zplc_proto_session_end(zplc_proto_dev_t *dev, uint8_t reason) { end_session(dev, reason, 1); }
 
@@ -1846,6 +1887,7 @@ static void handle_frame(zplc_proto_link_t *link, const zplc_proto_frame_t *fram
   int answer = 0;
   gate_t verdict;
 
+  apply_watch_expiry(dev);
   link->stats.frames_in++;
   if (frame->kind != ZPLC_PROTO_KIND_REQUEST) {
     return; /* a device is only asked */
@@ -2160,6 +2202,7 @@ static void drain_queue(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, 
 void zplc_proto_dev_service(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, size_t link_count) {
   const uint32_t now = now_ms(dev);
 
+  apply_watch_expiry(dev);
   retry_plant_exit(dev);
   {
     const uint8_t released = release_pending_forces(dev);

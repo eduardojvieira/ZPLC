@@ -242,7 +242,7 @@ struct zplc_proto_dev {
   uint16_t idle_timeout_s;
 
   /* session */
-  uint8_t session_open;
+  volatile uint8_t session_open;
   uint8_t session_authenticated;
   zplc_proto_link_t *owner;
   uint32_t session_id;
@@ -250,7 +250,8 @@ struct zplc_proto_dev {
   uint32_t plant_session;     /**< session that entered plant I/O mode, 0 when none (D-16: the mode belongs to it) */
   uint8_t plant_exit_pending; /**< session ended but the port was BUSY leaving plant I/O mode */
   uint8_t plant_exit_reason;  /**< the reason to give the port when the exit is retried */
-  uint32_t last_activity_ms;
+  volatile uint32_t last_activity_ms;
+  volatile uint8_t watch_expired; /**< the port released the forces without its lock; the engine ends the session */
   uint8_t session_key[ZPLC_PROTO_KEY_BYTES];
   uint16_t owned[ZPLC_PROTO_OWNED_FORCES];
   uint8_t owned_count;
@@ -366,6 +367,16 @@ void zplc_proto_session_force_changed(zplc_proto_link_t *link, uint8_t change, u
 
 /** @brief Whether a session is open (a port uses it to apply the same rule to its own commands). */
 int zplc_proto_session_is_open(const zplc_proto_dev_t *dev);
+
+/**
+ * @brief The port could not take its lock and checks whether the session is idle.
+ *
+ * Reading the session's last activity needs no port lock. When the idle time has passed, every force is cleared
+ * through ops->force_clear_all (under the scheduler lock of the port) and the session is marked; the engine ends it,
+ * with nothing owned, on its next call under the port lock. Returns 1 when the forces were released and the
+ * session marked, 0 otherwise (no idle session, or force_clear_all busy).
+ */
+int zplc_proto_dev_watch_idle(zplc_proto_dev_t *dev);
 
 /** @brief End the session now (a port that must, for example before a reboot). */
 void zplc_proto_session_end(zplc_proto_dev_t *dev, uint8_t reason);
