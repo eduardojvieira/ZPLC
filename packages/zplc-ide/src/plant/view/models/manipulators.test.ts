@@ -298,6 +298,9 @@ describe('manipulator models (VIS-014)', () => {
     const across = grip.filter((p) => p.slot.startsWith('grip-mark'));
     const span = Math.max(...across.map((p) => p.at[0] + pieceExtent(p)[0])) - Math.min(...across.map((p) => p.at[0] - pieceExtent(p)[0]));
     expect(span).toBeCloseTo(base.pose.size[0], 9);
+    // No deeper than the bezel they lie on: a band that sticks out meets what stands beside the belt before the gripper does (PL-11).
+    const bezel = pieceExtent(slot(model(base), 'gripper-bezel'))[2];
+    expect(across.map((p) => pieceExtent(p)[2])).toEqual(across.map(() => expect.closeTo(bezel, 9)));
     expect(across.map((p) => p.role)).toEqual(across.map((_, i) => (i % 2 === 0 ? 'lamp' : 'rubber')));
   });
 
@@ -489,9 +492,6 @@ async function inScene(id: MachineId) {
  */
 const FITS = [/^(mast|guide-y|stage-\d|slide)$/, /^(jaw-arm-[ab]|gripper-body)$/, /^(cup-\d|head)$/];
 const fits = (a: string, b: string) => FITS.some((f) => f.test(a) && f.test(b));
-/** What hangs from the housing of the telescope: at x, y, z = 0 of three-axis-palletizing the core puts the pad on the floor under the
- * belt, so there, and only there, these are inside the belt whatever is drawn. */
-const HANGS = /^(stage|slide|head|gripper|grip-mark|cup|hose)/;
 
 describe('PL-11 a manipulator in its scene', () => {
   for (const id of SCENE_IDS) {
@@ -501,15 +501,24 @@ describe('PL-11 a manipulator in its scene', () => {
       expect(around.length).toBeGreaterThan(50);
       const bad = new Set<string>();
       for (const stop of stops) {
-        const underTheBelt = id === 'three-axis-palletizing' && stop.every((v) => v === 0);
-        for (const mine of drawn(at(stop))) {
-          if (underTheBelt && HANGS.test(mine.piece.slot)) continue;
+        for (const mine of drawn(at(stop)))
           for (const o of around) if (deepest(mine, o) > 0.001) bad.add(`${mine.piece.slot} in ${o.of}/${o.piece.slot}`);
-        }
       }
       expect([...bad]).toEqual([]);
     }, 60000);
   }
+
+  it('three-axis-palletizing: the wires of the stack light lie on no place of the floor that the head comes down to', async () => {
+    const { view, others, stops } = await inScene('three-axis-palletizing');
+    const wires = others().filter((o) => o.of === 'light' && o.piece.slot.startsWith('conduit-box'));
+    expect(wires.length).toBe(2);
+    const reach = (i: 0 | 2) => [Math.min(...stops.map((s) => s[i])), Math.max(...stops.map((s) => s[i]))] as const;
+    const [[x0, x1], [z0, z1]] = [reach(0), reach(2)];
+    const [w, h, d] = view.pose.size;
+    const [x, y, z] = view.pose.p;
+    const swept: Box = { min: [x + x0 - w / 2, y - h / 2, z + z0 - d / 2], max: [x + x1 + w / 2, y + h / 2, z + z1 + d / 2] };
+    expect(wires.filter((o) => o.boxes.some((b) => depth(b, swept) > 0)).map((o) => o.piece.slot)).toEqual([]);
+  });
 
   for (const id of MACHINE_IDS) {
     it(`${id}: what moves passes through nothing of the machine itself`, async () => {

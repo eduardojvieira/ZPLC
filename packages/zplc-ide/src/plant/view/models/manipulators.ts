@@ -75,8 +75,8 @@ export const MANIPULATOR = {
   },
   /** The cups fill the pad's own thickness under a plate, and hang `drop` lower until they hold something. */
   vacuum: { plate: 0.012, body: [0.2, 0.03, 0.13], radius: 0.022, pressed: 0.027, drop: 0.006, x: 0.11, z: 0.065 },
-  /** The gripping mark: bands across the head, and a light bar of bands along the top of the bridge. */
-  mark: { bands: 5, thickness: 0.016, depth: 0.26, bar: { height: 0.04, width: 0.12, short: 0.09 } },
+  /** The gripping mark: bands across the head, as deep as the bezel they lie on, and a light bar of bands along the top of the bridge. */
+  mark: { bands: 5, thickness: 0.016, bar: { height: 0.04, width: 0.12, short: 0.09 } },
 } as const;
 
 /** How far behind the telescope the middle of its beam lies: the carriage, its runner blocks and the guide rails are between them. */
@@ -603,7 +603,8 @@ function gripper(view: PartView, site: Site): Piece[] {
  * stands tall and is seen from far away, so the bands lie across its head and along a light bar on the bridge, whose top is `deck`.
  */
 function gripMark(view: PartView, deck: number, far: number, near: number): Piece[] {
-  const { bands, thickness, depth, bar } = MANIPULATOR.mark;
+  const { bezel, mark } = MANIPULATOR;
+  const { bands, thickness, bar } = mark;
   const across = view.pose.size[0] / bands;
   const along = tidy((near - far - 2 * bar.short) / bands);
   const top = headOf(view).bezel;
@@ -613,7 +614,7 @@ function gripMark(view: PartView, deck: number, far: number, near: number): Piec
     const role: Role = !saysGripped(view) ? 'lampOff' : i % 2 === 0 ? 'lamp' : 'rubber';
     const n = i + 0.5;
     return [
-      piece(`grip-mark-${i}`, box([across, thickness, depth], 0.002), [across * (n - bands / 2), top + thickness / 2, 0], role),
+      piece(`grip-mark-${i}`, box([across, thickness, bezel.depth], 0.002), [across * (n - bands / 2), top + thickness / 2, 0], role),
       piece(`grip-bar-${i}`, box([bar.width, bar.height, along], 0.003), [u, deck + bar.height / 2, far + bar.short + along * n], role),
     ];
   }).flat();
