@@ -94,7 +94,8 @@ function outcomeIn(connection: SerialConnection): Outcome | undefined {
 
 /**
  * Whether the raw buffer ends with our clear and the wrapped line, could still become it, or has text that no more bytes of the line
- * can fix. The prompt path is the copy the shell prints from its own buffer after a log line, with the colour change after the prompt.
+ * can fix. The prompt path is the copy the shell prints from its own buffer after a log line, with a colour change after the prompt
+ * unless somebody turned the colours off.
  */
 function echoState(raw: string, wrapped: string): 'match' | 'possible' | 'mismatch' {
   if (raw.endsWith(CLEAR_ECHO + wrapped)) return 'match';
@@ -104,17 +105,10 @@ function echoState(raw: string, wrapped: string): 'match' | 'possible' | 'mismat
   } else if (raw === '' || CLEAR_ECHO.startsWith(raw)) return 'possible';
   const promptAt = raw.lastIndexOf(PROMPT);
   if (promptAt >= 0) {
-    const afterPrompt = raw.slice(promptAt + PROMPT.length);
     // eslint-disable-next-line no-control-regex
-    const color = /^\x1b\[[0-9;]*m/.exec(afterPrompt);
-    if (color) {
-      const rest = afterPrompt.slice(color[0].length);
-      if (rest === wrapped) return 'match';
-      if (wrapped.startsWith(rest)) return 'possible';
-      // eslint-disable-next-line no-control-regex
-    } else if (afterPrompt === '' || /^\x1b(?:\[[0-9;]*)?$/.test(afterPrompt)) {
-      return 'possible';
-    }
+    const rest = raw.slice(promptAt + PROMPT.length).replace(/^\x1b\[[0-9;]*m/, '');
+    if (rest === wrapped) return 'match';
+    if (wrapped.startsWith(rest)) return 'possible';
   }
   return 'mismatch';
 }

@@ -705,6 +705,25 @@ describe('COM-029 the checked command of the text link', () => {
     expect(connection.lineUnknown).toBe(false);
   });
 
+  it('with the colours of the shell off, a log line beside the echo does not stop a healthy command', async () => {
+    const connection = { _rxBuffer: '', isConnected: true, lineUnknown: false } as unknown as SerialConnection;
+    let entered = 0;
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        const text = new TextDecoder().decode(data);
+        if (text === '\r') {
+          entered += 1;
+          connection._rxBuffer += '\r\nOK: done\r\nzplc:~$ ';
+        } else if (!text.includes('zz')) {
+          const line = text.slice(1);
+          connection._rxBuffer += `\x1b[J${line.slice(0, 9)}\x1b[17D\x1b[J[SCHED] Scheduler started\r\nzplc:~$ ${line}`;
+        }
+      },
+    } as unknown as SerialConnection['writer'];
+    await expect(runChecked(connection, 'zplc dbg poke 0x28 12', 1000)).resolves.toBe('OK: done');
+    expect(entered).toBe(1);
+  });
+
   it('covers the lines of startOver too: a damaged byte there never acts on another address or value', async () => {
     const previous = 'zplc dbg force set 0x100 02';
     const template = `${SPOIL_LINE}shell echo on\r\nzz1"\r\n`;
