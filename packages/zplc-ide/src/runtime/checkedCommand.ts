@@ -92,16 +92,30 @@ function outcomeIn(connection: SerialConnection): Outcome | undefined {
   return undefined;
 }
 
-/** Whether the raw buffer ends with our clear and the wrapped line, or with the prompt and colour change the shell reprints before it. */
-function echoState(raw: string, wrapped: string): 'match' | 'mismatch' {
+/**
+ * Whether the raw buffer ends with our clear and the wrapped line, could still become it, or has text that no more bytes of the line
+ * can fix. The prompt path is the copy the shell prints from its own buffer after a log line, with the colour change after the prompt.
+ */
+function echoState(raw: string, wrapped: string): 'match' | 'possible' | 'mismatch' {
   if (raw.endsWith(CLEAR_ECHO + wrapped)) return 'match';
-  const at = raw.lastIndexOf(PROMPT);
-  if (at < 0) return 'mismatch';
-  const afterPrompt = raw.slice(at + PROMPT.length);
-  // eslint-disable-next-line no-control-regex
-  const color = /^\x1b\[[0-9;]*m/.exec(afterPrompt);
-  if (!color) return 'mismatch';
-  return afterPrompt.slice(color[0].length) === wrapped ? 'match' : 'mismatch';
+  const clearAt = raw.lastIndexOf(CLEAR_ECHO);
+  if (clearAt >= 0) {
+    if (wrapped.startsWith(raw.slice(clearAt + CLEAR_ECHO.length))) return 'possible';
+  } else if (raw === '' || CLEAR_ECHO.startsWith(raw)) return 'possible';
+  const promptAt = raw.lastIndexOf(PROMPT);
+  if (promptAt >= 0) {
+    const afterPrompt = raw.slice(promptAt + PROMPT.length);
+    // eslint-disable-next-line no-control-regex
+    const color = /^\x1b\[[0-9;]*m/.exec(afterPrompt);
+    if (color) {
+      const rest = afterPrompt.slice(color[0].length);
+      if (rest === wrapped) return 'match';
+      if (wrapped.startsWith(rest)) return 'possible';
+    } else if (afterPrompt === '' || /^\x1b(?:\[[0-9;]*)?$/.test(afterPrompt)) {
+      return 'possible';
+    }
+  }
+  return 'mismatch';
 }
 
 async function waitEcho(connection: SerialConnection, wrapped: string, ms: number, signal?: AbortSignal): Promise<boolean> {
@@ -115,10 +129,12 @@ async function waitEcho(connection: SerialConnection, wrapped: string, ms: numbe
       lastRaw = raw;
       changedAt = Date.now();
     }
-    if (echoState(raw, wrapped) === 'match') return true;
+    const state = echoState(raw, wrapped);
+    if (state === 'match') return true;
     if (connection.isConnected === false) throw new Error('Connection closed');
     const now = Date.now();
-    if (now >= end || now - changedAt >= LINE_QUIET_MS) return false;
+    if (now >= end) return false;
+    if (state === 'mismatch' && now - changedAt >= LINE_QUIET_MS) return false;
     await sleep(5);
   }
 }
@@ -182,7 +198,7 @@ export async function startOver(connection: SerialConnection, options: StartOver
     }
     if (connection.isConnected === false) throw new Error('Connection closed');
     const now = Date.now();
-    if (now >= end || now - changedAt >= LINE_QUIET_MS) {
+    if (now >= end || (raw !== '' && now - changedAt >= LINE_QUIET_MS)) {
       connection.lineUnknown = true;
       return;
     }

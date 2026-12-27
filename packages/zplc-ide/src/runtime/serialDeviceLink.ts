@@ -654,7 +654,7 @@ export abstract class SerialDeviceLink {
       if (state === 'settled') break;
       if (connection.isConnected === false) break;
       const now = Date.now();
-      if (now >= end || now - changedAt >= LINE_QUIET_MS) break;
+      if (now >= end || (raw !== '' && now - changedAt >= LINE_QUIET_MS)) break;
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
     connection._rxBuffer = '';
