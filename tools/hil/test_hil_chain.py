@@ -436,7 +436,7 @@ class IoDescriptionTests(QuietCase):
         with tempfile.TemporaryDirectory() as directory:
             code = run_chain.main(
                 ["rpi_pico", "--dry-run", "--out", directory, "--operator", "CI", "--only", "il.minimal", *extra],
-                stdout=io.StringIO(), opener=lambda name: IoDescriptionDevice(identity, kind),
+                stdout=io.StringIO(), opener=lambda name: IoDescriptionDevice(identity, kind), check_serial=lambda kind, path: None,
             )
             names = sorted(p.name for p in Path(directory).glob("*.json"))
             load = lambda name: json.loads((Path(directory) / name).read_text())  # noqa: E731
@@ -538,7 +538,7 @@ class IoDescriptionTests(QuietCase):
             with tempfile.TemporaryDirectory() as directory:
                 run_chain.main(
                     ["rpi_pico", "--dry-run", "--out", directory, "--operator", "CI", "--only", "il.minimal", "--firmware-image", str(image)],
-                    stdout=io.StringIO(), opener=lambda name: Dirty(self.good, "serial"),
+                    stdout=io.StringIO(), opener=lambda name: Dirty(self.good, "serial"), check_serial=lambda kind, path: None,
                 )
                 self.assertEqual(list(Path(directory).glob("*.evidence.json")), [])
                 record = json.loads(next(Path(directory).glob("*.json")).read_text())

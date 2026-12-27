@@ -7,6 +7,9 @@ only asks pyserial what is plugged in, and it is a parameter so tests give a fak
 from __future__ import annotations
 
 import json
+import os
+import re
+import stat
 import sys
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
@@ -20,6 +23,41 @@ PortInfo = tuple
 
 class PortError(Exception):
     """No port could be chosen; the message says what was seen and what to pass."""
+
+
+class DeviceRefused(PortError):
+    """The device cannot be evidence of a board: it is not a real serial port."""
+
+
+def real_serial_port_problem(path: str | None) -> str | None:
+    """Why `path` cannot be the serial port of a real board, or None when it can be one."""
+    if not path:
+        return "no serial port path was given"
+    if os.name == "nt" and re.fullmatch(r"COM\d+", path, re.IGNORECASE):
+        return None
+    resolved = os.path.realpath(path)
+    if resolved in ("/dev/ptmx", "/dev/pts") or resolved.startswith("/dev/pts/"):
+        return f"{path} is a pseudo-terminal ({resolved}), not a serial port of a board"
+    try:
+        mode = os.stat(resolved).st_mode
+    except OSError:
+        return f"{path} does not exist, so it is not a serial port of a board"
+    if stat.S_ISSOCK(mode):
+        return f"{path} is a socket ({resolved}), not a serial port of a board"
+    if not stat.S_ISCHR(mode):
+        return f"{path} ({resolved}) is not a character device, so it is not a serial port of a board"
+    if resolved in ("/dev/null", "/dev/zero", "/dev/full", "/dev/random", "/dev/urandom", "/dev/tty"):
+        return f"{path} ({resolved}) is not a serial port of a board"
+    return None
+
+
+def require_board_serial_port(kind: str, path: str | None = None) -> None:
+    """Refuse anything but a real serial port when the record would claim a board (level hil / hardware)."""
+    if kind != "serial":
+        raise DeviceRefused(f"hil evidence needs a serial port to a board, not the {kind!r} device")
+    problem = real_serial_port_problem(path)
+    if problem:
+        raise DeviceRefused(f"hil evidence needs a serial port to a board: {problem}")
 
 
 def list_serial_ports() -> list[PortInfo]:

@@ -8,13 +8,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"
 
 import compare_sim  # noqa: E402
 import hil_devices  # noqa: E402
+import hil_guard  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -49,6 +50,25 @@ class TraceTests(unittest.TestCase):
         self.assertTrue(any("first differing sample is #2" in d and "0x00 at 1000 ms in simulation" in d and "0x03 at 990 ms on the bench" in d for d in found), found)
         longer = compare_sim.differences([[0, 0], [500, 1]], [[0, 0], [500, 1], [900, 0], [1300, 1]], 100)
         self.assertTrue(any("first differing sample is #2" in d and "nothing in simulation" in d for d in longer), longer)
+
+    def test_a_human_bench_on_a_pseudo_terminal_is_refused_before_any_probe(self):
+        import os  # noqa: PLC0415
+
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        path = os.ttyname(slave)
+
+        class Bench:
+            level = "hardware"
+
+            def port(self):
+                return path
+
+        with redirect_stderr(io.StringIO()) as errors:
+            code = compare_sim.run(compare_sim.parse(["rpi_pico", "--projects", "blinky"]), hil_guard.PipedIo(), stdout=io.StringIO(), bench=Bench())
+        self.assertEqual(code, 2)
+        self.assertIn("pseudo-terminal", errors.getvalue())
 
     def test_a_bench_comparison_needs_a_terminal_or_the_emulator(self):
         env = {k: v for k, v in os.environ.items() if k != "ZPLC_SERIAL_PORT"}

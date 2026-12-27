@@ -1,6 +1,6 @@
 # Bench record, ZPLC 2.1
 
-**Write no computer name, user, network name, password, user name, certificate or key chunk, token, passphrase, address or serial number; for a file, only its name. Initials are enough for the person. The tools show secret values as `***`.**
+**Write no computer name, user, network name, password, user name, certificate or key chunk, token, passphrase, address or serial number; for a file, only its name. Initials are enough for the person. The bench scripts show secret values as `***`; the Terminal of ZPLC does not (see the sheet).**
 
 One copy of this file for each board. The steps are in `tools/hil/BENCH-2.1.md`. Write **yes** when all of "Must be seen" was seen, **no** when
 something was not, and **not done** for a step that you left out. After a **no**, write what you saw.

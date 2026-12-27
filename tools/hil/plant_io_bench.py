@@ -47,6 +47,7 @@ sys.path.insert(0, str(HERE.parents[1] / "tools" / "contract"))
 import generate_protocol as proto  # noqa: E402
 
 import hil_record  # noqa: E402
+from hil_ports import DeviceRefused, require_board_serial_port, resolve_port  # noqa: E402
 from inspect_zplc import identity_of, proof_problem  # noqa: E402
 from validate_plant_io_evidence import problems_of  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, end_like_ctrl_c, leave_stopped  # noqa: E402
@@ -77,6 +78,12 @@ class BenchError(Exception):
 
 class Silence(BenchError):
     """A frame that nobody answered: the board or its cable is gone. A refusal is an answer, and not this."""
+
+
+def require_program_identity(capabilities: int) -> None:
+    """Refuse a firmware that cannot name the program it holds, as up to 2.0.1 could not."""
+    if not capabilities & CAP_PROGRAM_IDENTITY:
+        raise BenchError("this firmware does not say for sure which program is loaded (capability PROGRAM_IDENTITY): install the current one")
 
 
 def descriptor(offset: int, kind: int, bit: int) -> bytes:
@@ -162,8 +169,9 @@ class Link:
 
 
 class Bench:
-    def __init__(self, args, open_tester, ask, clock=time.monotonic, sleep=time.sleep, say=print):
+    def __init__(self, args, open_tester, ask, clock=time.monotonic, sleep=time.sleep, say=print, check_device=require_board_serial_port):
         self.args, self.open_tester, self.ask, self.clock, self.sleep, self.say = args, open_tester, ask, clock, sleep, say
+        self.check_device = check_device
         self.seq = 0
         self.stats = {"rtt": [], "gap": [], "sent": 0, "ok": 0, "timeouts": 0, "refused": 0, "echo_mismatches": 0, "regressions": 0, "max_lag": 0}
         self.last_applied = 0
@@ -266,9 +274,17 @@ class Bench:
     def run(self, evidence: dict) -> None:
         args, say = self.args, self.say
         tester = self.tester = self.open_tester()
-        evidence["device"] = {"kind": getattr(tester, "kind", "fake")}
-        if args.level == "hil" and getattr(tester, "kind", "") != "serial":
-            raise BenchError("hil evidence needs a serial port to a board; this device is a fake")
+        kind = getattr(tester, "kind", "fake")
+        evidence["device"] = {"kind": kind}
+        if args.level == "hil":
+            try:
+                self.check_device(kind, getattr(getattr(tester, "ser", None), "port", None))
+            except DeviceRefused:
+                try:
+                    tester.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                raise
         link = Link(tester, args.response_timeout_ms / 1000, self.clock, self.sleep)
         evidence["firmware"] = {**{k: v for k, v in hil_record.firmware_identity(tester.build_identity()).items() if k in ("commit", "version", "dirty", "board_target")},
                                 "version_output": tester.send("zplc version").strip()}
@@ -276,8 +292,7 @@ class Bench:
         _version, _transport, max_payload, capabilities = struct.unpack_from("<BBHI", hello, 0)
         if not capabilities & CAP_PLANT:
             raise BenchError("this firmware does not advertise plant I/O mode (capability PLANT)")
-        if not capabilities & CAP_PROGRAM_IDENTITY:
-            raise BenchError("this firmware does not say for sure which program is loaded (capability PROGRAM_IDENTITY): install the current one")
+        require_program_identity(capabilities)
         evidence["run"]["negotiated_payload"] = min(max_payload, MAX_PAYLOAD)
         held = self.held_program(link)
         loaded, size, crc, _generation = held
@@ -423,7 +438,7 @@ class Bench:
         return True
 
 
-def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=print) -> int:
+def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=print, check_device=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--board", required=True, help="the IDE board id, for example esp32s3_devkitc or rpi_pico")
     parser.add_argument("--transport", required=True, choices=["usb-serial"])
@@ -461,16 +476,28 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
             return fail("the typed board id differs: nothing was started")
     elif not (args.port or "").startswith("/dev/pts/") and not os.environ.get("ZPLC_HIL_DEVICE"):
         return fail("--level native-sim runs against a native_sim pseudo-terminal (--port /dev/pts/N) or a fake device only")
+    check_device = check_device or require_board_serial_port
     if open_tester is None:
         from zplc_tester import ZPLCTester  # noqa: PLC0415
 
-        open_tester = lambda: ZPLCTester(port=args.port, board=args.board)  # noqa: E731
+        def open_tester():
+            fake = os.environ.get("ZPLC_HIL_DEVICE")
+            if fake:
+                if args.level == "hil":
+                    check_device("host-runtime" if fake == "host" else "fake", None)
+                return ZPLCTester(port=args.port, board=args.board)
+            port = resolve_port(args.port, args.board, os.environ)
+            if args.level == "hil":
+                check_device("serial", port)
+            return ZPLCTester(port=port, board=args.board)
     evidence = {"schema": 1, "level": args.level, "board": args.board, "transport": args.transport, "date": hil_record.now(),
                 "repository": hil_record.repository_state(), "tools": {**hil_record.tool_versions(), "bench": "1"},
                 "run": {"frames": args.frames, "frame_ms": args.frame_ms, "timeout_ms": args.timeout_ms, "phase_s": args.phase_s}}
-    bench = Bench(args, open_tester, ask, clock, sleep, say)
+    bench = Bench(args, open_tester, ask, clock, sleep, say, check_device=check_device)
     try:
         bench.run(evidence)
+    except DeviceRefused as error:
+        return fail(str(error))
     except KeyboardInterrupt:
         evidence["run"]["stopped_by"] = "interrupted by the person"
     except BenchError as error:
