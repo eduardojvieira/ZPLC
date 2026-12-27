@@ -433,6 +433,10 @@ loop) or manual.
 
 ### Details for contributors
 
+- HIL-009: a tool that writes a record of hardware refuses everything but a real serial port (a pseudo-terminal, also behind a
+  link, a socket, the fake device and the host runtime) before it sends anything: `hil_ports.require_board_serial_port` and
+  `assertRealSerialPort` of `packages/zplc-hil`. Before, a simulator behind a pseudo-terminal could write `level: hil`.
+  `store_times.py` refuses a firmware that cannot name its program, and `BENCH-2.1.md` says what the tools and ZPLC show now.
 - COM-029, HIL-001: `packages/zplc-ide/src/runtime/checkedCommand.ts`, `packages/zplc-hil/src/checkedLine.ts` and
   `tools/hil/checked_line.py` type a line that names an address or a value without Enter, compare the whole line the board
   shows for it, and send Enter only then; a damaged line is typed again, and a byte over 0x7F is refused before sending because
