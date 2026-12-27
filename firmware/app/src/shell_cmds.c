@@ -3938,6 +3938,16 @@ static void lk_sched_unlock_reported(void) {
 BUILD_ASSERT(CONFIG_SHELL_CMD_BUFF_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
              "CONFIG_SHELL_CMD_BUFF_SIZE cannot hold a frame of the device link in hexadecimal: raise it or lower "
              "CONFIG_ZPLC_PROTO_PAYLOAD_MAX (2 * (payload + 47) + 11 characters)");
+/* The receive ring holds the same whole line: a late shell thread drops bytes when it is full, and a frame that lost
+ * its end is not a frame. The default, the Pico and the RP2040-Zero have 4096 bytes; the ESP32-S3 has 2048. */
+BUILD_ASSERT(CONFIG_SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
+             "CONFIG_SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE cannot hold one line of the device link in hexadecimal: "
+             "raise it to at least 2 * (payload + 47) + 11 characters");
+#if defined(CONFIG_USB_CDC_ACM)
+BUILD_ASSERT(CONFIG_USB_CDC_ACM_RINGBUF_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
+             "CONFIG_USB_CDC_ACM_RINGBUF_SIZE cannot hold one line of the device link in hexadecimal: raise it or "
+             "lower CONFIG_ZPLC_PROTO_PAYLOAD_MAX");
+#endif
 static struct k_work_delayable link_service_work;
 static K_MUTEX_DEFINE(link_mutex);
 
