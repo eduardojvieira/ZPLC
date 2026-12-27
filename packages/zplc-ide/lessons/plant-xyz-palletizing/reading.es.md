@@ -42,10 +42,12 @@ Estas son las posiciones de la estación, en metros desde el comienzo de cada ej
 
 | Adónde va la ventosa                     | X             | Y       | Z             |
 | ---------------------------------------- | ------------- | ------- | ------------- |
-| Sobre una caja que espera en el tope     | 0 m           | 0,60 m  | 0 m           |
+| Sobre una caja que espera en el tope     | 0 m           | 0,60 m  | 0,72 m        |
 | Encima de los cuatro lugares de una capa | 0,88 o 1,32 m | —       | 0,53 o 0,87 m |
 | Con la caja apoyada en la tarima         | —             | 0,446 m | —             |
 | Con la caja apoyada en la primera capa   | —             | 0,746 m | —             |
+
+La ventosa toma la caja en Z 0,72 m, no en 0, porque el pórtico parte fuera del borde cercano de la cinta.
 
 ## Posiciones numéricas, bandas de tolerancia y aritmética de patrón
 
@@ -59,7 +61,7 @@ Gobernar un pórtico numérico a través de una pila repetida se apoya en tres i
 span: 6000
 signals:
   - { name: Grip, edges: [3310, 5420] }
-  - { name: Gripped, edges: [3310, 5420] }
+  - { name: Gripped, edges: [3330, 5430] }
 caption: En la primera caja de una ejecución, Grip está encendido de 3,3 s a 5,4 s y Gripped lo sigue en uno o dos ciclos de escaneo, porque una ventosa agarra y suelta casi al instante
 ```
 
