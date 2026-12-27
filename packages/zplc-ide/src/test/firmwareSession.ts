@@ -741,6 +741,32 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
 
+    it('Stop and Run keep working on a paced link with the [SCHED] log lines beside their answers', async () => {
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      const wire = damaged(board.port, { byteMs: 0.08 });
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      await adapter.loadProgram(compiled('N := N + 1;'));
+      for (let index = 0; index < 5; index++) {
+        await adapter.start();
+        await adapter.stop();
+      }
+      expect(adapter.state).toBe('idle');
+      expect((await adapter.getStatus()).state).toBe('idle');
+      const output = board.received();
+      expect(output.match(/\[SCHED\] Scheduler started with 1 tasks/g)?.length ?? 0).toBeGreaterThanOrEqual(5);
+      expect(output.match(/\[SCHED\] Scheduler stopped/g)?.length ?? 0).toBeGreaterThanOrEqual(5);
+      const beforeSave = board.received().length;
+      await adapter.saveRuntimeConfig();
+      const saved = board.received().slice(beforeSave);
+      expect(saved).toContain('[HAL] NVS write');
+      expect(saved).toContain('OK: Config saved');
+      await adapter.disconnect();
+    });
+
     it('Stop by text keeps the faulted state the board reports', async () => {
       folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
       board = await startFirmwareBoard(image, join(folder, 'flash.bin'));

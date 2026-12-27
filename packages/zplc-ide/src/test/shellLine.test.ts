@@ -20,13 +20,13 @@ describe('the shell double behaves as the firmware shell', () => {
     shell.type('shell echo off\r');
     const before = shell.output().length;
     shell.type('zz"\r');
-    expect(shell.output().slice(before)).toBe('\r\nnot terminated: "\r\nzplc:~$ ');
+    expect(shell.output().slice(before)).toBe('\r\nnot terminated: "\r\n\x1b[1;32mzplc:~$ \x1b[m');
   });
 
   it('with echo on echoes the line once, then the refusal', () => {
     const shell = capture();
     shell.type('zz1"\r');
-    expect(shell.output()).toBe('zz1"\r\nnot terminated: "\r\nzplc:~$ ');
+    expect(shell.output()).toBe('zz1"\r\nnot terminated: "\r\n\x1b[1;32mzplc:~$ \x1b[m');
   });
 
   it('consumes the tilde of the ESC [ n ~ states', () => {

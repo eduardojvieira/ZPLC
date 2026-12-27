@@ -100,11 +100,26 @@ export function damaged(port: SerialPort, options: { byteMs?: number } = {}) {
   const on: { typed: (line: string) => string; hold: boolean } = { typed: (line) => line, hold: false };
   const held: Uint8Array[] = [];
   const byteMs = options.byteMs ?? 0;
-  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const queue: Array<{ byte: number; at: number }> = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
   let due = 0;
   let toZplc: ReadableStreamDefaultController<Uint8Array> | undefined;
   let writable: WritableStream<Uint8Array> | null = null;
   let readable: ReadableStream<Uint8Array> | null = null;
+  const schedule = (): void => {
+    if (timer !== null || queue.length === 0) return;
+    const wait = Math.max(0, Math.ceil(queue[0]!.at - performance.now()));
+    timer = setTimeout(() => {
+      timer = null;
+      try {
+        const now = performance.now();
+        while (queue.length > 0 && queue[0]!.at <= now + 0.001) toZplc?.enqueue(Uint8Array.of(queue.shift()!.byte));
+      } catch {
+        // the stream was cancelled while bytes were on their way
+      }
+      schedule();
+    }, wait);
+  };
   const deliver = (chunk: Uint8Array): void => {
     if (byteMs <= 0) {
       toZplc?.enqueue(chunk);
@@ -112,19 +127,9 @@ export function damaged(port: SerialPort, options: { byteMs?: number } = {}) {
     }
     for (const byte of chunk) {
       due = Math.max(due, performance.now()) + byteMs;
-      const timer = setTimeout(
-        () => {
-          timers.delete(timer);
-          try {
-            toZplc?.enqueue(Uint8Array.of(byte));
-          } catch {
-            // the stream was cancelled while the byte was on its way
-          }
-        },
-        Math.max(0, due - performance.now()),
-      );
-      timers.add(timer);
+      queue.push({ byte, at: due });
     }
+    schedule();
   };
   const line = Object.create(port) as SerialPort;
   Object.defineProperties(line, {
@@ -140,8 +145,9 @@ export function damaged(port: SerialPort, options: { byteMs?: number } = {}) {
         readable = new ReadableStream({
           start: (controller) => void (toZplc = controller),
           cancel: () => {
-            for (const timer of timers) clearTimeout(timer);
-            timers.clear();
+            if (timer !== null) clearTimeout(timer);
+            timer = null;
+            queue.length = 0;
             return reader.cancel();
           },
         });

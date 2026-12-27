@@ -19,7 +19,7 @@ import {
 } from '../uploader/webserial';
 import type { ZPLCProjectConfig } from '../types';
 import { sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from './uploadTrace';
-import { lineMarkState, runChecked, runStop, startOver } from './checkedCommand';
+import { LINE_QUIET_MS, lineMarkState, runChecked, runStop, startOver } from './checkedCommand';
 import { abortable } from './abortable';
 import { StopCancelledError, StopInterruptedError } from './stopErrors';
 import { consumeSerialConsoleChunk, flushSerialConsoleRemainder } from './serialConsole';
@@ -640,17 +640,26 @@ export abstract class SerialDeviceLink {
     if (!connection || connection.lineMark === undefined) return;
     const mark = connection.lineMark;
     const end = Date.now() + CLOSING_MARK_WAIT_MS;
+    let last = connection._rxBuffer;
+    let changedAt = Date.now();
     let state = lineMarkState(connection, mark);
-    while (state !== 'settled' && Date.now() < end) {
+    while (state !== 'settled') {
       if (signal.aborted) throw new StopInterruptedError();
-      if (connection.isConnected === false) break;
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      const raw = connection._rxBuffer;
+      if (raw !== last) {
+        last = raw;
+        changedAt = Date.now();
+      }
       state = lineMarkState(connection, mark);
+      if (state === 'settled') break;
+      if (connection.isConnected === false) break;
+      const now = Date.now();
+      if (now >= end || (raw !== '' && now - changedAt >= LINE_QUIET_MS)) break;
+      await new Promise((resolve) => setTimeout(resolve, 5));
     }
     connection._rxBuffer = '';
     delete connection.lineMark;
-    if (state === 'settled') connection.lineUnknown = false;
-    else connection.lineUnknown = true;
+    connection.lineUnknown = state !== 'settled';
   }
 
   private pumpCommands(): void {

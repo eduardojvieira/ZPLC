@@ -209,6 +209,25 @@ describe('Stop goes first on the text link', () => {
     expect(made.executed.filter((line) => line === 'zplc stop').length).toBe(stops + 1);
   });
 
+  it('confirms Stop when a log line and a prompt printed again are beside its mark or its answer', async () => {
+    for (const log of ['[SCHED] Scheduler stopped\r\n', '\x1b[1;32m[00:00:01.100,000] <inf> zplc: scan\x1b[0m\r\n']) {
+      const mark = 'zz1"';
+      const connection = {
+        _rxBuffer: '',
+        isConnected: true,
+        lineUnknown: false,
+        writer: {
+          write: async (data: Uint8Array) => {
+            if (!new TextDecoder().decode(data).includes('zplc stop')) return;
+            connection._rxBuffer +=
+              `${mark}\r\n\x1b[1;31mnot terminated: "\r\n\x1b[m` + `\x1b[3D\x1b[J${log}\x1b[1;32mzplc:~$ \x1b[mOK: Scheduler stopped\r\n`;
+          },
+        },
+      } as unknown as SerialConnection;
+      await expect(runStop(connection, { budgetMs: 200 }), log).resolves.toBe('OK: Scheduler stopped');
+    }
+  });
+
   it('does not take an answer without the echo of the mark of this Stop', async () => {
     const writes: string[] = [];
     const connection = {
