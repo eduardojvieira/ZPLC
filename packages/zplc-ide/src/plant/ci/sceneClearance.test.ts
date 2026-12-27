@@ -9,7 +9,7 @@ import { compileScenario, runScenario } from '../../test-engine';
 import type { BodyPose, PartView, PlantSceneFile, PlantSnapshot, Quat, Vec3 } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
 import { parseScene } from '../core/scene';
-import { partModel, sensorMount } from '../view/models/index';
+import { partModel, pieceExtent, sensorMount } from '../view/models/index';
 import type { Piece } from '../view/models/shared';
 
 const SCENE_DIR = join(import.meta.dir, '../../../plant-scenes/three-axis-palletizing');
@@ -43,16 +43,8 @@ const mul = ([ax, ay, az, aw]: Quat, [bx, by, bz, bw]: Quat): Quat => [
   aw * bz + ax * by - ay * bx + az * bw,
   aw * bw - ax * bx - ay * by - az * bz,
 ];
-const ownHalf = (p: Piece): Vec3 => {
-  const s = p.shape;
-  if (s.kind === 'box') return [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2];
-  const [a, b] =
-    s.kind === 'cylinder'
-      ? [s.radius, s.radius]
-      : [Math.max(...s.section.map((q) => Math.abs(q[0]))), Math.max(...s.section.map((q) => Math.abs(q[1])))];
-  const along = s.length / 2;
-  return s.axis === 'x' ? [along, b, a] : s.axis === 'y' ? [a, along, b] : [a, b, along];
-};
+/** The half extents in the frame of the part, before the piece's own turn: the box of it in that frame. */
+const ownHalf = (p: Piece): Vec3 => pieceExtent({ ...p, q: undefined, yaw: 0 });
 const boxOf = (c: Vec3, q: Quat, h: Vec3, name: string): Obb => ({
   c,
   r: [turn(q, [1, 0, 0]), turn(q, [0, 1, 0]), turn(q, [0, 0, 1])],
