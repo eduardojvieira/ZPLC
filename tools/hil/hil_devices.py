@@ -49,7 +49,7 @@ class SerialTransport:
         except ImportError as error:
             raise DeviceError(f"pyserial is not installed for {sys.executable}: run this script with the Python of the firmware workspace (${{ZPLC_FW_WS:-~/zplc-zephyr-ws}}/.venv/bin/python3), which has it, or pip install pyserial") from error
         self.port = port
-        self._serial = serial.Serial(port, baud, timeout=timeout)
+        self._serial = serial.Serial(port, baud, timeout=timeout, exclusive=True, write_timeout=2)
 
     @property
     def in_waiting(self) -> int:

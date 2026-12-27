@@ -3,8 +3,11 @@
 # ---- HIL-007: the serial port is a parameter or is found from USB identifiers ----
 import os
 import socket
+import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 import hil_ports
 from hil_ports import DeviceRefused, PortError, require_board_serial_port, resolve_port
@@ -83,6 +86,61 @@ class ResolvePortTests(unittest.TestCase):
                 fresh.list_serial_ports()
         self.assertIn(sys.executable, str(caught.exception))
         self.assertIn(".venv/bin/python3", str(caught.exception))
+
+
+class SerialTransportTests(unittest.TestCase):
+    """The port has one owner, and a Stop to a port that takes nothing ends instead of blocking without a limit."""
+
+    def test_the_port_is_opened_exclusive_and_with_a_write_timeout(self):
+        import hil_devices  # noqa: PLC0415
+
+        created = []
+
+        class FakeSerial:
+            def __init__(self, *args, **kwargs):
+                created.append((args, kwargs))
+                self.port = args[0]
+
+            def write(self, data):
+                return len(data)
+
+            def close(self):
+                pass
+
+        with mock.patch.dict(os.environ), mock.patch.dict(sys.modules, {"serial": SimpleNamespace(Serial=FakeSerial, SerialTimeoutException=OSError)}):
+            os.environ.pop("ZPLC_HIL_FORBID_SERIAL", None)
+            hil_devices.SerialTransport("/dev/ttyACM9")
+        self.assertEqual(len(created), 1)
+        _args, kwargs = created[0]
+        self.assertIs(kwargs.get("exclusive"), True)
+        self.assertEqual(kwargs.get("write_timeout"), 2)
+
+    def test_a_stop_that_the_port_does_not_take_ends_and_says_the_program_may_be_running(self):
+        import hil_devices  # noqa: PLC0415
+        import zplc_tester  # noqa: PLC0415
+        from zplc_tester import ZPLCTester  # noqa: PLC0415
+
+        class Full:
+            kind = "serial"
+            in_waiting = 0
+            port = "/dev/fake"
+
+            def write(self, data):
+                raise OSError("Write timeout")
+
+            def read(self, size=1):
+                return b""
+
+            def reset_input_buffer(self):
+                pass
+
+            def close(self):
+                pass
+
+        ticks = iter(range(100))
+        self.assertFalse(zplc_tester.leave_stopped(ZPLCTester(transport=Full()), None, 3, lambda: next(ticks), lambda _: None))
+        self.assertIn("THE PROGRAM MAY BE RUNNING", zplc_tester.MAY_BE_RUNNING)
+        self.assertIsInstance(hil_devices.SerialTransport, type)
 
 
 class BoardSerialPortTests(unittest.TestCase):
