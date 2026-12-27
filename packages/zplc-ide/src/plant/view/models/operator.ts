@@ -370,7 +370,7 @@ const SIGNAL_ROLE: Record<(typeof STACK_COLOURS)[number], readonly [Role, Role]>
   red: ['signalRed', 'signalRedOff'],
 };
 
-/** The ways the wires of a stack light may leave its foot, as turns about its pole: to its back, and if that is taken to a side or the front. */
+/** The ways the wires of a stack light may leave its foot, as turns about its pole: to its back, else to a side or the front. */
 const WIRE_TURNS = [0, -Math.PI / 2, Math.PI / 2, Math.PI] as const;
 /** How many they are; the plan of the scene picks one (`way` of ModelContext). */
 export const LIGHT_WAYS: Readonly<Record<string, number>> = { 'stack-light': WIRE_TURNS.length };
@@ -387,7 +387,7 @@ function stackLightCable(floor: number, way = 0): Piece[] {
   return [cable('conduit', path, 0.0055), ...floorBox('conduit', path.at(-1)!, floor)];
 }
 
-/** A stack light with the room that its foot and the box of its cable take on the floor, whichever way that goes. Any other part is as it is. */
+/** A stack light with the room that its foot and the box of its cable take on the floor, whichever way it goes; any other part as it is. */
 export function withFootRoom(view: PartView): PartView {
   if (view.part !== 'stack-light') return view;
   return { ...view, pose: { ...view.pose, size: [0.31, view.pose.size[1], 0.31] } };
