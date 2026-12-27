@@ -467,6 +467,19 @@ describe('COM-029 the checked command of the text link', () => {
     expect(lineMarkState(connection, mark)).toBe('waiting');
   });
 
+  it('a line of the log of the board beside a mark does not make it a damaged one', () => {
+    const mark = 'zz7"';
+    const log = '\x1b[8D\x1b[J\x1b[1;32m[00:00:01.100,000] <inf> zplc: scan\x1b[0m\r\n';
+    // the shell prints its prompt and the line again after each line of the log
+    const steps = [`zplc:~$ ${mark}${log.slice(0, 30)}`, log.slice(30), `zplc:~$ ${mark}\r\nnot terminated: "\r\n`, log, 'zplc:~$ '];
+    const connection = { _rxBuffer: '' } as unknown as SerialConnection;
+    const seen = steps.map((text) => {
+      connection._rxBuffer += text;
+      return lineMarkState(connection, mark);
+    });
+    expect(seen).toEqual(['waiting', 'waiting', 'waiting', 'waiting', 'settled']);
+  });
+
   it('startOver uses the same condition for its own mark', async () => {
     const attempt = async (answer: (mark: string) => string) => {
       let push: (text: string) => void = () => undefined;

@@ -33,7 +33,9 @@ const ansi = /\x1B\[[0-9;]*[a-zA-Z]/g;
 /** What the board sent, without colours and cursor moves. */
 const plain = (connection: SerialConnection) => connection._rxBuffer.replace(ansi, '');
 // eslint-disable-next-line no-control-regex
-const incompleteAnsi = /\x1B(?:\[[0-9;]*)?$/;
+const incomplete = /(?:\x1B(?:\[[0-9;]*)?|\[(?:\d[^\r\n]*)?)$/;
+/** A line of the log of the board, which can come at any moment. After it the shell prints its prompt and the line again. */
+const LOG_LINE = /\[\d{2}:\d{2}:\d{2}\.[^\r\n]*[\r\n]+/g;
 const REFUSAL = 'not terminated: "';
 const PROMPT = 'zplc:~$ ';
 
@@ -44,10 +46,11 @@ export type LineMarkState = 'waiting' | 'settled' | 'damaged';
  * the mark (a repeated command's OK, an ERROR, a prompt without the refusal) means the mark was damaged.
  */
 export function lineMarkState(connection: SerialConnection, mark: string): LineMarkState {
-  const at = connection._rxBuffer.indexOf(mark);
+  const text = connection._rxBuffer.replace(ansi, '').replace(LOG_LINE, '');
+  const at = text.lastIndexOf(mark);
   if (at < 0) return 'waiting';
-  let after = connection._rxBuffer.slice(at + mark.length).replace(ansi, '');
-  const pending = incompleteAnsi.exec(after);
+  let after = text.slice(at + mark.length);
+  const pending = incomplete.exec(after);
   if (pending) after = after.slice(0, pending.index);
   let index = 0;
   const skipBreaks = (): void => {

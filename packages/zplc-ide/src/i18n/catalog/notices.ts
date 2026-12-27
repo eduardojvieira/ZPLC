@@ -23,7 +23,7 @@ export const noticesEn = {
   'notices.deploy.failed': 'Deploy failed',
   'notices.stop.waiting': 'The board has not answered the stop yet',
   'notices.stop.waitingDetail':
-    'It may be saving the retained values. The program may still be running; ZPLC waits for the board up to {seconds} s, but stops trying after 2 s if a write does not end. Until then, do not assume that the program stopped.',
+    'It may be saving the retained values. The program may still be running; ZPLC waits up to {seconds} s and keeps trying. Until the board answers, do not assume that the program stopped.',
   'notices.reset.waiting': 'The board has not answered the reset yet',
   'notices.reset.waitingDetail':
     'It may be saving the retained values. ZPLC waits up to {seconds} s; until the board answers, do not assume that the runtime was reset.',
@@ -53,7 +53,7 @@ export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.deploy.failed': 'Falló la carga',
   'notices.stop.waiting': 'La placa todavía no respondió a la detención',
   'notices.stop.waitingDetail':
-    'Puede estar guardando los valores retenidos. El programa puede seguir en ejecución; ZPLC espera a la placa hasta {seconds} s, pero deja de intentarlo a los 2 s si una escritura no termina. Hasta entonces, no dé por detenido el programa.',
+    'Puede estar guardando los valores retenidos. El programa puede seguir en ejecución; ZPLC espera hasta {seconds} s y sigue intentándolo. Hasta que la placa responda, no dé por detenido el programa.',
   'notices.reset.waiting': 'La placa todavía no respondió al restablecimiento',
   'notices.reset.waitingDetail':
     'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por restablecido el runtime.',
