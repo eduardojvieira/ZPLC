@@ -19,6 +19,7 @@ import { type LDElement as LDElementType, isContact, isCoil, isFunctionBlock } f
 import { getDefaultPorts } from '../../models/fbd';
 import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
+import { Tooltip } from '../../ui';
 import { wireOf } from './powerFlow';
 import { splitFBIdentifier } from './fbLabel';
 import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR, RUNG_POWER, wrapLabel } from './ldLabels';
@@ -362,6 +363,53 @@ function CoilSymbol({ type, variable, selected, energized, energizedOut, valueDi
 // Function Block Symbol Component
 // =============================================================================
 
+type FBPorts = ReturnType<typeof getDefaultPorts>;
+
+/** The debug value of a port, with the TIME type its pin declares (SU-38). */
+function portDebug(
+  ports: FBPorts,
+  debugValues: DebugValuesMap | undefined,
+  instance: string | undefined,
+  portName: string,
+): DebugValueResult | undefined {
+  if (!debugValues || !instance) return undefined;
+  const info = debugValues.get(`${instance}.${portName}`);
+  const isTime = ports.outputs.some((port) => port.name === portName && port.type === 'TIME');
+  return info && isTime ? { ...info, type: 'TIME' } : info;
+}
+
+/** Ports and their values as a person reads them whole: `Q = ● T, ET = 1.5s`. */
+function portValuesText(
+  ports: FBPorts,
+  debugValues: DebugValuesMap | undefined,
+  instance: string | undefined,
+  list: readonly { name: string }[] = ports.outputs,
+): string {
+  return list
+    .map((port) => {
+      const info = portDebug(ports, debugValues, instance, port.name);
+      return `${port.name} = ${markedValue(sampleTone(info), formatValue(info))}`;
+    })
+    .join(', ');
+}
+
+/** The preset of a block as a person reads it; the power of the rung has its own words. */
+function presetTextOf(preset: string | undefined): string {
+  return preset === RUNG_POWER ? t('ld.rungPower') : (preset ?? '');
+}
+
+/** The whole text of a function block, as its tooltip gives it: type, instance, preset and, online, its output values. */
+function fbWholeText(
+  element: LDElementType,
+  debugValues: DebugValuesMap | undefined,
+  projectBlocks: readonly ProjectBlock[] | undefined,
+): string {
+  const ports = element.fbType ? getDefaultPorts(element.fbType, projectBlocks) : { inputs: [], outputs: [] };
+  const presetText = presetTextOf(element.parameters?.PT || element.parameters?.PV);
+  const values = debugValues && element.instance && ports.outputs.length > 0 ? portValuesText(ports, debugValues, element.instance) : '';
+  return [element.fbType || t('editors.ld.fb'), element.instance, presetText, values].filter(Boolean).join(', ');
+}
+
 interface FBSymbolProps {
   fbType?: string;
   instance?: string;
@@ -395,7 +443,7 @@ function FBSymbol({ fbType, instance, preset, selected, energized, energizedOut,
   const outputRows = FB_ROWS - typeLines.length - instanceLines.length;
   const outputs = showsOutputValues ? (ports.outputs.length > outputRows ? ports.outputs.slice(0, outputRows - 1) : ports.outputs) : [];
   const others = showsOutputValues ? ports.outputs.slice(outputs.length) : [];
-  const presetText = preset === RUNG_POWER ? t('ld.rungPower') : (preset ?? '');
+  const presetText = presetTextOf(preset);
   const presetWhole = preset === RUNG_POWER ? wrapLabel(presetText) : [presetText];
   const presetLines =
     !presetText || showsOutputValues || outputRows < 1
@@ -408,18 +456,9 @@ function FBSymbol({ fbType, instance, preset, selected, energized, energizedOut,
   const headerRows = typeLines.length + instanceLines.length;
 
   // Get debug value for a port
-  const getPortDebug = (portName: string): DebugValueResult | undefined => {
-    if (!debugValues || !instance) return undefined;
-    const info = debugValues.get(`${instance}.${portName}`);
-    // the monitor may give a time as the number it is stored in: the pin says that it is a time (SU-38)
-    const isTime = ports.outputs.some((port) => port.name === portName && port.type === 'TIME');
-    return info && isTime ? { ...info, type: 'TIME' } : info;
-  };
+  const getPortDebug = (portName: string): DebugValueResult | undefined => portDebug(ports, debugValues, instance, portName);
   /** Ports and their values as a person reads them whole: `Q = ● T, ET = 1.5s`. */
-  const portValues = (list: readonly { name: string }[]) =>
-    list
-      .map((port) => `${port.name} = ${markedValue(sampleTone(getPortDebug(port.name)), formatValue(getPortDebug(port.name)))}`)
-      .join(', ');
+  const portValues = (list: readonly { name: string }[]) => portValuesText(ports, debugValues, instance, list);
 
   return (
     <g>
@@ -643,6 +682,30 @@ export default function LDElement({
   };
 
   const elementDebug = getElementDebug();
+  const fbWhole = isFunctionBlock(element.type) ? fbWholeText(element, debugValues, projectBlocks) : undefined;
+  const interactive = (
+    <div
+      data-ld-element-id={element.id}
+      className={selectable ? 'focus-ring' : undefined}
+      draggable={draggable}
+      onDragStart={handleDragStart}
+      onClick={onClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={selectable ? 0 : undefined}
+      role={selectable ? 'button' : undefined}
+      aria-pressed={selectable ? selected : undefined}
+      aria-label={selectable ? selectionLabel : undefined}
+      style={{
+        width: '100%',
+        height: '100%',
+        cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
+        background: 'transparent',
+      }}
+      // Using namespace for React/SVG foreignObject compatibility
+      // @ts-expect-error xmlns required for foreignObject children
+      xmlns="http://www.w3.org/1999/xhtml"
+    />
+  );
 
   // Render the appropriate symbol based on element type
   const renderElement = () => {
@@ -712,27 +775,7 @@ export default function LDElement({
       {/* foreignObject overlay for drag-and-drop support */}
       {/* SVG <g> elements don't support HTML5 drag, so we use foreignObject */}
       <foreignObject x={0} y={0} width={CELL_WIDTH} height={CELL_HEIGHT}>
-        <div
-          data-ld-element-id={element.id}
-          className={selectable ? 'focus-ring' : undefined}
-          draggable={draggable}
-          onDragStart={handleDragStart}
-          onClick={onClick}
-          onKeyDown={handleKeyDown}
-          tabIndex={selectable ? 0 : undefined}
-          role={selectable ? 'button' : undefined}
-          aria-pressed={selectable ? selected : undefined}
-          aria-label={selectable ? selectionLabel : undefined}
-          style={{
-            width: '100%',
-            height: '100%',
-            cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
-            background: 'transparent',
-          }}
-          // Using namespace for React/SVG foreignObject compatibility
-          // @ts-expect-error xmlns required for foreignObject children
-          xmlns="http://www.w3.org/1999/xhtml"
-        />
+        {fbWhole ? <Tooltip content={fbWhole}>{interactive}</Tooltip> : interactive}
       </foreignObject>
     </g>
   );

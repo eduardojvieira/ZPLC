@@ -14,6 +14,7 @@
 import { ldFunctionLabel, ldFunctionPins, ldFunctionSpec } from '../../models/ldSupport';
 import type { LDElement as LDElementModel } from '../../models/ld';
 import type { Reading } from '../../monitoring/elementStates';
+import { Tooltip } from '../../ui';
 import { BOX_TOP, CELL_HEIGHT, CELL_WIDTH, COLORS, WIRE_Y } from './LDElement';
 import { wireOf } from './powerFlow';
 import { BOX_TEXT_GAP, BOX_TEXT_ROOM, charactersIn, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
@@ -176,47 +177,49 @@ export default function LDFunctionBox({
       ) : null}
       {/* foreignObject overlay for selection, keyboard and drag, as the other elements have */}
       <foreignObject x={0} y={0} width={CELL_WIDTH} height={CELL_HEIGHT}>
-        <div
-          data-ld-element-id={element.id}
-          className={selectable ? 'focus-ring' : undefined}
-          draggable={draggable}
-          onDragStart={(event) => {
-            if (!draggable) return;
-            event.dataTransfer.setData(
-              'application/zplc-ld-element',
-              JSON.stringify({ type: element.type, isMove: true, fromRung: rungId, fromRow: element.row, fromCol: element.col }),
-            );
-            event.dataTransfer.effectAllowed = 'move';
-            event.dataTransfer.setDragImage(event.currentTarget, CELL_WIDTH / 2, CELL_HEIGHT / 2);
-            onDragStart?.(element);
-          }}
-          onClick={onClick}
-          onKeyDown={(event) => {
-            if (
-              !onClick ||
-              event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              (event.key !== 'Enter' && event.key !== ' ')
-            )
-              return;
-            event.preventDefault();
-            onClick();
-          }}
-          tabIndex={selectable ? 0 : undefined}
-          role={selectable ? 'button' : undefined}
-          aria-pressed={selectable ? selected : undefined}
-          aria-label={selectable ? label : undefined}
-          style={{
-            width: '100%',
-            height: '100%',
-            cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
-            background: 'transparent',
-          }}
-          // @ts-expect-error xmlns required for foreignObject children
-          xmlns="http://www.w3.org/1999/xhtml"
-        />
+        <Tooltip content={label}>
+          <div
+            data-ld-element-id={element.id}
+            className={selectable ? 'focus-ring' : undefined}
+            draggable={draggable}
+            onDragStart={(event) => {
+              if (!draggable) return;
+              event.dataTransfer.setData(
+                'application/zplc-ld-element',
+                JSON.stringify({ type: element.type, isMove: true, fromRung: rungId, fromRow: element.row, fromCol: element.col }),
+              );
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setDragImage(event.currentTarget, CELL_WIDTH / 2, CELL_HEIGHT / 2);
+              onDragStart?.(element);
+            }}
+            onClick={onClick}
+            onKeyDown={(event) => {
+              if (
+                !onClick ||
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                (event.key !== 'Enter' && event.key !== ' ')
+              )
+                return;
+              event.preventDefault();
+              onClick();
+            }}
+            tabIndex={selectable ? 0 : undefined}
+            role={selectable ? 'button' : undefined}
+            aria-pressed={selectable ? selected : undefined}
+            aria-label={selectable ? label : undefined}
+            style={{
+              width: '100%',
+              height: '100%',
+              cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
+              background: 'transparent',
+            }}
+            // @ts-expect-error xmlns required for foreignObject children
+            xmlns="http://www.w3.org/1999/xhtml"
+          />
+        </Tooltip>
       </foreignObject>
     </g>
   );
