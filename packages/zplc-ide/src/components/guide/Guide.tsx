@@ -8,6 +8,7 @@ import { LESSON_INDEX } from '../../generated/lessonIndex';
 import { buildCourseView, trackSupport } from '../../learn/course';
 import { useLearnUi } from '../../learn/learnUi';
 import { useLearnProgress } from '../../learn/progressState';
+import { useLessonStageMirror } from '../../learn/lessonStageMirror';
 import { useGuideCheckCommand } from '../../commands/bind/guide';
 import { lessonRefusalText, useLessonCheck } from '../../learn/useLessonCheck';
 import { AskAssistantButton } from '../agent/AskAssistantButton';
@@ -76,6 +77,8 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const openStage = useLearnUi((state) => (state.stage?.lessonId === lessonId ? state.stage.index : 0));
   const lessons = learnLessonCatalog[locale];
   const lesson = lessons.find((candidate) => candidate.id === lessonId) ?? lessons[0]!;
+  const stageKey = lesson.stageKeys[Math.min(openStage, lesson.stageKeys.length - 1)] ?? lesson.stageKeys[0]!;
+  useLessonStageMirror(lesson.id, stageKey);
   const lessonView = ordered.find((candidate) => candidate.id === lesson.id);
   const locked = lessonView?.state === 'locked';
   const lessonEntry = LESSON_INDEX.lessons.find((candidate) => candidate.id === lesson.id);
@@ -295,7 +298,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           ))}
           <AskAssistantButton
             label={t('assistant.askHint')}
-            intent={() => lessonIntent(lesson.id, lesson.title, lesson.stageKeys[openStage])}
+            intent={() => lessonIntent(lesson.id, lesson.title)}
             className="mt-1 underline underline-offset-2"
           />
           {hideSolutions ? (

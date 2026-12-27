@@ -89,6 +89,7 @@ export const PACKAGED_PRELOAD_SURFACE = [
   'isElectron',
   'learnProgress',
   'learnWorkspace',
+  'lessonStage',
   'mcpConnection',
   'menu',
   'nativeSimulation',

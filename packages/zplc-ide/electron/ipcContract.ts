@@ -68,6 +68,9 @@ export const LEARN_PROGRESS_CHANNEL = {
 /** Opening the app-owned workspace of a lesson (LRN-003): one lesson id in, the window's project folder out. */
 export const LEARN_WORKSPACE_CHANNEL = { OPEN: 'learn-workspace:open' } as const;
 
+/** The lesson and stage the Guide has open (AIX-002): reported on each change and cleared when the Guide closes. */
+export const LESSON_STAGE_CHANNEL = { REPORT: 'lesson-stage:report', CLEAR: 'lesson-stage:clear' } as const;
+
 /**
  * The MCP connection panel (AIX-007): preview the config of one client, write exactly that preview, run the local self-check.
  * Each takes a client name or nothing; the main process picks the folder and computes every path.
@@ -167,6 +170,7 @@ export const IPC_INVOKE_CHANNELS: readonly string[] = [
   ...values(AI_PROVIDER_CHANNEL),
   ...values(LEARN_PROGRESS_CHANNEL),
   ...values(LEARN_WORKSPACE_CHANNEL),
+  ...values(LESSON_STAGE_CHANNEL),
   ...values(MCP_CONNECTION_CHANNEL),
   ...values(SESSION_CHANNEL),
   PORT_CHOICE_CHANNEL.CHOOSE,

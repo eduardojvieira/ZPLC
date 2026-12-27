@@ -13,6 +13,7 @@ import { isNamedDrop, restoreHidden } from '../src/ai/hiddenFields.js';
 import { languageNotes } from '../src/ai/languageNotes.js';
 import { manifestSensitivePaths, manifestView } from '../src/ai/manifestPrivacy.js';
 import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
+import { readOpenLessonStage, type LessonStage } from '../shared/lessonStageModel.js';
 import { aiEndpointOrigin, canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
 
 export type AiErrorCode =
@@ -78,7 +79,7 @@ export interface AiRequest {
   failedScenarios?: FailedScenario[];
   facts?: Record<string, boolean | number>;
   selection?: { startLine: number; endLine: number; text: string } | { element: string };
-  /** The lesson the person is in; whether its solutions are hidden is read here from `<userData>`, never taken from this. */
+  /** The lesson the person is in; its open stage and whether solutions are hidden are read here from `<userData>`. */
   lessonContext?: { lessonId: string; stage?: string };
   locale?: 'en' | 'es';
   /** The last exchanges of this conversation (AI-18), oldest first; dropped first when the body is too large. */
@@ -473,6 +474,8 @@ export interface AiProviderOptions {
   fetch?: FetchLike;
   /** Whether the classroom setting hides lesson solutions (`electron/learnPolicy.ts`); a failure, or no reader, means hidden. */
   solutionsHidden?: () => Promise<boolean>;
+  /** The last stage the person had open in the Guide (`electron/lessonStage.ts`); a failure, or no reader, gives no stage. */
+  lessonStage?: () => Promise<LessonStage | undefined>;
   /** The lesson's entry of `LESSON_INDEX` and its text in the interface locale, for the lesson a request names. */
   lessonOf?: (
     lessonId: string,
@@ -653,7 +656,10 @@ export function createAiProvider(options: AiProviderOptions) {
    * The lesson of a request and whether its solutions are hidden. The open folder says which lesson it is, so the rule holds for
    * every way into the Assistant and a request cannot leave it out (R4-29); the one a request names counts in any other folder.
    */
-  async function lessonOfRequest(root: string, request: AiRequest): Promise<{ lessonId: string; hidden: boolean } | undefined> {
+  async function lessonOfRequest(
+    root: string,
+    request: AiRequest,
+  ): Promise<{ lessonId: string; hidden: boolean; stageAllowed: boolean } | undefined> {
     const userData = await realpath(options.userDataPath).catch(() => options.userDataPath);
     const folder = lessonOfFolder(root, join(userData, 'learn-workspaces'));
     const lessonId = folder?.lessonId ?? request.lessonContext?.lessonId;
@@ -664,12 +670,26 @@ export function createAiProvider(options: AiProviderOptions) {
     } catch {
       /* unreadable: hidden */
     }
-    return { lessonId, hidden };
+    return { lessonId, hidden, stageAllowed: folder?.own !== false };
+  }
+  /** The stage saved in `<userData>` when it belongs to this lesson and the folder is its own; a failure gives none. */
+  async function stageOfLesson(lesson: { lessonId: string; stageAllowed: boolean }): Promise<string | undefined> {
+    if (!lesson.stageAllowed) return undefined;
+    try {
+      const saved = options.lessonStage ? await options.lessonStage() : await readOpenLessonStage(options.userDataPath);
+      return saved?.lessonId === lesson.lessonId ? saved.stage : undefined;
+    } catch {
+      return undefined;
+    }
   }
   /** The one project context (`src/ai/projectContext.ts`): from the saved files, the last run the renderer reports and the lesson. */
-  async function projectContext(root: string, request: AiRequest, lesson: { lessonId: string; hidden: boolean } | undefined) {
+  async function projectContext(
+    root: string,
+    request: AiRequest,
+    lesson: { lessonId: string; hidden: boolean; stageAllowed: boolean } | undefined,
+  ) {
     const lessonEntry = lesson && (await options.lessonOf?.(lesson.lessonId, request.locale ?? 'en'));
-    const stage = request.lessonContext?.lessonId === lesson?.lessonId ? request.lessonContext?.stage : undefined;
+    const stage = lesson ? await stageOfLesson(lesson) : undefined;
     const context = buildProjectContext(
       {
         scene: await readJsonFile(root, 'scene.json', CONTEXT_FILE_LIMIT),

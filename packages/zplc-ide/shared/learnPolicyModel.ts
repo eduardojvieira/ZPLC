@@ -6,8 +6,7 @@
  * Reading fails closed: a missing, linked, corrupt, oversized or foreign file, or no user-data folder at all, means the
  * solutions are hidden.
  */
-import { lstat, readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { readPrivateFile } from './privateFileModel.js';
 
 export interface LearnPolicy {
   hideSolutions: boolean;
@@ -39,13 +38,6 @@ export function readLearnPolicy(raw: string): LearnPolicy {
 
 /** True unless `<userData>` holds a regular, unlinked, small file with a valid policy that shows the solutions. */
 export async function readSolutionsHidden(userDataPath: string | undefined): Promise<boolean> {
-  if (!userDataPath) return true;
-  const file = path.join(userDataPath, LEARN_POLICY_FILENAME);
-  try {
-    const status = await lstat(file);
-    if (!status.isFile() || status.size > LEARN_POLICY_MAX_BYTES) return true;
-    return readLearnPolicy(await readFile(file, 'utf8')).hideSolutions;
-  } catch {
-    return true;
-  }
+  const read = await readPrivateFile(userDataPath, LEARN_POLICY_FILENAME, LEARN_POLICY_MAX_BYTES);
+  return read.status === 'ok' ? readLearnPolicy(read.text).hideSolutions : true;
 }

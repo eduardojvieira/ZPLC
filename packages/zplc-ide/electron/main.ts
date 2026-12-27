@@ -30,8 +30,9 @@ import { createToolExecutionAudit } from './toolExecutionAudit.js';
 import { createSerialPortBroker } from './serialPortBroker.js';
 import { createAiProvider } from './aiProvider.js';
 import { readSolutionsHidden } from '../shared/learnPolicyModel.js';
-import { createLessonLoader, lessonIndexPath } from './lessonIndexLoader.js';
+import { createLessonIndex, lessonIndexPath, type LessonIndexReader } from './lessonIndexLoader.js';
 import { createLearnProgressStore } from './learnProgressStore.js';
+import { createLessonStageStore, readOpenLessonStage } from './lessonStage.js';
 import { createRecentProjects } from './recentProjects.js';
 import { registerAppLifecycle } from './appLifecycle.js';
 import { PRODUCT_NAME as APP_WINDOW_TITLE } from './productName.js';
@@ -164,6 +165,8 @@ function spawnToolWorker(): ToolWorkerProcess {
 const toolWorkerHost = createToolWorkerHost({ spawn: spawnToolWorker });
 let aiProvider: ReturnType<typeof createAiProvider> | null = null;
 let learnProgress: ReturnType<typeof createLearnProgressStore> | null = null;
+let lessonStage: ReturnType<typeof createLessonStageStore> | null = null;
+let lessonIndex: LessonIndexReader | null = null;
 
 // Packaging is the trust boundary; inherited NODE_ENV must not enable dev behavior.
 const isDev = !app.isPackaged;
@@ -529,6 +532,8 @@ function setupIPC(): void {
     serialPorts,
     learnProgress: () => learnProgress,
     learnWorkspaceRoot: () => path.join(app.getPath('userData'), 'learn-workspaces'),
+    lessonStage: () => lessonStage,
+    lessonStages: (lessonId) => (lessonIndex ? lessonIndex.stagesOf(lessonId) : Promise.resolve(undefined)),
     userDataFolder: () => app.getPath('userData'),
     mcpCommand: () => resolveMcpCommand(process.env),
     mcpSelfCheck: (request) =>
@@ -648,17 +653,20 @@ app
     session.defaultSession.setSpellCheckerLanguages([]);
     const toolApi = (await import(toolApiUrl)) as Pick<ToolApiModule, 'isToolExecutionEnvelope'>;
     await toolExecutionAudit.open(app.getPath('userData'), toolApi.isToolExecutionEnvelope);
-    // the classroom setting is read from <userData> on every request, fail closed;
+    // the classroom setting and the open stage are read from <userData> on every request, fail closed;
     // the lesson text is read from the generated index, and a failure to read it means no lesson block
+    lessonIndex = createLessonIndex(
+      lessonIndexPath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDirectory: __dirname }),
+    );
     aiProvider = createAiProvider({
       userDataPath: app.getPath('userData'),
       vault: safeStorage,
       solutionsHidden: () => readSolutionsHidden(app.getPath('userData')),
-      lessonOf: createLessonLoader(
-        lessonIndexPath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDirectory: __dirname }),
-      ),
+      lessonStage: () => readOpenLessonStage(app.getPath('userData')),
+      lessonOf: lessonIndex.lessonOf,
     });
     learnProgress = createLearnProgressStore(app.getPath('userData'));
+    lessonStage = createLessonStageStore(app.getPath('userData'));
     recentProjects = createRecentProjects(app.getPath('userData'));
     sessionStore = createSessionStore(app.getPath('userData'));
     recoveryStore = createRecoveryStore(app.getPath('userData'));
@@ -700,7 +708,7 @@ app
 registerAppLifecycle(app, {
   platform: process.platform,
   onQuit: () => toolWorkerHost.dispose(),
-  writesSettled: () => Promise.all([sessionStore?.settled(), shellPreferences.settled()]).then(() => undefined),
+  writesSettled: () => Promise.all([sessionStore?.settled(), shellPreferences.settled(), lessonStage?.settled()]).then(() => undefined),
 });
 
 // Handle second instance (single instance lock)
