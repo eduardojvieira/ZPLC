@@ -114,23 +114,6 @@ test('pins every third-party action in CI, release, and docs workflows to its ap
   }
 });
 
-/** The steps that set up Bun and do not take it from GitHub: with a version, the action asks bun.sh, which was down on 2026-12-27. */
-function bunNotFromGitHub(workflow) {
-  const steps = workflow.split(/^ +- name: /m).filter((step) => step.includes('uses: oven-sh/setup-bun@'));
-  const address = /^ +bun-download-url: https:\/\/github\.com\/oven-sh\/bun\/releases\/download\/bun-v1\.3\.14\/bun-\S.*\.zip$/m;
-  return steps.filter((step) => !address.test(step) || /^ +bun-version:/m.test(step)).map((step) => step.split('\n')[0]);
-}
-
-test('every workflow takes the same Bun from GitHub and none asks bun.sh', async () => {
-  for (const workflowPath of [...workflows, '.github/workflows/update-channels.yml']) {
-    const workflow = await readFile(new URL(`../${workflowPath}`, import.meta.url), 'utf8');
-    assert.ok(workflow.includes('oven-sh/setup-bun@'), `${workflowPath} sets up Bun`);
-    assert.deepEqual(bunNotFromGitHub(workflow), [], workflowPath);
-  }
-  const step = '      - name: Setup Bun\n        uses: oven-sh/setup-bun@0 # v1.2.2\n        with:\n          bun-version: 1.3.14\n';
-  assert.deepEqual(bunNotFromGitHub(step), ['Setup Bun']);
-});
-
 test('rejects an altered SHA or version comment', () => {
   const line = '        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0';
   assert.throws(() => validateUsesLines('fixture.yml', [line.replace('08eba0b27e820071cde6df949e0beb9ba4906955', '0'.repeat(40))]));

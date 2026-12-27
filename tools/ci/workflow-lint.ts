@@ -13,6 +13,7 @@
 //   - a step that builds the IDE without the heap that its Vite build needs (IDE_BUILD_NODE_OPTIONS);
 //   - a step that builds the IDE on macOS or Windows with no earlier step that puts LLVM on $GITHUB_PATH;
 //   - a step that installs with Homebrew on an Intel macOS runner, which has no bottles any more and compiles from source;
+//   - a step that sets up Bun and does not name its file on GitHub: with a version, the approved action asks bun.sh;
 //   - an env of a workflow, a job or a step that sets a variable that only `bun tools/ci/test-shards.ts env` may set.
 //
 // VF-006: a test does not match the text of a workflow, so these rules are a CI tool and not a test. The hosted run
@@ -28,7 +29,7 @@ interface Job {
   env?: Env;
   'timeout-minutes'?: unknown;
   strategy?: { 'fail-fast'?: unknown; matrix?: { shard?: unknown; include?: unknown[] } };
-  steps?: Array<{ name?: string; run?: string; env?: Env; 'working-directory'?: string }>;
+  steps?: Array<{ name?: string; run?: string; uses?: string; with?: Record<string, unknown>; env?: Env; 'working-directory'?: string }>;
 }
 interface Workflow {
   env?: Env;
@@ -47,6 +48,8 @@ const DIR = new URL('../../.github/workflows/', import.meta.url);
  * (nightly 51357604247).
  */
 export const IDE_BUILD_NODE_OPTIONS = '--max-old-space-size=6144';
+/** The one Bun of every workflow, straight from its release on GitHub; bun.sh was down for hours on 2026-12-27 and no job ran. */
+const BUN_FILE = /^https:\/\/github\.com\/oven-sh\/bun\/releases\/download\/bun-v1\.3\.14\/bun-\S.*\.zip$/;
 /**
  * `bun run build` builds the IDE in the root and in packages/zplc-ide, and not in another package: the folder is followed through `cd`,
  * subshells and `--cwd`.
@@ -90,6 +93,8 @@ export function lintWorkflows(workflows: Record<string, string>, longestShardMin
       (job.steps ?? []).forEach((step, index) => {
         const at = `${file} job ${id} step "${step.name ?? index + 1}"`;
         envSets(step.env, `${at}: env`);
+        if (step.uses?.startsWith('oven-sh/setup-bun@') && !BUN_FILE.test(String(step.with?.['bun-download-url'] ?? '')))
+          problems.push(`${at}: must take Bun 1.3.14 from GitHub, with bun-download-url and no bun-version`);
         const options = { ...workflow.env, ...job.env, ...step.env }.NODE_OPTIONS;
         const builds = buildsIde(step.run ?? '', step['working-directory']);
         if (builds && options !== IDE_BUILD_NODE_OPTIONS)

@@ -1,12 +1,13 @@
 // Browser-modifier guard: an editing or shortcut chord in a browser test goes through the browser harness's `pressMod`, which sends
 // the primary modifier of the system (Control, or Cmd on macOS). A bare `press('Ctrl+Z')` sends Control on macOS and tests the wrong
 // key there. The product's own Control chords (Ctrl+Alt+…, Ctrl+Enter, Ctrl+Space, Ctrl+Home/End) are not editing chords and stay
-// with `press`.
+// with `press`. The journeys of scripts/journeys014 follow it too, with the `pressMod` of scripts/journeyKeys.ts.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const SOURCE = join(ROOT, 'packages/zplc-ide/src');
+const JOURNEYS = join(ROOT, 'packages/zplc-ide/scripts/journeys014');
 const BARE = /\.press\(.*?Ctrl\+(?:Shift\+)?[ACVXYSZFKacvxyszk]\b/;
 
 export interface BareCtrlPress {
@@ -26,10 +27,12 @@ export function bareCtrlPresses(text: string): BareCtrlPress[] {
 }
 
 export function browserTestFiles(): string[] {
-  return readdirSync(SOURCE, { recursive: true })
-    .map(String)
-    .filter((name) => name.endsWith('.browser.test.ts'))
-    .map((name) => join(SOURCE, name));
+  const tests = readdirSync(SOURCE, { recursive: true }).map(String);
+  const journeys = readdirSync(JOURNEYS).filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'));
+  return [
+    ...tests.filter((name) => name.endsWith('.browser.test.ts')).map((name) => join(SOURCE, name)),
+    ...journeys.map((name) => join(JOURNEYS, name)),
+  ];
 }
 
 export function offenders(): Array<BareCtrlPress & { file: string }> {

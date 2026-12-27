@@ -1,6 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { commandById } from '../src/commands/registry';
 import {
   chordEvent,
@@ -58,20 +56,6 @@ test('pressMod on darwin sends one Meta key down and up through the page, and on
     ['Input.dispatchKeyEvent', 'keyUp', 4],
     ['press', 'Ctrl+A'],
   ]);
-});
-
-test('the journeys of review 4 send select all and save with the modifier of the platform, not with Control', () => {
-  const dir = join(import.meta.dir, 'journeys014');
-  const found = readdirSync(dir)
-    .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
-    .flatMap((file) =>
-      readFileSync(join(dir, file), 'utf8')
-        .split('\n')
-        .map((line, index) => ({ line, where: `${file}:${index + 1}` }))
-        .filter(({ line }) => /\.press\(['"]Ctrl\+(?:A|S)['"]\)/.test(line))
-        .map(({ line, where }) => `${where}: ${line.trim()}`),
-    );
-  expect(found).toEqual([]);
 });
 
 test('the Stop button is named as the app names it on each platform', () => {
