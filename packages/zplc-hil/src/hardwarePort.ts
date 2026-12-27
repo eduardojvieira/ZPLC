@@ -167,6 +167,8 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     if (this.released) return this.released;
     const report: ReleaseReport = { ok: false, forcesCleared: false, stopped: false, errors: [] };
     try {
+      // Stop before releasing the input forces: clearing them while the program still runs would let it scan with
+      // the real inputs and drive the outputs for those scans; once stopped, the outputs are already safe.
       await this.link.stop();
       report.stopped = (await this.link.status()).state.toLowerCase() !== 'running';
       if (!report.stopped) report.errors.push('the device still reports running after STOP');

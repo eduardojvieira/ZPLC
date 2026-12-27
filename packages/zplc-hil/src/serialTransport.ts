@@ -11,13 +11,21 @@ import {
   typeLine,
 } from './checkedLine';
 import type { LineTimes, ShellLine } from './checkedLine';
+import { runStop } from '../../zplc-ide/src/runtime/stopText';
+import { SPOIL_LINE } from '../../zplc-ide/src/runtime/shellText';
 import { assertRealSerialPort } from './ports';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
 
 const PROMPT = 'zplc:~$';
-const SPOIL_LINE = `${CLEAR_LINE}${CLEAR_LINE}zzz"\r\n`;
 const TIMES: LineTimes = { echoMs: 1000, syncMs: 2000 };
+const CONFIRMED_RETRY_MS = 400;
+const CONFIRMED_SLOW_AFTER_MS = 2_000;
+const CONFIRMED_SLOW_RETRY_MS = 2_000;
+const CONFIRMED_BUDGET_MS = 30_000;
+const CONFIRMED_WRITE_MS = 2_000;
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1B\[[0-9;]*[A-Za-z]/g;
 
 /** What this uses of a port of `serialport`. */
 interface OpenPort {
@@ -51,6 +59,7 @@ export class SerialShellTransport implements ShellTransport {
   /** No answer to an earlier line can still come. */
   private synced = false;
   private secretWindow = false;
+  private marks = 0;
   private readonly port: OpenPort;
   private readonly times: LineTimes;
   private readonly line: ShellLine = {
@@ -111,6 +120,108 @@ export class SerialShellTransport implements ShellTransport {
     return new Promise((resolve, reject) => {
       this.port.write(typed, (error) => (error ? reject(error) : resolve()));
     });
+  }
+
+  /**
+   * The text-shell Stop of the application (`packages/zplc-ide/src/runtime/stopText.ts`): it repeats a blind Stop, each
+   * with its own refused mark, and only an answer after the echo of that mark confirms it.
+   */
+  async stop(budgetMs = CONFIRMED_BUDGET_MS): Promise<void> {
+    const self = this;
+    const connection = {
+      get _rxBuffer(): string {
+        return self.buffer;
+      },
+      set _rxBuffer(value: string) {
+        self.buffer = value;
+        if (value === '') self.pendingLine = '';
+      },
+      get marks(): number {
+        return self.marks;
+      },
+      set marks(value: number) {
+        self.marks = value;
+      },
+      get isConnected(): boolean {
+        return self.port.isOpen;
+      },
+      lineUnknown: false,
+      writer: {
+        write: (data: Uint8Array) => self.write(new TextDecoder().decode(data)),
+      },
+    };
+    try {
+      await runStop(connection as unknown as Parameters<typeof runStop>[0], { budgetMs });
+    } catch (error) {
+      throw new Error(`zplc stop was not confirmed in ${budgetMs} ms (${(error as Error).message})`);
+    } finally {
+      this.synced = false;
+    }
+    this.buffer = '';
+    this.pendingLine = '';
+  }
+
+  /** A command without arguments that is the same when repeated: send it with its own mark until the board confirms it. */
+  private async repeatConfirmed(command: string, confirms: (line: string) => boolean, budgetMs = CONFIRMED_BUDGET_MS): Promise<void> {
+    const started = Date.now();
+    const deadline = started + budgetMs;
+    let nextAt = started;
+    let mark = '';
+    let seenMark = false;
+    let writing = false;
+    let writtenAt = 0;
+    let writeError: Error | undefined;
+    for (;;) {
+      const now = Date.now();
+      if (now >= deadline) throw new Error(`${told(command)} was not confirmed in ${budgetMs} ms`);
+      if (writing && now - writtenAt >= CONFIRMED_WRITE_MS) throw new Error(`the write of ${told(command)} did not finish in ${CONFIRMED_WRITE_MS} ms`);
+      if (writeError) throw writeError;
+      if (!seenMark && mark !== '') {
+        const at = this.buffer.lastIndexOf(mark);
+        if (at >= 0) {
+          seenMark = true;
+          this.buffer = this.buffer.slice(at + mark.length);
+        }
+      }
+      if (seenMark) {
+        const lines = this.buffer.replace(ANSI, '').split(/\r?\n/);
+        lines.pop(); // a line still on its way is no answer
+        for (const line of lines) {
+          const trimmed = line.trim().replace(/^(?:zplc:~\$ )+/, '');
+          if (confirms(trimmed)) {
+            this.buffer = '';
+            this.pendingLine = '';
+            this.synced = false;
+            return;
+          }
+        }
+      }
+      if (!writing && now >= nextAt) {
+        this.marks += 1;
+        mark = `zz${this.marks}"`;
+        seenMark = false;
+        this.buffer = '';
+        this.pendingLine = '';
+        const text = `${SPOIL_LINE}shell echo on\r\n${mark}\r\n${command}\r`;
+        writing = true;
+        writtenAt = now;
+        nextAt = now + (now - started < CONFIRMED_SLOW_AFTER_MS ? CONFIRMED_RETRY_MS : CONFIRMED_SLOW_RETRY_MS);
+        this.write(text).then(
+          () => {
+            writing = false;
+          },
+          (error: Error) => {
+            writing = false;
+            writeError = error;
+          },
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  }
+
+  async clearForces(): Promise<void> {
+    await this.repeatConfirmed('zplc dbg force clear_all', (line) => /^OK:.*\bcleared all force entries\b/i.test(line));
   }
 
   private async confirmWindow(what: string): Promise<void> {

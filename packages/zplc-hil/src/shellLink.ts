@@ -5,6 +5,9 @@ import type { BuildIdentity, DeviceIdentity, DeviceLink, DeviceStatus, ForceEntr
 /** The lines of a serial shell: send one, get what the device printed until a marker. */
 export interface ShellTransport {
   send(line: string, options?: { waitFor?: string; timeoutMs?: number }): Promise<string>;
+  /** Repeat an idempotent command on a clean line until the board confirms it (the serial shell does this with its own mark). */
+  stop?(budgetMs?: number): Promise<void>;
+  clearForces?(): Promise<void>;
   onLine?(listener: (line: string) => void): () => void;
   close(): Promise<void>;
 }
@@ -27,6 +30,28 @@ export class ShellLink implements DeviceLink {
   constructor(transport: ShellTransport, kind: LinkKind = 'serial') {
     this.transport = transport;
     this.kind = kind;
+  }
+
+  /** A transport without its own repeated form: try again on a clean line until the board confirms it, or the limit passes. */
+  private async retry(command: string): Promise<void> {
+    const started = Date.now();
+    const deadline = started + 30_000;
+    let last: Error | undefined;
+    for (;;) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      try {
+        await this.run(command, { waitFor: 'OK:', ok: true, timeoutMs: Math.min(1_000, remaining) });
+        return;
+      } catch (error) {
+        last = error as Error;
+      }
+      const wait = Date.now() - started < 2_000 ? 400 : 2_000;
+      const left = deadline - Date.now();
+      if (left <= 0) break;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(wait, left)));
+    }
+    throw last ?? new Error(`${told(command)} was not confirmed in 30000 ms`);
   }
 
   private async run(command: string, options: { waitFor?: string; timeoutMs?: number; ok?: true | string } = {}): Promise<string> {
@@ -120,7 +145,8 @@ export class ShellLink implements DeviceLink {
   }
 
   async stop(): Promise<void> {
-    await this.run('zplc stop', { waitFor: 'OK:', ok: true });
+    if (this.transport.stop) return this.transport.stop();
+    await this.retry('zplc stop');
   }
 
   async reset(): Promise<void> {
@@ -147,7 +173,8 @@ export class ShellLink implements DeviceLink {
   }
 
   async clearForces(): Promise<void> {
-    await this.run('zplc dbg force clear_all', { waitFor: 'OK:', ok: true });
+    if (this.transport.clearForces) return this.transport.clearForces();
+    await this.retry('zplc dbg force clear_all');
   }
 
   async forces(): Promise<ForceEntry[]> {
