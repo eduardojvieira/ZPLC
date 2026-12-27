@@ -1,16 +1,21 @@
-import { CLEAR_LINE, carriesSecret, closeLine, isChecked, isReadOnly, refuseNonAscii, told, toldAnswer, typeLine } from './checkedLine';
+import {
+  CLEAR_LINE,
+  carriesSecret,
+  closeLine,
+  isChecked,
+  isReadOnly,
+  refuseNonAscii,
+  stripMark,
+  told,
+  toldAnswer,
+  typeLine,
+} from './checkedLine';
 import type { LineTimes, ShellLine } from './checkedLine';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
 
 const PROMPT = 'zplc:~$';
 const SPOIL_LINE = `${CLEAR_LINE}${CLEAR_LINE}zzz"\r\n`;
-// eslint-disable-next-line no-control-regex
-const UNCHECKED_MARK = new RegExp(
-  '(?:\\x1B\\[[0-9;?]*[A-Za-z])*zzz"[ \\r\\n]*(?:\\x1B\\[[0-9;?]*[A-Za-z])*not terminated: "' +
-    '[ \\r\\n]*(?:\\x1B\\[[0-9;?]*[A-Za-z])*zplc:~\\$ ',
-  'g',
-);
 const TIMES: LineTimes = { echoMs: 1000, syncMs: 2000 };
 
 /** What this uses of a port of `serialport`. */
@@ -158,7 +163,7 @@ export class SerialShellTransport implements ShellTransport {
           reject(error);
         });
       });
-      const answer = checked ? rawAnswer : rawAnswer.replace(UNCHECKED_MARK, '');
+      const answer = checked ? rawAnswer : stripMark(rawAnswer);
       if (checked) {
         this.synced = await closeLine(this.line, this.times);
         closed = true;

@@ -21,7 +21,7 @@ from pathlib import Path
 
 import hil_endpoints
 from bench import Unsupported
-from zplc_tester import PIECE
+from zplc_tester import PIECE, note_cleanup_errors
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "packages/zplc-ide/src/cli/index.ts"
@@ -317,11 +317,15 @@ class BenchSteps:
         return _signed32(found)
 
     def stop_and_clear(self) -> None:
-        """Stop first: it waits for nothing, and it goes out whatever happens to the forces."""
-        try:
-            self.tester.send("zplc stop", wait_for="OK:")
-        finally:
-            self.tester.send("zplc dbg force clear_all")
+        """Stop first and clear the forces; a body error stays the one read, with any cleanup errors noted."""
+        errors = self.tester.stop_and_clear()
+        if not errors:
+            return
+        body = sys.exc_info()[1]
+        if body is not None:
+            note_cleanup_errors(body, errors)
+            return
+        raise errors[0]
 
     def reconnect(self, seconds: float = 30.0) -> None:
         """After a reset the USB port of a board goes away and comes back: open it again and wait for the shell."""

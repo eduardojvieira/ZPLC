@@ -169,6 +169,7 @@ def carries_secret(command: str) -> bool:
 
 
 def secret_window(ser) -> bool:
+    # A KeyboardInterrupt or other end while the window is open leaves it open until the next command that is not Stop.
     return bool(getattr(ser, "_zplc_secret_window", False))
 
 
@@ -186,6 +187,17 @@ def told_answer(text: str, command: str, ser=None, window: bool | None = None) -
         return text
     verdict = _verdict(text)
     return f"{verdict}: {HIDDEN}" if verdict else HIDDEN
+
+
+def strip_mark(text: str) -> str:
+    """Remove the refused mark line (with or without the prompt before it) and its refusal line, line by line."""
+    kept = []
+    for line in text.splitlines(keepends=True):
+        plain = ANSI.sub("", line).strip()
+        if re.fullmatch(r'(?:zplc:~\$\s*)?zzz"', plain) or re.fullmatch(r'not terminated:\s*"', plain):
+            continue
+        kept.append(line)
+    return "".join(kept)
 
 
 def expected_echo(line: str) -> bytes:

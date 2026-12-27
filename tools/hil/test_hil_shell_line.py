@@ -873,6 +873,32 @@ class FirmwareShell(unittest.TestCase):
         self.assertIn('"count":1', forces)
         self.assertIn('"addr":4096', forces)
 
+    def test_mark_text_does_not_reach_the_parser_with_a_log_line_in_each_place(self):
+        from zplc_tester import shell_answer  # noqa: PLC0415
+
+        self.port.reset_input_buffer()
+        self.port.write(b'\x15\x15zplc version\r\n\x15\x15zzz"\r\n')
+        raw, end = "", time.monotonic() + 3.0
+        while time.monotonic() < end:
+            raw += self.port.read(4096).decode("utf-8", "replace")
+            if 'zzz"' in raw and "not terminated" in raw and raw.rstrip().endswith("zplc:~$"):
+                break
+            time.sleep(0.01)
+        self.assertIn('zzz"', raw)
+        lines = raw.splitlines(keepends=True)
+        log = "[00:00:01.100,000] <inf> zplc: injected\r\n"
+        for at in range(len(lines) + 1):
+            with self.subTest(at=at):
+                before = "".join(lines[:at])
+                if before and not before.endswith(("\n", "\r")):
+                    before += "\r\n"
+                damaged = before + log + "".join(lines[at:])
+                cleaned = checked_line.strip_mark(damaged)
+                answer = shell_answer(cleaned, "zplc version")
+                self.assertIn("ZPLC Runtime", answer or "")
+                self.assertNotIn('zzz"', answer or "")
+                self.assertNotIn("not terminated", answer or "")
+
     def test_200_healthy_checked_commands_take_under_200_ms_and_none_is_refused(self):
         from zplc_tester import ZPLCTester  # noqa: PLC0415
 

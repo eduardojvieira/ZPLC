@@ -183,7 +183,10 @@ function verdictOf(text: string): string | undefined {
   return undefined;
 }
 
-/** Whether a command carries a secret that opens a secret window. */
+/**
+ * Whether a command carries a secret that opens a secret window. A KeyboardInterrupt or other end while the window is
+ * open leaves it open until the next command that is not Stop; Stop goes out at once and its answer stays hidden.
+ */
 export const carriesSecret = (command: string): boolean => SECRET.test(command);
 
 /** What may be returned and logged: inside a secret window, or for a secret command, only verdict and a fixed sentence. */
@@ -198,6 +201,20 @@ export function refuseNonAscii(command: string): void {
   for (let at = 0; at < command.length; at += 1) {
     if (command.charCodeAt(at) > 0x7f) throw new Error('the shell drops every byte over 0x7F: the command was refused, nothing was sent');
   }
+}
+
+const MARK_LINE = /^(?:zplc:~\$\s*)?zzz"$/;
+const REFUSAL_LINE = /^not terminated:\s*"$/;
+
+/** Remove the refused mark line (with or without the prompt before it) and its refusal line, line by line. */
+export function stripMark(text: string): string {
+  return text
+    .split(/(?<=\n)/)
+    .filter((line) => {
+      const plain = line.replace(ANSI, '').trim();
+      return !MARK_LINE.test(plain) && !REFUSAL_LINE.test(plain);
+    })
+    .join('');
 }
 
 /** What the shell echoes for `line` typed without damage: its bytes and the breaks at the width of the terminal. */

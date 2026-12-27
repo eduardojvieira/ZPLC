@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { CLEAR_LINE, guarded, toldAnswer } from '../src/checkedLine';
+import { CLEAR_LINE, guarded, stripMark, toldAnswer } from '../src/checkedLine';
 import { SerialShellTransport } from '../src/serialTransport';
 import { ShellLink } from '../src/shellLink';
 import { allowed, COMMANDS, SimShell, tokensAndQuote } from './shellSim';
@@ -283,6 +283,19 @@ describe('a line that names an address or a value runs only when the board has i
     expect(heard.join('\n')).not.toContain('"secret"');
   });
 
+  test('stripMark removes mark lines and refusal with a log line in each place', () => {
+    const log = '[00:00:01.100,000] <inf> zplc: a log line';
+    const pieces = ['OK: done', 'zplc:~$ zzz"', 'not terminated: "', 'zplc:~$ '];
+    for (let at = 0; at <= pieces.length; at += 1) {
+      const text = `${[...pieces.slice(0, at), log, ...pieces.slice(at)].join('\r\n')}\r\n`;
+      const cleaned = stripMark(text);
+      expect(cleaned).not.toContain('zzz"');
+      expect(cleaned).not.toContain('not terminated');
+      expect(cleaned).toContain('OK: done');
+      expect(cleaned).toContain(log);
+    }
+  });
+
   test('a byte over 0x7F is refused before anything is written', async () => {
     const port = new Port();
     await expect(open(port).send('zplc config set hostname "caf\u00e9"', { waitFor: 'OK:', timeoutMs: 50 })).rejects.toThrow(/0x7F/);
@@ -302,6 +315,34 @@ describe('a line that names an address or a value runs only when the board has i
     const port = new SwallowsEnter();
     await expect(open(port).send(FORCE, { waitFor: 'OK:', timeoutMs: 50 })).rejects.toThrow(/not known/);
     expect(port.ran).toEqual([]);
+  });
+
+  test('an unchecked answer with a log line in each place carries no mark text', async () => {
+    const log = '[00:00:01.100,000] <inf> zplc: a log line';
+    const pieces = ['zplc stop', 'OK: Scheduler stopped', 'zplc:~$ zzz"', 'not terminated: "', 'zplc:~$ '];
+    for (let at = 0; at <= pieces.length; at += 1) {
+      const lines = [...pieces.slice(0, at), log, ...pieces.slice(at)];
+      const text = `${lines.join('\r\n')}\r\n`;
+      let listener: ((chunk: Buffer) => void) | undefined;
+      const rawPort = {
+        isOpen: true,
+        on(_event: 'data', next: (chunk: Buffer) => void) {
+          listener = next;
+        },
+        write(_data: string, callback: (error?: Error | null) => void) {
+          callback();
+          listener?.(Buffer.from(text, 'latin1'));
+        },
+        close(callback: (error?: Error | null) => void) {
+          callback();
+        },
+      };
+      const transport = SerialShellTransport.on(rawPort as unknown as Port, FAST);
+      const answer = await transport.send('zplc stop', { waitFor: 'OK:', timeoutMs: 100 });
+      expect(answer).toContain('OK: Scheduler stopped');
+      expect(answer).not.toContain('zzz"');
+      expect(answer).not.toContain('not terminated');
+    }
   });
 
   test('the double keeps history without repeats and models tab, ctrl+T and ESC swallowing a byte', () => {

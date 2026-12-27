@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checked_line import close_line, is_checked, send_line, told_answer  # noqa: E402
+from checked_line import close_line, is_checked, send_line, strip_mark, told_answer  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 
 
@@ -166,7 +166,7 @@ def send_cmd(
                 break
             continue
         consecutive_empty = 0
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
     result = [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
@@ -263,7 +263,7 @@ def collect_logs(ser: serial.Serial, timeout_s: float) -> list[str]:
         raw = ser.readline()
         if not raw:
             continue
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
     return lines

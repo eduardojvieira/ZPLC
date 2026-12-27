@@ -24,7 +24,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from contextlib import suppress
 import time
 from pathlib import Path
 
@@ -33,6 +32,7 @@ import hil_guard
 import hil_record
 from hil_devices import DeviceError, HostRuntimeDevice, SerialTransport, open_fake
 from language_tester import LanguageTester
+from zplc_tester import note_cleanup_errors
 from run_chain import DEFAULT_OUT, find_board
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,9 +88,12 @@ def trace(tester: LanguageTester, program: list[int], stimulus: list[tuple[int, 
                 time.sleep(SAMPLE_S)
         return changes
     finally:
-        for command in ("zplc stop", "zplc dbg force clear_all"):  # Stop first: it waits for nothing
-            with suppress(Exception):
-                tester.send(command)
+        errors = tester.stop_and_clear()
+        body = sys.exc_info()[1]
+        if body is not None:
+            note_cleanup_errors(body, errors)
+        elif errors:
+            raise errors[0]
 
 
 def first_difference(simulated: list[list[int]], bench: list[list[int]]) -> str:

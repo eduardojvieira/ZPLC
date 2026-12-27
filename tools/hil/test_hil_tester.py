@@ -611,6 +611,71 @@ class CheckedLines(unittest.TestCase):
                     self.assertEqual([line for line in wire.ran if "0x28" in line or "0x2 " in line], ["zplc dbg poke 0x28 12"])
 
 
+class CleanupAndMark(unittest.TestCase):
+    def test_strip_mark_takes_mark_lines_and_refusal_wherever_they_are(self):
+        log = "[00:00:01.100,000] <inf> zplc: a log line"
+        pieces = ["zplc stop", "OK: done", 'zplc:~$ zzz"', 'not terminated: "', "zplc:~$ "]
+        for at in range(len(pieces) + 1):
+            with self.subTest(at=at):
+                text = "\r\n".join(pieces[:at] + [log] + pieces[at:]) + "\r\n"
+                cleaned = checked_line.strip_mark(text)
+                self.assertNotIn('zzz"', cleaned)
+                self.assertNotIn('not terminated', cleaned)
+                self.assertIn("OK: done", cleaned)
+                self.assertIn(log, cleaned)
+                raw = [p + "\r\n" for p in pieces]
+                raw.insert(at, log + "\r\n")
+                answer = zplc_tester.shell_answer(checked_line.strip_mark("".join(raw)), "zplc stop")
+                self.assertIn("OK: done", answer or "")
+                self.assertNotIn('zzz"', answer or "")
+                self.assertNotIn("not terminated", answer or "")
+
+    def test_stop_and_clear_tries_both_in_order_and_returns_both_errors(self):
+        tester = ZPLCTester(transport=Wire())
+        calls = []
+        errors = []
+
+        def fail(command, **options):
+            calls.append(command)
+            error = RuntimeError(f"{command} broke")
+            errors.append(error)
+            raise error
+
+        tester.send = fail
+        found = tester.stop_and_clear()
+        self.assertEqual(calls, ["zplc stop", "zplc dbg force clear_all"])
+        self.assertEqual(found, errors)
+
+    def test_a_body_error_keeps_its_text_and_notes_cleanup_errors(self):
+        import hil_steps  # noqa: PLC0415
+
+        class Steps(hil_steps.BenchSteps):
+            pass
+
+        tester = ZPLCTester(transport=Wire())
+        calls = []
+
+        def fail(command, **options):
+            calls.append(command)
+            raise RuntimeError(f"{command} broke")
+
+        tester.send = fail
+        steps = object.__new__(Steps)
+        steps.tester = tester
+        try:
+            raise ValueError("the body failed")
+        except ValueError as body:
+            with self.assertRaises(ValueError) as raised:
+                try:
+                    raise body
+                finally:
+                    steps.stop_and_clear()
+        self.assertIn("the body failed", str(raised.exception))
+        self.assertIn("zplc stop broke", str(raised.exception))
+        self.assertIn("zplc dbg force clear_all broke", str(raised.exception))
+        self.assertEqual(calls, ["zplc stop", "zplc dbg force clear_all"])
+
+
 class EvidenceHint(unittest.TestCase):
     def test_only_a_hardware_record_is_offered_for_evidence_refs(self):
         import run_chain  # noqa: PLC0415

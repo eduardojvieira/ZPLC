@@ -89,7 +89,7 @@ except ImportError:
 # generated contract (tools/contract/contract.json); this script keeps no copy (HIL-008).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checked_line import close_line, is_checked, send_line, told, told_answer  # noqa: E402
+from checked_line import close_line, is_checked, send_line, strip_mark, told, told_answer  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, end_like_ctrl_c, leave_stopped, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
@@ -134,7 +134,7 @@ def send_cmd(
                 break
             continue
         consecutive_empty = 0
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
     result = [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
@@ -167,7 +167,7 @@ def collect_logs(ser: serial.Serial, timeout_s: float) -> list[str]:
         raw = ser.readline()
         if not raw:
             continue
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
     return lines
@@ -468,26 +468,28 @@ def peek_u16(ser: serial.Serial, addr: int) -> int:
 
     ser.reset_input_buffer()
     send_line(ser, f"zplc dbg peek {hex(addr)} 2", synced=False)
-
-    deadline = time.time() + 8.0
-    lines: list[str] = []
-    while time.time() < deadline:
-        raw = ser.readline()
-        if not raw:
-            continue
-        line = clean(raw)
-        if not line:
-            continue
-        lines.append(line)
-        m = hex_dump_re.search(line)
-        if m:
-            lo = int(m.group(2), 16)
-            hi = int(m.group(3), 16)
-            return lo | (hi << 8)
-    raise AssertionError(
-        f"peek {hex(addr)}: hex dump line never appeared within 8s.\nLines:\n"
-        + "\n".join(lines[-20:])
-    )
+    try:
+        deadline = time.time() + 8.0
+        lines: list[str] = []
+        while time.time() < deadline:
+            raw = ser.readline()
+            if not raw:
+                continue
+            line = strip_mark(clean(raw))
+            if not line:
+                continue
+            lines.append(line)
+            m = hex_dump_re.search(line)
+            if m:
+                lo = int(m.group(2), 16)
+                hi = int(m.group(3), 16)
+                return lo | (hi << 8)
+        raise AssertionError(
+            f"peek {hex(addr)}: hex dump line never appeared within 8s.\nLines:\n"
+            + "\n".join(lines[-20:])
+        )
+    finally:
+        close_line(ser)
 
 
 # ---------------------------------------------------------------------------

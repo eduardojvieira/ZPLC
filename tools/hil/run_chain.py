@@ -390,13 +390,14 @@ class Chain(hil_steps.BenchSteps):
         """Always, and last: no force of this run outlives it and the board is left stopped, or the person hears that it may not be."""
         if self.tester is None:
             return
-        try:
-            self.tester.send("zplc dbg force clear_all", wait_for="OK:", timeout=3.0)
-        except (Exception, KeyboardInterrupt):  # the link may be gone; the device releases forces by itself then (COM-020)
-            pass
-        if not leave_stopped(self.tester, self.tester.again):
-            print(MAY_BE_RUNNING, file=sys.stderr)
-            self.record["steps"].append({"id": "release", "title": "The board is left stopped", "kind": "automatic", "result": "fail", "detail": MAY_BE_RUNNING})
+        errors = self.tester.stop_and_clear()
+        stopped = leave_stopped(self.tester, self.tester.again)
+        if errors or not stopped:
+            detail = MAY_BE_RUNNING if not stopped else "the cleanup reported errors"
+            if errors:
+                detail += ": " + "; ".join(str(error) for error in errors)
+            print(detail, file=sys.stderr)
+            self.record["steps"].append({"id": "release", "title": "The board is left stopped", "kind": "automatic", "result": "fail", "detail": detail})
 
     def selected_steps(self) -> set[str]:
         """Every measuring step on a bench; on a fake device or the host runtime only those --steps names."""
