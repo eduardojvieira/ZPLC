@@ -7,10 +7,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type * as THREE from 'three';
-import type { PlantSceneFile, PlantSnapshot, Quat } from '../contracts';
+import type { PartView, PlantSceneFile, PlantSnapshot, Quat, ScenePart, Vec3 } from '../contracts';
+import { WORKPIECE_SIZE } from '../core/parts/items';
 import '../core/plantCore'; // registers the shipped parts before the catalogue is read
 import { cameraFromPreset, cameraPosition, FIRST_VIEW_POLAR_MAX_DEG, type CameraState } from './camera';
 import { partShape } from './geometry';
+import { partModel } from './models/index';
+import { sensorMount } from './models/sensors';
+import type { Piece } from './models/shared';
 import { createRenderer, type PlantRenderer } from './renderer';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
@@ -414,4 +418,207 @@ describe('the geometry the renderer holds does not grow with the steps (memory g
     console.log(`geometry cache entries: ${alive[0]} at 2000 steps, ${alive[1]} at 20000 steps (limit ${limit})`);
     expect(Math.max(...alive)).toBeLessThanOrEqual(limit);
   }, 600_000);
+});
+
+describe('the opening view of colour-separation shows its sensors (owner decision 39)', () => {
+  type Box = { c: Vec3; inv: Quat; half: Vec3; slot: string; role: string; part: string };
+  const mul = ([ax, ay, az, aw]: Quat, [bx, by, bz, bw]: Quat): Quat => [
+    aw * bx + ax * bw + ay * bz - az * by,
+    aw * by - ax * bz + ay * bw + az * bx,
+    aw * bz + ax * by - ay * bx + az * bw,
+    aw * bw - ax * bx - ay * by - az * bz,
+  ];
+  const turn = ([x, y, z, w]: Quat, [vx, vy, vz]: Vec3): Vec3 => {
+    const tx = 2 * (y * vz - z * vy);
+    const ty = 2 * (z * vx - x * vz);
+    const tz = 2 * (x * vy - y * vx);
+    return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)];
+  };
+  const ownHalf = (p: Piece): Vec3 => {
+    const s = p.shape;
+    if (s.kind === 'box') return [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2];
+    const [a, b] =
+      s.kind === 'cylinder'
+        ? [s.radius, s.radius]
+        : [Math.max(...s.section.map((q) => Math.abs(q[0]))), Math.max(...s.section.map((q) => Math.abs(q[1])))];
+    const along = s.length / 2;
+    return s.axis === 'x' ? [along, b, a] : s.axis === 'y' ? [a, along, b] : [a, b, along];
+  };
+  const boxesOf = (views: readonly PartView[], parts: readonly PartView[], scenePart?: ScenePart): Box[] => {
+    const out: Box[] = [];
+    for (const view of views) {
+      const pq = view.pose.q as unknown as Quat;
+      const context = { travel: 0, mount: sensorMount(view, parts), ...(scenePart ? { scenePart } : {}) };
+      for (const piece of partModel(view, context) ?? []) {
+        if (!piece.visible) continue;
+        const own: Quat = piece.q ?? [0, Math.sin(piece.yaw / 2), 0, Math.cos(piece.yaw / 2)];
+        const q = mul(pq, own);
+        const at = turn(pq, piece.at);
+        out.push({
+          c: [at[0] + view.pose.p[0], at[1] + view.pose.p[1], at[2] + view.pose.p[2]],
+          inv: [-q[0], -q[1], -q[2], q[3]],
+          half: ownHalf(piece),
+          slot: piece.slot,
+          role: piece.role,
+          part: view.id,
+        });
+      }
+    }
+    return out;
+  };
+  const samplePoints = (b: Box): Vec3[] => {
+    const q: Quat = [-b.inv[0], -b.inv[1], -b.inv[2], b.inv[3]];
+    const out: Vec3[] = [b.c];
+    for (const sx of [-1, 0, 1])
+      for (const sy of [-1, 0, 1])
+        for (const sz of [-1, 0, 1]) {
+          if (sx === 0 && sy === 0 && sz === 0) continue;
+          const r = turn(q, [sx * b.half[0], sy * b.half[1], sz * b.half[2]]);
+          out.push([b.c[0] + r[0], b.c[1] + r[1], b.c[2] + r[2]]);
+        }
+    return out;
+  };
+  const aabb = (b: Box): { min: Vec3; max: Vec3 } => {
+    const q: Quat = [-b.inv[0], -b.inv[1], -b.inv[2], b.inv[3]];
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1])
+        for (const sz of [-1, 1]) {
+          const r = turn(q, [sx * b.half[0], sy * b.half[1], sz * b.half[2]]);
+          for (let k = 0; k < 3; k++) {
+            min[k] = Math.min(min[k]!, b.c[k] + r[k]);
+            max[k] = Math.max(max[k]!, b.c[k] + r[k]);
+          }
+        }
+    return { min: min as unknown as Vec3, max: max as unknown as Vec3 };
+  };
+  const overlaps = (a: { min: Vec3; max: Vec3 }, b: { min: Vec3; max: Vec3 }): boolean =>
+    [0, 1, 2].every((k) => a.min[k]! < b.max[k]! - 1e-9 && b.min[k]! < a.max[k]! - 1e-9);
+  const blocks = (b: Box, eye: Vec3, target: Vec3): boolean => {
+    const d: Vec3 = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]];
+    const o = turn(b.inv, [eye[0] - b.c[0], eye[1] - b.c[1], eye[2] - b.c[2]]);
+    const ld = turn(b.inv, d);
+    let t0 = 0;
+    let t1 = 0.999999;
+    for (let k = 0; k < 3; k++) {
+      const inv = 1 / ld[k]!;
+      let lo = (-b.half[k]! - o[k]!) * inv;
+      let hi = (b.half[k]! - o[k]!) * inv;
+      if (lo > hi) [lo, hi] = [hi, lo];
+      t0 = Math.max(t0, lo);
+      t1 = Math.min(t1, hi);
+      if (t0 > t1) return false;
+    }
+    return t0 <= t1;
+  };
+
+  it('no pusher piece covers a sensor body or lens, and neither sensor touches the pusher or the box paths', async () => {
+    const scene = loadScene('colour-separation');
+    const snapshot = await snapshotOf(scene);
+    const { r } = build(scene);
+    r.setSnapshot(snapshot);
+    r.resize(1280, 720);
+    const eye = cameraPosition(r.cameraState()) as Vec3;
+    r.dispose();
+
+    const pusherPart = scene.parts.find((p) => p.id === 'pusher')!;
+    const cfg = pusherPart.config as { strokeM?: number; widthM?: number; heightM?: number };
+    const [stroke, width, height] = [cfg.strokeM ?? 0.6, cfg.widthM ?? 0.4, cfg.heightM ?? 0.25];
+    const rad = (pusherPart.rotationYDeg * Math.PI) / 180;
+    const pusherAt = (fraction: number): PartView => ({
+      id: pusherPart.id,
+      part: 'pusher',
+      name: pusherPart.name,
+      pose: {
+        id: pusherPart.id,
+        part: 'pusher',
+        kind: 'box',
+        size: [width, height, 0.05],
+        p: [
+          pusherPart.position[0] + fraction * stroke * Math.sin(rad),
+          pusherPart.position[1] + 0.005 + height / 2,
+          pusherPart.position[2] + fraction * stroke * Math.cos(rad),
+        ],
+        q: [0, Math.sin(rad / 2), 0, Math.cos(rad / 2)],
+      },
+      state: { fraction, text: 'running', stuck: false },
+      signals: {},
+    });
+    const fractions = Array.from({ length: 101 }, (_, i) => i / 100);
+    const pusherBoxes = fractions.map((f) => boxesOf([pusherAt(f)], snapshot.parts, pusherPart));
+    const sensors = snapshot.parts.filter((p) => p.id === 'eye' || p.id === 'colour');
+    expect(sensors).toHaveLength(2);
+    const bodyOrLens = new Set(['housing', 'head', 'bezel', 'lamp', 'lens', 'lens-a', 'lens-b']);
+
+    for (const sensor of sensors) {
+      const parts = boxesOf([sensor], snapshot.parts);
+      const solid = parts.filter((b) => b.role !== 'beam' && !b.slot.startsWith('dash'));
+      expect(solid.some((b) => b.slot === 'post') || sensorMount(sensor, snapshot.parts) !== null).toBe(true);
+      for (const b of solid.filter((p) => bodyOrLens.has(p.slot))) {
+        for (let fi = 0; fi < fractions.length; fi++) {
+          const at = `colour-separation ${sensor.name} ${b.slot} at pusher ${fractions[fi]}`;
+          expect({ at, covered: pusherBoxes[fi]!.some((p) => blocks(p, eye, b.c)) }).toEqual({ at, covered: false });
+          const points = samplePoints(b);
+          expect({ at, seen: points.some((pt) => !pusherBoxes[fi]!.some((p) => blocks(p, eye, pt))) }).toEqual({
+            at,
+            seen: true,
+          });
+        }
+      }
+      for (let fi = 0; fi < fractions.length; fi++) {
+        for (const b of solid) {
+          const bb = aabb(b);
+          for (const p of pusherBoxes[fi]!) {
+            expect({ at: `colour-separation ${sensor.name} ${b.slot} vs pusher ${p.slot}`, touch: overlaps(bb, aabb(p)) }).toEqual({
+              at: `colour-separation ${sensor.name} ${b.slot} vs pusher ${p.slot}`,
+              touch: false,
+            });
+          }
+        }
+      }
+      const others = snapshot.parts.filter((p) => p.id !== sensor.id && p.id !== 'pusher');
+      for (const other of others) {
+        const otherBoxes = boxesOf([other], snapshot.parts);
+        for (const b of solid) {
+          const bb = aabb(b);
+          for (const o of otherBoxes) {
+            expect({ at: `colour-separation ${sensor.name} ${b.slot} vs ${other.name} ${o.slot}`, touch: overlaps(bb, aabb(o)) }).toEqual({
+              at: `colour-separation ${sensor.name} ${b.slot} vs ${other.name} ${o.slot}`,
+              touch: false,
+            });
+          }
+        }
+      }
+    }
+
+    const [wx, wy, wz] = WORKPIECE_SIZE;
+    const top = scene.parts.find((p) => p.id === 'infeed')!.position[1];
+    const source = scene.parts.find((p) => p.id === 'source')!;
+    const blue = scene.parts.find((p) => p.id === 'blue-bin')!;
+    const red = scene.parts.find((p) => p.id === 'red-bin')!;
+    const paths = [
+      {
+        name: 'main and outfeed belt',
+        min: [source.position[0] - wx / 2, top, -wz / 2] as Vec3,
+        max: [blue.position[0] + 0.2, top + wy + 0.01, wz / 2] as Vec3,
+      },
+      {
+        name: 'pusher and side belt',
+        min: [pusherPart.position[0] - wx / 2 - 0.05, top, -wz / 2] as Vec3,
+        max: [pusherPart.position[0] + wx / 2 + 0.05, top + wy + 0.01, red.position[2] + 0.2] as Vec3,
+      },
+    ];
+    for (const sensor of sensors) {
+      const solid = boxesOf([sensor], snapshot.parts).filter((b) => b.role !== 'beam' && !b.slot.startsWith('dash'));
+      for (const b of solid) {
+        const bb = aabb(b);
+        for (const path of paths)
+          expect({ at: `colour-separation ${sensor.name} ${b.slot} in ${path.name}`, hit: overlaps(bb, path) }).toEqual({
+            at: `colour-separation ${sensor.name} ${b.slot} in ${path.name}`,
+            hit: false,
+          });
+      }
+    }
+  }, 120_000);
 });
