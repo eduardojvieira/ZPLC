@@ -62,7 +62,7 @@ Un haz hasta un reflector a rangeM de distancia; detecta una pieza que corte el 
 
 `sensor-inductive`
 
-Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas pasan sin ser vistas. El haz parte de la posición del componente, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
+Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas pasan sin ser vistas. La zona de detección empieza a heightM sobre la posición del componente y corre a lo largo de +x durante rangeM; la vista 3D la dibuja como una línea. Señal: detect. Fallas: stuckOn, stuckOff.
 
 ### Ajustes
 
@@ -85,7 +85,7 @@ Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas
 
 `sensor-capacitive`
 
-Detecta cualquier pieza o tarima, sea metálica o no. El haz parte de la posición del componente, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
+Detecta cualquier pieza o tarima, sea metálica o no; el piso y las cintas nunca cuentan. La zona de detección empieza a heightM sobre la posición del componente y corre a lo largo de +x durante rangeM; la vista 3D la dibuja como una línea. Señal: detect. Fallas: stuckOn, stuckOff.
 
 ### Ajustes
 

@@ -5,6 +5,7 @@ import { createPlantCore } from '../plantCore';
 import { validateScene } from '../scene';
 import { SCENE_SCHEMA_VERSION } from '../sceneSchema';
 import { sensorParts } from './sensors';
+import { numericSensorParts } from './sensorsNumeric';
 
 const cores: PlantCore[] = [];
 afterEach(() => {
@@ -170,6 +171,20 @@ describe('inductive, capacitive and colour sensors', () => {
       expect(d.signals(part('eye', id, [0, 0, 0])).map((s) => s.name)).toEqual(
         id === 'sensor-colour' ? ['eye.detect', 'eye.match'] : ['eye.detect'],
       );
+    }
+  });
+
+  it('PRT-002 the inductive and capacitive sensors have a sensing range, not a beam, and the beam sensors keep their beam', () => {
+    const doc = (id: string) => [...sensorParts, ...numericSensorParts].find((x) => x.id === id)!.doc;
+    for (const id of ['sensor-inductive', 'sensor-capacitive']) {
+      for (const lang of ['en', 'es'] as const) {
+        expect({ id, lang, says: /\b(?:beam|haz)\b/i.test(doc(id)[lang]) }).toEqual({ id, lang, says: false });
+      }
+    }
+    for (const id of ['sensor-diffuse', 'sensor-retro', 'sensor-colour', 'light-array']) {
+      for (const lang of ['en', 'es'] as const) {
+        expect({ id, lang, says: /\b(?:beam|haz)\b/i.test(doc(id)[lang]) }).toEqual({ id, lang, says: true });
+      }
     }
   });
 
