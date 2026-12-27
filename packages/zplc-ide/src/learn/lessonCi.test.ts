@@ -9,7 +9,7 @@ import { itNative, nativeRuntimeBinary, platformLimit } from '../cli/nativeRunti
 import { lessonCheck } from './lessonCheck';
 import { lessonNeedsComm } from './commLimit';
 import { citedFiles, canonicalJson, expandText, textShape, type LessonProgramCheck } from './lessonPackage';
-import { PROJECTS_DIRECTORY, loadLessonPackages, validateCourse, type LessonPackage } from './lessonPackageFiles';
+import { PROJECTS_DIRECTORY, SCENES_DIRECTORY, loadLessonPackages, validateCourse, type LessonPackage } from './lessonPackageFiles';
 
 /**
  * Lesson CI (LRN-025). Every lesson package is checked, in both languages, against the real compiler, test engine and
@@ -137,6 +137,35 @@ if (part === 1) {
       expect(loaded.problems).toEqual([]);
       expect(validateCourse(loaded.packages)).toEqual([]);
       expect(loaded.packages.length).toBeGreaterThanOrEqual(10);
+    });
+
+    it('a scene lesson project carries the shipped scene, unless the lesson builds or changes it', () => {
+      const known: Record<string, string> = {
+        'plant-fault-actions starter plant_fault_actions_starter':
+          'the lesson sorts five boxes, so Emitter1 stops at five (the shipped scene emits nine)',
+        'plant-fault-actions solution plant_fault_actions':
+          'the lesson sorts five boxes, so Emitter1 stops at five (the shipped scene emits nine)',
+        'plant-manual-auto starter plant_manual_auto_starter':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+        'plant-manual-auto solution plant_manual_auto':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+        'plant-manual-auto-ladder starter plant_manual_auto_ladder_starter':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+        'plant-manual-auto-ladder solution plant_manual_auto_ladder':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+      };
+      const mismatches: string[] = [];
+      for (const { manifest } of loaded.packages) {
+        if (typeof manifest.scene !== 'string' || manifest.module === 19) continue;
+        const shipped = readFileSync(join(SCENES_DIRECTORY, manifest.scene, 'scene.json'), 'utf8');
+        for (const role of ['starter', 'solution'] as const) {
+          const project = manifest[role].project;
+          const file = join(PROJECTS_DIRECTORY, project, 'scene.json');
+          if (!existsSync(file) || readFileSync(file, 'utf8') !== shipped) mismatches.push(`${manifest.id} ${role} ${project}`);
+        }
+      }
+      expect(mismatches.sort()).toEqual(Object.keys(known).sort());
+      for (const reason of Object.values(known)) expect(reason.length).toBeGreaterThan(0);
     });
   });
 }

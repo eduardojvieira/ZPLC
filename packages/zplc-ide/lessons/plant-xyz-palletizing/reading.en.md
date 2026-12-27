@@ -42,10 +42,12 @@ These are the positions of the station, in metres from the start of each axis. A
 
 | Where the pad goes                      | X              | Y       | Z              |
 | --------------------------------------- | -------------- | ------- | -------------- |
-| On a box that waits at the blade        | 0 m            | 0.60 m  | 0 m            |
+| On a box that waits at the blade        | 0 m            | 0.60 m  | 0.72 m         |
 | Over the four places of a layer         | 0.88 or 1.32 m | —       | 0.53 or 0.87 m |
 | With the box resting on the pallet      | —              | 0.446 m | —              |
 | With the box resting on the first layer | —              | 0.746 m | —              |
+
+The pad takes the box at Z 0.72 m and not at 0, because it starts beside the belt and not over it.
 
 ## Numeric positions, tolerance bands and pattern arithmetic
 
@@ -59,7 +61,7 @@ Driving a numeric gantry through a repeated stack rests on three ideas:
 span: 6000
 signals:
   - { name: Grip, edges: [3310, 5420] }
-  - { name: Gripped, edges: [3310, 5420] }
+  - { name: Gripped, edges: [3330, 5430] }
 caption: On the first box of a run, Grip is on from 3.3 s to 5.4 s and Gripped follows it within a scan or two, because a vacuum pad attaches and releases almost at once
 ```
 
