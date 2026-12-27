@@ -7,6 +7,7 @@ import type { WatchForceEntry } from '../runtime/debugAdapter';
 import type { FactValue, PlantCore, PlantSceneFile } from '../plant/contracts';
 import { compileScenario, runScenario } from '../test-engine';
 import type { DebugMap } from '../compiler';
+import { __temporaryRemovalTestHooks } from '../../shared/temporaryRemoval';
 import { itNative, nativeRuntimeBinary } from './nativeRuntimeGuard';
 import { createNativeScenarioRuntime, createNativeScenarioSession } from './nativeScenarioRuntime';
 
@@ -394,6 +395,86 @@ describe('createNativeScenarioSession', () => {
     releaseStop?.();
     await closing;
     expect(calls).toEqual(['connect', 'disconnect', 'stop']);
+    expect(await scenarioRoots()).toEqual(before);
+  });
+
+  it('closes a session whatever becomes of its temporary folder, even after two busy answers or none at all', async () => {
+    const before = await scenarioRoots();
+    __temporaryRemovalTestHooks.delayMs = 0;
+    try {
+      for (const mode of ['twice', 'never'] as const) {
+        const attempts = new Map<string, number>();
+        let root = '';
+        __temporaryRemovalTestHooks.remove = async (path) => {
+          const count = (attempts.get(path) ?? 0) + 1;
+          attempts.set(path, count);
+          if (mode === 'twice' && count > 2) return rm(path, { recursive: true, force: true });
+          throw Object.assign(new Error('EBUSY: resource busy or locked, rm'), { code: 'EBUSY' });
+        };
+        const session = await createNativeScenarioSession(process.env, {
+          createLifecycle: (persistRoot) => {
+            root = persistRoot;
+            return {
+              adapter: {
+                connect: async () => undefined,
+                disconnect: async () => undefined,
+                loadProgram: async () => undefined,
+                reset: async () => undefined,
+                scenarioStep: async () => undefined,
+                listForcedValues: async () => [],
+                peek: async () => new Uint8Array([0]),
+                poke: async () => undefined,
+              },
+              supervisor: { stopSession: async () => undefined },
+            };
+          },
+        });
+        await expect(session.close()).resolves.toBeUndefined();
+        expect(attempts.get(root)).toBe(mode === 'twice' ? 3 : 6);
+        const left = (await scenarioRoots()).filter((entry) => !before.includes(entry));
+        expect(left).toEqual(mode === 'never' ? [root.slice(tmpdir().length + 1)] : []);
+      }
+    } finally {
+      __temporaryRemovalTestHooks.remove = undefined;
+      __temporaryRemovalTestHooks.delayMs = undefined;
+    }
+    for (const entry of (await scenarioRoots()).filter((name) => !before.includes(name)))
+      await rm(join(tmpdir(), entry), { recursive: true, force: true });
+    expect(await scenarioRoots()).toEqual(before);
+  });
+
+  it('still tells a failure to stop the simulator when the temporary folder also stays behind', async () => {
+    const before = await scenarioRoots();
+    let root = '';
+    __temporaryRemovalTestHooks.delayMs = 0;
+    __temporaryRemovalTestHooks.remove = () => {
+      throw Object.assign(new Error('EBUSY: resource busy or locked, rm'), { code: 'EBUSY' });
+    };
+    try {
+      const session = await createNativeScenarioSession(process.env, {
+        createLifecycle: (persistRoot) => {
+          root = persistRoot;
+          return {
+            adapter: {
+              connect: async () => undefined,
+              disconnect: async () => undefined,
+              loadProgram: async () => undefined,
+              reset: async () => undefined,
+              scenarioStep: async () => undefined,
+              listForcedValues: async () => [],
+              peek: async () => new Uint8Array([0]),
+              poke: async () => undefined,
+            },
+            supervisor: { stopSession: async () => Promise.reject(new Error('cannot stop')) },
+          };
+        },
+      });
+      await expect(session.close()).rejects.toThrow('cannot stop');
+    } finally {
+      __temporaryRemovalTestHooks.remove = undefined;
+      __temporaryRemovalTestHooks.delayMs = undefined;
+    }
+    await rm(root, { recursive: true, force: true });
     expect(await scenarioRoots()).toEqual(before);
   });
 

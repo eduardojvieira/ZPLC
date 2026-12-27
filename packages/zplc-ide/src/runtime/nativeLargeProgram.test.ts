@@ -14,6 +14,7 @@ import { createZplcFile } from '@zplc/compiler';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { isAllowedNativeSimulationRequest, NATIVE_PROGRAM_MAX_BYTES } from '../../electron/security';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compilerCompile } from '../cli/toolApi';
 import { bytesToHex } from './debugAdapter';
 import { NativeAdapter } from './nativeAdapter';
@@ -170,8 +171,7 @@ describe('native simulation of a large program', () => {
       return await run({ adapter, supervisor });
     } finally {
       await adapter.disconnect().catch(() => undefined);
-      await supervisor.stopSession().catch(() => undefined);
-      await rm(persistRoot, { recursive: true, force: true });
+      await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
     }
   }
 
@@ -317,8 +317,7 @@ if (process.platform === 'win32') {
           expect(stderr.join('\n')).toContain('stdin is read through the pipe handle (reader thread, ReadFile)');
         } finally {
           unsubscribe();
-          await supervisor.stopSession().catch(() => undefined);
-          await rm(persistRoot, { recursive: true, force: true });
+          await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
         }
       },
       20_000,
@@ -349,8 +348,7 @@ if (process.platform === 'win32') {
           }
           expect(performance.now() - started).toBeLessThan(1_500);
         } finally {
-          await supervisor.stopSession().catch(() => undefined);
-          await rm(persistRoot, { recursive: true, force: true });
+          await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
         }
       },
       20_000,

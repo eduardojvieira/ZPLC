@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import productManifest from '../../../../package.json';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNativeLoopback, loopbackBinary, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compilerCompile } from '../cli/toolApi';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { cellLocation } from './cases';
@@ -210,8 +211,7 @@ async function runProgram(env: Record<string, string>, until: (observed: Observe
     return observed!;
   } finally {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
     await rm(root, { recursive: true, force: true });
   }
 }

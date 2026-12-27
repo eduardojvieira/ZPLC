@@ -14,6 +14,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { releaseStaleDom } from './isolate';
 import { teardown } from './teardown';
 import { Cdp, freePort, HOST, killTree, openPage, stop, waitFor, type OwnedProcess } from '../../scripts/cdpHarness';
+import { pressMod as pressPlatformMod } from './platformChord';
 
 const PACKAGE = join(import.meta.dir, '..', '..');
 const DEFAULT_WAIT_MS = 120_000;
@@ -85,6 +86,14 @@ export class BrowserApp {
       },
       timeoutMs,
     );
+  }
+
+  /**
+   * Presses a chord whose `Ctrl` is the primary modifier of the system: Control, or Cmd (Meta) on macOS. Use it for the keys a
+   * text field or the command registry owns (select all, copy, paste, cut, undo, redo, save); `press` keeps the literal keys.
+   */
+  pressMod(chord: string, platform: NodeJS.Platform = process.platform): Promise<void> {
+    return pressPlatformMod(this, chord, platform);
   }
 
   /** Presses a chord such as `Ctrl+Enter` or `F2` on the focused element, as the keyboard sends it. */

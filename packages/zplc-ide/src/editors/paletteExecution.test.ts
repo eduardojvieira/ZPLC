@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,6 +8,7 @@ import { getAllFnNames } from '@zplc/compiler';
 import productManifest from '../../../../package.json';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compileSingleFileWithTask, type PLCLanguage } from '../compiler';
 import { getDefaultPorts, isFunctionBlock, type FBDBlock, type FBDConnection, type FBDModel, type FBDPort } from '../models/fbd';
 import { getToolboxItems } from '../models/ld';
@@ -60,8 +61,7 @@ async function run(language: PLCLanguage, content: string, scans: Scan[]): Promi
   const adapter = new NativeAdapter(supervisor);
   open.push(async () => {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
   });
   await adapter.connect();
   await adapter.loadProgram(built.zplcFile);

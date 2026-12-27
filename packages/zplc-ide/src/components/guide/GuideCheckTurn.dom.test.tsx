@@ -41,7 +41,8 @@ const record = {
 };
 const host = window as unknown as { electronAPI?: Record<string, unknown> };
 const before = host.electronAPI;
-const root = realpathSync(mkdtempSync(join(tmpdir(), 'busy-')));
+// The app canonicalises the folder with the native realpath, which expands the 8.3 name a Windows temp folder has.
+const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'busy-')));
 afterEach(() => {
   host.electronAPI = before;
   useNotifications.getState().clear();

@@ -2,13 +2,14 @@
 // variables that its debug map names are read from VM memory, and the states of its elements are what the diagram
 // would show. The trace is the runtime's, not a recorded guess: the same names, the same addresses.
 import { readFileSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect } from 'bun:test';
 import productManifest from '../../../../package.json';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compileSingleFileWithTask, type DebugMap, type PLCLanguage } from '../compiler';
 import { cellLocation } from '../conformance/cases';
 import { NativeAdapter } from '../runtime/nativeAdapter';
@@ -95,8 +96,7 @@ async function run(options: {
     return { map: built.debugMap, states };
   } finally {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
   }
 }
 

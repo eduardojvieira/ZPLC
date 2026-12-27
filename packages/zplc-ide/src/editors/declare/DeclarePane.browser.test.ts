@@ -208,7 +208,7 @@ describe('what is undone and what is deleted in the table of variables (LNG-010,
     test(`${language}: Ctrl+Z in another part undoes the last change of the diagram, and never the typing of a cell`, async () => {
       await show(language, { variables: { inputs: [], outputs: three, local: [] } });
       await app.click('[data-declare-field="outputs:0:address"]');
-      await app.press('Ctrl+a');
+      await app.pressMod('Ctrl+a');
       await app.type('%QX1.0');
       await enter();
       const edited = ['Out_1 %QX1.0', 'Out_2 %QX0.2', 'Out_3 %QX0.3'];
@@ -217,15 +217,15 @@ describe('what is undone and what is deleted in the table of variables (LNG-010,
       expect(await outputs()).toEqual(edited.slice(0, 2));
 
       await app.click('#console-tab-problems');
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       expect(await outputs()).toEqual(edited);
       expect(await cell('outputs:0:address')).toBe('%QX1.0');
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       expect(await outputs()).toEqual(['Out_1 %QX0.1', ...edited.slice(1)]);
       // there is nothing more to undo: nothing happens
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       expect(await outputs()).toEqual(['Out_1 %QX0.1', ...edited.slice(1)]);
-      await app.press('Ctrl+Shift+z');
+      await app.pressMod('Ctrl+Shift+z');
       expect(await outputs()).toEqual(edited);
 
       // the undo of the browser itself, as a text field elsewhere can ask for it when its own typing is all undone

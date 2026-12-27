@@ -10,7 +10,7 @@
  * not there or a run that is cut short gets no record, only the evidence of what happened.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -18,6 +18,7 @@ import productManifest from '../../../../package.json';
 import type { GradeRecord } from '../../shared/learnProgressModel';
 import type { LessonMisfit } from '../../shared/lessonMisfit';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
+import { removeTemporary } from '../../shared/temporaryRemoval';
 import { createNativeScenarioSession } from '../cli/nativeScenarioRuntime';
 import { testPreview } from '../cli/testPreview';
 import { scenarioRun, type TestRunResult, type TestsRunOptions, type ToolEvidence } from '../cli/toolApi';
@@ -64,7 +65,7 @@ export async function runSuppliedScenario(
     await writeFile(join(scratch, scenario.path), scenario.bytes, { mode: 0o600 });
     return await scenarioRun(scratch, scenarioId, options);
   } finally {
-    await rm(scratch, { recursive: true, force: true });
+    await removeTemporary(scratch);
   }
 }
 
@@ -232,6 +233,8 @@ async function runSceneLesson(
 }
 
 let runtimeVersionRead: { key: string; version: Promise<string> } | undefined;
+/** @internal Test-only seam: forget the cached runtime version read between cases. */
+export const __lessonCheckTestHooks = { resetRuntimeVersion: () => void (runtimeVersionRead = undefined) };
 /** The version the native runtime reports in its hello; read once per runtime binary. */
 function nativeRuntimeVersion(environment: NodeJS.ProcessEnv): Promise<string> {
   const key = environment.ZPLC_NATIVE_SIM_BIN ?? '';
@@ -248,7 +251,7 @@ function nativeRuntimeVersion(environment: NodeJS.ProcessEnv): Promise<string> {
       return hello.runtime_version;
     } finally {
       await supervisor.stopSession().catch(() => undefined);
-      await rm(persistRoot, { recursive: true, force: true });
+      await removeTemporary(persistRoot);
     }
   })();
   runtimeVersionRead = { key, version };

@@ -104,7 +104,7 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     await app.press('F2');
     const box = await app.axNode('combobox', /^Name of step LED_OFF/);
     expect(box.focused).toBe(true);
-    await app.press('ctrl+a'.replace('ctrl', 'Ctrl').replace('+a', '+a'));
+    await app.pressMod('Ctrl+a');
     await app.type('LED_IDLE');
     await app.press('Enter');
     await app.until(

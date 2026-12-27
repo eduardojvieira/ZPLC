@@ -1,7 +1,7 @@
 // What the window says of a program in motion, with the real controller, command bar and Watch table over the real zplc_runtime (R4-08,
 // R4-11).
 import { afterAll, afterEach, beforeEach, expect, it, spyOn } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { useEffect } from 'react';
@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import type { DebugAdapterEvents } from '../runtime/debugAdapter';
+import { cleanUp } from '../test/cleanUp';
 import { setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
@@ -33,6 +34,7 @@ afterAll(() => {
 let source = '';
 let persistRoot = '';
 let controller!: ReturnType<typeof useDebugController>;
+let supervisor!: NativeSimulationSupervisor;
 
 const build = () => {
   const built = compileSingleFileWithTask(source, 'ST', { sourceRef: 'src/main.st', programName: 'Main' });
@@ -66,7 +68,7 @@ function Workbench() {
 
 beforeEach(async () => {
   persistRoot = await mkdtemp(join(tmpdir(), 'zplc-running-'));
-  const supervisor = new NativeSimulationSupervisor({
+  supervisor = new NativeSimulationSupervisor({
     clientName: 'zplc-running-test',
     clientVersion: '0',
     environment: { ...process.env, ZPLC_NATIVE_SIM_BIN: nativeRuntimeBinary, ZPLC_PERSIST_ROOT: persistRoot },
@@ -95,7 +97,7 @@ afterEach(async () => {
   await dom.act(async () => controller.disconnect().catch(() => undefined));
   publishVmInfo(null);
   useNotifications.getState().clear();
-  await rm(persistRoot, { recursive: true, force: true });
+  await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
 });
 
 const press = (key: 'toolbar.run.label' | 'toolbar.step.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>

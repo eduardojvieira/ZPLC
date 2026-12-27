@@ -1,13 +1,14 @@
 // WE-06, SU-30: what a refusal of the simulation says, through the real runtime, the real handler table of the main process and the prefix
 // that Electron puts before the message of a rejected call; and the same over the runtime of the browser. No exception reaches the person.
 import { describe, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createIpcHandlers } from '../../electron/ipcHandlers';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { builtWasmModule, itWasm } from '../cli/wasmModuleGuard';
 import { compileSingleFileWithTask } from '../compiler';
 import { translatorFor } from '../i18n';
@@ -72,7 +73,7 @@ describe('a refusal of the simulation is a sentence, not an exception (WE-06)', 
       await body(adapter);
     } finally {
       await adapter.disconnect().catch(() => undefined);
-      await rm(root, { recursive: true, force: true });
+      await cleanUp(() => supervisor.stopSession().catch(() => undefined), root);
     }
   };
   itNative('native runtime', () => native(cases), 30_000);

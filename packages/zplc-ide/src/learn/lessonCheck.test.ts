@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { parseGradeRecord } from '../../shared/learnProgressModel';
+import { __temporaryRemovalTestHooks } from '../../shared/temporaryRemoval';
 import { gradeRecordedScenarioLesson, learnLessonCatalog } from '../components/learnLesson';
 import { presentWorkspaceTestResult } from '../components/workspaceTestPresentation';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import { scenarioRun } from '../cli/toolApi';
-import { lessonCheck } from './lessonCheck';
+import { __lessonCheckTestHooks, lessonCheck } from './lessonCheck';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 
 /**
@@ -173,6 +174,58 @@ describe('lesson check (LRN-022, LRN-023, LRN-026)', () => {
       expect(check.record.result).toBe('failed');
       expect(check.record.scenarioSha256).toBe(lesson.scenario.sha256);
       expect(check.record.assertions.total).toBe(lesson.scenario.assertions);
+    },
+    60_000,
+  );
+
+  itNative(
+    'a temporary folder that fails twice and then goes away does not change the grade',
+    async () => {
+      __lessonCheckTestHooks.resetRuntimeVersion();
+      const failures = new Map<string, number>();
+      __temporaryRemovalTestHooks.delayMs = 0;
+      __temporaryRemovalTestHooks.remove = async (path) => {
+        const count = (failures.get(path) ?? 0) + 1;
+        failures.set(path, count);
+        if (count <= 2) throw Object.assign(new Error('EBUSY: resource busy or locked, rm'), { code: 'EBUSY' });
+        await (await import('node:fs/promises')).rm(path, { recursive: true, force: true });
+      };
+      try {
+        const root = workspace();
+        solve(root);
+        const result = await lessonCheck(root, lesson.id, { clock: clock('2026-10-10T12:00:00.000Z') });
+        expect(result.ok && result.record.result).toBe('passed');
+        expect([...failures.values()].filter((count) => count === 3).length).toBeGreaterThan(0);
+      } finally {
+        __temporaryRemovalTestHooks.remove = undefined;
+        __temporaryRemovalTestHooks.delayMs = undefined;
+        for (const path of failures.keys()) rmSync(path, { recursive: true, force: true });
+      }
+    },
+    60_000,
+  );
+
+  itNative(
+    'a temporary folder that never goes away does not change the grade',
+    async () => {
+      __lessonCheckTestHooks.resetRuntimeVersion();
+      const attempts = new Set<string>();
+      __temporaryRemovalTestHooks.delayMs = 0;
+      __temporaryRemovalTestHooks.remove = (path) => {
+        attempts.add(path);
+        throw Object.assign(new Error('EBUSY: resource busy or locked, rm'), { code: 'EBUSY' });
+      };
+      try {
+        const root = workspace();
+        solve(root);
+        const result = await lessonCheck(root, lesson.id, { clock: clock('2026-10-10T12:00:00.000Z') });
+        expect(result.ok && result.record.result).toBe('passed');
+        expect(attempts.size).toBeGreaterThan(0);
+      } finally {
+        __temporaryRemovalTestHooks.remove = undefined;
+        __temporaryRemovalTestHooks.delayMs = undefined;
+        for (const path of attempts) rmSync(path, { recursive: true, force: true });
+      }
     },
     60_000,
   );

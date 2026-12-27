@@ -8,8 +8,10 @@
  * A file that is not a JSON object is refused and left as it is. No Electron import (IDE-033).
  */
 import { constants } from 'node:fs';
-import { copyFile, lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, sep } from 'node:path';
+
+import { removeTemporary } from '../../shared/temporaryRemoval.js';
 
 export const MCP_CLIENTS = ['claude-code', 'cursor', 'vscode'] as const;
 export type McpClient = (typeof MCP_CLIENTS)[number];
@@ -144,7 +146,7 @@ export async function writeClientConfig(
     await checkInside(folder, directory);
     await rename(temporary, preview.path);
   } catch (error) {
-    await rm(temporary, { force: true });
+    await removeTemporary(temporary);
     throw error;
   }
   return { path: preview.path, backup };
