@@ -162,3 +162,91 @@ describe('the hardware scenario command (HIL-003)', () => {
     }
   }, 120_000);
 });
+
+describe('when the program could not be confirmed stopped', () => {
+  async function recordOf(directory: string): Promise<{
+    result: string;
+    steps: Array<{ id: string; result: string; detail?: string }>;
+  }> {
+    const [file] = await readdir(directory);
+    return JSON.parse(await readFile(join(directory, file!), 'utf8')) as {
+      result: string;
+      steps: Array<{ id: string; result: string; detail?: string }>;
+    };
+  }
+
+  test('the last line of stderr says in capitals that it may still be running, and the record and exit code say it failed', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const code = await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(code).not.toBe(0);
+      expect(context.errors.join('\n')).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      expect(context.errors.at(-1)).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      expect(context.errors.join('\n')).toMatch(/power off.*outputs/i);
+      const record = await recordOf(directory);
+      expect(record.result).toBe('fail');
+      const release = record.steps.find((step) => step.id === 'release');
+      expect(release?.result).toBe('fail');
+      expect(release?.detail).toContain('THE PROGRAM MAY STILL BE RUNNING');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('after an abort the warning is still the last line although the error shows only the first error', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const controller = new AbortController();
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      const status = link.status.bind(link);
+      let aborted = false;
+      link.status = async () => {
+        if (!aborted) {
+          aborted = true;
+          queueMicrotask(() => controller.abort());
+        }
+        return status();
+      };
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), {
+        openLink: () => Promise.resolve(link),
+        signal: controller.signal,
+      });
+      const code = await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(code).not.toBe(0);
+      expect(context.errors.at(-1)).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      const record = await recordOf(directory);
+      expect(record.result).toBe('fail');
+      expect(record.steps.find((step) => step.id === 'scenario')?.result).toBe('error');
+      expect(record.steps.find((step) => step.id === 'release')?.detail).toContain('THE PROGRAM MAY STILL BE RUNNING');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('after another error the warning is still printed, although only the first error is said', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('start');
+      link.fail.add('stop');
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const code = await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(code).not.toBe(0);
+      expect(context.errors.join('\n')).toContain('start failed');
+      expect(context.errors.at(-1)).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      const record = await recordOf(directory);
+      expect(record.result).toBe('fail');
+      expect(record.steps.find((step) => step.id === 'release')?.result).toBe('fail');
+      expect(record.steps.find((step) => step.id === 'release')?.detail).toContain('THE PROGRAM MAY STILL BE RUNNING');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});

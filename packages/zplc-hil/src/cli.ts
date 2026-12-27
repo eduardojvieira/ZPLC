@@ -47,6 +47,9 @@ interface ToolApiLike {
   ): Promise<{ ok: boolean; zplcFile?: Uint8Array; debugMap?: unknown; evidence: { diagnostics: Array<{ message: string }> } }>;
 }
 
+export const STOP_NOT_CONFIRMED =
+  'THE PROGRAM MAY STILL BE RUNNING. TAKE THE POWER OFF THE OUTPUTS BEFORE TOUCHING THE MACHINE.';
+
 const USAGE =
   'usage: zplc-hil run --board <ide_id> --workspace <dir> --scenario <file> [--port PORT] [--link serial|host-runtime] [--tolerance-ms ' +
   'N] [--record-dir DIR] [--operator NAME] [--firmware-image FILE]';
@@ -127,6 +130,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   };
 
   let opened: DeviceLink | undefined;
+  let release: ReleaseReport | undefined;
   try {
     const { engine: scenarios, tools } = await engine();
     const workspace = resolve(values.workspace);
@@ -197,7 +201,6 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     let port: HardwareRuntimePort | undefined;
     let failure: Error | undefined;
     let result: ScenarioRunResultLike | undefined;
-    let release: ReleaseReport | undefined;
     try {
       const done = await withHardwarePort(opened, { toleranceMs, signal: controller.signal }, (p) => {
         port = p;
@@ -235,7 +238,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         title: 'Forces released, board stopped',
         kind: 'automatic',
         result: release.ok ? 'pass' : 'fail',
-        detail: release.errors.join('; '),
+        detail: [...release.errors, ...(release.stopped ? [] : [STOP_NOT_CONFIRMED])].join('; '),
       });
 
     const reportedImage = identity.raw.image_sha256;
@@ -299,6 +302,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     return 1;
   } finally {
     await opened?.close().catch(() => undefined);
+    if (release && !release.stopped) deps.stderr(STOP_NOT_CONFIRMED);
   }
 }
 
