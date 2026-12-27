@@ -103,10 +103,7 @@ const itRefusingRuntime = process.platform === 'win32' ? itNative : it;
 function refusingRuntime(folder: string): string {
   if (process.platform === 'win32') return nativeRuntimeBinary;
   const path = join(folder, 'refuse-device-link');
-  writeFileSync(
-    path,
-    "#!/bin/sh\necho '[native-sim] the device link is not available on this platform' >&2\nexit 1\n",
-  );
+  writeFileSync(path, "#!/bin/sh\necho '[native-sim] the device link is not available on this platform' >&2\nexit 1\n");
   chmodSync(path, 0o755);
   return path;
 }
