@@ -130,7 +130,8 @@ function formatValue(info: DebugValueResult | undefined): string {
 
 /**
  * The variable under a contact or a coil, at the text floor: on one line, or on two between the symbol and the next row (SU-38). A name
- * in parts, or cut when two lines do not hold it, is whole in its accessible name and in the tooltip of its title (UXV-004).
+ * in parts is whole in its accessible name; one two lines do not hold is cut with an ellipsis and its element shows the whole name in
+ * its tooltip (UXV-004).
  */
 function VariableLabel({ name }: { name?: string }) {
   const lines = wrapLabel(name || '???');
@@ -160,12 +161,18 @@ function VariableLabel({ name }: { name?: string }) {
 /** The glyph and the value of a state: the glyph is the cue that does not depend on colour. */
 const markedValue = (tone: SignalTone, text: string): string => [signalMark(tone), text].filter(Boolean).join(' ');
 
+/** The label of a live badge and whether `fitValue` had to cut the value to fit it. */
+function badgeValue(tone: SignalTone, text: string): { label: string; cut: boolean } {
+  const mark = signalMark(tone);
+  const fitted = fitValue(text, MAX_LABEL - (mark ? mark.length + 1 : 0));
+  return { label: markedValue(tone, fitted), cut: fitted !== text };
+}
+
 /**
  * The live value of an element in a small badge. Its border and text take the state's tokens; an unread value is dashed.
  */
 function ValueBadge({ x, y, tone, text }: { x: number; y: number; tone: SignalTone; text: string }) {
-  const mark = signalMark(tone);
-  const label = markedValue(tone, fitValue(text, MAX_LABEL - (mark ? mark.length + 1 : 0)));
+  const { label } = badgeValue(tone, text);
   // 11 px monospace, the text floor, is about 7 px a character; the badge stays inside its own cell
   const width = Math.max(14, label.length * 7 + 6);
   const left = Math.max(0, Math.min(x, CELL_WIDTH - 1 - width));
@@ -683,6 +690,14 @@ export default function LDElement({
 
   const elementDebug = getElementDebug();
   const fbWhole = isFunctionBlock(element.type) ? fbWholeText(element, debugValues, projectBlocks) : undefined;
+  const variableName = element.variable || '???';
+  const narrative = isContact(element.type) || isCoil(element.type);
+  const nameCut = narrative && wrapLabel(variableName).join('') !== variableName;
+  const valueCut = narrative && elementDebug !== undefined && badgeValue(elementDebug.tone, elementDebug.display).cut;
+  const narrativeTip =
+    narrative && (nameCut || valueCut) ? (elementDebug ? `${variableName} = ${elementDebug.display}` : variableName) : undefined;
+  const elementTip = fbWhole ?? narrativeTip;
+  const describesTip = fbWhole !== undefined || (narrativeTip !== undefined && elementDebug !== undefined);
   const interactive = (
     <div
       data-ld-element-id={element.id}
@@ -775,7 +790,13 @@ export default function LDElement({
       {/* foreignObject overlay for drag-and-drop support */}
       {/* SVG <g> elements don't support HTML5 drag, so we use foreignObject */}
       <foreignObject x={0} y={0} width={CELL_WIDTH} height={CELL_HEIGHT}>
-        {fbWhole ? <Tooltip content={fbWhole}>{interactive}</Tooltip> : interactive}
+        {elementTip ? (
+          <Tooltip content={elementTip} describes={describesTip}>
+            {interactive}
+          </Tooltip>
+        ) : (
+          interactive
+        )}
       </foreignObject>
     </g>
   );

@@ -206,3 +206,75 @@ describe('the whole name of a box of a Ladder rung (decision 36)', () => {
     });
   }
 });
+
+describe('the whole name of a contact and a coil of a Ladder rung', () => {
+  const LONG_TAG = 'Emergency_Stop_Of_The_Line_Side_12';
+  const SHORT_TAG = 'MotorOn1';
+  const LONG_VALUE = 'THE_CONVEYOR_IS_RUNNING_NOW';
+
+  it('the names have the lengths of the proof: 34, 8 and 24 characters', () => {
+    expect(LONG_TAG).toHaveLength(34);
+    expect(SHORT_TAG).toHaveLength(8);
+    expect(LONG_VALUE).toHaveLength(27);
+  });
+
+  for (const type of ['contact_no', 'coil'] as const) {
+    it(`the 34-letter name of a ${type} is whole on hover and on keyboard focus`, async () => {
+      const { container, user } = dom.render(
+        <svg>
+          <LDElement
+            element={{ id: 'e_long', type, variable: LONG_TAG, row: 0, col: 0 } as LDElementModel}
+            x={0}
+            y={0}
+            onClick={() => undefined}
+          />
+        </svg>,
+      );
+      const lines = [...container.querySelectorAll('tspan')].map((line) => line.textContent ?? '');
+      expect(lines.length).toBe(2);
+      expect(lines.join('')).toContain('…');
+      expect(lines.join('')).not.toBe(LONG_TAG);
+      await expectWholeOnHoverAndFocus(container, user, 'e_long', [LONG_TAG], false);
+    });
+  }
+
+  it('a contact of 8 letters that is drawn whole has no tooltip', async () => {
+    const { container, user } = dom.render(
+      <svg>
+        <LDElement
+          element={{ id: 'e_short', type: 'contact_no', variable: SHORT_TAG, row: 0, col: 0 } as LDElementModel}
+          x={0}
+          y={0}
+          onClick={() => undefined}
+        />
+      </svg>,
+    );
+    const box = container.querySelector('[data-ld-element-id="e_short"]') as HTMLElement;
+    await user.tab();
+    expect(document.activeElement === box).toBe(true);
+    expect(dom.screen.queryByRole('tooltip')).toBeNull();
+    await user.hover(box);
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    expect(dom.screen.queryByRole('tooltip')).toBeNull();
+    expect(box.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('a live value cut in the badge is whole in the tooltip, with the whole name, on hover and on focus', async () => {
+    const debugValues = new Map([['Motor', sample(LONG_VALUE, 'STRING')]]) as DebugValuesMap;
+    const { container, user } = dom.render(
+      <svg>
+        <LDElement
+          element={{ id: 'e_value', type: 'contact_no', variable: 'Motor', row: 0, col: 0 } as LDElementModel}
+          x={0}
+          y={0}
+          debugValues={debugValues}
+          onClick={() => undefined}
+        />
+      </svg>,
+    );
+    const badgeText = visibleText(container.querySelector('[data-signal] text'));
+    expect(badgeText).toContain('…');
+    expect(badgeText).not.toContain(LONG_VALUE);
+    await expectWholeOnHoverAndFocus(container, user, 'e_value', ['Motor', LONG_VALUE], true);
+  });
+});
