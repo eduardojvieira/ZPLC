@@ -692,6 +692,7 @@ class OneByteDamage(unittest.TestCase):
                 shell.write(damaged)
                 self.assertEqual(shell.actions, [], f"{previous}: {damaged!r}")
 
+    @needs_firmware_sim
     def test_300_random_damaged_lines_run_the_same_on_the_double_and_the_firmware(self):
         rng = __import__("random").Random(20261226)
         bases = [

@@ -564,6 +564,12 @@ jobs:
           ZPLC_FIRMWARE_SIM: ${{ github.workspace }}/out/app-native/zephyr/zephyr.exe
         run: bun test --timeout 60000 ./src/test/firmwareSession.ts
 
+      - name: Check the lines of the bench tools against the application
+        working-directory: zplc/tools/hil
+        env:
+          ZPLC_FIRMWARE_SIM: ${{ github.workspace }}/out/app-native/zephyr/zephyr.exe
+        run: python3 -B -m unittest test_hil_shell_line
+
   zephyr-cross-build:
     name: Zephyr cross-build (${{ matrix.id }})
     runs-on: ubuntu-latest
