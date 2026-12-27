@@ -11,6 +11,7 @@ class Port {
   readonly ran: string[] = [];
   readonly writes: string[] = [];
   answerExtra = '';
+  reply?: (whole: string) => string | undefined;
   isOpen = true;
   echo = true;
   damage = (typed: string): string => typed;
@@ -54,6 +55,8 @@ class Port {
     if (whole === 'shell echo off') this.echo = false;
     if (whole === '' || whole === 'shell echo on' || whole === 'shell echo off') return '';
     this.ran.push(whole);
+    const special = this.reply?.(whole);
+    if (special !== undefined) return special;
     return `${this.answerExtra}OK: ${whole}\r\n`;
   }
 
@@ -228,8 +231,7 @@ describe('a line that names an address or a value runs only when the board has i
           super.write(data, callback);
           return;
         }
-        if (this.silent && data === '\r') {
-          this.silent = false;
+        if (this.silent && !data.includes('zplc stop')) {
           callback();
           return;
         }
@@ -246,6 +248,39 @@ describe('a line that names an address or a value runs only when the board has i
     expect(answer).not.toContain('hun');
     expect(answer).not.toContain('ter22');
     expect(answer).not.toContain('22');
+  });
+
+  test('after a confirmed closing mark healthy reads are untouched', async () => {
+    for (const secret of ['zplc config set wifi_pass 0123OK', 'zplc config set wifi_pass 0', 'zplc cert chunk 01']) {
+      const port = new Port();
+      port.reply = (whole) => {
+        if (whole === 'zplc config set wifi_pass 0123OK' || whole === 'zplc config set wifi_pass 0') return 'OK: Config updated\r\n';
+        if (whole === 'zplc cert chunk 01') return 'OK: Cert chunk accepted (1/2)\r\n';
+        if (whole === 'zplc status --json') return '{"state":"running","stats":{"cycles":7}}\r\n';
+        if (whole === 'zplc dbg peek 0x1000 2') return 'Memory at 0x1000 (2 bytes):\r\n1000: 01 14 \r\n';
+        if (whole === 'zplc dbg force list --json') return '{"count":0,"items":[]}\r\n';
+        return undefined;
+      };
+      const transport = open(port);
+      await transport.send(secret, { waitFor: 'OK:' });
+      const status = await transport.send('zplc status --json');
+      expect(status).toContain('"cycles":7');
+      expect(status).not.toContain('hidden');
+      expect(await transport.send('zplc dbg peek 0x1000 2')).toContain('1000: 01 14');
+      expect(await transport.send('zplc dbg force list --json')).toContain('"count":0');
+    }
+  });
+
+  test('onLine gives nothing to its listeners while a secret window is open', async () => {
+    const port = new Port();
+    port.reply = (whole) =>
+      whole === 'zplc config set wifi_pass hunter22' ? 'OK: Config updated\r\n{"t":"ack","secret":"hunter22"}\r\n' : undefined;
+    const transport = open(port);
+    const heard: string[] = [];
+    transport.onLine((line) => heard.push(line));
+    await transport.send('zplc config set wifi_pass hunter22', { waitFor: 'OK:' });
+    expect(heard.join('\n')).not.toContain('hunter22');
+    expect(heard.join('\n')).not.toContain('"secret"');
   });
 
   test('a byte over 0x7F is refused before anything is written', async () => {

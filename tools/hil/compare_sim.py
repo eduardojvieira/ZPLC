@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import suppress
 import time
 from pathlib import Path
 
@@ -68,15 +69,15 @@ def compile_for(project: Path, board: str) -> list[int]:
 
 def trace(tester: LanguageTester, program: list[int], stimulus: list[tuple[int, int]], seconds: float) -> list[list[int]]:
     """[time in ms, output byte 0] at RUN and at each change, with the stimulus forced onto input byte 0 on time."""
-    tester.upload_bytecode(program)
-    pending = list(stimulus)
-    if pending and pending[0][0] == 0:
-        tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
-    changes: list[list[int]] = []
-    started = time.monotonic()
-    with tester.left_stopped():
-        tester.send("zplc start")
-        try:
+    try:
+        tester.upload_bytecode(program)
+        pending = list(stimulus)
+        if pending and pending[0][0] == 0:
+            tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
+        changes: list[list[int]] = []
+        started = time.monotonic()
+        with tester.left_stopped():
+            tester.send("zplc start")
             while (now := (time.monotonic() - started) * 1000) < seconds * 1000:
                 while pending and pending[0][0] <= now:
                     tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
@@ -85,9 +86,11 @@ def trace(tester: LanguageTester, program: list[int], stimulus: list[tuple[int, 
                 if not changes or changes[-1][1] != value:
                     changes.append([round(now), value])
                 time.sleep(SAMPLE_S)
-        finally:
-            tester.send("zplc dbg force clear_all")
-    return changes
+        return changes
+    finally:
+        for command in ("zplc dbg force clear_all", "zplc stop"):
+            with suppress(Exception):
+                tester.send(command)
 
 
 def first_difference(simulated: list[list[int]], bench: list[list[int]]) -> str:

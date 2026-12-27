@@ -169,9 +169,10 @@ def send_cmd(
         line = clean(raw)
         if line:
             lines.append(line)
+    result = [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
     if is_checked(cmd):
         close_line(ser)
-    return [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
+    return result
 
 
 def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:

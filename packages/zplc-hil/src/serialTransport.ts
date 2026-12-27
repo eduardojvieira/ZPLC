@@ -1,9 +1,16 @@
-import { CLEAR_LINE, closeLine, isChecked, isReadOnly, refuseNonAscii, secretParts, told, toldAnswer, typeLine } from './checkedLine';
+import { CLEAR_LINE, carriesSecret, closeLine, isChecked, isReadOnly, refuseNonAscii, told, toldAnswer, typeLine } from './checkedLine';
 import type { LineTimes, ShellLine } from './checkedLine';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
 
 const PROMPT = 'zplc:~$';
+const SPOIL_LINE = `${CLEAR_LINE}${CLEAR_LINE}zzz"\r\n`;
+// eslint-disable-next-line no-control-regex
+const UNCHECKED_MARK = new RegExp(
+  '(?:\\x1B\\[[0-9;?]*[A-Za-z])*zzz"[ \\r\\n]*(?:\\x1B\\[[0-9;?]*[A-Za-z])*not terminated: "' +
+    '[ \\r\\n]*(?:\\x1B\\[[0-9;?]*[A-Za-z])*zplc:~\\$ ',
+  'g',
+);
 const TIMES: LineTimes = { echoMs: 1000, syncMs: 2000 };
 
 /** What this uses of a port of `serialport`. */
@@ -37,16 +44,21 @@ export class SerialShellTransport implements ShellTransport {
   private pendingLine = '';
   /** No answer to an earlier line can still come. */
   private synced = false;
-  private readonly secretValues = new Set<string>();
-  private readonly secretMarkers = new Set<string>();
+  private secretWindow = false;
   private readonly port: OpenPort;
   private readonly times: LineTimes;
   private readonly line: ShellLine = {
     text: () => this.buffer,
     clear: () => {
       this.buffer = '';
+      this.pendingLine = '';
     },
     write: (typed) => this.write(typed),
+    markConfirmed: () => {
+      this.secretWindow = false;
+      this.buffer = '';
+      this.pendingLine = '';
+    },
   };
 
   private constructor(port: OpenPort, times: LineTimes) {
@@ -82,7 +94,7 @@ export class SerialShellTransport implements ShellTransport {
     this.pendingLine += text;
     const lines = this.pendingLine.split(/\r?\n/);
     this.pendingLine = lines.pop() ?? '';
-    for (const line of lines) for (const listener of this.listeners) listener(line);
+    if (!this.secretWindow) for (const line of lines) for (const listener of this.listeners) listener(line);
   }
 
   private write(typed: string): Promise<void> {
@@ -91,20 +103,37 @@ export class SerialShellTransport implements ShellTransport {
     });
   }
 
+  private async confirmWindow(what: string): Promise<void> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (await closeLine(this.line, this.times)) {
+        this.synced = true;
+        return;
+      }
+    }
+    throw new Error(`the closing mark of the secret window was not confirmed (${what}): nothing was sent`);
+  }
+
   async send(line: string, options: { waitFor?: string; timeoutMs?: number } = {}): Promise<string> {
     refuseNonAscii(line);
     const waitFor = options.waitFor ?? PROMPT;
     const checked = isChecked(line);
-    const secret = secretParts(line);
-    for (const value of secret.values) this.secretValues.add(value);
-    for (const marker of secret.markers) this.secretMarkers.add(marker);
+    const carries = carriesSecret(line);
+    const stop = line.trim().split(/\s+/).slice(0, 2).join(' ') === 'zplc stop';
+    if (this.secretWindow && !stop) await this.confirmWindow(line);
+    if (checked && carries && !this.synced) {
+      for (let attempt = 0; attempt < 3 && !this.synced; attempt += 1) this.synced = await closeLine(this.line, this.times);
+      if (!this.synced) throw new Error('the closing mark of the new connection was not confirmed: nothing was sent');
+    }
+    if (carries) this.secretWindow = true;
+    const hidden = this.secretWindow;
     const synced = this.synced;
     this.synced = false;
     let closed = false;
     try {
       if (checked) await typeLine(this.line, line, synced, this.times);
+      if (carries) this.secretWindow = true;
       this.buffer = checked ? line : ''; // the echo came before the Enter
-      const answer = await new Promise<string>((resolve, reject) => {
+      const rawAnswer = await new Promise<string>((resolve, reject) => {
         const started = Date.now();
         let answered: number | undefined;
         const timer = setInterval(() => {
@@ -121,11 +150,13 @@ export class SerialShellTransport implements ShellTransport {
             reject(new Error(`no ${JSON.stringify(waitFor)} after ${told(line)}${unknown}`));
           }
         }, 10);
-        this.write(checked ? '\r' : `${CLEAR_LINE}${CLEAR_LINE}${line}\r\n`).catch((error: Error) => {
+        const clear = line.startsWith('zplc link ') ? '' : CLEAR_LINE + CLEAR_LINE;
+        this.write(checked ? '\r' : `${clear}${line}\r\n${SPOIL_LINE}`).catch((error: Error) => {
           clearInterval(timer);
           reject(error);
         });
       });
+      const answer = checked ? rawAnswer : rawAnswer.replace(UNCHECKED_MARK, '');
       if (checked) {
         this.synced = await closeLine(this.line, this.times);
         closed = true;
@@ -135,7 +166,7 @@ export class SerialShellTransport implements ShellTransport {
         if (!isReadOnly(line) && !/(?:^|\b)(?:OK|WARN|ERROR):/.test(clean))
           throw new Error(`no verdict for ${told(line)}: what it did is not known`);
       }
-      return toldAnswer(answer, line, { values: this.secretValues, markers: this.secretMarkers });
+      return toldAnswer(answer, line, hidden);
     } catch (error) {
       if (checked && !closed) this.synced = await closeLine(this.line, this.times);
       throw error;

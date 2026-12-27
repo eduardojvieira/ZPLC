@@ -137,9 +137,10 @@ def send_cmd(
         line = clean(raw)
         if line:
             lines.append(line)
+    result = [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
     if is_checked(cmd):
         close_line(ser)
-    return [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
+    return result
 
 
 def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:
@@ -320,17 +321,17 @@ def send_cmd_wait_for(
             continue
         lines.append(line)
         if success in line:
+            result = [item for item in told_answer("\n".join(lines), cmd, ser).splitlines() if item]
             close_line(ser)
-            return lines
+            return result
         if any(needle in line for needle in error_needles):
+            said = told_answer(chr(10).join(lines), cmd, ser)
             close_line(ser)
-            raise AssertionError(
-                f"Command {told(cmd)!r} returned error: {told_answer(line, cmd, ser)!r}\nAll lines: {told_answer(chr(10).join(lines), cmd, ser)}"
-            )
+            raise AssertionError(f"Command {told(cmd)!r} returned error: {said!r}")
+    said = told_answer("\n".join(lines[-30:]), cmd, ser)
     close_line(ser)
     raise AssertionError(
-        f"Timeout waiting for {success!r} after command {told(cmd)!r}\nLines seen:\n"
-        + told_answer("\n".join(lines[-30:]), cmd, ser)
+        f"Timeout waiting for {success!r} after command {told(cmd)!r}\nLines seen:\n" + said
     )
 
 

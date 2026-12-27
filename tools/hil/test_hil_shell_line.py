@@ -667,8 +667,7 @@ class OneByteDamage(unittest.TestCase):
         self.assertEqual(shell.actions, [("config_set", "wifi_ssid", "plant_" + "x" * 60)])
 
 
-    def test_one_damaged_byte_of_the_start_over_lines_only_repeats_the_previous_force(self):
-        previous = ("force_set", 0x2000, "02")
+    def test_one_damaged_byte_of_the_start_over_lines_after_start_or_force_repeats_neither(self):
         stream = (checked_line.SPOIL + 'shell echo on\r\nzz9"\r\n').encode()
         mutations = []
         for at in range(len(stream)):
@@ -678,12 +677,20 @@ class OneByteDamage(unittest.TestCase):
         for at in range(len(stream) + 1):
             for value in range(256):
                 mutations.append(stream[:at] + bytes([value]) + stream[at:])
-        for damaged in mutations:
-            shell = SimShell()
-            shell.history = ["zplc dbg force set 0x1000 01", "zplc dbg force set 0x2000 02"]
-            shell.write(damaged)
-            for action in shell.actions:
-                self.assertEqual(action, previous, "only the command that just ran may repeat")
+        for previous in ("zplc start", "zplc dbg force set 0x1000 01"):
+            for damaged in mutations:
+                shell = SimShell()
+                shell.write(b"zplc dbg force set 0x2000 02\r")
+                shell.actions.clear()
+                if previous == "zplc start":
+                    checked_line.send_line(shell, previous, synced=False)
+                else:
+                    checked_line.send_line(shell, previous, synced=False)
+                    checked_line.close_line(shell)
+                shell.actions.clear()
+                shell.history = shell.history  # the previous line left its refused mark last
+                shell.write(damaged)
+                self.assertEqual(shell.actions, [], f"{previous}: {damaged!r}")
 
     def test_300_random_damaged_lines_run_the_same_on_the_double_and_the_firmware(self):
         rng = __import__("random").Random(20261226)
@@ -800,20 +807,35 @@ class FirmwareShell(unittest.TestCase):
     def forces(self) -> str:
         return self.raw("zplc dbg force list --json")
 
-    def test_control_characters_added_to_a_force_line_run_nothing_on_the_board(self):
-        with mock.patch.multiple(checked_line, ECHO_S=0.5, SYNC_S=0.5):
-            for control in (0x08, 0x7F, 0x15, 0x17):
-                with self.subTest(control=hex(control)):
-                    class Port(self.Port):
-                        def write(self, data: bytes) -> int:
-                            if b'"0x2000"' in data:
-                                return super().write(data + bytes([control]))
-                            return super().write(data)
+    def test_control_characters_added_to_a_force_line_run_nothing_wrong(self):
+        from zplc_tester import ZPLCTester  # noqa: PLC0415
 
-                    port = Port(self.sim)
-                    with self.assertRaises(checked_line.LineError):
-                        checked_line.send_line(port, "zplc dbg force set 0x2000 01")
-                    self.assertNotIn("0x2000", self.forces())
+        for control in (0x08, 0x7F, 0x15, 0x17):
+            with self.subTest(control=hex(control)):
+                self.raw("zplc dbg force clear_all")
+
+                class Port(self.Port):
+                    def write(self, data: bytes) -> int:
+                        if b'"0x2000"' in data:
+                            return super().write(data + bytes([control]))
+                        return super().write(data)
+
+                tester = ZPLCTester(transport=Port(self.sim))
+                said_ok = False
+                with mock.patch.multiple(checked_line, ECHO_S=0.5, SYNC_S=0.5):
+                    try:
+                        tester.send("zplc dbg force set 0x2000 01", wait_for="OK:", timeout=1.0)
+                        said_ok = True
+                    except checked_line.LineError:
+                        pass
+                forces = self.forces()
+                count = int(re.search(r'"count":(\d+)', forces)[1])
+                self.assertLessEqual(count, 1, forces)
+                if count:
+                    self.assertIn('"addr":8192', forces)
+                    self.assertIn('"bytes":"01"', forces)
+                if said_ok:
+                    self.assertEqual(count, 1, "the tool said OK but the board did not run the force")
 
     def test_a_changed_enter_runs_no_force(self):
         class Port(self.Port):
@@ -830,10 +852,13 @@ class FirmwareShell(unittest.TestCase):
                 pass
         self.assertNotIn("0x2000", self.forces())
 
-    def test_start_over_replays_only_the_previous_force_and_never_an_older_one(self):
-        self.raw("zplc dbg force clear_all")
-        self.raw("zplc dbg force clear 0x2000")
-        self.raw("zplc dbg force set 0x1000 01")
+    def test_start_over_after_start_or_force_repeats_neither_on_damage(self):
+        from zplc_tester import ZPLCTester  # noqa: PLC0415
+
+        tester = ZPLCTester(transport=self.port)
+        tester.send("zplc dbg force clear_all")
+        tester.send("zplc start")
+        tester.send("zplc dbg force set 0x1000 01", wait_for="OK:")
         self.port.reset_input_buffer()
         self.port.write(b'\x15\x15zzz"\x10\r\nshell echo on\r\nzz99"\r\n')
         out, end = "", time.monotonic() + 3.0
@@ -842,6 +867,7 @@ class FirmwareShell(unittest.TestCase):
             if "zz99\"" in out and out.rstrip().endswith("zplc:~$"):
                 break
             time.sleep(0.01)
+        self.assertNotIn("Scheduler started", out)
         self.assertNotIn("0x2000", out)
         forces = self.raw("zplc dbg force list --json")
         self.assertIn('"count":1', forces)

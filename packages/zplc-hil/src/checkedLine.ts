@@ -31,6 +31,8 @@ export interface ShellLine {
   text(): string;
   clear(): void;
   write(typed: string): Promise<void>;
+  /** A confirmed refused mark closes a secret window and discards what came before it. */
+  markConfirmed?(): void;
 }
 
 export interface LineTimes {
@@ -171,67 +173,6 @@ export function guarded(command: string): string {
   return `${tokens.map(quoteToken).join(' ')} `;
 }
 
-export interface SecretMemory {
-  values: Iterable<string>;
-  markers: Iterable<string>;
-}
-
-/** The secret values and command markers of a command that carries a secret. */
-export function secretParts(command: string): { values: Set<string>; markers: Set<string> } {
-  const values = new Set<string>();
-  const markers = new Set<string>();
-  const raw = SECRET.exec(command);
-  if (!raw) return { values, markers };
-  const typed = raw[2]!;
-  values.add(typed);
-  values.add(typed.replace(/^["']|["']$/g, ''));
-  const { tokens } = shellTokens(command);
-  let secretAt: number | undefined;
-  let secretTokens: string[] = [];
-  if (tokens.slice(0, 3).join(' ') === 'zplc config set' && tokens.length >= 5 && SECRET_KEYS.includes(tokens[3]!)) {
-    secretAt = 4;
-    secretTokens = [tokens[4]!];
-  } else if (tokens.slice(0, 3).join(' ') === 'zplc cert chunk' && tokens.length >= 4) {
-    secretAt = 3;
-    secretTokens = [tokens[3]!];
-  } else if (tokens.slice(0, 2).join(' ') === 'wifi connect') {
-    for (let at = 2; at < tokens.length; at += 1) {
-      const token = tokens[at]!;
-      if (['-p', '--passphrase', '--psk'].includes(token) && at + 1 < tokens.length) {
-        secretAt = at + 1;
-        secretTokens = [tokens[at + 1]!];
-        break;
-      }
-      for (const flag of ['--passphrase=', '--psk=', '-p=']) {
-        if (token.startsWith(flag) && token.length > flag.length) {
-          secretAt = at;
-          secretTokens = [token.slice(flag.length)];
-          break;
-        }
-      }
-      if (secretAt !== undefined) break;
-    }
-  }
-  for (const value of secretTokens) {
-    if (!value) continue;
-    values.add(value);
-    values.add(`'${value}'`);
-    values.add(`"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`);
-    values.add(`"${value}"`);
-  }
-  markers.add(command.trim());
-  markers.add(guarded(command).trim());
-  const prefix = raw[1]!.trim();
-  if (prefix) markers.add(prefix);
-  if (secretAt !== undefined) {
-    const before = tokens.slice(0, secretAt).map(quoteToken).join(' ');
-    if (before) markers.add(before);
-    const plainBefore = tokens.slice(0, secretAt).join(' ');
-    if (plainBefore) markers.add(plainBefore);
-  }
-  return { values, markers };
-}
-
 function verdictOf(text: string): string | undefined {
   for (const line of text.replace(ANSI, '').split(/\r?\n/)) {
     const match = /\b(OK|WARN|ERROR):/.exec(line);
@@ -240,45 +181,14 @@ function verdictOf(text: string): string | undefined {
   return undefined;
 }
 
-function lineHidden(line: string, values: Set<string>, markers: Set<string>): boolean {
-  const plain = line.replace(ANSI, '');
-  const stripped = plain.trim();
-  const promptAt = stripped.indexOf('zplc:~$');
-  const afterPrompt = promptAt >= 0 ? stripped.slice(promptAt + 7).trim() : stripped;
-  for (const value of values) {
-    if (value && (line.includes(value) || plain.includes(value) || (afterPrompt !== '' && value.includes(afterPrompt)))) return true;
-  }
-  for (const marker of markers) if (marker && (line.includes(marker) || plain.includes(marker))) return true;
-  return false;
-}
+/** Whether a command carries a secret that opens a secret window. */
+export const carriesSecret = (command: string): boolean => SECRET.test(command);
 
-function hideLine(line: string): string {
-  const body = line.replace(/[\r\n]+$/, '');
-  return HIDDEN + line.slice(body.length);
-}
-
-function redactLines(text: string, values: Set<string>, markers: Set<string>): string {
-  if (values.size === 0 && markers.size === 0) return text;
-  return text
-    .split(/(?<=\n)/)
-    .map((line) => (lineHidden(line, values, markers) ? hideLine(line) : line))
-    .join('');
-}
-
-/** What may be returned and logged for an answer: a secret command gives its verdict only, and a remembered secret hides its line. */
-export function toldAnswer(text: string, command: string, remembered?: SecretMemory): string {
-  const own = secretParts(command);
-  const values = new Set(own.values);
-  const markers = new Set(own.markers);
-  if (remembered) {
-    for (const value of remembered.values) values.add(value);
-    for (const marker of remembered.markers) markers.add(marker);
-  }
-  if (own.values.size > 0) {
-    const verdict = verdictOf(text);
-    return verdict ? `${verdict}: ${HIDDEN}` : HIDDEN;
-  }
-  return redactLines(text, values, markers);
+/** What may be returned and logged: inside a secret window, or for a secret command, only verdict and a fixed sentence. */
+export function toldAnswer(text: string, command: string, window = false): string {
+  if (!window && !carriesSecret(command)) return text;
+  const verdict = verdictOf(text);
+  return verdict ? `${verdict}: ${HIDDEN}` : HIDDEN;
 }
 
 /** Refuses a command with a byte over 0x7F before anything is sent: the shell drops such bytes. */
@@ -323,17 +233,23 @@ async function until(ms: number, seen: () => boolean): Promise<boolean> {
 
 let marks = 0;
 
-/** Leaves an empty line, the echo on and a refused mark as the last history entry, and waits until the prompt is back. */
+/**
+ * Leaves an empty line, the echo on and a refused mark as the last history entry, and waits until the prompt is back.
+ * On a new connection the history can hold a command of somebody else, and one byte 0x10 in one position of this first
+ * line could repeat it. After every line sent by these tools the refused mark is already last.
+ */
 async function startOver(line: ShellLine, ms: number): Promise<boolean> {
   marks += 1;
   const mark = `zz${marks}"`; // an open quote: the shell never runs it, and it is the last history entry
   line.clear();
   await line.write(`${SPOIL_LINE}shell echo on\r\n${mark}\r\n`);
-  return until(ms, () => {
+  const ok = await until(ms, () => {
     const plain = line.text().replace(ANSI, '');
     const markAt = plain.lastIndexOf(mark);
     return markAt >= 0 && plain.lastIndexOf('zplc:~$') > markAt;
   });
+  if (ok) line.markConfirmed?.();
+  return ok;
 }
 
 /** After the answer of a checked command, leave the refused mark last in the history; true when the prompt confirmed it. */

@@ -25,7 +25,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 from zplc_contract import Opcode  # noqa: E402
 
-from checked_line import LineError, close_line, is_checked, is_read_only, send_line, told, told_answer  # noqa: E402
+from checked_line import LineError, carries_secret, close_line, is_checked, is_read_only, secret_window, send_line, told, told_answer  # noqa: E402
 from hil_devices import DeviceError, SerialTransport, open_fake  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from hil_record import IDENTITY_KEYS, parse_identity_text, parse_io_identity, parse_io_identity_text  # noqa: E402
@@ -38,6 +38,7 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 # what the firmware prints on its own, whatever command runs: a Zephyr log line and the count of dropped ones. The
 # shell prints its prompt (and the line being run) again after each, so neither is part of an answer.
 LOG_LINE = re.compile(r"^\s*(?:\[\d{2}:\d{2}:\d{2}\.\d{3},\d{3}\]\s*<(?:err|wrn|inf|dbg)>|-{3}\s*\d+\s+messages? dropped\s*-{3})")
+UNCHECKED_MARK = re.compile(r'(?:\x1b\[[0-9;?]*[A-Za-z])*zzz"\r?\n(?:\x1b\[[0-9;?]*[A-Za-z])*not terminated: "(?:\x1b\[[0-9;?]*[A-Za-z])*\r?\n(?:\x1b\[[0-9;?]*[A-Za-z])*zplc:~\$ ')
 
 
 def shell_answer(text: str, command: str, wait_for: str = PROMPT) -> str | None:
@@ -262,11 +263,23 @@ class ZPLCTester:
         while self.ser.in_waiting:
             self.ser.read(self.ser.in_waiting)
         checked = is_checked(cmd)
+        stop = cmd.strip().split()[:2] == ["zplc", "stop"]
+        if secret_window(self.ser) and not stop:
+            confirmed = False
+            for _ in range(3):
+                if close_line(self.ser):
+                    confirmed = True
+                    break
+            if not confirmed:
+                raise LineError("the closing mark of the secret window was not confirmed: nothing was sent")
+            self.synced = True
+        hidden = secret_window(self.ser) or carries_secret(cmd)
         synced, self.synced = self.synced, False
         try:
             send_line(self.ser, cmd, synced)
         except LineError as error:
-            self.log += [("tx", f"(not sent whole) {told(cmd)}"), ("rx", told_answer(str(error), cmd, self.ser))]
+            hidden = hidden or secret_window(self.ser) or carries_secret(cmd)
+            self.log += [("tx", f"(not sent whole) {told(cmd)}"), ("rx", told_answer(str(error), cmd, window=hidden))]
             if checked and "0x7F" not in str(error):
                 self.synced = close_line(self.ser)
             if cmd.startswith("zplc dbg peek"):
@@ -279,7 +292,8 @@ class ZPLCTester:
         while time.time() < deadline:
             if self.ser.in_waiting > 0:
                 raw += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
-                answer = shell_answer(raw, cmd.strip(), wait_for)
+                visible = raw if checked else UNCHECKED_MARK.sub("", raw)
+                answer = shell_answer(visible, cmd.strip(), wait_for)
                 if answer is not None:
                     break
             else:
@@ -287,23 +301,24 @@ class ZPLCTester:
         if answer is not None and wait_for != PROMPT:
             # the answer came before its prompt: take the prompt too, or it would be taken for the end of the next command's answer
             quiet = time.time() + 0.3
-            while time.time() < quiet and shell_answer(raw, cmd.strip()) is None:
+            while time.time() < quiet and shell_answer(raw if checked else UNCHECKED_MARK.sub("", raw), cmd.strip()) is None:
                 if self.ser.in_waiting > 0:
                     raw += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
                 else:
                     time.sleep(0.005)
-            answer = shell_answer(raw, cmd.strip()) or answer
+            answer = shell_answer(raw if checked else UNCHECKED_MARK.sub("", raw), cmd.strip()) or answer
         if checked:
             self.synced = close_line(self.ser)
         else:
             self.synced = False
-        result = answer if answer is not None else raw
-        self.log.append(("rx", told_answer(raw, cmd, self.ser)))
+        visible = raw if checked else UNCHECKED_MARK.sub("", raw)
+        result = answer if answer is not None else visible
+        self.log.append(("rx", told_answer(visible, cmd, window=hidden)))
         if checked:
             clean = ANSI.sub("", result)
             if answer is None or (not is_read_only(cmd) and not re.search(r"(?:^|\b)(?:OK|WARN|ERROR):", clean)):
                 raise LineError(f"no verdict for {told(cmd)!r}: what it did is not known")
-        return told_answer(result, cmd, self.ser)
+        return told_answer(result, cmd, window=hidden)
 
     def identity(self) -> dict:
         """What the device says it is: the JSON of `zplc sys info --json` ({} when it answers nothing parseable)."""

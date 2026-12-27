@@ -477,6 +477,11 @@ class CheckedLines(unittest.TestCase):
                 super().__init__()
                 self.delay = False
 
+            def write(self, data):
+                if self.delay and b"zplc stop" not in data:
+                    return len(data)  # the closing mark is not confirmed while the late echo is still on its way
+                return super().write(data)
+
             def handle(self, line):
                 if line == "zplc config set wifi_pass hunter22":
                     self.delay = True
@@ -487,16 +492,45 @@ class CheckedLines(unittest.TestCase):
                 return super().handle(line)
 
         tester = ZPLCTester(transport=Delayed())
-        with self.assertRaises(checked_line.LineError) as raised:
-            tester.send("zplc config set wifi_pass hunter22", timeout=0.02)
-        self.assertIn("not known", str(raised.exception))
-        answer = tester.send("zplc stop", timeout=0.2)
+        with mock.patch.object(checked_line, "SYNC_S", 0.02):
+            with self.assertRaises(checked_line.LineError) as raised:
+                tester.send("zplc config set wifi_pass hunter22", timeout=0.02)
+            self.assertIn("not known", str(raised.exception))
+            answer = tester.send("zplc stop", timeout=0.2)
         for text in (answer, json.dumps(tester.log)):
             self.assertNotIn("hunter", text)
             self.assertNotIn("hun", text)
             self.assertNotIn("ter22", text)
             self.assertNotIn("22", text)
         self.assertIn("hidden", answer)
+
+    def test_after_a_confirmed_mark_healthy_reads_are_untouched(self):
+        class Healthy(Wire):
+            def handle(self, line):
+                if line == "zplc config set wifi_pass 0123OK" or line == "zplc config set wifi_pass 0":
+                    return "OK: Config updated\r\n"
+                if line == "zplc cert chunk 01":
+                    return "OK: Cert chunk accepted (1/2)\r\n"
+                if line == "zplc status --json":
+                    return '{"state":"running","stats":{"cycles":7}}\r\n'
+                if line == "zplc dbg peek 0x1000 2":
+                    return self.dump(bytes([0x01, 0x14]), 0x1000)
+                if line == "zplc dbg force list --json":
+                    return '{"count":0,"items":[]}\r\n'
+                return super().handle(line)
+
+        for secret in ("zplc config set wifi_pass 0123OK", "zplc config set wifi_pass 0", "zplc cert chunk 01"):
+            with self.subTest(secret=secret):
+                tester = ZPLCTester(transport=Healthy())
+                tester.send(secret)
+                status = tester.send("zplc status --json")
+                self.assertIn('"cycles":7', status)
+                self.assertNotIn("hidden", status)
+                self.assertEqual(tester.peek(0x1000, 2), [0x01, 0x14])
+                forces = tester.send("zplc dbg force list --json")
+                self.assertIn('"count":0', forces)
+                from language_tester import LanguageTester  # noqa: PLC0415
+                self.assertEqual(LanguageTester(transport=Healthy()).scan_count(), 7)
 
     def test_a_command_with_a_byte_over_7f_is_refused_before_anything_is_sent(self):
         for command in ('zplc config set hostname "caf\u00e9"', 'zplc config set mqtt_username "Jos\u00e9"'):

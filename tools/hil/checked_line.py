@@ -7,9 +7,10 @@ that arrived damaged is cleared and typed again. It needs nothing of the firmwar
 rule in TypeScript.
 
 Every token is quoted and the line ends with a space: an early Enter before the last token leaves a missing argument or an open
-quote, and a character added before Enter is one more argument that the firmware refuses by count. After a checked command, a mark
-is left at the end of the shell history: one damaged byte of that closing mark can repeat the command that has just run, at once,
-with the same address and value; commands that are not the same when repeated show a count that does not match.
+quote, and a character added before Enter is one more argument that the firmware refuses by count. After a checked command, a
+closing mark is left at the end of the shell history: one damaged byte of that closing mark can repeat the command that has just
+run, at once, with the same address and value; commands that are not the same when repeated show a count that does not match.
+Every unchecked line carries the same refused mark in the same write, so no line leaves a real command last in history.
 
 Every tool of this directory sends through `send_line`. Two kinds of lines go out at once: the ones with no address, value or name, such
 as `zplc stop`, which must not wait for anything, and the frames of `zplc link`, which carry a CRC of their own.
@@ -155,91 +156,6 @@ def guarded(command: str) -> str:
     return " ".join(_quote_token(token) for token in tokens) + " "
 
 
-def _secret_parts(command: str) -> tuple[set[str], set[str]]:
-    """The secret values and the command markers of a command that carries a secret."""
-    raw = SECRET.match(command)
-    if not raw:
-        return set(), set()
-    values: set[str] = set()
-    markers: set[str] = set()
-    typed = raw[2]
-    values.add(typed)
-    values.add(typed.strip("\"'"))
-    tokens, _ = _shell_tokens(command)
-    paths = [
-        ["zplc", "config", "set"], ["zplc", "cert", "chunk"], ["wifi", "connect"],
-    ]
-    secret_at: int | None = None
-    secret_tokens: list[str] = []
-    if tokens[:3] == paths[0] and len(tokens) >= 5 and tokens[3] in SECRET_KEYS:
-        secret_at = 4
-        secret_tokens = [tokens[4]]
-    elif tokens[:3] == paths[1] and len(tokens) >= 4:
-        secret_at = 3
-        secret_tokens = [tokens[3]]
-    elif tokens[:2] == ["wifi", "connect"]:
-        for at, token in enumerate(tokens[2:], 2):
-            if token in ("-p", "--passphrase", "--psk") and at + 1 < len(tokens):
-                secret_at = at + 1
-                secret_tokens = [tokens[at + 1]]
-                break
-            for flag in ("--passphrase=", "--psk=", "-p="):
-                if token.startswith(flag) and len(token) > len(flag):
-                    secret_at = at
-                    secret_tokens = [token[len(flag):]]
-                    break
-            if secret_at is not None:
-                break
-        if secret_at is None:
-            for token in tokens:
-                for flag in ("--passphrase=", "--psk=", "-p="):
-                    if token.startswith(flag):
-                        secret_tokens = [token[len(flag):]]
-    for value in secret_tokens:
-        if not value:
-            continue
-        values.add(value)
-        values.add("'" + value + "'")
-        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-        values.add('"' + escaped + '"')
-        values.add('"' + value + '"')
-    markers.add(command.strip())
-    markers.add(guarded(command).strip())
-    prefix = raw[1].strip()
-    if prefix:
-        markers.add(prefix)
-    if secret_at is not None:
-        before = " ".join(_quote_token(token) for token in tokens[:secret_at])
-        if before:
-            markers.add(before)
-        plain_before = " ".join(tokens[:secret_at])
-        if plain_before:
-            markers.add(plain_before)
-    return {value for value in values if value}, {marker for marker in markers if marker}
-
-
-def _state_of(ser) -> dict | None:
-    state = getattr(ser, "_zplc_secret_state", None)
-    if state is None:
-        state = {"values": set(), "markers": set()}
-        try:
-            setattr(ser, "_zplc_secret_state", state)
-        except Exception:  # a port that does not take attributes: the caller still passes the current command
-            return None
-    return state
-
-
-def remember_secrets(ser, command: str) -> None:
-    """Keep what a secret command sent, so a later echo or reprint of it is hidden too."""
-    values, markers = _secret_parts(command)
-    if not values and not markers:
-        return
-    state = _state_of(ser)
-    if state is not None:
-        state["values"].update(values)
-        state["markers"].update(markers)
-
-
 def _verdict(text: str) -> str | None:
     for line in ANSI.sub("", text).splitlines():
         match = re.search(r"\b(OK|WARN|ERROR):", line)
@@ -248,41 +164,28 @@ def _verdict(text: str) -> str | None:
     return None
 
 
-def _line_hidden(line: str, values: set[str], markers: set[str]) -> bool:
-    plain = ANSI.sub("", line)
-    stripped = plain.strip()
-    after_prompt = stripped.split(PROMPT_TEXT, 1)[1].strip() if PROMPT_TEXT in stripped else stripped
-    for value in values:
-        if value and (value in line or value in plain or (after_prompt and after_prompt in value)):
-            return True
-    for marker in markers:
-        if marker and (marker in line or marker in plain):
-            return True
-    return False
+def carries_secret(command: str) -> bool:
+    return SECRET.match(command) is not None
 
 
-def _hide(line: str) -> str:
-    body = line.rstrip("\r\n")
-    return HIDDEN + line[len(body):]
+def secret_window(ser) -> bool:
+    return bool(getattr(ser, "_zplc_secret_window", False))
 
 
-def _redact_lines(text: str, values: set[str], markers: set[str]) -> str:
-    if not values and not markers:
+def _set_secret_window(ser, open_window: bool) -> None:
+    try:
+        setattr(ser, "_zplc_secret_window", open_window)
+    except Exception:  # a port that does not take attributes: the caller still hides a secret command
+        pass
+
+
+def told_answer(text: str, command: str, ser=None, window: bool | None = None) -> str:
+    """What may be returned and logged: inside a secret window, or for a secret command, only verdict and a fixed sentence."""
+    hidden = carries_secret(command) or (secret_window(ser) if ser is not None else False) if window is None else (window or carries_secret(command))
+    if not hidden:
         return text
-    return "".join(_hide(line) if _line_hidden(line, values, markers) else line for line in text.splitlines(keepends=True))
-
-
-def told_answer(text: str, command: str, ser=None) -> str:
-    """What may be returned and logged for an answer: a secret command gives its verdict only, and a remembered secret hides its line."""
-    values, markers = _secret_parts(command)
-    state = _state_of(ser) if ser is not None else None
-    if state is not None:
-        values |= state["values"]
-        markers |= state["markers"]
-    if _secret_parts(command)[0]:
-        verdict = _verdict(text)
-        return f"{verdict}: {HIDDEN}" if verdict else HIDDEN
-    return _redact_lines(text, values, markers)
+    verdict = _verdict(text)
+    return f"{verdict}: {HIDDEN}" if verdict else HIDDEN
 
 
 def expected_echo(line: str) -> bytes:
@@ -365,7 +268,11 @@ def _refuse_non_ascii(command: str) -> None:
 
 
 def start_over(ser) -> bool:
-    """Leave an empty line, the echo on and a refused mark as the last history entry, and wait until the prompt is back."""
+    """Leave an empty line, the echo on and a refused mark as the last history entry, and wait until the prompt is back.
+
+    On a new connection the history can hold a command of somebody else, and one byte 0x10 in one position of this first line
+    could repeat it. After every line sent by these tools the refused mark is already last, so a later start_over repeats only
+    that refused mark."""
     global _marks
     _marks += 1
     mark = f'zz{_marks}"'  # an open quote: the shell never runs it, and it is the last history entry
@@ -377,7 +284,10 @@ def start_over(ser) -> bool:
         mark_at = plain.rfind(mark)
         return mark_at >= 0 and plain.rfind(PROMPT_TEXT) > mark_at
 
-    return reader.until(SYNC_S, done)
+    ok = reader.until(SYNC_S, done)
+    if ok:
+        _set_secret_window(ser, False)
+    return ok
 
 
 def type_line(ser, command: str, synced: bool = True) -> None:
@@ -402,15 +312,18 @@ def type_line(ser, command: str, synced: bool = True) -> None:
 
 
 def send_line(ser, command: str, synced: bool = True) -> None:
-    """Send `command` and its Enter. A checked line leaves `synced` behind as the caller knew it; close_line marks the history again."""
+    """Send `command` and its Enter. Every unchecked line carries its refused mark in the same write, so nothing waits."""
     _refuse_non_ascii(command)
     if is_checked(command):
-        remember_secrets(ser, command)
         type_line(ser, command, synced)
+        if carries_secret(command):
+            _set_secret_window(ser, True)
         ser.write(b"\r")
     else:
-        remember_secrets(ser, command)
-        ser.write(f"{'' if command.startswith('zplc link ') else CLEAR + CLEAR}{command}\r\n".encode())
+        if carries_secret(command):
+            _set_secret_window(ser, True)
+        clear = "" if command.startswith("zplc link ") else CLEAR + CLEAR
+        ser.write(f"{clear}{command}\r\n{SPOIL}".encode())
 
 
 def close_line(ser) -> bool:
