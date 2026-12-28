@@ -175,12 +175,11 @@ describe('F3 the board still holds forces of the session before', () => {
     );
     expect(error).toBeInstanceOf(BoardStillForcesError);
     expect(error?.message).toBe(
-      'The board still holds 2 forces from before the link was lost. ' +
-        'Release all forces, or wait until the board lets go of them, and try again.',
+      'The board still holds 2 forces from before the link was lost. Release all forces, and try again.',
     );
     expect(refusalText(error, translatorFor('es').t)).toBe(
       'La placa aún mantiene 2 forzados de antes de que se perdiera el enlace. ' +
-        'Libere todos los forzados, o espere hasta que la placa los suelte, e inténtelo de nuevo.',
+        'Libere todos los forzados e inténtelo de nuevo.',
     );
     expect(requests).toContain('FORCE_LIST');
     expect(requests).not.toContain('FORCE_SET');
