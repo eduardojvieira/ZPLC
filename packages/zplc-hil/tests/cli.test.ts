@@ -162,3 +162,177 @@ describe('the hardware scenario command (HIL-003)', () => {
     }
   }, 120_000);
 });
+
+describe('when the program could not be confirmed stopped', () => {
+  async function recordOf(directory: string): Promise<{
+    result: string;
+    steps: Array<{ id: string; result: string; detail?: string }>;
+  }> {
+    const [file] = await readdir(directory);
+    return JSON.parse(await readFile(join(directory, file!), 'utf8')) as {
+      result: string;
+      steps: Array<{ id: string; result: string; detail?: string }>;
+    };
+  }
+
+  test('the last line of stderr says in capitals that it may still be running, and the record and exit code say it failed', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const code = await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(code).not.toBe(0);
+      expect(context.errors.join('\n')).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      expect(context.errors.at(-1)).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      expect(context.errors.join('\n')).toMatch(/power off.*outputs/i);
+      const record = await recordOf(directory);
+      expect(record.result).toBe('fail');
+      const release = record.steps.find((step) => step.id === 'release');
+      expect(release?.result).toBe('fail');
+      expect(release?.detail).toContain('THE PROGRAM MAY STILL BE RUNNING');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('after an abort the warning is still the last line although the error shows only the first error', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const controller = new AbortController();
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      const status = link.status.bind(link);
+      let aborted = false;
+      link.status = async () => {
+        if (!aborted) {
+          aborted = true;
+          queueMicrotask(() => controller.abort());
+        }
+        return status();
+      };
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), {
+        openLink: () => Promise.resolve(link),
+        signal: controller.signal,
+      });
+      const code = await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(code).not.toBe(0);
+      expect(context.errors.at(-1)).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      const record = await recordOf(directory);
+      expect(record.result).toBe('fail');
+      expect(record.steps.find((step) => step.id === 'scenario')?.result).toBe('error');
+      expect(record.steps.find((step) => step.id === 'release')?.detail).toContain('THE PROGRAM MAY STILL BE RUNNING');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('after another error the warning is still printed, although only the first error is said', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('start');
+      link.fail.add('stop');
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const code = await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(code).not.toBe(0);
+      expect(context.errors.join('\n')).toContain('start failed');
+      expect(context.errors.at(-1)).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      const record = await recordOf(directory);
+      expect(record.result).toBe('fail');
+      expect(record.steps.find((step) => step.id === 'release')?.result).toBe('fail');
+      expect(record.steps.find((step) => step.id === 'release')?.detail).toContain('THE PROGRAM MAY STILL BE RUNNING');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+describe('every way out stops the board', () => {
+  function deferred<T = void>(): { promise: Promise<T>; resolve: (value: T) => void } {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  test('a first Ctrl+C stops the board, and a second one says that Stop is in progress and does not cut it', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      const started = deferred();
+      const stopEntered = deferred();
+      const gate = deferred();
+      const start = link.start.bind(link);
+      link.start = async () => {
+        await start();
+        started.resolve();
+      };
+      const stop = link.stop.bind(link);
+      link.stop = async () => {
+        stopEntered.resolve();
+        await gate.promise;
+        return stop();
+      };
+      const before = process.listenerCount('SIGINT');
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const running = main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      await started.promise;
+      process.emit('SIGINT');
+      await stopEntered.promise;
+      process.emit('SIGINT');
+      expect(context.errors.join('\n')).toMatch(/stop is in progress/i);
+      gate.resolve();
+      expect(await running).not.toBe(0);
+      expect(link.running).toBe(false);
+      expect(process.listenerCount('SIGINT')).toBe(before);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  for (const signal of ['SIGTERM', ...(process.platform === 'win32' ? [] : ['SIGHUP'])] as NodeJS.Signals[]) {
+    test(`${signal} stops the board and releases it`, async () => {
+      const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+      const cleanup = new AbortController();
+      try {
+        const link = new FakeLink();
+        link.tickPerStatus = 1;
+        const started = deferred();
+        const stopEntered = deferred();
+        const start = link.start.bind(link);
+        link.start = async () => {
+          await start();
+          started.resolve();
+        };
+        const stop = link.stop.bind(link);
+        link.stop = async () => {
+          stopEntered.resolve();
+          return stop();
+        };
+        const context = deps(person(['Ana', 'fake_board', 'fake_board']), {
+          openLink: () => Promise.resolve(link),
+          signal: cleanup.signal,
+        });
+        const running = main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+        await started.promise;
+        process.emit(signal);
+        const stopped = await Promise.race([
+          stopEntered.promise.then(() => true),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 300)),
+        ]);
+        if (!stopped) cleanup.abort();
+        expect(await running).not.toBe(0);
+        expect(stopped).toBe(true);
+        expect(link.running).toBe(false);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    }, 120_000);
+  }
+});

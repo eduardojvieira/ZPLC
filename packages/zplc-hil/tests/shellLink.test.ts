@@ -254,3 +254,48 @@ describe('reading what a device prints', () => {
     expect(() => parseDump('1000: 01 \r\n', 4)).toThrow(DeviceCommandError);
   });
 });
+
+describe('no command takes an error or no answer as done (HIL-001)', () => {
+  test('every operation rejects when the transport gives no answer or an error', async () => {
+    const operations: Array<[string, (link: ShellLink) => Promise<unknown>]> = [
+      ['identity', (link) => link.identity()],
+      ['status', (link) => link.status()],
+      ['load', (link) => link.load(Uint8Array.of(1, 2))],
+      ['start', (link) => link.start()],
+      ['reset', (link) => link.reset()],
+      ['peek', (link) => link.peek(0, 1)],
+      ['poke', (link) => link.poke(0, Uint8Array.of(1))],
+      ['force', (link) => link.force(0, Uint8Array.of(1))],
+      ['forces', (link) => link.forces()],
+      ['setTraceMode', (link) => link.setTraceMode('off')],
+    ];
+    for (const mode of ['no answer', 'error'] as const) {
+      for (const [name, operation] of operations) {
+        const transport: ShellTransport = {
+          send: () =>
+            mode === 'no answer' ? Promise.reject(new Error('no answer')) : Promise.resolve('command\r\nERROR: refused\r\nzplc:~$ '),
+          stop: () => Promise.resolve(),
+          clearForces: () => Promise.resolve(),
+          close: () => Promise.resolve(),
+        };
+        await expect(operation(new ShellLink(transport)), `${name} ${mode}`).rejects.toThrow();
+      }
+    }
+    for (const name of ['stop', 'clearForces']) {
+      const transport: ShellTransport = {
+        send: () => Promise.reject(new Error('no answer')),
+        stop: () => Promise.reject(new Error('stop was not confirmed')),
+        clearForces: () => Promise.reject(new Error('clear_all was not confirmed')),
+        close: () => Promise.resolve(),
+      };
+      const link = new ShellLink(transport);
+      await expect(name === 'stop' ? link.stop() : link.clearForces(), name).rejects.toThrow(/not confirmed/);
+    }
+  });
+
+  test('a force list reply without its items array is an error, not no forces', async () => {
+    const shell = new Shell();
+    shell.send = (line: string) => Promise.resolve(`${line}\r\n{"count":1}\r\nzplc:~$ `);
+    await expect(new ShellLink(shell).forces()).rejects.toThrow(/items/);
+  });
+});

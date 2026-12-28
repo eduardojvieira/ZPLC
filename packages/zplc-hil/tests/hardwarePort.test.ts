@@ -191,3 +191,28 @@ describe('forces are released by the tool at the end and on abort (HIL-003)', ()
     expect(link.calls.filter((call) => call === 'stop')).toHaveLength(1);
   });
 });
+
+describe('forced inputs stay set during a long run, and a board that lost them voids the run', () => {
+  test('the inputs are forced again every 10 s, so a scenario longer than 30 s keeps them', async () => {
+    const link = new FakeLink();
+    link.tickPerStatus = 1000;
+    const port = new HardwareRuntimePort(link, noWait);
+    await port.loadProgram(Uint8Array.of(1));
+    await port.reset();
+    await port.setInput(0, 0, true);
+    await port.step(15_000);
+    expect(link.calls.filter((call) => call.startsWith('force ')).length).toBeGreaterThanOrEqual(2);
+    expect(link.forced.get(0)).toBe(1);
+  });
+
+  test('when the board lists forces that are not what was set, the run is void', async () => {
+    const link = new FakeLink();
+    link.tickPerStatus = 1000;
+    link.forces = async () => [];
+    const port = new HardwareRuntimePort(link, noWait);
+    await port.loadProgram(Uint8Array.of(1));
+    await port.reset();
+    await port.setInput(0, 0, true);
+    await expect(port.step(15_000)).rejects.toThrow(/not what this run set.*void/i);
+  });
+});

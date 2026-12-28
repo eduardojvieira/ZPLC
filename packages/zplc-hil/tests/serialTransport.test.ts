@@ -67,6 +67,7 @@ class Port {
     this.ran.push(whole);
     const special = this.reply?.(whole);
     if (special !== undefined) return special;
+    if (whole === 'zplc stop') return `${this.answerExtra}OK: Scheduler stopped\r\n`;
     return `${this.answerExtra}OK: ${whole}\r\n`;
   }
 
@@ -491,5 +492,109 @@ describe('a line that names an address or a value runs only when the board has i
     await transport.send('zplc stop', { waitFor: 'OK:' });
     await transport.send(FORCE, { waitFor: 'OK:' });
     expect(port.ran).toEqual(['zplc stop', FORCE]);
+  });
+});
+
+describe('Stop and the release of the forces are repeated until confirmed', () => {
+  test('a damaged Stop is sent again on a clean line, and only the answer after its own mark confirms it', async () => {
+    const port = new Port();
+    port.reply = (whole) => {
+      if (whole === 'zplc stop') return 'OK: Scheduler stopped\r\n';
+      if (whole.startsWith('zplc sto')) return 'ERROR: unknown command\r\n';
+      return undefined;
+    };
+    let damaged = 0;
+    port.damage = (typed) => {
+      if (damaged === 0 && typed.includes('zplc stop')) {
+        damaged += 1;
+        return typed.replace('zplc stop', 'zplc sto');
+      }
+      return typed;
+    };
+    const link = new ShellLink(open(port));
+    const started = Date.now();
+    await link.stop();
+    expect(damaged).toBe(1);
+    expect(port.ran.filter((line) => line === 'zplc stop')).toHaveLength(1);
+    expect(port.ran).toContain('zplc sto');
+    expect(Date.now() - started).toBeLessThan(2500);
+  });
+
+  test('Stop gives up within the limit when the board never confirms it', async () => {
+    const port = new Port();
+    port.reply = () => 'ERROR: unknown command\r\n';
+    const transport = open(port);
+    const started = Date.now();
+    await expect(transport.stop(120)).rejects.toThrow(/not confirmed/);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  test('a damaged clear_all is sent again until the board says that every force was cleared', async () => {
+    const port = new Port();
+    port.reply = (whole) => {
+      if (whole === 'zplc dbg force clear_all') return 'OK: Cleared all force entries\r\n';
+      if (whole.startsWith('zplc dbg force clear_al')) return 'ERROR: unknown command\r\n';
+      return undefined;
+    };
+    let damaged = 0;
+    port.damage = (typed) => {
+      if (damaged === 0 && typed.includes('zplc dbg force clear_all')) {
+        damaged += 1;
+        return typed.replace('zplc dbg force clear_all', 'zplc dbg force clear_al');
+      }
+      return typed;
+    };
+    const link = new ShellLink(open(port));
+    const started = Date.now();
+    await link.clearForces();
+    expect(damaged).toBe(1);
+    expect(port.ran.filter((line) => line === 'zplc dbg force clear_all')).toHaveLength(1);
+    expect(port.ran).toContain('zplc dbg force clear_al');
+    expect(Date.now() - started).toBeLessThan(2500);
+  });
+});
+
+describe('a line another program left typed', () => {
+  test('is spoiled before the first command, even when echo is off and Ctrl+U is ignored', async () => {
+    class LeftoverPort {
+      readonly writes: string[] = [];
+      readonly ran: string[] = [];
+      isOpen = true;
+      private line = 'zplc dbg force clear_all ';
+      private listener: (chunk: Buffer) => void = () => undefined;
+      on(_event: 'data', listener: (chunk: Buffer) => void): void {
+        this.listener = listener;
+      }
+      close(callback: () => void): void {
+        callback();
+      }
+      write(data: string, callback: (error?: Error | null) => void): void {
+        this.writes.push(data);
+        callback();
+        let out = '';
+        for (const character of data) {
+          if (character === '\x15') continue; // echo is off: this shell does not take Ctrl+U
+          if (character === '\n') continue;
+          if (character !== '\r') {
+            this.line += character;
+            continue;
+          }
+          const whole = this.line;
+          this.line = '';
+          if (whole.includes('"')) out += '\r\nnot terminated: "\r\nzplc:~$ ';
+          else if (whole === '' || whole === 'shell echo on') out += '\r\nzplc:~$ ';
+          else {
+            this.ran.push(whole);
+            out += whole === 'zplc sys info --json' ? '\r\n{"board":"rpi_pico"}\r\nzplc:~$ ' : '\r\nERROR: unknown\r\nzplc:~$ ';
+          }
+        }
+        if (out !== '') queueMicrotask(() => this.listener(Buffer.from(out, 'latin1')));
+      }
+    }
+    const port = new LeftoverPort();
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    const answer = await transport.send('zplc sys info --json');
+    expect(answer).toContain('"board":"rpi_pico"');
+    expect(port.ran).toEqual(['zplc sys info --json']);
   });
 });
