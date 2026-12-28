@@ -19970,7 +19970,7 @@
     },
     {
       "id": "plant-xyz-palletizing",
-      "version": 15,
+      "version": 16,
       "order": 155,
       "module": 15,
       "level": "advanced",
