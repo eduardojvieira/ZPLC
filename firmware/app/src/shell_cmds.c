@@ -3952,8 +3952,11 @@ static struct k_work_delayable link_service_work;
 static K_MUTEX_DEFINE(link_mutex);
 
 /* The link service runs on its own queue, so a print stuck in link_write cannot block the system work queue (the
- * idle watch below and the plant stop work stay free); the idle watch itself needs no port lock. */
-#define LINK_SERVICE_STACK_SIZE 1536U
+ * idle watch below and the plant stop work stay free); the idle watch itself needs no port lock. The stack is 2560
+ * bytes: the ESP32-S3 needs 1472 at the end of a session with SESSION_END waiting for the port, and 1440 to 1552 at
+ * the end of a plant mode, with up to 128 bytes of interrupt, and a quarter stays free as tests/stack_margin asks;
+ * the other boards need 1096 to 1276 of 1536 (Pico 1212), so the same 2560 leaves them room too. */
+#define LINK_SERVICE_STACK_SIZE 2560U
 static K_THREAD_STACK_DEFINE(link_service_stack, LINK_SERVICE_STACK_SIZE);
 static struct k_work_q link_service_workq;
 static struct k_work_delayable link_idle_watch_work;
