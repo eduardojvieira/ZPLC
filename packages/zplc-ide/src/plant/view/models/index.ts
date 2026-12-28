@@ -38,12 +38,13 @@ const STILL: ModelContext = { travel: 0 };
  * is the scene at rest, not of this moment, and its plan is made once for the list: `planScene` makes it with the strokes of what moves.
  */
 export function contextOf(view: PartView, parts: readonly PartView[], travel = 0): ModelContext {
-  const { belts, gates, zones, ways, names: shown } = planScene(parts);
+  const { belts, gates, zones, ways, names: shown, from } = planScene(parts);
   const [layout, gate, zone, names] = [belts.get(view.id), gates.get(view.id), zones.get(view.id), shown.get(view.id)];
   return {
     ...placeOf(view, parts),
     travel,
     ...(names ? { names } : {}),
+    ...(from ? { from } : {}),
     ...(layout ? { layout } : {}),
     ...(gate ? { gate } : {}),
     ...(zone ? { zone } : {}),
@@ -78,6 +79,7 @@ export const planScene = (parts: readonly PartView[], strokes?: readonly PartVie
 export function showNames(parts: readonly PartView[], eye: Vec3, who: Onlooker): void {
   const plan = planScene(parts);
   plan.names = new Map();
+  plan.from = who.at;
   plan.turnTo(eye, who.at);
   plan.names = fitNames(parts, plan.strokes, (view) => partModel(view, { ...contextOf(view, parts), eye }) ?? [], who);
 }

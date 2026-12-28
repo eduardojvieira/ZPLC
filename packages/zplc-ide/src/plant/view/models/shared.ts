@@ -90,6 +90,8 @@ export interface ModelContext {
   spotColour?: 'red' | 'blue';
   /** The way from the scene to who looks at it when it opens: what is there to be read is on that side. */
   eye?: Vec3;
+  /** The place where they stand, once the opening view is known: a sign at the edge of the picture is seen from another side. */
+  from?: Vec3;
 }
 
 /** Where a belt is driven from: which end (0: from its middle), which side the gearbox is on, and the way of its cable. */

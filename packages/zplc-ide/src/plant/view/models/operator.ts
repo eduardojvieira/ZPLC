@@ -189,8 +189,9 @@ function postSign(name: string, top: number, back: number, front: number, widest
 }
 
 /** A quarter turn about the vertical when who opens the scene sees the part from its side: a sign on its front is a line for them. */
-function towards(view: PartView, eye: Vec3 | undefined): Quat {
-  const [x, , z] = eye ? rotate(conjugate(view.pose.q), eye) : [0, 0, 1];
+function towards(view: PartView, { eye, from }: ModelContext): Quat {
+  const way = from ? (from.map((v, i) => v - view.pose.p[i]!) as unknown as Vec3) : eye;
+  const [x, , z] = way ? rotate(conjugate(view.pose.q), way) : [0, 0, 1];
   return Math.abs(x) > Math.abs(z) ? [0, Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1];
 }
 
@@ -224,7 +225,8 @@ function pushButtonModel(view: PartView, context: ModelContext): Piece[] {
  * What a control box in a plant has besides its control (PL-10): its lid with four screws, the legend plate under the operator with the
  * name of the control (`legend`), and its sign to read from afar on both sides; on a pedestal of its own, the conduit of its wires too.
  */
-function controlFittings(view: PartView, { parts, station, eye }: ModelContext, legend = true): Piece[] {
+function controlFittings(view: PartView, context: ModelContext, legend = true): Piece[] {
+  const { parts, station } = context;
   if (!parts) return [];
   const [w, h, d] = ENCLOSURE.size;
   const top = ENCLOSURE.top;
@@ -252,7 +254,7 @@ function controlFittings(view: PartView, { parts, station, eye }: ModelContext, 
   const readsOut = view.part === 'potentiometer' || view.part === 'numeric-display';
   if (!readsOut) {
     const y = top - 0.018 - (h - 0.018) / 2;
-    const q = towards(view, eye);
+    const q = towards(view, context);
     const [out, widest] = q[1] === 0 ? [d / 2, SIGN.width] : [w / 2, d - 0.006];
     const signs = [
       ...sign('front', view.name, [0, y, out], FACING.front, widest),
@@ -411,7 +413,7 @@ function stackLightModel(view: PartView, context: ModelContext): Piece[] {
     ...(rise ? [piece(`${STAND}pole`, rod(pole, rise, 'y'), [0, floor + rise / 2, 0], 'steel')] : []),
     ...(rise ? [piece(`${STAND}base`, box([0.12, 0.012, 0.12], 0.003), [0, floor + 0.006, 0], 'steel')] : []),
     ...(context.parts
-      ? [...stackLightCable(floor), ...placed(postSign(view.name, foot - 0.012, -0.013, 0.013, 0.1), [0, 0, 0], towards(view, context.eye))]
+      ? [...stackLightCable(floor), ...placed(postSign(view.name, foot - 0.012, -0.013, 0.013, 0.1), [0, 0, 0], towards(view, context))]
       : []),
     // A ring at the foot of each segment is as wide as a lit one, so the footprint is the same lit or not.
     ...STACK_COLOURS.flatMap((colour, k) => {

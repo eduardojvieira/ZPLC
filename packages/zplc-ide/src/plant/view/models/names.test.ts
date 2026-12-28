@@ -81,7 +81,7 @@ describe('PL-20 the names are read from where a scene opens', () => {
     const turned: string[] = [];
     let all = 0;
     for (const id of IDS) {
-      const { rest, eye } = open(id, 1280, 720);
+      const { rest, eye, at } = open(id, 1280, 720);
       for (const view of rest.parts.filter(({ part }) => part === 'push-button' || part === 'stack-light')) {
         const context = { ...contextOf(view, rest.parts), eye };
         if (context.station) continue;
@@ -89,7 +89,9 @@ describe('PL-20 the names are read from where a scene opens', () => {
         const faces = partModel(view, context)!.flatMap((p) =>
           PLATE.test(p.slot) && p.role === 'plate' ? [rotate(view.pose.q, rotate(p.q ?? [0, 0, 0, 1], [0, 0, 1]))] : [],
         );
-        const straight = Math.max(...faces.map((face) => (face[0] * eye[0] + face[2] * eye[2]) / Math.hypot(eye[0], eye[2])));
+        // From where the camera is: at the edge of a picture that is not the way from the middle of the scene.
+        const [x, z] = [at[0] - view.pose.p[0], at[2] - view.pose.p[2]];
+        const straight = Math.max(...faces.map((face) => (face[0] * x + face[2] * z) / Math.hypot(x, z)));
         if (straight < 0.7) turned.push(`${id}: ${view.name} ${straight.toFixed(2)}`);
       }
     }

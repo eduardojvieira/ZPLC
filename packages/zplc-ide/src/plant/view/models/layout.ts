@@ -329,6 +329,8 @@ export interface ScenePlan {
   /** Every place of what moves, and how the plates are shown to who looks, once that is known (`showNames` in index.ts). */
   strokes: readonly PartView[];
   names: ReadonlyMap<string, ReadonlyMap<string, NameFit>>;
+  /** Where who looks stands, as `from` of ModelContext. */
+  from?: Vec3;
 }
 
 /** By the list of parts that a scene is drawn with: the same list is the same scene. */
