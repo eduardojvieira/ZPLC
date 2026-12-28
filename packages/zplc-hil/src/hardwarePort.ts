@@ -149,16 +149,9 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     this.lastForcedMs = this.knownDeviceMs;
   }
 
-  /**
-   * Set every input force again before the board's session can expire (it releases the forces of a session without
-   * activity), and compare what the board lists with what this run set: a run that went on with other inputs is void.
-   */
-  private async refreshForces(): Promise<void> {
-    const started = this.now();
-    for (const [address, value] of this.image) {
-      this.signal?.throwIfAborted();
-      await this.link.force(address, Uint8Array.of(value));
-    }
+  /** Compare the force list of the board with the inputs this run set; a run that went on with other inputs is void. */
+  async verifyForces(): Promise<void> {
+    if (this.image.size === 0) return;
     const listed = (await this.link.forces())
       .map((entry) => ({ address: entry.address, size: entry.size, hex: entry.bytesHex.toLowerCase() }))
       .sort((left, right) => left.address - right.address);
@@ -176,6 +169,19 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
         `the board lists forces ${JSON.stringify(listed)} but this run set ${JSON.stringify(wanted)}: ` +
           'its inputs are not what this run set, the run is void',
       );
+  }
+
+  /**
+   * Read and compare the list first, then set every input force again before the board's session can expire (it releases
+   * the forces of a session without activity). Comparing first is what sees inputs the board had already let go of.
+   */
+  private async refreshForces(): Promise<void> {
+    const started = this.now();
+    await this.verifyForces();
+    for (const [address, value] of this.image) {
+      this.signal?.throwIfAborted();
+      await this.link.force(address, Uint8Array.of(value));
+    }
     this.lastForcedMs = this.knownDeviceMs;
     this.refreshCostMs = Math.max(this.refreshCostMs, this.now() - started);
   }
@@ -236,9 +242,19 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
   }
 
   /** Stop the board and clear every force this port set, whatever happened before. Safe to call twice. */
-  async release(): Promise<ReleaseReport> {
+  async release(checkInputs = true): Promise<ReleaseReport> {
     if (this.released) return this.released;
     const report: ReleaseReport = { ok: false, forcesCleared: false, stopped: false, errors: [] };
+    let inputsFailure: Error | undefined;
+    if (checkInputs) {
+      try {
+        // Compare once more before Stop, so inputs lost since the last refresh cannot end as a pass.
+        await this.verifyForces();
+      } catch (error) {
+        inputsFailure = error as Error;
+        report.errors.push((error as Error).message);
+      }
+    }
     try {
       // Stop before releasing the input forces: clearing them while the program still runs would let it scan with
       // the real inputs and drive the outputs for those scans; once stopped, the outputs are already safe.
@@ -255,7 +271,7 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     } catch (error) {
       report.errors.push(`releasing the forces: ${(error as Error).message}`);
     }
-    report.ok = report.forcesCleared && report.stopped;
+    report.ok = report.forcesCleared && report.stopped && inputsFailure === undefined;
     this.released = report;
     return report;
   }
@@ -273,8 +289,10 @@ export async function withHardwarePort<T>(
   let value: T;
   try {
     value = await body(port);
+    // The end of the run is before Stop: inputs let go of in the last seconds still void the run.
+    await port.verifyForces();
   } catch (error) {
-    const release = await port.release();
+    const release = await port.release(false);
     if (!release.ok)
       throw new AggregateError(
         [error, new Error(`and the board was not left safe: ${release.errors.join('; ')}`)],
@@ -282,5 +300,5 @@ export async function withHardwarePort<T>(
       );
     throw error;
   }
-  return { value, release: await port.release(), port };
+  return { value, release: await port.release(false), port };
 }
