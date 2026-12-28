@@ -17,6 +17,7 @@ const BLINK = readFileSync(join(import.meta.dir, '../../projects/first_blink/src
 describe('New test on a real project folder (TST-009)', () => {
   let sandbox: string;
   let folder: string;
+  let bridge: ProjectFilesBridge;
   const before = { ...useIDEStore.getState() };
 
   beforeEach(() => {
@@ -31,7 +32,7 @@ describe('New test on a real project folder (TST-009)', () => {
     const files = createProjectFiles(async () => folder);
     const send = (channel: string, args: unknown[]) => files.handle(1, channel, args);
     const calls = PROJECT_FILES_OPS.map((op) => [op, (request: object) => send(PROJECT_FILES_CHANNEL[op], [request])] as const);
-    const bridge = { chooseFolder: () => send(PROJECT_FILES_CHANNEL.chooseFolder, []), ...Object.fromEntries(calls) } as ProjectFilesBridge;
+    bridge = { chooseFolder: () => send(PROJECT_FILES_CHANNEL.chooseFolder, []), ...Object.fromEntries(calls) } as ProjectFilesBridge;
     Object.defineProperty(globalThis, 'window', { configurable: true, value: { electronAPI: { isElectron: true, projectFiles: bridge } } });
   });
 
@@ -63,5 +64,36 @@ describe('New test on a real project folder (TST-009)', () => {
     expect(readdirSync(join(folder, 'tests')).sort()).toEqual(['FirstBlink.scenario.json', 'FirstBlink_2.scenario.json']);
     expect(readdirSync(folder).sort()).toEqual(['src', 'tests', 'zplc.json']);
     expect(readdirSync(join(folder, 'src'))).toEqual(['FirstBlink.st']);
+  });
+  it('TST-009 a new test pressed while the tree is being read again still writes and opens it', async () => {
+    await useIDEStore.getState().openProjectFromFolder();
+    const realList = bridge.list.bind(bridge);
+    const secondStarted = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let rootLists = 0;
+    let second: Promise<void> | undefined;
+    bridge.list = async (request) => {
+      if (request.path === '') {
+        rootLists += 1;
+        if (rootLists === 1) {
+          queueMicrotask(() => {
+            second = useIDEStore.getState().refreshFileTree();
+          });
+          await secondStarted.promise;
+        } else if (rootLists === 2) {
+          secondStarted.resolve();
+          await release.promise;
+        }
+      }
+      return realList(request);
+    };
+    const creating = createTest(newTestContext());
+    await Bun.sleep(20);
+    release.resolve();
+    const result = await creating;
+    await second;
+    expect(result).toMatchObject({ ok: true, path: 'tests/FirstBlink.scenario.json' });
+    const text = readFileSync(join(folder, 'tests', 'FirstBlink.scenario.json'), 'utf8');
+    expect(JSON.parse(text).id).toBe('FirstBlink');
   });
 });
