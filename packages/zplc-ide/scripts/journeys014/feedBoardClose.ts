@@ -17,6 +17,7 @@ const CONNECT = `(async () => {
   const { compileMultiTaskProject } = await import('/src/compiler/index.ts');
   const { connectionManager } = await import('/src/runtime/connectionManager.ts');
   const { createFakeBoard } = await import('/src/plant/board/fakeBoard.ts');
+  const { useBoardProgram } = await import('/src/store/boardProgram.ts');
   const bus = await import('/src/commands/bus.ts');
   const s = useIDEStore.getState();
   const file = [...s.loadedFiles.values()].find((f) => f.name === 'ColourSeparation.st');
@@ -27,6 +28,11 @@ const CONNECT = `(async () => {
   board.port.exit = () => { window.__boardLeft('exit'); return exit(); };
   connectionManager.plantBoardPort = () => board.port;
   useIDEStore.setState({ debug: { ...s.debug, debugMap } });
+  const boardProgram = useBoardProgram.getState();
+  const adapter = { type: 'serial', connected: true };
+  boardProgram.recordBuild({ compilerRunId: 0, debugMap });
+  boardProgram.setSession(adapter);
+  boardProgram.recordHeld(adapter, 0, debugMap, 'current', false);
   bus.runCommand('view.plant');
   bus.publishCommandState({ mode: 'hardware', connected: true });
 })()`;

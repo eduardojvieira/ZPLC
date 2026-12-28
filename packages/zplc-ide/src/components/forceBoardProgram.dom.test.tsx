@@ -15,11 +15,10 @@ const { useDebugControllerForces } = await import('../hooks/useDebugControllerFo
 const { BoardProgramMismatchError } = await import('../hooks/boardForceGuard');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
 
-const built = compileSingleFileWithTask(
-  'PROGRAM Main\nVAR Test AT %Q0.0 : BOOL; END_VAR\nTest := FALSE;\nEND_PROGRAM',
-  'ST',
-  { sourceRef: 'src/main.st', programName: 'Main' },
-);
+const built = compileSingleFileWithTask('PROGRAM Main\nVAR Test AT %Q0.0 : BOOL; END_VAR\nTest := FALSE;\nEND_PROGRAM', 'ST', {
+  sourceRef: 'src/main.st',
+  programName: 'Main',
+});
 const DEBUG_MAP = built.debugMap;
 
 const blankBoard = () => {
@@ -117,6 +116,8 @@ const box = () => dom.screen.getByRole<HTMLInputElement>('checkbox', { name: dom
 
 describe('S2 a force by name on a board that does not hold the build of the debug map', () => {
   it('disables the Force box and the value cell, and says why and what to do, also to a screen reader', async () => {
+    useBoardProgram.setState({ buildEpoch: 1, build: { compilerRunId: 7, debugMap: DEBUG_MAP } });
+    useBoardProgram.getState().recordHeld(adapter, 7, DEBUG_MAP, 'other');
     const { user } = dom.render(<Bench />);
     const force = box();
     expect(force.disabled).toBe(true);
@@ -200,6 +201,26 @@ describe('S2 a force by name on a board that does not hold the build of the debu
         BoardProgramMismatchError,
       );
     });
+  });
+
+  it('says ZPLC does not know when there is no answer, and what to do without deploying', async () => {
+    dom.render(<Bench />);
+    expect(document.body.textContent).toContain(dom.t('panel.watch.forceHint.unknownProgram'));
+    expect(document.body.textContent).not.toContain(dom.t('panel.watch.forceHint.otherProgram'));
+    await dom.act(async () => {
+      await expect(api.toggleForceValue('Test', 0x1000, true, 'BOOL', true, undefined, 0)).rejects.toThrow(
+        dom.t('panel.watch.forceHint.unknownProgram'),
+      );
+    });
+  });
+
+  it('tells that only a deploy of this build lets a force by name on a firmware that never says which program it holds', async () => {
+    useBoardProgram.setState({ buildEpoch: 1, build: { compilerRunId: 7, debugMap: DEBUG_MAP } });
+    useBoardProgram.getState().recordHeld(adapter, 7, DEBUG_MAP, 'untold', true);
+    dom.render(<Bench />);
+    expect(document.body.textContent).toContain(dom.t('panel.watch.forceHint.silentBoard'));
+    expect(dom.t('panel.watch.forceHint.silentBoard')).toContain('deploy');
+    expect(dom.t('panel.watch.forceHint.silentBoard')).not.toContain(dom.t('panel.watch.forceHint.unknownProgram'));
   });
 
   it('runs the check again right before the force is sent', async () => {

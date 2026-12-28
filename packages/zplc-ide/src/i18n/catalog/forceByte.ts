@@ -22,8 +22,7 @@ export const forceByteEn = {
   'forceByte.garbled': 'The command did not reach the board whole, so it was not run and nothing changed. Check the cable and try again.',
   'forceByte.inTheWay': 'ZPLC sent nothing: the force on {names} holds this byte. Release that force first.',
   'forceBoard.releasedTitle': 'The board released a force',
-  'forceBoard.releasedDetail':
-    'Forces released by the board: {names}. The program drives them again. Look at the machine.',
+  'forceBoard.releasedDetail': 'Forces released by the board: {names}. The program drives them again. Look at the machine.',
 } as const;
 
 export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
@@ -50,6 +49,5 @@ export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
     'El comando no llegó completo a la placa, así que no se ejecutó y nada cambió. Revise el cable e inténtelo de nuevo.',
   'forceByte.inTheWay': 'ZPLC no envió nada: el forzado de {names} mantiene este byte. Libere primero ese forzado.',
   'forceBoard.releasedTitle': 'La placa liberó un forzado',
-  'forceBoard.releasedDetail':
-    'Forzados liberados por la placa: {names}. El programa vuelve a controlarlos. Mire la máquina.',
+  'forceBoard.releasedDetail': 'Forzados liberados por la placa: {names}. El programa vuelve a controlarlos. Mire la máquina.',
 };

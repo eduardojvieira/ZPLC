@@ -585,6 +585,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.error.noDebugMap': 'No hay un mapa de depuración disponible',
   'panel.watch.error.notFound': 'No se encontró la variable "{path}"',
   'panel.watch.forceHint.otherProgram': 'La placa tiene otro programa. Cargue esta compilación para forzar sus variables.',
+  'panel.watch.forceHint.unknownProgram':
+    'ZPLC no sabe qué programa tiene la placa. Compile de nuevo o cierre la pestaña “Terminal” para que ZPLC vuelva a preguntar; no cargue el programa para averiguarlo.',
+  'panel.watch.forceHint.silentBoard':
+    'Este firmware no indica qué programa tiene la placa. Solo cargar esta compilación en esta conexión permite forzar sus variables por nombre.',
   'panel.watch.forceHint.forced': 'Forzado hasta que se libere',
   'panel.watch.forceHint.waiting': 'Esperando el primer valor de esta variable',
   'panel.watch.forceHint.force': 'Forzar el valor actual',

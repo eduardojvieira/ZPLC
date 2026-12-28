@@ -50,6 +50,8 @@ export interface AppNotification {
   recover?: NotificationRecovery;
   /** What the notice is about when the rules of its kind must tell two apart: a board release stays when no force is held. */
   tag?: 'board-release';
+  /** The variables of a board release notice; a later release adds to them. */
+  names?: readonly string[];
   startedAt: number;
   finishedAt?: number;
 }
@@ -70,6 +72,7 @@ export interface NotificationResult {
   details: ConsoleTab;
   recover?: NotificationRecovery;
   tag?: 'board-release';
+  names?: readonly string[];
 }
 
 export const NOTIFICATION_LIMIT = 8;
@@ -125,6 +128,7 @@ export function finishNotification(list: AppNotification[], id: string, result: 
     finishedAt: now,
     ...(result.detail ? { detail: result.detail } : {}),
     ...(result.tag ? { tag: result.tag } : {}),
+    ...(result.names ? { names: result.names } : {}),
     ...(result.recover && result.status !== 'success' && result.status !== 'cancelled' ? { recover: result.recover } : {}),
   };
   // The latest finished result of a kind replaces the earlier one, except that a success never replaces a failure that is not
@@ -132,7 +136,9 @@ export function finishNotification(list: AppNotification[], id: string, result: 
   // success replaces the success that is showing, whatever its kind.
   const replaced = (entry: AppNotification) =>
     isFinished(entry) &&
-    (result.status === 'success' ? entry.status === 'success' || settles(result.kind, entry) : entry.kind === result.kind);
+    (result.status === 'success'
+      ? entry.status === 'success' || settles(result.kind, entry)
+      : entry.kind === result.kind && !(entry.tag === 'board-release' && result.tag !== 'board-release'));
   const kept = list.filter((entry) => entry.id !== id && !replaced(entry));
   const position = existing ? list.findIndex((entry) => entry.id === id) : -1;
   if (position < 0) return bounded([...kept, finished]);

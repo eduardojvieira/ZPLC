@@ -30,6 +30,8 @@ const adapterRef = { current: adapter };
 type Api = ReturnType<typeof useDebugControllerForces>;
 let api!: Api;
 let lastCommandEpoch = { current: -1 };
+let commandActive = { current: 0 };
+let delayList: { promise: Promise<[number, string][]>; resolve: (entries: [number, string][]) => void } | null = null;
 
 const fakeAdapter = () =>
   ({
@@ -38,6 +40,7 @@ const fakeAdapter = () =>
     forceValue: async (address: number, bytes: Uint8Array) => {
       held.set(address, Buffer.from(bytes).toString('hex').toUpperCase());
     },
+    state: undefined as VMState | undefined,
     clearForcedValue: async (address: number) => {
       held.delete(address);
     },
@@ -45,7 +48,7 @@ const fakeAdapter = () =>
       held.clear();
     },
     listForcedValues: async (): Promise<WatchForceEntry[]> =>
-      [...held.entries()].map(([address, bytesHex]) => ({
+      (delayList ? await delayList.promise : [...held.entries()]).map(([address, bytesHex]) => ({
         path: `0x${address.toString(16)}`,
         address,
         size: 1,
@@ -56,7 +59,15 @@ const fakeAdapter = () =>
     peek: async (_address: number, length: number) => new Uint8Array(length),
   }) as unknown as IDebugAdapter;
 
-function Bench({ epoch, vmState = 'running' as VMState }: { epoch: number; vmState?: VMState }) {
+function Bench({
+  epoch,
+  vmState = 'running' as VMState,
+  commandActiveRef = commandActive,
+}: {
+  epoch: number;
+  vmState?: VMState;
+  commandActiveRef?: { current: number };
+}) {
   const forces = useDebugControllerForces({
     adapter,
     adapterRef,
@@ -66,6 +77,7 @@ function Bench({ epoch, vmState = 'running' as VMState }: { epoch: number; vmSta
     debugMap: DEBUG_MAP,
     forcesEpoch: epoch,
     lastCommandForcesEpochRef: lastCommandEpoch,
+    commandActiveForcesRef: commandActiveRef,
   });
   useEffect(() => {
     api = forces;
@@ -81,6 +93,8 @@ async function open() {
   adapterRef.current = adapter;
   held = new Map();
   lastCommandEpoch = { current: -1 };
+  commandActive = { current: 0 };
+  delayList = null;
   useBoardProgram.setState({
     buildEpoch: 1,
     build: { compilerRunId: 1, debugMap: DEBUG_MAP },
@@ -159,21 +173,72 @@ describe('S2 a force that the board no longer holds', () => {
     expect(forceNotices()).toEqual([]);
   });
 
-  it('says nothing when a Stop, Reset or deploy emptied the table, nor when a fault did', async () => {
+  it('says nothing when the board is stopped or faulted, and says it when it runs again', async () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);
     held.clear();
-    lastCommandEpoch = { current: 1 };
-    view.rerender(<Bench epoch={1} />);
+    view.rerender(<Bench epoch={1} vmState="idle" />);
     await dom.settle();
     expect(forceNotices()).toEqual([]);
 
     await force('Lamp', 0x1000, LAMP.bitOffset, true);
     held.clear();
-    lastCommandEpoch = { current: 1 }; // the command was the one before: this is a release of the board
-    view.rerender(<Bench epoch={2} />);
+    view.rerender(<Bench epoch={2} vmState="error" />);
+    await dom.settle();
+    expect(forceNotices()).toEqual([]);
+
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held.clear();
+    view.rerender(<Bench epoch={3} vmState="running" />);
     await dom.settle();
     expect(forceNotices()).toHaveLength(1);
+  });
+
+  it('reads the state when the list comes back, not when it was asked', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held.clear();
+    (adapter as unknown as { state: VMState }).state = 'running';
+    delayList = Promise.withResolvers<[number, string][]>();
+    delayList.resolve([]);
+    view.rerender(<Bench epoch={1} />);
+    (adapter as unknown as { state: VMState }).state = 'idle';
+    await dom.act(async () => {
+      delayList?.resolve([]);
+      await Promise.resolve();
+    });
+    await dom.settle();
+    expect(forceNotices()).toEqual([]);
+  });
+
+  it('a release at a Stop while the program runs is told when the program goes on', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held.clear();
+    lastCommandEpoch = { current: 1 };
+    commandActive = { current: 1 };
+    view.rerender(<Bench epoch={1} commandActiveRef={commandActive} />);
+    await dom.settle();
+    expect(forceNotices()).toEqual([]);
+    commandActive.current = 0;
+    view.rerender(<Bench epoch={2} vmState="running" commandActiveRef={commandActive} />);
+    await dom.settle();
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp');
+  });
+
+  it('drops that pending release when the Stop did stop the program', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held.clear();
+    lastCommandEpoch = { current: 1 };
+    commandActive = { current: 1 };
+    view.rerender(<Bench epoch={1} commandActiveRef={commandActive} />);
+    await dom.settle();
+    commandActive.current = 0;
+    view.rerender(<Bench epoch={2} vmState="idle" commandActiveRef={commandActive} />);
+    await dom.settle();
+    expect(forceNotices()).toEqual([]);
   });
 
   it('says nothing when a fault emptied the table', async () => {
@@ -185,7 +250,40 @@ describe('S2 a force that the board no longer holds', () => {
     expect(forceNotices()).toEqual([]);
   });
 
-  it('dismisses the notice when a new change of the forces starts', async () => {
+  it('counts a force whose row became unconfirmed by a lost link, when the board no longer holds it after connecting', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    useIDEStore.getState().markForcedValuesUnconfirmed();
+    held.clear();
+    view.rerender(<Bench epoch={1} vmState="running" />);
+    await dom.settle();
+    expect(forced()).toEqual([]);
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp');
+  });
+
+  it('adds the names of a second release to one notice, and a new force does not close it', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    await force('Motor', 0x1001, MOTOR.bitOffset, true);
+    held.delete(0x1000);
+    view.rerender(<Bench epoch={1} />);
+    await dom.settle();
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp');
+    held.delete(0x1001);
+    view.rerender(<Bench epoch={2} />);
+    await dom.settle();
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp, Motor');
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp, Motor');
+    useNotifications.getState().dismiss(forceNotices()[0]!.id);
+    expect(forceNotices()).toEqual([]);
+  });
+
+  it('does not let the next change of the forces close the notice of the board', async () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);
     held.clear();
@@ -193,6 +291,6 @@ describe('S2 a force that the board no longer holds', () => {
     await dom.settle();
     expect(forceNotices()).toHaveLength(1);
     await force('Motor', 0x1001, MOTOR.bitOffset, true);
-    expect(forceNotices()).toEqual([]);
+    expect(forceNotices()).toHaveLength(1);
   });
 });

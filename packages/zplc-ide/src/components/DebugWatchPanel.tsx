@@ -38,8 +38,8 @@ import { placeForceText } from '../runtime/forceText';
 import { refusalText } from '../runtime/refusalText';
 import { WriteNotSentError, alsoHeldBy, forcesOn, heldVariables, samePoint } from '../runtime/sharedByte';
 import type { DebugController } from '../hooks/useDebugController';
-import { BoardProgramMismatchError } from '../hooks/boardForceGuard';
-import { boardMapHeld as boardHoldsBuild, useBoardProgram, type BoardProgramState } from '../store/boardProgram';
+import { BOARD_PROBLEM_KEY, BoardProgramMismatchError } from '../hooks/boardForceGuard';
+import { boardMapProblem, useBoardProgram, type BoardProgramState } from '../store/boardProgram';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
 function forceHint(
@@ -47,11 +47,11 @@ function forceHint(
   state: string | undefined,
   forcesUnconfirmed: boolean,
   forceable: boolean,
-  boardBlocksForce: boolean,
+  boardHint: string | null,
 ): string {
   if (forcesUnconfirmed) return t('workbench.watch.forceUnconfirmed');
   if (state === WATCH_FORCE_STATE.FORCED) return t('panel.watch.forceHint.forced');
-  if (boardBlocksForce) return t('panel.watch.forceHint.otherProgram');
+  if (boardHint !== null) return boardHint;
   if (!forceable) return t('panel.watch.forceHint.waiting');
   return t('panel.watch.forceHint.force');
 }
@@ -174,10 +174,11 @@ export function DebugWatchPanel({
   const liveValues = useIDEStore((state) => state.debug.liveValues);
   const forcedValues = useIDEStore((state) => state.debug.forcedValues);
   const forcesUnconfirmed = useIDEStore((state) => state.debug.forcesUnconfirmed);
-  const boardHoldsMap = useBoardProgram((state: BoardProgramState) =>
-    hasActiveSerialSession ? boardHoldsBuild(state, state.session, debugMap) : true,
+  const boardProblem = useBoardProgram((state: BoardProgramState) =>
+    hasActiveSerialSession ? boardMapProblem(state, state.session, debugMap) : null,
   );
-  const boardBlocksForce = hasActiveSerialSession && debugMap !== null && !boardHoldsMap;
+  const boardBlocksForce = hasActiveSerialSession && debugMap !== null && boardProblem !== null;
+  const boardHint = boardBlocksForce && boardProblem !== null ? t(BOARD_PROBLEM_KEY[boardProblem]) : null;
   const watchVariables = useIDEStore((state) => state.debug.watchVariables);
   const addWatch = useIDEStore((state) => state.addWatchVariable);
   const removeWatch = useIDEStore((state) => state.removeWatchVariable);
@@ -260,7 +261,7 @@ export function DebugWatchPanel({
   const showChangeError = (error: unknown) =>
     setForceChangeError(
       error instanceof BoardProgramMismatchError
-        ? t('panel.watch.forceHint.otherProgram')
+        ? t(BOARD_PROBLEM_KEY[error.problem])
         : error instanceof WriteNotSentError
           ? refusalText(error, t)
           : t('panel.watch.forceChangeUnconfirmed'),
@@ -452,7 +453,7 @@ export function DebugWatchPanel({
 
       {boardBlocksForce && (
         <span id={boardHintId} className="ui-visually-hidden">
-          {t('panel.watch.forceHint.otherProgram')}
+          {boardHint}
         </span>
       )}
 
@@ -699,7 +700,7 @@ export function DebugWatchPanel({
                           content={
                             result.member
                               ? t('panel.watch.members', { path: result.member })
-                              : forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable, boardBlocksForce)
+                              : forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable, boardHint)
                           }
                         >
                           <Checkbox

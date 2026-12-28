@@ -101,13 +101,17 @@ export function useDebugController(): DebugController {
   const [forcesEpoch, countForcesEpoch] = useReducer((count: number) => count + 1, 0);
   // A Stop, Reset or deploy empties the force table; the list refresh after it must not take it for a board release.
   const forcesEventRef = useRef({ epoch: 0, commandActive: 0 });
+  const commandActiveForcesRef = useRef(0);
   const lastCommandForcesEpochRef = useRef(-1);
   const beginForcesCommand = useCallback(() => {
     forcesEventRef.current.commandActive += 1;
+    commandActiveForcesRef.current = forcesEventRef.current.commandActive;
     return () => {
       forcesEventRef.current.commandActive = Math.max(0, forcesEventRef.current.commandActive - 1);
+      commandActiveForcesRef.current = forcesEventRef.current.commandActive;
+      if (forcesEventRef.current.commandActive === 0) countForcesEpoch();
     };
-  }, []);
+  }, [countForcesEpoch]);
 
   // Store selectors
   const debugMode = useIDEStore((state) => state.debug.mode);
@@ -537,6 +541,9 @@ export function useDebugController(): DebugController {
     try {
       externalDisconnectReportedRef.current = false;
       explicitHardwareDisconnectRef.current = false;
+      // A notice of a released force belongs to the board it came from; another connection starts without it.
+      const { items, dismiss } = useNotifications.getState();
+      for (const item of items) if (item.tag === 'board-release') dismiss(item.id);
       if (adapterRef.current) {
         await disconnect();
       }
@@ -621,9 +628,7 @@ export function useDebugController(): DebugController {
           setDebugMap(newDebugMap);
         }
         if (deploy) {
-          useBoardProgram
-            .getState()
-            .finishDeploy(deploy, currentAdapter, newDebugMap ?? useIDEStore.getState().debug.debugMap);
+          useBoardProgram.getState().finishDeploy(deploy, currentAdapter, newDebugMap ?? useIDEStore.getState().debug.debugMap);
         }
 
         bindAdapterEventHandlers(currentAdapter, true);
@@ -705,9 +710,7 @@ export function useDebugController(): DebugController {
     if (!currentAdapter) return;
     const endForcesCommand = beginForcesCommand();
     try {
-      await askWithNotice(currentAdapter, 'stop', () =>
-        confirmedByBoard('stop', currentAdapter, () => currentAdapter.stop()),
-      );
+      await askWithNotice(currentAdapter, 'stop', () => confirmedByBoard('stop', currentAdapter, () => currentAdapter.stop()));
       setCurrentExecution(null, null, null);
     } finally {
       endForcesCommand();
@@ -761,9 +764,7 @@ export function useDebugController(): DebugController {
     invalidateNativeTrace();
     const endForcesCommand = beginForcesCommand();
     try {
-      await askWithNotice(currentAdapter, 'reset', () =>
-        confirmedByBoard('reset', currentAdapter, () => currentAdapter.reset()),
-      );
+      await askWithNotice(currentAdapter, 'reset', () => confirmedByBoard('reset', currentAdapter, () => currentAdapter.reset()));
       clearLiveValues();
       setCurrentExecution(null, null, null);
       if (adapterRef.current === currentAdapter) {
@@ -809,6 +810,7 @@ export function useDebugController(): DebugController {
     debugMap,
     forcesEpoch,
     lastCommandForcesEpochRef,
+    commandActiveForcesRef,
   });
 
   const setVirtualInput = useCallback(async (channel: number, value: number) => {
