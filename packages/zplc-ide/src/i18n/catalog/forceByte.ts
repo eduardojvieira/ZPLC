@@ -22,8 +22,7 @@ export const forceByteEn = {
   'forceByte.garbled': 'The command did not reach the board whole, so it was not run and nothing changed. Check the cable and try again.',
   'forceByte.inTheWay': 'ZPLC sent nothing: the force on {names} holds this byte. Release that force first.',
   'forceBoard.releasedTitle': 'The board released a force',
-  'forceBoard.releasedDetail':
-    'The board released the force on {names}. From then on the program drove them. Look at the machine.',
+  'forceBoard.releasedDetail': 'The board released the force on {names}. From then on the program drove them. Look at the machine.',
   'forceBoard.notHeldTitle': 'This board does not hold a force from before the connection was lost',
   'forceBoard.notHeldDetail':
     'This board does not hold the force on {names} that was set before the connection was lost. Look at the machine.',
@@ -53,9 +52,7 @@ export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
     'El comando no llegó completo a la placa, así que no se ejecutó y nada cambió. Revise el cable e inténtelo de nuevo.',
   'forceByte.inTheWay': 'ZPLC no envió nada: el forzado de {names} mantiene este byte. Libere primero ese forzado.',
   'forceBoard.releasedTitle': 'La placa liberó un forzado',
-  'forceBoard.releasedDetail':
-    'La placa soltó el forzado de {names}. Desde ese momento los manejó el programa. Mire la máquina.',
+  'forceBoard.releasedDetail': 'La placa soltó el forzado de {names}. Desde ese momento los manejó el programa. Mire la máquina.',
   'forceBoard.notHeldTitle': 'Esta placa no mantiene un forzado de antes de perder la conexión',
-  'forceBoard.notHeldDetail':
-    'Esta placa no mantiene el forzado de {names} que se puso antes de perder la conexión. Mire la máquina.',
+  'forceBoard.notHeldDetail': 'Esta placa no mantiene el forzado de {names} que se puso antes de perder la conexión. Mire la máquina.',
 };

@@ -140,11 +140,10 @@ describe('S2 a force by name on a board that does not hold the build of the debu
 
   it('says the board holds another program after a build that was not deployed, when it answered other for that build', async () => {
     const buildA = DEBUG_MAP;
-    const buildB = compileSingleFileWithTask(
-      'PROGRAM Main\nVAR Test AT %Q0.1 : BOOL; END_VAR\nTest := FALSE;\nEND_PROGRAM',
-      'ST',
-      { sourceRef: 'src/main.st', programName: 'Main' },
-    ).debugMap;
+    const buildB = compileSingleFileWithTask('PROGRAM Main\nVAR Test AT %Q0.1 : BOOL; END_VAR\nTest := FALSE;\nEND_PROGRAM', 'ST', {
+      sourceRef: 'src/main.st',
+      programName: 'Main',
+    }).debugMap;
     useBoardProgram.setState({ buildEpoch: 0 });
     useBoardProgram.getState().recordBuild({ compilerRunId: 7, debugMap: buildA });
     const deploy = useBoardProgram.getState().beginDeploy(adapter);

@@ -31,17 +31,14 @@ const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.f
 /** A variable forced again is no longer one of the released forces in the notice. */
 function removeReleasedName(path: string): void {
   const notifications = useNotifications.getState();
-  const notice = notifications.items.find(
-    (item) => item.kind === 'force' && item.tag === 'board-release' && item.names?.includes(path),
-  );
+  const notice = notifications.items.find((item) => item.kind === 'force' && item.tag === 'board-release' && item.names?.includes(path));
   if (!notice) return;
   const names = (notice.names ?? []).filter((name) => name !== path);
   if (names.length === 0) {
     notifications.dismiss(notice.id);
     return;
   }
-  const detailKey =
-    notice.title === t('forceBoard.notHeldTitle') ? 'forceBoard.notHeldDetail' : 'forceBoard.releasedDetail';
+  const detailKey = notice.title === t('forceBoard.notHeldTitle') ? 'forceBoard.notHeldDetail' : 'forceBoard.releasedDetail';
   notifications.report({
     kind: 'force',
     status: 'warning',
@@ -296,79 +293,77 @@ export function useDebugControllerForces({
     const pageHidden = () => typeof document !== 'undefined' && document.hidden;
     const read = () =>
       void currentAdapter
-      .listForcedValues()
-      .then((entries) => {
-        if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter) || !currentAdapter.connected) {
-          return;
-        }
-        const known = forceEntries().filter(
-          (entry) => entry.state === WATCH_FORCE_STATE.FORCED || entry.state === WATCH_FORCE_STATE.UNCONFIRMED,
-        );
-        const knownStates = [currentAdapter.state ?? '', vmStateRef.current].filter((each) => each !== '');
-        const active = knownStates.length > 0 && knownStates.every((each) => each === 'running' || each === 'paused');
-        const fromCommand = (lastCommandForcesEpochRef?.current ?? -1) >= forcesEpoch;
-        const commandRunning = (commandActiveForcesRef?.current ?? 0) > 0;
-        for (const listed of entries)
-          for (const old of known) if (old.address === listed.address) beforeConnection.current.delete(old.path);
-        const missing = known.filter((entry) => {
-          if (entries.some((listed) => listed.address === entry.address)) {
-            releasesRequested.current.delete(entry.address);
-            return false;
+        .listForcedValues()
+        .then((entries) => {
+          if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter) || !currentAdapter.connected) {
+            return;
           }
-          if (releasesRequested.current.has(entry.address)) {
-            releasesRequested.current.delete(entry.address);
-            return false;
-          }
-          return active;
-        });
-        if (!active) {
-          pendingRelease.current = [];
-        } else if (fromCommand && commandRunning) {
-          if (missing.length > 0) pendingRelease.current = [...pendingRelease.current, ...missing];
-        } else {
-          const still = pendingRelease.current.filter((pending) => !entries.some((listed) => listed.address === pending.address));
-          pendingRelease.current = [];
-          const told = [...still, ...missing];
-          if (told.length > 0) {
-            const before = told.filter((entry) => beforeConnection.current.has(entry.path));
-            const released = told.filter((entry) => !beforeConnection.current.has(entry.path));
-            for (const entry of told) beforeConnection.current.delete(entry.path);
-            for (const [group, titleKey, detailKey] of [
-              [before, 'forceBoard.notHeldTitle', 'forceBoard.notHeldDetail'],
-              [released, 'forceBoard.releasedTitle', 'forceBoard.releasedDetail'],
-            ] as const) {
-              if (group.length === 0) continue;
-              const title = t(titleKey);
-              const previous = useNotifications
-                .getState()
-                .items.find((item) => item.kind === 'force' && item.tag === 'board-release' && item.title === title);
-              const names = [
-                ...new Set([...(previous?.names ?? []), ...group.map((entry) => entry.path)]),
-              ];
-              useNotifications.getState().report({
-                kind: 'force',
-                status: 'warning',
-                title,
-                detail: t(detailKey, { names: names.join(', ') }),
-                details: 'watch',
-                tag: 'board-release',
-                names,
-              });
+          const known = forceEntries().filter(
+            (entry) => entry.state === WATCH_FORCE_STATE.FORCED || entry.state === WATCH_FORCE_STATE.UNCONFIRMED,
+          );
+          const knownStates = [currentAdapter.state ?? '', vmStateRef.current].filter((each) => each !== '');
+          const active = knownStates.length > 0 && knownStates.every((each) => each === 'running' || each === 'paused');
+          const fromCommand = (lastCommandForcesEpochRef?.current ?? -1) >= forcesEpoch;
+          const commandRunning = (commandActiveForcesRef?.current ?? 0) > 0;
+          for (const listed of entries)
+            for (const old of known) if (old.address === listed.address) beforeConnection.current.delete(old.path);
+          const missing = known.filter((entry) => {
+            if (entries.some((listed) => listed.address === entry.address)) {
+              releasesRequested.current.delete(entry.address);
+              return false;
+            }
+            if (releasesRequested.current.has(entry.address)) {
+              releasesRequested.current.delete(entry.address);
+              return false;
+            }
+            return active;
+          });
+          if (!active) {
+            pendingRelease.current = [];
+          } else if (fromCommand && commandRunning) {
+            if (missing.length > 0) pendingRelease.current = [...pendingRelease.current, ...missing];
+          } else {
+            const still = pendingRelease.current.filter((pending) => !entries.some((listed) => listed.address === pending.address));
+            pendingRelease.current = [];
+            const told = [...still, ...missing];
+            if (told.length > 0) {
+              const before = told.filter((entry) => beforeConnection.current.has(entry.path));
+              const released = told.filter((entry) => !beforeConnection.current.has(entry.path));
+              for (const entry of told) beforeConnection.current.delete(entry.path);
+              for (const [group, titleKey, detailKey] of [
+                [before, 'forceBoard.notHeldTitle', 'forceBoard.notHeldDetail'],
+                [released, 'forceBoard.releasedTitle', 'forceBoard.releasedDetail'],
+              ] as const) {
+                if (group.length === 0) continue;
+                const title = t(titleKey);
+                const previous = useNotifications
+                  .getState()
+                  .items.find((item) => item.kind === 'force' && item.tag === 'board-release' && item.title === title);
+                const names = [...new Set([...(previous?.names ?? []), ...group.map((entry) => entry.path)])];
+                useNotifications.getState().report({
+                  kind: 'force',
+                  status: 'warning',
+                  title,
+                  detail: t(detailKey, { names: names.join(', ') }),
+                  details: 'watch',
+                  tag: 'board-release',
+                  names,
+                });
+              }
             }
           }
-        }
-        clearForcedValues();
-        for (const entry of entries)
-          for (const force of forcesOfListed(entry, known, debugMap, watchVariables))
-            setForcedValue({ ...force, state: WATCH_FORCE_STATE.FORCED });
-      })
-      .catch((err) => {
-        if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter)) {
-          return;
-        }
-        console.warn('[DebugController] failed to refresh forced values:', err);
-        markForcedValuesUnconfirmed();
-      });
+          clearForcedValues();
+          for (const entry of entries)
+            for (const force of forcesOfListed(entry, known, debugMap, watchVariables))
+              setForcedValue({ ...force, state: WATCH_FORCE_STATE.FORCED });
+        })
+        .catch((err) => {
+          if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter)) {
+            return;
+          }
+          console.warn('[DebugController] failed to refresh forced values:', err);
+          markForcedValuesUnconfirmed();
+        });
     if (typeof document !== 'undefined' && pageHidden()) {
       const onVisible = () => {
         if (pageHidden()) return;
