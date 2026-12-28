@@ -88,6 +88,18 @@ def partition(label: str, offset: int, size: int) -> str:
 SLOT0 = partition("slot0_partition", 0x0, 0x80000)
 
 
+def mapped(tree: str) -> str:
+    """The same tree as Zephyr 4.5 writes it: each partition says that it is one, and the node that groups them does not."""
+    return (tree.replace('compatible = "fixed-partitions";', "ranges;")
+            .replace("\t\t\t\t\t\tlabel = ", '\t\t\t\t\t\tcompatible = "zephyr,mapped-partition";\n\t\t\t\t\t\tlabel = '))
+
+
+def mapped_config(*lines: str) -> str:
+    """The .config of a board that links into a mapped partition: it has no CONFIG_FLASH_LOAD_OFFSET and no CONFIG_FLASH_LOAD_SIZE."""
+    return "\n".join(['CONFIG_BOARD_TARGET="arduino_opta/stm32h747xx/m7"', "CONFIG_USE_DT_CODE_PARTITION=y",
+                      "CONFIG_FLASH_USES_MAPPED_PARTITION=y", *lines]) + "\n"
+
+
 def config(*lines: str, load_size: str = "0x80000", target: str = "nucleo_h743zi/stm32h743xx") -> str:
     return "\n".join(["# comment", f'CONFIG_BOARD_TARGET="{target}"', "CONFIG_FLASH_LOAD_OFFSET=0",
                       f"CONFIG_FLASH_LOAD_SIZE={load_size}", *lines]) + "\n"
@@ -204,6 +216,39 @@ class CheckTest(unittest.TestCase):
         lines, found = check.check_build(tree, config("CONFIG_NVS=y"), flash_budget=0x1f0000)
         self.assertEqual(found["c"], [])
         self.assertEqual(lines[-1], "image slot 0x0-0x80000 of flash0")
+
+    # the layout of the Arduino Opta: the image starts after the 256 KB of its bootloader
+    OPTA_SLOT = partition("slot0_partition", 0x40000, 0xC0000)
+
+    def test_io_008_c_a_mapped_code_partition_is_the_image_slot(self) -> None:
+        tree = mapped(dts(self.OPTA_SLOT, partition("storage_partition", 0x700000, 0x700000)))
+        lines, found = check.check_build(tree, mapped_config("CONFIG_NVS=y"), flash_budget=0x60000)
+        self.assertEqual(found, {"a": [], "b": [], "c": []})
+        self.assertEqual(lines[0], "NVS store storage_partition 7168 KB at 0x700000 of qspi_flash, 112 x 64 KB assumed")
+        self.assertEqual(lines[-1], "image slot 0x40000-0x100000 of flash0")
+
+    def test_io_008_c_a_store_inside_a_mapped_image_slot_fails(self) -> None:
+        # taken as an image from 0x0 to the budget (0x60000), as the check did with no load offset, this store passed
+        tree = mapped(dts(self.OPTA_SLOT + "\n" + partition("storage_partition", 0x80000, 0x20000)))
+        found = self.failures_with_budget(tree, mapped_config("CONFIG_NVS=y"), 0x60000)
+        self.assertEqual(found["c"], ["NVS store (storage_partition) overlaps the image slot 0x40000-0x100000 of flash0"])
+
+    def test_io_008_c_a_build_that_does_not_say_where_its_image_starts_fails(self) -> None:
+        tree = dts(SLOT0 + "\n" + partition("storage_partition", 0x1e0000, 0x20000))
+        found = self.failures_with_budget(tree, 'CONFIG_BOARD_TARGET="x"\nCONFIG_NVS=y\n', 0x60000)
+        self.assertEqual(found["c"], ["the build does not say where its image starts: neither a mapped code partition nor "
+                                      "CONFIG_FLASH_LOAD_OFFSET"])
+
+    def test_io_008_c_a_mapped_image_slot_with_no_code_partition_fails(self) -> None:
+        tree = mapped(dts(self.OPTA_SLOT, partition("storage_partition", 0x700000, 0x700000), code="&nothing"))
+        self.assertEqual(self.failures(tree, mapped_config("CONFIG_NVS=y"))["c"],
+                         ["the build links into a mapped code partition that its devicetree does not have"])
+
+    def test_io_008_a_a_partition_inside_another_one_is_not_read(self) -> None:
+        inner = partition("storage_partition", 0x0, 0x20000).replace("\n", "\n\t")
+        outer = partition("slot1_partition", 0x100000, 0x80000).replace("\t};", "\t" + inner + "\n\t\t\t\t\t};")
+        with self.assertRaisesRegex(ValueError, "storage_partition is a partition inside another partition"):
+            check.check_build(mapped(dts(self.OPTA_SLOT + "\n" + outer)), mapped_config("CONFIG_NVS=y"))
 
     def failures_with_budget(self, tree: str, cfg: str, budget: int) -> dict[str, list[str]]:
         return check.check_build(tree, cfg, flash_budget=budget)[1]
