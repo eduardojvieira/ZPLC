@@ -20,6 +20,11 @@ export const u3IoModeEn = {
   'plant.ioMode.grantMismatch': 'the board granted a frame size that does not match the entry',
   'plant.ioMode.unsupported': "This board's firmware cannot be fed from the plant: {reason}",
   'plant.ioMode.noProgram': 'Compile and load a program first: no input or output of it is known yet.',
+  'plant.ioMode.boardOther': 'The board holds another program. Deploy this build to feed it from the plant.',
+  'plant.ioMode.boardUnknown':
+    'ZPLC does not know which program the board holds. Build again or close the Terminal so that ZPLC asks again; do not deploy to find out.',
+  'plant.ioMode.boardSilent':
+    'This firmware does not say which program the board holds. Only deploying this build in this connection lets you feed it from the plant.',
   'plant.ioMode.noPort': 'no board is connected',
   'plant.ioMode.failedStaysBoard': 'The board stays as it was.',
   'plant.ioMode.failedStoppedBoard':
@@ -51,6 +56,11 @@ export const u3IoModeEs: Record<keyof typeof u3IoModeEn, string> = {
   'plant.ioMode.grantMismatch': 'la placa concedió un tamaño de trama que no coincide con la entrada',
   'plant.ioMode.unsupported': 'El firmware de esta placa no se puede alimentar desde la planta: {reason}',
   'plant.ioMode.noProgram': 'Compile y cargue primero un programa: aún no se conoce ninguna entrada ni salida suya.',
+  'plant.ioMode.boardOther': 'La placa tiene otro programa. Cargue esta compilación para alimentarla desde la planta.',
+  'plant.ioMode.boardUnknown':
+    'ZPLC no sabe qué programa tiene la placa. Compile de nuevo o cierre la Terminal para que ZPLC vuelva a preguntar; no cargue el programa para averiguarlo.',
+  'plant.ioMode.boardSilent':
+    'Este firmware no indica qué programa tiene la placa. Solo cargar esta compilación en esta conexión permite alimentarla desde la planta.',
   'plant.ioMode.noPort': 'no hay una placa conectada',
   'plant.ioMode.failedStaysBoard': 'La placa queda como estaba.',
   'plant.ioMode.failedStoppedBoard':

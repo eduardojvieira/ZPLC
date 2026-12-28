@@ -22,6 +22,7 @@ const { useNotifications } = await import('../../store/notifications');
 const { ActionConfirmHost } = await import('../../components/ActionConfirmHost');
 const { usePlantDocument } = await import('../../store/usePlantDocument');
 const { useIDEStore } = await import('../../store/useIDEStore');
+const { useBoardProgram } = await import('../../store/boardProgram');
 const { menuCommands } = await import('../../commands/menuEntry');
 
 let unbind: (() => void) | undefined;
@@ -272,11 +273,17 @@ function Harness({
 
 const nextProject = () => useIDEStore.setState((state) => ({ projectSession: state.projectSession + 1 }));
 
+const boardMap = { pou: {} } as never;
+const boardAdapter = { type: 'serial', connected: true } as never;
 const hardware = () => {
   resetCommandsForTest();
   setIoModeEnding(null);
   usePlantDocument.setState({ open: true, active: true, shown: true });
   publishCommandState({ mode: 'hardware', connected: true, projectOpen: true });
+  useIDEStore.setState((state) => ({ debug: { ...state.debug, debugMap: boardMap } }));
+  useBoardProgram.getState().recordBuild({ compilerRunId: 0, debugMap: boardMap });
+  useBoardProgram.getState().setSession(boardAdapter);
+  useBoardProgram.getState().recordHeld(boardAdapter, 0, boardMap, 'current', false);
 };
 
 describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK-009, LNK-010)', () => {
