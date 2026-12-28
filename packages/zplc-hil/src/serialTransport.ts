@@ -294,6 +294,11 @@ export class SerialShellTransport implements ShellTransport {
       for (let attempt = 0; attempt < 3 && !this.synced; attempt += 1) this.synced = await closeLine(this.line, this.times);
       if (!this.synced) throw new Error('the closing mark of the new connection was not confirmed: nothing was sent');
     }
+    if (this.lineNeedsClear && !checked && !stop && (await closeLine(this.line, this.times))) {
+      // Clear the line of the new connection first, and read the refusal of it to its end: in one write with the command, that refusal
+      // is taken for the end of the answer when the answer comes at the speed of a serial line. A Stop never waits for this.
+      this.lineNeedsClear = false;
+    }
     if (carries) this.secretWindow = true;
     const hidden = this.secretWindow;
     const synced = this.synced;

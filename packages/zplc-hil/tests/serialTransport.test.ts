@@ -94,8 +94,25 @@ class Port {
     return out;
   }
 
+  /** The answers come as a serial line at 115200 baud brings them: 32 bytes about every 3 ms. */
+  slow = false;
+  private onItsWay: Buffer[] = [];
   private say(text: string): void {
-    queueMicrotask(() => this.listener(Buffer.from(text)));
+    if (!this.slow) {
+      queueMicrotask(() => this.listener(Buffer.from(text)));
+      return;
+    }
+    const bytes = Buffer.from(text);
+    const idle = this.onItsWay.length === 0;
+    for (let at = 0; at < bytes.length; at += 32) this.onItsWay.push(bytes.subarray(at, at + 32));
+    if (idle && this.onItsWay.length > 0) this.bringNext();
+  }
+
+  private bringNext(): void {
+    setTimeout(() => {
+      this.listener(this.onItsWay.shift()!);
+      if (this.onItsWay.length > 0) this.bringNext();
+    }, 3);
   }
 }
 
@@ -115,6 +132,18 @@ describe('a pseudo-terminal cannot be opened as a board serial port', () => {
     } finally {
       if (previous !== undefined) process.env.ZPLC_HIL_FORBID_SERIAL = previous;
     }
+  });
+});
+
+describe('the first command of a new connection', () => {
+  const STATUS = `{"state":"idle","uptime_ms":1,"stats":{"cycles":1},"tasks":[${'{"id":0,"cycles":1},'.repeat(20)}{"id":1}]}\r\n`;
+
+  test('is read to its end at the speed of a serial line, although a line that clears the shell goes before it', async () => {
+    const port = new Port();
+    port.slow = true;
+    port.reply = () => STATUS;
+    const answer = await SerialShellTransport.on(port).send('zplc status --json');
+    expect(answer).toContain('{"id":1}]}');
   });
 });
 
