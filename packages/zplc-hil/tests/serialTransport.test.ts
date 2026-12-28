@@ -669,7 +669,6 @@ describe('the tool refuses a serial port on the runtime that crashes in serialpo
   });
 });
 
-
 describe('the marks that confirm a repeated command and an unchecked answer', () => {
   class ScriptedPort {
     isOpen = true;

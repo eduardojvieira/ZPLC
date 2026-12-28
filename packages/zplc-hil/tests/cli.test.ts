@@ -339,7 +339,6 @@ describe('every way out stops the board', () => {
   }
 });
 
-
 describe('the stop warning and the signal handlers during the release', () => {
   function deferred<T = void>(): { promise: Promise<T>; resolve: (value: T) => void } {
     let resolve!: (value: T) => void;
@@ -397,7 +396,6 @@ describe('the stop warning and the signal handlers during the release', () => {
     }
   }, 120_000);
 });
-
 
 describe('a hardware record refuses a board, a dirty image and another commit', () => {
   const HEAD = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -469,7 +467,6 @@ describe('a hardware record refuses a board, a dirty image and another commit', 
   }, 120_000);
 });
 
-
 describe('a scenario whose short ticks would make the input refresh late is refused at the start', () => {
   test('100 ms ticks over more than 12 s are refused with the reason and nothing is opened', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
@@ -523,10 +520,7 @@ describe('a scenario whose short ticks would make the input refresh late is refu
         const link = new FakeLink();
         link.tickPerStatus = 40;
         const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
-        await main(
-          ['run', '--board', 'fake_board', '--workspace', WORKSPACE, '--scenario', scenario, '--record-dir', directory],
-          context,
-        );
+        await main(['run', '--board', 'fake_board', '--workspace', WORKSPACE, '--scenario', scenario, '--record-dir', directory], context);
         expect(context.errors.join('\n')).not.toMatch(/ticks of 100 ms or less/);
         expect(link.calls).toContain('start');
       }

@@ -28,7 +28,8 @@ const CONFIRMED_WRITE_MS = 2_000;
 const ANSI = /\x1B\[[0-9;]*[A-Za-z]/g;
 
 export const SERIAL_RUNTIME_LIMIT =
-  'zplc-hil cannot open a serial port on Linux with Bun: the serialport package crashes before it opens the port, so no board can be driven from this runtime until 2.2.';
+  'zplc-hil cannot open a serial port on Linux with Bun: the serialport package crashes before it opens the port, so no board can be ' +
+  'driven from this runtime until 2.2.';
 
 /** Why this runtime cannot open a board port at all, or undefined when it can. Bun on Linux crashes inside serialport. */
 export function serialRuntimeProblem(

@@ -35,7 +35,8 @@ export function boardTargets(root = REPOSITORY_ROOT): Record<string, string> {
   const file = join(root, 'firmware/app/boards/boards.json');
   if (!existsSync(file))
     throw new FirmwareIdentityError(
-      'this copy has no firmware/app/boards/boards.json, so --board cannot be compared with the board the firmware was built for. Nothing was started.',
+      'this copy has no firmware/app/boards/boards.json, so --board cannot be compared with the board the firmware was built for. ' +
+        'Nothing was started.',
     );
   const boards = JSON.parse(readFileSync(file, 'utf8')) as Array<{ ide_id: string; zephyr_board: string }>;
   return Object.fromEntries(boards.map((entry) => [entry.ide_id, entry.zephyr_board]));
@@ -51,12 +52,14 @@ export function checkFirmwareIdentity(
   const target = targets[board];
   if (!target)
     throw new FirmwareIdentityError(
-      `--board ${board} is not an ide_id of firmware/app/boards/boards.json: use one of ${Object.keys(targets).sort().join(', ')}. Nothing was started.`,
+      `--board ${board} is not an ide_id of firmware/app/boards/boards.json: use one ` +
+        `of ${Object.keys(targets).sort().join(', ')}. Nothing was started.`,
     );
   const build = identity.build;
   if (!build)
     throw new FirmwareIdentityError(
-      `the firmware does not report a build identity, so its target, dirty flag and commit cannot be checked against --board ${board}. Nothing was started.`,
+      `the firmware does not report a build identity, so its target, dirty flag and commit cannot be checked against ` +
+        `--board ${board}. Nothing was started.`,
     );
   if (build.board !== target)
     throw new FirmwareIdentityError(

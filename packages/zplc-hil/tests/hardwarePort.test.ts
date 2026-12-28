@@ -259,7 +259,6 @@ describe('a board that let go of its forced inputs is seen before they are set a
   });
 });
 
-
 describe('only idle, error and uninit count as a stopped board', () => {
   for (const state of ['paused', 'running', 'unknown'] as const) {
     test(`the ${state} state after STOP is not stopped`, async () => {

@@ -300,12 +300,10 @@ describe('no command takes an error or no answer as done (HIL-001)', () => {
   });
 });
 
-
 describe('the force list count is checked with its items', () => {
   test('a count that does not match the number of items is an error', async () => {
     const shell = new Shell();
-    shell.send = (line: string) =>
-      Promise.resolve(`${line}\r\n{"count":2,"items":[{"addr":0,"size":1,"bytes":"01"}]}\r\nzplc:~$ `);
+    shell.send = (line: string) => Promise.resolve(`${line}\r\n{"count":2,"items":[{"addr":0,"size":1,"bytes":"01"}]}\r\nzplc:~$ `);
     await expect(new ShellLink(shell).forces()).rejects.toThrow(/count does not match/);
   });
 });
