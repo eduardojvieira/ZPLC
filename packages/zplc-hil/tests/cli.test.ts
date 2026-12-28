@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -463,6 +463,73 @@ describe('a hardware record refuses a board, a dirty image and another commit', 
       expect(result.code).toBe(2);
       expect(result.errors).toMatch(/firmware commit f{40}.*checkout is/);
       expect(result.files).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+
+describe('a scenario whose short ticks would make the input refresh late is refused at the start', () => {
+  test('100 ms ticks over more than 12 s are refused with the reason and nothing is opened', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const scenario = join(directory, 'short-ticks.json');
+      await writeFile(
+        scenario,
+        JSON.stringify({
+          schemaVersion: 1,
+          id: 'ShortTicks',
+          tickMs: 100,
+          durationMs: 13_000,
+          events: [],
+          expectations: [{ kind: 'AT', atMs: 13_000, condition: { 'Motor.Forward': false } }],
+        }),
+      );
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const code = await main(
+        ['run', '--board', 'fake_board', '--workspace', WORKSPACE, '--scenario', scenario, '--record-dir', directory],
+        context,
+      );
+      expect(code).toBe(2);
+      expect(context.errors.join('\n')).toMatch(/ticks of 100 ms or less.*more than 12 s/i);
+      expect(link.calls).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('100 ms ticks over 200 ms and 200 ms ticks over 13 s are not refused for that reason', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      for (const [tickMs, durationMs] of [
+        [100, 200],
+        [200, 13_000],
+      ] as const) {
+        const scenario = join(directory, `ok-${tickMs}.json`);
+        await writeFile(
+          scenario,
+          JSON.stringify({
+            schemaVersion: 1,
+            id: `Ok${tickMs}`,
+            tickMs,
+            durationMs,
+            events: [],
+            expectations: [{ kind: 'AT', atMs: durationMs, condition: { 'Motor.Forward': false } }],
+          }),
+        );
+        const link = new FakeLink();
+        link.tickPerStatus = 40;
+        const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+        await main(
+          ['run', '--board', 'fake_board', '--workspace', WORKSPACE, '--scenario', scenario, '--record-dir', directory],
+          context,
+        );
+        expect(context.errors.join('\n')).not.toMatch(/ticks of 100 ms or less/);
+        expect(link.calls).toContain('start');
+      }
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

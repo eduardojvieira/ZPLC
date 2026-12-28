@@ -34,6 +34,8 @@ import type { RunRecord, RunStep } from './record';
 
 interface CompiledScenarioLike {
   readonly id: string;
+  readonly tickMs?: number;
+  readonly durationMs?: number;
 }
 interface ScenarioRunResultLike {
   passed: boolean;
@@ -151,6 +153,14 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     }
     const scenarioBytes = readFileSync(resolve(values.scenario));
     const scenario = scenarios.compileScenario(JSON.parse(scenarioBytes.toString('utf8')), compiled.debugMap);
+    if ((scenario.tickMs ?? 0) <= 100 && (scenario.durationMs ?? 0) > 12_000) {
+      deps.stderr(
+        `error: a scenario with ticks of ${scenario.tickMs} ms and a length of ${scenario.durationMs} ms is refused: ` +
+          'with ticks of 100 ms or less a run of more than 12 s cannot set its forced inputs again without making a tick late; ' +
+          'use ticks above 100 ms, or a run of 12 s or less',
+      );
+      return 2;
+    }
 
     opened = deps.openLink
       ? await deps.openLink({ link, port: values.port, board: values.board })
