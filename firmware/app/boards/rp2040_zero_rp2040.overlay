@@ -72,3 +72,8 @@
         compatible = "zephyr,cdc-acm-uart";
     };
 };
+
+/* The board files put SPI0 on GP3, which is DI0 here. */
+&spi0 {
+    status = "disabled";
+};

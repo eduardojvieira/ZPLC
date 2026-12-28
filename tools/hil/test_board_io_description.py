@@ -337,6 +337,23 @@ class FieldbusPortTests(unittest.TestCase):
         errors = self.errors([self.port()], overlay)
         self.assertTrue(any("uart1_default" in text and "DO0" in text for text in errors), errors)
 
+    STM32_OVERLAY = """
+&usart6 {
+    pinctrl-0 = <&usart6_tx_pc6 &usart6_rx_pc7>;
+    pinctrl-names = "default";
+    status = "okay";
+    modbus0: modbus0 {
+        compatible = "zephyr,modbus-serial";
+    };
+};
+"""
+
+    def test_io_009_an_stm32_port_has_its_pins_in_the_names_of_its_pinctrl_groups(self) -> None:
+        port = self.port(uart="usart6", tx="PC6 (D1)", rx="PC7 (D0)")
+        self.assertEqual([], self.errors([port], self.STM32_OVERLAY))
+        errors = self.errors([self.port(uart="usart6", tx="PC6 (D1)", rx="PC8")], self.STM32_OVERLAY)
+        self.assertTrue(any("RTU0" in text and "pinctrl of usart6" in text for text in errors), errors)
+
     def test_io_009_a_port_whose_overlay_has_no_modbus_serial_node_on_its_uart_is_reported(self) -> None:
         overlay = RTU_OVERLAY.replace('compatible = "zephyr,modbus-serial";', "")
         errors = self.errors([self.port()], overlay)
@@ -544,6 +561,18 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(1, len(ports), "the Pico needs one Modbus RTU port (COM-012, HIL-010)")
         self.assertEqual(("uart1", "GP4", "GP5"), (ports[0]["uart"], ports[0]["tx"], ports[0]["rx"]))
         self.assertEqual([], boards_lib.validate_fieldbus(entry, ROOT))
+
+    def test_io_009_the_f746g_discovery_describes_the_modbus_port_that_its_image_has(self) -> None:
+        entry = self.by_id("stm32f746g-disco")
+        ports = entry.get("fieldbus", [])
+        self.assertEqual([("modbus-rtu", "usart6", "PC6 (D1)", "PC7 (D0)")], [(p["protocol"], p["uart"], p["tx"], p["rx"]) for p in ports])
+        self.assertEqual([], boards_lib.validate_fieldbus(entry, ROOT))
+
+    def test_io_009_a_bus_whose_board_pins_are_an_io_channel_is_off(self) -> None:
+        # the board files of Zephyr put these buses on the pin of a channel: SPI2 on PI1 (DO0) and SPI0 on GP3 (DI0)
+        for overlay, bus in (("stm32f746g_disco", "spi2"), ("rp2040_zero_rp2040", "spi0")):
+            text = (ROOT / f"firmware/app/boards/{overlay}.overlay").read_text()
+            self.assertRegex(text, rf'&{bus} \{{\s*status = "disabled";\s*\}};', overlay)
 
     def test_io_009_the_t_display_s3_settings_are_a_separate_profile_that_matches_its_overlay(self) -> None:
         profile = json.loads(TDISPLAY_PROFILE.read_text())

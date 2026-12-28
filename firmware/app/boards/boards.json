@@ -739,7 +739,21 @@
         }
       ],
       "unmapped": []
-    }
+    },
+    "fieldbus": [
+      {
+        "id": "RTU0",
+        "protocol": "modbus-rtu",
+        "uart": "usart6",
+        "tx": "PC6 (D1)",
+        "rx": "PC7 (D0)",
+        "location": "Arduino header: D1 (TX), D0 (RX) and D9 (driver enable, PA15)",
+        "location_es": "conector Arduino: D1 (TX), D0 (RX) y D9 (habilitación del transmisor, PA15)",
+        "electrical": "3.3 V logic UART, not RS-485 and not RS-232: connect an RS-485 transceiver for 3.3 V (a MAX3485 class module) with its DE and RE pins on D9, which is high while the board sends. Never connect RS-232 levels to these pins.",
+        "electrical_es": "UART de lógica de 3.3 V, no RS-485 ni RS-232: conecte un transceptor RS-485 de 3.3 V (un módulo de la clase MAX3485) con sus pines DE y RE en D9, que está en alto mientras la placa transmite. Nunca conecte niveles RS-232 a estos pines.",
+        "source": "firmware/app/boards/stm32f746g_disco.overlay"
+      }
+    ]
   },
   {
     "board_id": "nucleo-h743zi",
@@ -1001,7 +1015,8 @@
       "unmapped": [
         {
           "terminal": "I1 to I8 (field inputs)",
-          "reason": "the pin documentation of the Arduino Opta field inputs is not established (OA-13); the board devicetree defines no digital input alias for them"
+          "reason": "the devicetree of the board describes these terminals as analog channels (a0 to a7, on ADC1, ADC2 and ADC3) and this image does not read them",
+          "reason_es": "el devicetree de la placa describe estos bornes como canales analógicos (a0 a a7, en ADC1, ADC2 y ADC3) y esta imagen no los lee"
         }
       ]
     }

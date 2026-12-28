@@ -82,7 +82,7 @@ The security setting only means something on a TLS transport. With plain TCP or 
 
 ### TLS and the random number generator
 
-TLS needs random numbers nobody can predict. A firmware build that enables TLS together with `CONFIG_TEST_RANDOM_GENERATOR`, or with no cryptographic random source, stops at configuration time (`zplc_rule_tls_with_test_random_generator`). The STM32F746G Discovery image sets that option, and has neither TLS nor MQTT. The Nucleo-H743ZI and Arduino Opta images used to set it. They now use the STM32 hardware random generator for the network stack, and **TLS is off in them** until the generator has a record on the board. MQTT on those two boards runs over plain TCP only, and a TLS transport is refused instead of being downgraded. The ESP32-S3 image keeps TLS on, with its hardware generator.
+TLS needs random numbers nobody can predict. A firmware build that enables TLS together with `CONFIG_TEST_RANDOM_GENERATOR`, or with no cryptographic random source, stops at configuration time (`zplc_rule_tls_with_test_random_generator`). No image sets that option. The STM32F746G Discovery, Nucleo-H743ZI and Arduino Opta images use the STM32 hardware random generator for the network stack and for the authenticated sessions of the [device protocol](../reference/device-protocol.md). The STM32F746G Discovery image has neither TLS nor MQTT, and **TLS is off in the other two** until the generator has a record on the board. MQTT on the Nucleo-H743ZI and the Arduino Opta runs over plain TCP only, and a TLS transport is refused instead of being downgraded. The ESP32-S3 image keeps TLS on, with its hardware generator.
 
 ## Credentials
 

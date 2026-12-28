@@ -205,6 +205,12 @@ Flash and RAM of `firmware/app` per board, from the linker memory table of the C
 | DO0 | output | digital | `%QX0.0` | PI1 (LD1 green) |  | devicetree | 0 | On-board LED; not a field output. |
 | DI0 | input | digital | `%IX0.0` | PI11 (user button) |  | devicetree |  | On-board user button. |
 
+#### Fieldbus ports
+
+| Port | Protocol | UART | TX | RX | Location | Electrical |
+| --- | --- | --- | --- | --- | --- | --- |
+| RTU0 | modbus-rtu | `usart6` | PC6 (D1) | PC7 (D0) | Arduino header: D1 (TX), D0 (RX) and D9 (driver enable, PA15) | 3.3 V logic UART, not RS-485 and not RS-232: connect an RS-485 transceiver for 3.3 V (a MAX3485 class module) with its DE and RE pins on D9, which is high while the board sends. Never connect RS-232 levels to these pins. |
+
 ### STM32 Nucleo-H743ZI
 
 - **Board ID:** `nucleo-h743zi`
@@ -263,7 +269,7 @@ Flash and RAM of `firmware/app` per board, from the linker memory table of the C
 
 #### Not mapped
 
-- `I1 to I8 (field inputs)`: the pin documentation of the Arduino Opta field inputs is not established (OA-13); the board devicetree defines no digital input alias for them
+- `I1 to I8 (field inputs)`: the devicetree of the board describes these terminals as analog channels (a0 to a7, on ADC1, ADC2 and ADC3) and this image does not read them
 
 ### Waveshare RP2040-Zero
 

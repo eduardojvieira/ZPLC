@@ -205,6 +205,12 @@ Flash y RAM de `firmware/app` por placa, de la tabla de memoria del enlazador en
 | DO0 | salida | digital | `%QX0.0` | PI1 (LD1 green) |  | devicetree | 0 | On-board LED; not a field output. |
 | DI0 | entrada | digital | `%IX0.0` | PI11 (user button) |  | devicetree |  | On-board user button. |
 
+#### Puertos de bus de campo
+
+| Puerto | Protocolo | UART | TX | RX | Ubicación | Eléctrico |
+| --- | --- | --- | --- | --- | --- | --- |
+| RTU0 | modbus-rtu | `usart6` | PC6 (D1) | PC7 (D0) | conector Arduino: D1 (TX), D0 (RX) y D9 (habilitación del transmisor, PA15) | UART de lógica de 3.3 V, no RS-485 ni RS-232: conecte un transceptor RS-485 de 3.3 V (un módulo de la clase MAX3485) con sus pines DE y RE en D9, que está en alto mientras la placa transmite. Nunca conecte niveles RS-232 a estos pines. |
+
 ### STM32 Nucleo-H743ZI
 
 - **Board ID:** `nucleo-h743zi`
@@ -263,7 +269,7 @@ Flash y RAM de `firmware/app` por placa, de la tabla de memoria del enlazador en
 
 #### Sin mapear
 
-- `I1 to I8 (field inputs)`: the pin documentation of the Arduino Opta field inputs is not established (OA-13); the board devicetree defines no digital input alias for them
+- `I1 to I8 (field inputs)`: el devicetree de la placa describe estos bornes como canales analógicos (a0 a a7, en ADC1, ADC2 y ADC3) y esta imagen no los lee
 
 ### Waveshare RP2040-Zero
 
