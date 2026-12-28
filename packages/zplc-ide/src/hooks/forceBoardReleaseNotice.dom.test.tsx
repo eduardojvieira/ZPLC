@@ -380,7 +380,7 @@ describe('S2 a force that the board no longer holds', () => {
 
   it('closes the notice when the only name left is forced again, in both languages', async () => {
     expect(dom.tFor('es')('forceBoard.releasedDetail', { names: 'Lamp' })).toBe(
-      'La placa soltó el forzado de Lamp. Desde ese momento los manejó el programa. Mire la máquina.',
+      'La placa liberó el forzado de Lamp. Desde ese momento los manejó el programa. Mire la máquina.',
     );
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);

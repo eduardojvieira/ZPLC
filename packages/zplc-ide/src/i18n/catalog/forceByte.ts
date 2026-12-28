@@ -52,7 +52,7 @@ export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
     'El comando no llegó completo a la placa, así que no se ejecutó y nada cambió. Revise el cable e inténtelo de nuevo.',
   'forceByte.inTheWay': 'ZPLC no envió nada: el forzado de {names} mantiene este byte. Libere primero ese forzado.',
   'forceBoard.releasedTitle': 'La placa liberó un forzado',
-  'forceBoard.releasedDetail': 'La placa soltó el forzado de {names}. Desde ese momento los manejó el programa. Mire la máquina.',
+  'forceBoard.releasedDetail': 'La placa liberó el forzado de {names}. Desde ese momento los manejó el programa. Mire la máquina.',
   'forceBoard.notHeldTitle': 'Esta placa no mantiene un forzado de antes de perder la conexión',
   'forceBoard.notHeldDetail': 'Esta placa no mantiene el forzado de {names} que se puso antes de perder la conexión. Mire la máquina.',
 };

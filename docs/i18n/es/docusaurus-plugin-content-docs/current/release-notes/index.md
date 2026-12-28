@@ -154,19 +154,20 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   dirección de la compilación abierta en ZPLC aunque la placa ejecutara otro programa, y **Observación** podía mostrar
   valores leídos con el mapa de esa compilación. ZPLC ahora rechaza un forzado por nombre salvo que sepa que la placa
   tiene la compilación del mapa de depuración, y dice por qué: la placa tiene otro programa, ZPLC todavía no sabe cuál
-  tiene, o el firmware no lo dice. La casilla Forzar y la celda Valor se deshabilitan con el motivo y qué hacer; un
+  tiene, o el firmware no lo dice. La casilla Forzar y la celda Valor se deshabilitan, y la ayuda de la casilla Forzar da el motivo y qué hacer; un
   forzado que la tabla muestra se puede liberar igualmente.
 - **Se avisa cuando la placa libera un forzado.** En 2.0.1 un forzado que la placa liberaba podía quedarse en la tabla
-  sin aviso. El aviso ahora suma los nombres, dice que el programa vuelve a controlarlos y permanece hasta que usted lo
+  sin aviso. El aviso ahora suma los nombres, dice que desde ese momento los manejó el programa y permanece hasta que usted lo
   cierre o se conecte otra placa.
 - **Un forzado tras ocho anteriores y un Detener se libera igualmente.** En 2.0.1, tras ocho forzados y un Detener, el
   siguiente forzado no tenía dueño en la placa y nunca se liberaba.
-- **Los forzados pertenecen a una sesión con la placa.** Si el enlace se pierde mientras la placa mantiene forzados,
+- **Los forzados pertenecen a una sesión con la placa.** Con un firmware que habla el enlace con tramas, si el enlace se
+  pierde mientras la placa mantiene forzados,
   ZPLC no abre una sesión nueva sobre ellos: se rechazan un forzado, una escritura o la liberación de un solo forzado, y
   el mensaje dice que libere todos los forzados e inténtelo de nuevo, mientras **Detener**, **Restablecer**, **Cargar**
   y **Liberar todos los forzados** siguen funcionando.
 - **La placa conserva el tiempo de inactividad de 30 s.** Con un firmware que habla el enlace con tramas, ZPLC mantiene
-  viva su sesión mientras está conectado, también con la Terminal abierta. La placa suelta los forzados de una sesión
+  viva su sesión mientras está conectado, también con la Terminal abierta o la ventana oculta. La placa suelta los forzados de una sesión
   tras 30 s sin actividad; tirar del cable nunca es una forma de liberar un forzado, y en una Raspberry Pi Pico con
   segunda alimentación la placa puede esperar esos 30 s. En 2.0.1 ZPLC abría una sesión nueva sobre forzados que la placa
   aún mantenía, y una sesión podía terminar bajo un forzado con la Terminal abierta.

@@ -199,13 +199,16 @@ and version when the release is cut (see `RELEASING.md`).
   Watch could also show values read by its map. Now ZPLC refuses a force by name unless it knows the board holds the
   open build.
 - **A refusal says which case it is.** The board holds another program, ZPLC does not yet know which one it holds, or
-  the firmware does not say. Each case tells you what to do, and a shown force can still be released.
-- **A force the board releases is reported.** The notice adds up the names and says the program drives them again. It
-  stays until you close it or connect another board. In 2.0.1 a released force could stay in the table without a notice.
-- **Forces belong to a session with the board.** If the link is lost while the board holds forces, a force, a write or
+  the firmware does not say. The hint of the Force box tells you what to do, and a shown force can still be
+  released.
+- **A force the board releases is reported.** The notice adds up the names and says that from then on the program drove them.
+  It stays until you close it or connect another board. In 2.0.1 a released force could stay in the table without a notice.
+- **Forces belong to a session with the board.** With firmware that speaks the device link, if the link is lost while
+  the board holds forces, a force, a write or
   the release of one force is refused. The message says to release all forces and try again; Stop, Reset, Deploy and
   Release all forces still go through.
-- **The board keeps the 30 s idle time.** ZPLC keeps its session alive while connected, also with the Terminal open.
+- **The board keeps the 30 s idle time.** ZPLC keeps its session alive while connected, also with the Terminal open or
+  the window hidden.
   The board lets go of a session's forces after 30 s without activity.
 - **A cable is never a way to release a force.** Pulling it may leave the force held until that idle time. On a
   Raspberry Pi Pico with a second supply the board can wait for the 30 s.

@@ -145,17 +145,19 @@ repository.
   address from the build open in ZPLC even when the board ran another program, and **Watch** could show values read by
   that build's map. ZPLC now refuses a force by name unless it knows the board holds the build of the debug map, and
   says why: the board holds another program, ZPLC does not yet know which one it holds, or the firmware does not say.
-  The Force box and the Value cell are disabled with the reason and what to do; a shown force can still be released.
+  The Force box and the Value cell are disabled, and the hint of the
+  Force box gives the reason and what to do; a shown force can still be released.
 - **A force the board releases is reported.** In 2.0.1 a force the board released could stay in the table without a
-  notice. The notice now adds up the names, says that the program drives them again, and stays until you close it or
-  connect another board.
+  notice. The notice now adds up the names, says that from then on the program drove them, and stays until you
+  close it or connect another board.
 - **A force after eight earlier ones and a Stop is still released.** In 2.0.1, after eight forces and a Stop, the
   next force had no owner on the board and was never released.
-- **Forces belong to a session with the board.** If the link is lost while the board holds forces, ZPLC does not open
+- **Forces belong to a session with the board.** With firmware that speaks the device link, if the link is lost while
+  the board holds forces, ZPLC does not open
   a new session over them: a force, a write or the release of one force is refused and says to release all forces and
   try again, while **Stop**, **Reset**, **Deploy** and **Release all forces** go through.
 - **The board keeps the 30 s idle time.** With firmware that speaks the device link, ZPLC keeps its session alive
-  while it is connected, also with the Terminal open. The board lets go of a session's forces after 30 s without
+  while it is connected, also with the Terminal open or the window hidden. The board lets go of a session's forces after 30 s without
   activity; pulling a cable is never a way to release a force, and on a Raspberry Pi Pico with a second supply the
   board can wait for that 30 s. In 2.0.1 ZPLC opened a new session over forces the board still held, and a session
   could end under a force when the Terminal stayed open.

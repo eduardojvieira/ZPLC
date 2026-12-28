@@ -340,7 +340,7 @@ void zplc_proto_log(zplc_proto_dev_t *dev, uint8_t level, const char *text);
 
 /**
  * @brief The line under a serial link, for a port whose transport reports it (the DTR of a USB CDC ACM port, which
- *        falls when the host closes the port or the cable goes): a fall from up to down is a lost link
+ *        falls when the host closes the port, and when the cable goes if the driver says so): a fall from up to down is a lost link
  *        (zplc_proto_link_lost), and the session of the link ends at once. A port that cannot tell never calls it;
  *        the idle time is then the one end of a silent session.
  */

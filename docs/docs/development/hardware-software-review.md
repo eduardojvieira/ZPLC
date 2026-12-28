@@ -574,7 +574,7 @@ For each one, the silicon fact that a person checks at a bench:
 
 - **Boards:** Raspberry Pi Pico
 - **Given:** forces set from the console in the session of its link, with a program holding the outputs low
-- **When:** the host closes the port or the cable goes
+- **When:** the host closes the port, or the cable goes and the board has no other supply (with one, DTR can stay up: HIL-010.23)
 - **Then:** DTR falls, the session ends at once and the device releases the forces; the outputs follow the program
 - **Code:** `firmware/app/src/shell_cmds.c:4546` line-control DTR (zplc_proto_link_line); `firmware/lib/zplc_core/src/core/zplc_proto_dev.c:494` zplc_proto_session_end; `firmware/app/src/shell_cmds.c:4653` console force session
 - **Simulation:**
