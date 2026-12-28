@@ -50,6 +50,8 @@ const STATE_EVENTS: ReadonlySet<string> = new Set(['EVT_STATUS', 'EVT_BREAKPOINT
 
 /** An answer with another line of the board inside never gets whole: a pass gives up sooner than a command, and the next one asks again. */
 const STATUS_PASS_TIMEOUT_MS = 3000;
+/** The page must stay shown this long before the pass of a visibility change runs: a page covered again holds no link. */
+const VISIBILITY_SETTLE_MS = 500;
 
 /**
  * Global connection manager singleton
@@ -67,6 +69,7 @@ export class ConnectionManager {
   private _passthroughMode = false;
   private pollInterval: ReturnType<typeof setInterval> | null = null;
   private visibilityWatched = false;
+  private visibilityTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     this.watchVisibility();
@@ -76,10 +79,22 @@ export class ConnectionManager {
     return typeof document !== 'undefined' && document.hidden;
   }
 
+  private cancelVisibilityPass(): void {
+    if (this.visibilityTimer === null) return;
+    clearTimeout(this.visibilityTimer);
+    this.visibilityTimer = null;
+  }
+
   private readonly onVisibilityChange = (): void => {
+    this.cancelVisibilityPass();
+    if (this.hidden()) this.stopPolling(); // its slowed tick would be overdue, and come as soon as the page is shown
     if (this.hidden() || !this.connected || this._passthroughMode) return;
-    this.refreshStatus();
-    this.startPolling();
+    this.visibilityTimer = setTimeout(() => {
+      this.visibilityTimer = null;
+      if (this.hidden() || !this.connected || this._passthroughMode) return;
+      this.refreshStatus();
+      this.startPolling();
+    }, VISIBILITY_SETTLE_MS);
   };
 
   private watchVisibility(): void {
@@ -89,6 +104,7 @@ export class ConnectionManager {
   }
 
   private unwatchVisibility(): void {
+    this.cancelVisibilityPass();
     if (!this.visibilityWatched || typeof document === 'undefined') return;
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.visibilityWatched = false;

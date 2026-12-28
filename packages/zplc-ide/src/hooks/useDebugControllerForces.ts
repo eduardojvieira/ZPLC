@@ -18,7 +18,7 @@ import {
   withBit,
 } from '../runtime/sharedByte';
 import { stillHeldText } from '../runtime/forceText';
-import { useNotifications } from '../store/notifications';
+import { isBoardForceTag, useNotifications } from '../store/notifications';
 import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
 import { confirmedByBoard } from './boardCommand';
@@ -28,26 +28,33 @@ import { useBoardProgram, type BoardProgramState } from '../store/boardProgram';
 
 const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
 
-/** A variable forced again is no longer one of the released forces in the notice. */
+/** A variable forced again is no longer one of the released forces in either notice of the board. */
 function removeReleasedName(path: string): void {
-  const notifications = useNotifications.getState();
-  const notice = notifications.items.find((item) => item.kind === 'force' && item.tag === 'board-release' && item.names?.includes(path));
-  if (!notice) return;
-  const names = (notice.names ?? []).filter((name) => name !== path);
-  if (names.length === 0) {
-    notifications.dismiss(notice.id);
-    return;
+  const notices = useNotifications
+    .getState()
+    .items.filter((item) => item.kind === 'force' && isBoardForceTag(item.tag) && item.names?.includes(path));
+  for (const notice of notices) {
+    const tag = notice.tag;
+    if (tag !== 'board-release' && tag !== 'board-not-held') continue;
+    const names = (notice.names ?? []).filter((name) => name !== path);
+    if (names.length === 0) {
+      useNotifications.getState().dismiss(notice.id);
+      continue;
+    }
+    const [titleKey, detailKey] =
+      tag === 'board-not-held'
+        ? (['forceBoard.notHeldTitle', 'forceBoard.notHeldDetail'] as const)
+        : (['forceBoard.releasedTitle', 'forceBoard.releasedDetail'] as const);
+    useNotifications.getState().report({
+      kind: 'force',
+      status: 'warning',
+      title: t(titleKey),
+      detail: t(detailKey, { names: names.join(', ') }),
+      details: notice.details,
+      tag,
+      names,
+    });
   }
-  const detailKey = notice.title === t('forceBoard.notHeldTitle') ? 'forceBoard.notHeldDetail' : 'forceBoard.releasedDetail';
-  notifications.report({
-    kind: 'force',
-    status: 'warning',
-    title: notice.title,
-    detail: t(detailKey, { names: names.join(', ') }),
-    details: notice.details,
-    tag: 'board-release',
-    names,
-  });
 }
 
 export function useDebugControllerForces({
@@ -179,7 +186,7 @@ export function useDebugControllerForces({
         // What it said of the forces before this change; a release by the board stays until the person closes it.
         {
           const { items, dismiss } = useNotifications.getState();
-          for (const item of items) if (item.kind === 'force' && item.tag !== 'board-release') dismiss(item.id);
+          for (const item of items) if (item.kind === 'force' && !isBoardForceTag(item.tag)) dismiss(item.id);
         }
         try {
           if (force) {
@@ -266,7 +273,7 @@ export function useDebugControllerForces({
     if (anyForce) return;
     // The notice of a force the board released stays until the person closes it or a new change of the forces starts.
     const { items, dismiss } = useNotifications.getState();
-    for (const item of items) if (item.kind === 'force' && item.tag !== 'board-release') dismiss(item.id);
+    for (const item of items) if (item.kind === 'force' && !isBoardForceTag(item.tag)) dismiss(item.id);
   }, [anyForce]);
 
   // Stop, Reset, a load and a fault empty the force table of the runtime (R4-11). A fault shows as a change of state; a request does not
@@ -330,23 +337,20 @@ export function useDebugControllerForces({
               const before = told.filter((entry) => beforeConnection.current.has(entry.path));
               const released = told.filter((entry) => !beforeConnection.current.has(entry.path));
               for (const entry of told) beforeConnection.current.delete(entry.path);
-              for (const [group, titleKey, detailKey] of [
-                [before, 'forceBoard.notHeldTitle', 'forceBoard.notHeldDetail'],
-                [released, 'forceBoard.releasedTitle', 'forceBoard.releasedDetail'],
+              for (const [group, tag, titleKey, detailKey] of [
+                [before, 'board-not-held', 'forceBoard.notHeldTitle', 'forceBoard.notHeldDetail'],
+                [released, 'board-release', 'forceBoard.releasedTitle', 'forceBoard.releasedDetail'],
               ] as const) {
                 if (group.length === 0) continue;
-                const title = t(titleKey);
-                const previous = useNotifications
-                  .getState()
-                  .items.find((item) => item.kind === 'force' && item.tag === 'board-release' && item.title === title);
+                const previous = useNotifications.getState().items.find((item) => item.kind === 'force' && item.tag === tag);
                 const names = [...new Set([...(previous?.names ?? []), ...group.map((entry) => entry.path)])];
                 useNotifications.getState().report({
                   kind: 'force',
                   status: 'warning',
-                  title,
+                  title: t(titleKey),
                   detail: t(detailKey, { names: names.join(', ') }),
                   details: 'watch',
-                  tag: 'board-release',
+                  tag,
                   names,
                 });
               }

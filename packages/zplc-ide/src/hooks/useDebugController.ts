@@ -15,7 +15,7 @@
 import { useState, useEffect, useCallback, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
-import { useNotifications } from '../store/notifications';
+import { isBoardForceTag, useNotifications } from '../store/notifications';
 import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
 import type { IDebugAdapter, LoadProgramOptions, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
@@ -541,9 +541,9 @@ export function useDebugController(): DebugController {
     try {
       externalDisconnectReportedRef.current = false;
       explicitHardwareDisconnectRef.current = false;
-      // A notice of a released force belongs to the board it came from; another connection starts without it.
+      // A notice of the board's forces belongs to the board it came from; another connection starts without it.
       const { items, dismiss } = useNotifications.getState();
-      for (const item of items) if (item.tag === 'board-release') dismiss(item.id);
+      for (const item of items) if (isBoardForceTag(item.tag)) dismiss(item.id);
       if (adapterRef.current) {
         await disconnect();
       }
