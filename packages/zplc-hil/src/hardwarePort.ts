@@ -17,6 +17,8 @@ export interface ScenarioRuntimePort {
 const IPI_END = 0x1000;
 const OPI_START = 0x1000;
 const OPI_END = 0x2000;
+/** The board states that mean the program is not running after STOP. Paused and unknown are not stopped. */
+const STOPPED_STATES = new Set(['idle', 'error', 'uninit']);
 
 export interface HardwarePortOptions {
   /**
@@ -263,8 +265,9 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
       // Stop before releasing the input forces: clearing them while the program still runs would let it scan with
       // the real inputs and drive the outputs for those scans; once stopped, the outputs are already safe.
       await this.link.stop();
-      report.stopped = (await this.link.status()).state.toLowerCase() !== 'running';
-      if (!report.stopped) report.errors.push('the device still reports running after STOP');
+      const state = (await this.link.status()).state.toLowerCase();
+      report.stopped = STOPPED_STATES.has(state);
+      if (!report.stopped) report.errors.push(`the device reports ${state} after STOP, which is not a stopped state`);
     } catch (error) {
       report.errors.push(`stopping: ${(error as Error).message}`);
     }

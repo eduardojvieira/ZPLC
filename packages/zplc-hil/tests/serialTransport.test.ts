@@ -668,3 +668,55 @@ describe('the tool refuses a serial port on the runtime that crashes in serialpo
     );
   });
 });
+
+
+describe('the marks that confirm a repeated command and an unchecked answer', () => {
+  class ScriptedPort {
+    isOpen = true;
+    private dataListener: (chunk: Buffer) => void = () => undefined;
+    private errorListener: (error: Error) => void = () => undefined;
+    readonly writes: string[] = [];
+    reply: (text: string) => void = () => undefined;
+    on(event: 'data' | 'error', listener: ((chunk: Buffer) => void) | ((error: Error) => void)): void {
+      if (event === 'data') this.dataListener = listener as (chunk: Buffer) => void;
+      else this.errorListener = listener as (error: Error) => void;
+    }
+    write(data: string, callback: (error?: Error | null) => void): void {
+      this.writes.push(data);
+      callback();
+      this.reply(data);
+    }
+    close(callback: () => void): void {
+      callback();
+    }
+    emit(text: string): void {
+      this.dataListener(Buffer.from(text, 'latin1'));
+    }
+  }
+
+  test('clear_all does not take an answer before the echo of its own mark', async () => {
+    const port = new ScriptedPort();
+    port.reply = () => {
+      queueMicrotask(() => port.emit('OK: Cleared all force entries\r\nzplc:~$ '));
+    };
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    await expect(transport.clearForces(120)).rejects.toThrow(/not confirmed/i);
+  });
+
+  test('an unchecked answer does not settle before the refusal of its trailing mark', async () => {
+    const port = new ScriptedPort();
+    port.reply = () => {
+      port.emit('zplc status --json\r\n{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\nzplc:~$ ');
+    };
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    let settled = false;
+    const waiting = transport.send('zplc status --json', { timeoutMs: 1000 }).then((answer) => {
+      settled = true;
+      return answer;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(settled).toBe(false);
+    port.emit('not terminated: "\r\nzplc:~$ ');
+    expect(await waiting).toContain('"state":"running"');
+  });
+});

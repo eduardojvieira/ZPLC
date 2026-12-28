@@ -7,7 +7,7 @@ export interface ShellTransport {
   send(line: string, options?: { waitFor?: string; timeoutMs?: number }): Promise<string>;
   /** Repeat an idempotent command on a clean line until the board confirms it (the serial shell does this with its own mark). */
   stop?(budgetMs?: number): Promise<void>;
-  clearForces?(): Promise<void>;
+  clearForces?(budgetMs?: number): Promise<void>;
   onLine?(listener: (line: string) => void): () => void;
   close(): Promise<void>;
 }

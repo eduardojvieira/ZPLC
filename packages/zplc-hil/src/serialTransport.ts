@@ -267,8 +267,8 @@ export class SerialShellTransport implements ShellTransport {
     }
   }
 
-  async clearForces(): Promise<void> {
-    await this.repeatConfirmed('zplc dbg force clear_all', (line) => /^OK:.*\bcleared all force entries\b/i.test(line));
+  async clearForces(budgetMs = CONFIRMED_BUDGET_MS): Promise<void> {
+    await this.repeatConfirmed('zplc dbg force clear_all', (line) => /^OK:.*\bcleared all force entries\b/i.test(line), budgetMs);
   }
 
   private async confirmWindow(what: string): Promise<void> {

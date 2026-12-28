@@ -258,3 +258,26 @@ describe('a board that let go of its forced inputs is seen before they are set a
     expect(report.errors.join(' ')).toMatch(/not what this run set.*void/i);
   });
 });
+
+
+describe('only idle, error and uninit count as a stopped board', () => {
+  for (const state of ['paused', 'running', 'unknown'] as const) {
+    test(`the ${state} state after STOP is not stopped`, async () => {
+      const link = new FakeLink();
+      link.status = async () => ({ state, uptimeMs: 1, cycles: 1 });
+      const report = await new HardwareRuntimePort(link, noWait).release();
+      expect(report.stopped).toBe(false);
+      expect(report.ok).toBe(false);
+      expect(report.errors.join(' ')).toContain(state);
+    });
+  }
+  for (const state of ['idle', 'error', 'uninit'] as const) {
+    test(`the ${state} state after STOP is stopped`, async () => {
+      const link = new FakeLink();
+      link.status = async () => ({ state, uptimeMs: 1, cycles: 1 });
+      const report = await new HardwareRuntimePort(link, noWait).release();
+      expect(report.stopped).toBe(true);
+      expect(report.ok).toBe(true);
+    });
+  }
+});
