@@ -1241,6 +1241,76 @@ static void test_an_idle_watch_releases_forces_while_the_print_is_stuck(void) {
   CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U && forces_in_use() == 0U, "and the engine ends the console session too");
 }
 
+/* ---- a force command that overtakes the idle watch keeps its own force and its session ---- */
+static int race_watch_at_next_now;
+static int race_in_watch;
+static uint32_t race_now(void *context) {
+  if (race_watch_at_next_now != 0 && race_in_watch == 0) {
+    race_watch_at_next_now = 0;
+    race_in_watch = 1;
+    (void)zplc_proto_dev_watch_idle(&dev);
+    race_in_watch = 0;
+  }
+  return port_now(context);
+}
+
+static void race_ticks(zplc_proto_link_t **links, uint32_t ms) {
+  for (uint32_t t = 0U; t < ms; t += 20U) {
+    fake.now += 20U;
+    zplc_proto_dev_service(&dev, links, 1U);
+  }
+}
+
+static unsigned race_session_end_released(const client_t *c) {
+  for (size_t i = 0U; i < c->seen_count; i++) {
+    if (c->seen[i].kind == ZPLC_PROTO_KIND_EVENT && c->seen[i].message == ZPLC_PROTO_EVT_SESSION_END) {
+      return c->seen[i].payload[ZPLC_PROTO_EVT_SESSION_END_FORCES_RELEASED_OFF];
+    }
+  }
+  return 99U;
+}
+
+static void test_a_force_command_that_overtakes_the_watch_keeps_its_force(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  const uint8_t data[3] = {0x00U, 0x20U, 0xAAU};
+
+  /* framed: FORCE_SET arrives at 30 s of silence and the watch interrupts it before it stores its activity */
+  reset_world(&ops);
+  ops.now_ms = race_now;
+  race_watch_at_next_now = 0;
+  race_in_watch = 0;
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  fake.now += 30001U;
+  client_forget(&c);
+  race_watch_at_next_now = 1;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "the force command answers OK");
+  race_ticks(links, 300000U);
+  CHECK(!zplc_proto_session_is_open(&dev) && forces_in_use() == 0U && dev.owned_count == 0U && dev.pending_count == 0U,
+        "the force is released when the session later ends, not left on");
+  CHECK(race_session_end_released(&c) == 1U, "SESSION_END says one force was released");
+
+  /* text shell: the lease that sets the force is interrupted the same way */
+  reset_world(&ops);
+  ops.now_ms = race_now;
+  race_watch_at_next_now = 0;
+  race_in_watch = 0;
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  CHECK(zplc_proto_session_lease(&c.link) == 0, "a console lease opens a session");
+  fake.now += 30001U;
+  race_watch_at_next_now = 1;
+  CHECK(zplc_proto_session_lease(&c.link) == 0, "the lease command answers OK");
+  CHECK(port_force_set(NULL, 0x2000U, data + 2U, 1U) == 0, "the console sets the force");
+  zplc_proto_session_force_changed(&c.link, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET, 0x2000U);
+  race_ticks(links, 300000U);
+  CHECK(!zplc_proto_session_is_open(&dev) && forces_in_use() == 0U && dev.owned_count == 0U && dev.pending_count == 0U,
+        "the console force is released when its session later ends");
+  CHECK(race_session_end_released(&c) == 1U, "SESSION_END says one console force was released");
+}
+
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
 static void test_a_force_set_takes_its_address_out_of_pending_for_any_path(void) {
   client_t c;
@@ -2273,6 +2343,7 @@ int main(void) {
   test_a_force_still_held_is_not_reported_as_released();
   test_a_busy_pending_release_ends_the_tick_and_rotates();
   test_a_force_set_takes_its_address_out_of_pending_for_any_path();
+  test_a_force_command_that_overtakes_the_watch_keeps_its_force();
   test_an_idle_watch_releases_forces_while_the_print_is_stuck();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();
