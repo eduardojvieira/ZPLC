@@ -3,7 +3,7 @@
 // Holds a serial port for a program that cannot open one: Bun crashes inside `serialport` on Linux and macOS (nodePort.ts starts this).
 // stdin goes to the port and the port goes to stdout, byte for byte. stderr says OPEN once the port is open, or ERROR and why.
 // The port closes when stdin ends, so it never outlives the program that uses it.
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 
 const say = (text, then) => process.stderr.write(`${text}\n`, then);
 const fail = (error) => say(`ERROR ${error.message}`, () => process.exit(1));
@@ -35,7 +35,8 @@ if (process.versions.bun) {
       // Node 26.4 and later leave what arrived waiting for the next timer (serialport/bindings-cpp pull request 239)
       setInterval(() => undefined, 5);
       // `serialport` can miss a cable that comes out: it then reads nothing, again and again, and never says so
-      setInterval(() => existsSync(path) || closed(), 500);
+      const device = realpathSync(path); // a link of /dev/serial/by-id can point to a new port when the board comes back
+      setInterval(() => existsSync(device) || closed(), 500);
       process.stdin.on('data', (chunk) => port.write(chunk));
       process.stdin.on('end', () => {
         ending = true;

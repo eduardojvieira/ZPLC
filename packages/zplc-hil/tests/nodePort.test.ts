@@ -130,6 +130,10 @@ describe.skipIf(process.platform !== 'linux')('a serial port that Node holds', (
   test('says what is missing: Node, or the port', async () => {
     await expect(NodePort.open('/dev/pts/0', 115200, '/nonexistent/node')).rejects.toThrow(/install Node/);
     await expect(NodePort.open('/dev/pts/0', 115200, process.execPath)).rejects.toThrow(/is Bun, and a serial port needs Node/);
+    process.env.ZPLC_HIL_FORBID_SERIAL = '1';
+    const forbidden = NodePort.open('/dev/pts/0', 115200);
+    delete process.env.ZPLC_HIL_FORBID_SERIAL;
+    await expect(forbidden).rejects.toThrow(/may not be opened here/);
     const missing = NodePort.open('/dev/zplc-no-such-port', 115200);
     await expect(missing).rejects.toBeInstanceOf(SerialRuntimeError);
     await expect(missing).rejects.toThrow(/No such file.*zplc-no-such-port/);
