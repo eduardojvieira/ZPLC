@@ -1329,7 +1329,8 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   resource(
     'zplc://lesson/current',
     'Current lesson',
-    'The goal, objectives and hints of the lesson this workspace belongs to. It never holds the solution.',
+    'The goal, objectives and hints of the lesson this workspace belongs to, and the last stage the person had open in its guide. ' +
+      'It never holds the solution.',
     async () => lessonCurrentResource(workspace),
   );
   resource(

@@ -13,6 +13,7 @@ import { PanelSeparator } from '../components/PanelSeparator';
 import { useT } from '../i18n';
 import type { DebugController } from '../hooks/useDebugController';
 import { openLearnHome, useLearnUi } from '../learn/learnUi';
+import { clearLessonStage } from '../learn/lessonStageMirror';
 import { useIDEStore } from '../store/useIDEStore';
 import { useLearnLayout } from '../store/useLearnLayout';
 import { usePlantDocument } from '../store/usePlantDocument';
@@ -152,8 +153,10 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
       layout.showLesson();
       if (another && layout.activityView === 'learn' && (layout.wide || !layout.maximised)) layout.hidePrimaryForLesson();
     } else if (!lessonOpen && !lessonStarting) {
+      const hadLesson = handledLesson.current !== null;
       handledLesson.current = null;
       layout.showPrimaryAfterLesson();
+      if (hadLesson) clearLessonStage();
     }
     // on the lesson opening and closing only, so the rail can open the sidebar again
   }, [lessonOpen, lessonWorkspace, lessonStarting]);

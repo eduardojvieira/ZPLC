@@ -961,8 +961,11 @@ const SESSION_TEXT: Record<Lang, string[]> = {
       'serial link takes it over (`SESSION_OPEN` with the takeover flag; a network link cannot take a session over) and when the key ' +
       'is changed. The device sends a `EVT_SESSION_END` to the link that held it, and a second `SESSION_OPEN` while one is open is ' +
       'answered `SESSION_BUSY`.',
-    'The forces a session set end with it, whatever the reason, and the outputs follow the program again. A force that was set outside a ' +
-      "session (by the shell) is not the session's to release. A force that must survive is set again in the next session.",
+    'The forces a session set end with it, whatever the reason, and the outputs follow the program again. When a scan holds the ' +
+      'scheduler lock at that moment the release is tried again by the service tick until it goes; the count of released forces says ' +
+      'only those that were released, and a new session never inherits them (a force it sets at the same address is its own). A force ' +
+      "that was set outside a session (by the shell) is not the session's to release. A force that must survive is set again in the " +
+      'next session.',
     'A multi-byte value is written with one `MEM_WRITE`: the device queues it whole and the scan applies it at its next input latch, so ' +
       'a program never reads half of it. A download is `PROGRAM_BEGIN` (size and CRC-32), `PROGRAM_CHUNK` in order, and ' +
       '`PROGRAM_COMMIT`, which checks the CRC-32, verifies and activates the artifact and answers with the size and CRC-32 that the ' +
@@ -983,9 +986,11 @@ const SESSION_TEXT: Record<Lang, string[]> = {
       'pierde su enlace, cuando una persona en el enlace serie la toma (`SESSION_OPEN` con la bandera de toma de control; un enlace de ' +
       'red no puede tomar una sesión) y cuando se cambia la clave. El dispositivo envía un `EVT_SESSION_END` al enlace que la tenía, ' +
       'y un segundo `SESSION_OPEN` con una abierta recibe `SESSION_BUSY`.',
-    'Los forzados que fijó una sesión terminan con ella, sea cual sea el motivo, y las salidas vuelven a seguir al programa. Un forzado ' +
-      'fijado fuera de una sesión (por la consola) no le corresponde liberarlo a la sesión. Un forzado que debe sobrevivir se fija otra ' +
-      'vez en la sesión siguiente.',
+    'Los forzados que fijó una sesión terminan con ella, sea cual sea el motivo, y las salidas vuelven a seguir al programa. Cuando un ' +
+      'ciclo mantiene el bloqueo del planificador en ese momento, la liberación se reintenta en el tick de servicio hasta que se ' +
+      'completa; la cuenta de forzados liberados informa solo los que se liberaron, y una sesión nueva nunca los hereda (un forzado que ' +
+      'fija en la misma dirección es suyo). Un forzado fijado fuera de una sesión (por la consola) no le corresponde liberarlo a la ' +
+      'sesión. Un forzado que debe sobrevivir se fija otra vez en la sesión siguiente.',
     'Un valor de varios bytes se escribe con un solo `MEM_WRITE`: el dispositivo lo encola completo y el ciclo lo aplica en su siguiente ' +
       'latch de entradas, de modo que un programa nunca lee la mitad. Una descarga es `PROGRAM_BEGIN` (tamaño y CRC-32), `PROGRAM_CHUNK` ' +
       'en orden y `PROGRAM_COMMIT`, que comprueba el CRC-32, verifica y activa el artefacto y responde con el tamaño y el CRC-32 que ' +

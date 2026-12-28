@@ -145,6 +145,8 @@ async function harness(
     sessionStore: () => store('session') as never,
     serialPorts: { choose: () => undefined, list: () => null },
     learnWorkspaceRoot: () => path.join(folder, 'learn-workspaces'),
+    lessonStage: () => store('lessonStage') as never,
+    lessonStages: async () => undefined,
     userDataFolder: () => path.join(folder, 'user-data'),
     mcpCommand: async () => '/opt/zplc-mcp',
     mcpSelfCheck: async () => ({ code: 0, stdout: '{"ready":true}' }),

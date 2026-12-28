@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { scaleTime } from '../../test/platformTime';
 import { createSupportTracker, type SupportItem } from './support';
 
 const BOX: SupportItem['size'] = [0.2, 0.1, 0.2];
@@ -124,7 +125,8 @@ describe('createSupportTracker', () => {
     for (let i = 0; i < 120000; i += 1) t.update(items);
     const f = t.facts();
     expect(f).toEqual({ itemsAssembled: 1, 'stacked:pallet:0': 3, 'layers:pallet:0': 2 });
-    expect(Date.now() - start).toBeLessThan(2000);
+    // The cost is a hang guard, not a requirement of PLT-008, so it scales with the platform as the other plant bounds do.
+    expect(Date.now() - start).toBeLessThan(scaleTime(2000));
   });
 
   it('PLT-010 facts is empty of stacked and layers entries when the scene has no pallet', () => {

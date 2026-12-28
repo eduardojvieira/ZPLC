@@ -33,17 +33,14 @@ type LoadedProjectWithMigration = LoadedProject & {
 // Vite Glob Imports - Build-time file discovery
 // =============================================================================
 
-// Import all zplc.json files (new format)
-const projectConfigModules = import.meta.glob<string>('/projects/*/zplc.json', { query: '?raw', import: 'default', eager: true });
-
-// Import all source files from projects/*/src/
-const projectSourceModules = import.meta.glob<string>('/projects/*/src/*.{st,il,ld.json,fbd.json,sfc.json}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
-
+// Every file of the projects, once: a glob of its own for a kind of file would add each path again to what loads at start (IDE-015).
 const projectAssetModules = import.meta.glob<string>('/projects/**/*', { query: '?raw', import: 'default', eager: true });
+
+const filesNamed = (path: RegExp): Record<string, string> =>
+  Object.fromEntries(Object.entries(projectAssetModules).filter(([name]) => path.test(name)));
+
+const projectConfigModules = filesNamed(/^\/projects\/[^/]+\/zplc\.json$/);
+const projectSourceModules = filesNamed(/^\/projects\/[^/]+\/src\/[^/]+\.(st|il|ld\.json|fbd\.json|sfc\.json)$/);
 
 // =============================================================================
 // Project Discovery

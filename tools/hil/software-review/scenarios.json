@@ -1101,7 +1101,7 @@
           "title_es": "Los forzados se liberan al perder el enlace (Pico: DTR)",
           "boards": ["rpi_pico"],
           "given": "forces set from the console in the session of its link, with a program holding the outputs low",
-          "when": "the host closes the port or the cable goes",
+          "when": "the host closes the port, or the cable goes and the board has no other supply (with one, DTR can stay up: HIL-010.23)",
           "then": "DTR falls, the session ends at once and the device releases the forces; the outputs follow the program",
           "code_paths": [
             "firmware/app/src/shell_cmds.c:4546 line-control DTR (zplc_proto_link_line)",

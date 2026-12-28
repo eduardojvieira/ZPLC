@@ -103,7 +103,19 @@ const itRefusingRuntime = process.platform === 'win32' ? itNative : it;
 function refusingRuntime(folder: string): string {
   if (process.platform === 'win32') return nativeRuntimeBinary;
   const path = join(folder, 'refuse-device-link');
-  writeFileSync(path, "#!/bin/sh\necho '[native-sim] the device link is not available on this platform' >&2\nexit 1\n");
+  // The Windows runtime logs its HAL lifecycle around the refusal, on stderr, in this order.
+  writeFileSync(
+    path,
+    [
+      '#!/bin/sh',
+      "echo '[HAL] POSIX HAL initializing...' >&2",
+      "echo '[HAL] POSIX HAL ready' >&2",
+      "echo '[native-sim] the device link is not available on this platform' >&2",
+      "echo '[HAL] POSIX HAL shutting down...' >&2",
+      'exit 1',
+      '',
+    ].join('\n'),
+  );
   chmodSync(path, 0o755);
   return path;
 }

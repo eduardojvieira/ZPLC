@@ -66,6 +66,33 @@ export class ConnectionManager {
   private connectionPublished = false;
   private _passthroughMode = false;
   private pollInterval: ReturnType<typeof setInterval> | null = null;
+  private visibilityWatched = false;
+
+  constructor() {
+    this.watchVisibility();
+  }
+
+  private hidden(): boolean {
+    return typeof document !== 'undefined' && document.hidden;
+  }
+
+  private readonly onVisibilityChange = (): void => {
+    if (this.hidden() || !this.connected || this._passthroughMode) return;
+    this.refreshStatus();
+    this.startPolling();
+  };
+
+  private watchVisibility(): void {
+    if (this.visibilityWatched || typeof document === 'undefined') return;
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.visibilityWatched = true;
+  }
+
+  private unwatchVisibility(): void {
+    if (!this.visibilityWatched || typeof document === 'undefined') return;
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.visibilityWatched = false;
+  }
 
   // Callbacks
   private connectionCallbacks: Set<ConnectionCallback> = new Set();
@@ -175,6 +202,7 @@ export class ConnectionManager {
 
   private clearConnectionState(): void {
     this.stopPolling();
+    this.unwatchVisibility();
     this.linkUnsubscribe?.();
     this.linkUnsubscribe = null;
     this.publishLinkInfo(null);
@@ -232,6 +260,7 @@ export class ConnectionManager {
         }
 
         this.connectionPublished = true;
+        this.watchVisibility();
         this.notifyConnectionChange(true);
         // A firmware that pushes events is read when it says something changed; one that does not is polled.
         this.publishLinkInfo(adapter);
@@ -423,10 +452,23 @@ export class ConnectionManager {
    * Send raw data (for terminal)
    */
   async sendRaw(data: string): Promise<void> {
-    if (!this.adapter) {
+    const adapter = this.adapter;
+    if (!adapter) {
       throw new Error('Not connected');
     }
-    await this.adapter.sendRaw(data);
+    const generation = this.generation;
+    await adapter.sendRaw(data);
+    if (this._passthroughMode && this.isCurrent(generation, adapter) && /[\r\n]$/.test(data)) {
+      void this.readTerminalStatus(generation, adapter);
+    }
+  }
+
+  /** With the Terminal open polling is off: the state after a line of the person is read once, without showing it in the Terminal. */
+  private async readTerminalStatus(generation: number, adapter: SerialAdapter): Promise<void> {
+    const status = await adapter.readStatusAfterTerminalLine(STATUS_PASS_TIMEOUT_MS).catch(() => null);
+    if (status === null || !this.isCurrent(generation, adapter) || !this.connected) return;
+    this._status = status;
+    this.notifyStatus(status);
   }
 
   /**
@@ -448,7 +490,7 @@ export class ConnectionManager {
   // =========================================================================
 
   private startPolling(generation = this.generation, adapter = this.adapter): void {
-    if (this.pollInterval !== null || this._passthroughMode || !adapter) {
+    if (this.pollInterval !== null || this._passthroughMode || !adapter || this.hidden()) {
       return;
     }
 
@@ -481,7 +523,7 @@ export class ConnectionManager {
   private stateMoved = false;
 
   private async poll(generation: number, adapter: SerialAdapter): Promise<void> {
-    if (!this.isCurrent(generation, adapter) || !this.connected || this._passthroughMode || this.pollInFlight) {
+    if (!this.isCurrent(generation, adapter) || !this.connected || this._passthroughMode || this.pollInFlight || this.hidden()) {
       return;
     }
 

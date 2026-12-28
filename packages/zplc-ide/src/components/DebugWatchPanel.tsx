@@ -7,7 +7,7 @@
  * interface for the IDE's debug panel.
  */
 
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Plus, Search, X, Trash2, Eye, AlertTriangle, LoaderCircle } from 'lucide-react';
 import { SIGNAL_TEXT_CLASS, signalTone } from '../theme/signalTone';
 import { useIDEStore } from '../store/useIDEStore';
@@ -38,11 +38,20 @@ import { placeForceText } from '../runtime/forceText';
 import { refusalText } from '../runtime/refusalText';
 import { WriteNotSentError, alsoHeldBy, forcesOn, heldVariables, samePoint } from '../runtime/sharedByte';
 import type { DebugController } from '../hooks/useDebugController';
+import { BOARD_PROBLEM_KEY, BoardProgramMismatchError } from '../hooks/boardForceGuard';
+import { boardMapProblem, useBoardProgram, type BoardProgramState } from '../store/boardProgram';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
-function forceHint(t: ReturnType<typeof useT>['t'], state: string | undefined, forcesUnconfirmed: boolean, forceable: boolean): string {
+function forceHint(
+  t: ReturnType<typeof useT>['t'],
+  state: string | undefined,
+  forcesUnconfirmed: boolean,
+  forceable: boolean,
+  boardHint: string | null,
+): string {
   if (forcesUnconfirmed) return t('workbench.watch.forceUnconfirmed');
   if (state === WATCH_FORCE_STATE.FORCED) return t('panel.watch.forceHint.forced');
+  if (boardHint !== null) return boardHint;
   if (!forceable) return t('panel.watch.forceHint.waiting');
   return t('panel.watch.forceHint.force');
 }
@@ -143,6 +152,7 @@ export function DebugWatchPanel({
   plantFed,
 }: DebugWatchPanelProps): React.ReactElement {
   const { t, tn } = useT();
+  const boardHintId = useId();
   const [newVarInput, setNewVarInput] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [editing, setEditing] = useState<EditingCell | null>(null);
@@ -164,6 +174,11 @@ export function DebugWatchPanel({
   const liveValues = useIDEStore((state) => state.debug.liveValues);
   const forcedValues = useIDEStore((state) => state.debug.forcedValues);
   const forcesUnconfirmed = useIDEStore((state) => state.debug.forcesUnconfirmed);
+  const boardProblem = useBoardProgram((state: BoardProgramState) =>
+    hasActiveSerialSession ? boardMapProblem(state, state.session, debugMap) : null,
+  );
+  const boardBlocksForce = hasActiveSerialSession && debugMap !== null && boardProblem !== null;
+  const boardHint = boardBlocksForce && boardProblem !== null ? t(BOARD_PROBLEM_KEY[boardProblem]) : null;
   const watchVariables = useIDEStore((state) => state.debug.watchVariables);
   const addWatch = useIDEStore((state) => state.addWatchVariable);
   const removeWatch = useIDEStore((state) => state.removeWatchVariable);
@@ -225,7 +240,7 @@ export function DebugWatchPanel({
     maxLength?: number,
   ) => {
     const row = variables.find((entry) => entry.path === path)?.result;
-    if (address === null || !type || controlsBlocked || plantOwns(path) || row?.aggregate || row?.heldBy) return;
+    if (address === null || !type || controlsBlocked || boardBlocksForce || plantOwns(path) || row?.aggregate || row?.heldBy) return;
 
     const forceState = row?.forceEntry?.state;
     const action = resolveWatchCommitAction(forceState, hasActiveSerialSession);
@@ -244,7 +259,13 @@ export function DebugWatchPanel({
 
   /** What went wrong with a change: nothing was sent and why, or the runtime did not confirm it. */
   const showChangeError = (error: unknown) =>
-    setForceChangeError(error instanceof WriteNotSentError ? refusalText(error, t) : t('panel.watch.forceChangeUnconfirmed'));
+    setForceChangeError(
+      error instanceof BoardProgramMismatchError
+        ? t(BOARD_PROBLEM_KEY[error.problem])
+        : error instanceof WriteNotSentError
+          ? refusalText(error, t)
+          : t('panel.watch.forceChangeUnconfirmed'),
+    );
 
   /** A text longer than its STRING is not written nor cut: the row stays open with the reason. */
   const refusesText = (value: number | boolean | string | null, maxLength: number | undefined): boolean => {
@@ -430,6 +451,12 @@ export function DebugWatchPanel({
         </div>
       )}
 
+      {boardBlocksForce && (
+        <span id={boardHintId} className="ui-visually-hidden">
+          {boardHint}
+        </span>
+      )}
+
       {faulted && (
         <p role="status" className="mx-3 mt-2 border-l-2 border-[var(--signal-fault-border)] px-2 text-xs text-[var(--color-surface-100)]">
           {t('fault.lastValues')}
@@ -529,7 +556,7 @@ export function DebugWatchPanel({
           <Button
             variant="primary"
             size="sm"
-            disabled={controlsBlocked}
+            disabled={controlsBlocked || boardBlocksForce}
             onClick={() => {
               void handleWritePrepared();
             }}
@@ -569,11 +596,14 @@ export function DebugWatchPanel({
               {variables.map(({ path, result }) => {
                 const action = resolveWatchCommitAction(result.forceEntry?.state, hasActiveSerialSession);
                 const forceable = canToggleForce(!result.forced, result.value !== null || editing?.path === path);
+                // A release of a force that ZPLC shows is never refused; only forcing or changing one needs the build of the map.
+                const forceBlocked = boardBlocksForce && !result.forced;
                 const valueEditable =
                   result.address !== null &&
                   !result.aggregate &&
                   !result.heldBy &&
                   !controlsBlocked &&
+                  !boardBlocksForce &&
                   !plantOwns(path) &&
                   canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue));
 
@@ -582,6 +612,7 @@ export function DebugWatchPanel({
                     <td className="px-3 py-1.5 font-mono text-[var(--color-surface-200)]">{path}</td>
                     <td
                       className="px-3 py-1.5 font-mono ui-tabular"
+                      aria-describedby={boardBlocksForce ? boardHintId : undefined}
                       onDoubleClick={() =>
                         handleValueDoubleClick(
                           path,
@@ -625,6 +656,7 @@ export function DebugWatchPanel({
                           }`}
                           data-forced={result.forced ? 'true' : 'false'}
                           data-forced-label={t('panel.watch.forcedSuffix')}
+                          aria-disabled={boardBlocksForce ? true : undefined}
                           tabIndex={valueEditable ? 0 : undefined}
                           onKeyDown={
                             valueEditable
@@ -668,14 +700,22 @@ export function DebugWatchPanel({
                           content={
                             result.member
                               ? t('panel.watch.members', { path: result.member })
-                              : forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable)
+                              : forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable, boardHint)
                           }
                         >
                           <Checkbox
                             label={t('workbench.watch.forcePath', { path })}
                             hideLabel
                             checked={result.forced}
-                            disabled={!toggleForceValue || result.address === null || controlsBlocked || !result.exists || !forceable}
+                            aria-describedby={boardBlocksForce ? boardHintId : undefined}
+                            disabled={
+                              !toggleForceValue ||
+                              result.address === null ||
+                              controlsBlocked ||
+                              !result.exists ||
+                              !forceable ||
+                              forceBlocked
+                            }
                             onChange={(e) => {
                               void handleForceToggle(
                                 path,

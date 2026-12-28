@@ -23,7 +23,12 @@ export function lessonIndexPath(options: { isPackaged: boolean; resourcesPath: s
     : path.join(options.mainDirectory, '..', '..', 'src', 'generated', 'lessonIndex.json');
 }
 
-export function createLessonLoader(file: string) {
+export interface LessonIndexReader {
+  lessonOf(lessonId: string, locale: 'en' | 'es'): Promise<{ manifest: unknown; text: unknown } | undefined>;
+  stagesOf(lessonId: string): Promise<readonly string[] | undefined>;
+}
+
+export function createLessonIndex(file: string): LessonIndexReader {
   let index: Promise<Json[] | undefined> | undefined;
   async function load(): Promise<Json[] | undefined> {
     try {
@@ -35,7 +40,7 @@ export function createLessonLoader(file: string) {
       return undefined;
     }
   }
-  return async (lessonId: string, locale: 'en' | 'es'): Promise<{ manifest: unknown; text: unknown } | undefined> => {
+  const lessonOf: LessonIndexReader['lessonOf'] = async (lessonId, locale) => {
     if (!isLessonId(lessonId)) return undefined;
     index ??= load();
     const entry = (await index)?.find((lesson) => lesson.id === lessonId);
@@ -53,4 +58,20 @@ export function createLessonLoader(file: string) {
       },
     };
   };
+  return {
+    lessonOf,
+    stagesOf: async (lessonId) => {
+      const entry = await lessonOf(lessonId, 'en');
+      const text = entry && isObject(entry.text) ? entry.text : undefined;
+      if (!entry || !text || !Array.isArray(text.stages)) return entry ? [] : undefined;
+      return text.stages
+        .filter(isObject)
+        .map((stage) => stage.key)
+        .filter((key): key is string => typeof key === 'string');
+    },
+  };
+}
+
+export function createLessonLoader(file: string) {
+  return createLessonIndex(file).lessonOf;
 }

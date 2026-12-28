@@ -30,6 +30,7 @@ const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
 const { publishVmInfo } = await import('../store/vmInfo');
 const { LinkError } = await import('../runtime/link/deviceLink');
+const { StopInterruptedError } = await import('../runtime/stopErrors');
 const { crc32 } = await import('../runtime/link/frame');
 const { twinPrograms } = await import('../test/twinPrograms');
 const { shellJson } = await import('../test/firmwareShell');
@@ -746,6 +747,68 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     const twins = twinPrograms()[0]!;
     const isOnBoard = (file: Uint8Array) => ({ loaded: true, size: file.length, crc32: crc32(file) });
 
+    it('N5 asks when the Terminal closes, and with the Terminal open on the framed link', async () => {
+      const { useBoardProgram, boardMapHeld } = await import('../store/boardProgram');
+      let open = true;
+      let asked = 0;
+      Object.defineProperty(connectionManager, 'passthroughMode', { get: () => open, configurable: true });
+      Object.defineProperty(connectionManager, 'linkInfo', {
+        get: () => ({ firmware: null, router: null }),
+        configurable: true,
+      });
+      try {
+        const { board } = await builtOnBoard(() => ((asked += 1), isOnBoard(twins.current)), 'running', twins.current);
+        await dom.act(() => Bun.sleep(250));
+        expect(asked).toBe(0); // the text link cannot be asked inside the Terminal
+        open = false;
+        await dom.act(() => Bun.sleep(500));
+        expect(asked).toBeGreaterThan(0);
+        const state = useBoardProgram.getState();
+        expect(boardMapHeld(state, board.adapter as never, state.build!.debugMap)).toBe(true);
+      } finally {
+        delete (connectionManager as unknown as Record<string, unknown>).passthroughMode;
+        delete (connectionManager as unknown as Record<string, unknown>).linkInfo;
+      }
+    });
+
+    it('N5 asks with the Terminal open on the framed link', async () => {
+      const { useBoardProgram, boardMapHeld } = await import('../store/boardProgram');
+      let asked = 0;
+      Object.defineProperty(connectionManager, 'passthroughMode', { get: () => true, configurable: true });
+      Object.defineProperty(connectionManager, 'linkInfo', {
+        get: () => ({ firmware: { protocol: { kind: 'framed', version: 5, capabilities: 0 } }, router: null }),
+        configurable: true,
+      });
+      try {
+        const { board } = await builtOnBoard(() => ((asked += 1), isOnBoard(twins.current)), 'running', twins.current);
+        await dom.act(() => Bun.sleep(300));
+        expect(asked).toBeGreaterThan(0);
+        const state = useBoardProgram.getState();
+        expect(boardMapHeld(state, board.adapter as never, state.build!.debugMap)).toBe(true);
+      } finally {
+        delete (connectionManager as unknown as Record<string, unknown>).passthroughMode;
+        delete (connectionManager as unknown as Record<string, unknown>).linkInfo;
+      }
+    });
+
+    it('N5 asks again after a lost answer until the board says which program it holds', async () => {
+      const { useBoardProgram, boardMapHeld } = await import('../store/boardProgram');
+      let asked = 0;
+      const { board } = await builtOnBoard(
+        () => {
+          asked += 1;
+          if (asked === 1) throw new Error('No answer to message 1 within 1200 ms');
+          return isOnBoard(twins.current);
+        },
+        'running',
+        twins.current,
+      );
+      await dom.act(() => Bun.sleep(600));
+      expect(asked).toBeGreaterThan(1);
+      const state = useBoardProgram.getState();
+      expect(boardMapHeld(state, board.adapter as never, state.build!.debugMap)).toBe(true);
+    });
+
     it('starts it when it is the current build, with no deploy, and the rail says that it is deployed', async () => {
       const { user, calls } = await builtOnBoard(isOnBoard(twins.current), 'idle', twins.current);
       await dom.waitFor(() => expect(dom.screen.getByText(dom.t('studio.status.state.deployedStopped'))).toBeTruthy());
@@ -1273,6 +1336,46 @@ describe('A command that the board or the simulation refuses (WE-06, WE-07) in a
       dom.t('toolbarMsg.stopFailed', { value: dom.t('refusal.board.busy') }),
     );
   });
+
+  it(
+    'a second Stop leaves no notice of the first, and a confirmed Stop takes away the earlier failure, but another failure ' + 'stays',
+    async () => {
+      const { controller } = liveController();
+      withBoard();
+      const { user } = dom.render(<Toolbar debugController={controller} />);
+      const toolbarStop = () => dom.within(dom.screen.getByRole('toolbar')).getByRole('button', { name: /Stop/ });
+      Object.assign(controller, {
+        stop: async () => {
+          throw new LinkError('STOP was refused: BUSY', 16, 'BUSY');
+        },
+      });
+      await user.click(toolbarStop());
+      await dom.waitFor(() => expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeTruthy());
+
+      Object.assign(controller, { stop: async () => undefined });
+      await user.click(toolbarStop());
+      await dom.waitFor(() => expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeUndefined());
+
+      Object.assign(controller, {
+        stop: async () => {
+          throw new StopInterruptedError();
+        },
+      });
+      const before = useIDEStore.getState().consoleEntries.length;
+      await user.click(toolbarStop());
+      await dom.settle();
+      expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeUndefined();
+      expect(useIDEStore.getState().consoleEntries.slice(before)).toEqual([]);
+
+      Object.assign(controller, {
+        stop: async () => {
+          throw new LinkError('STOP was refused: BUSY', 16, 'BUSY');
+        },
+      });
+      await user.click(toolbarStop());
+      await dom.waitFor(() => expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeTruthy());
+    },
+  );
 
   it('WE-06 Run that the simulation refuses says why, with no name of a channel', async () => {
     openProject(BUILD_OK);

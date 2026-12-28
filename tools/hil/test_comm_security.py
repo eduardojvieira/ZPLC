@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checked_line import close_line, is_checked, send_line, strip_mark, told_answer  # noqa: E402
+from hil_devices import SPOIL_LINE  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 
 
@@ -51,7 +52,7 @@ def reboot_board_shell(ser: serial.Serial) -> None:
     # trigger a SoC reboot.  On ESP32-S3 with USB-JTAG there is no shell
     # command that causes a hardware reset without breaking the CDC endpoint.
     # Use reboot_and_reconnect() only with --reboot-method=openocd.
-    ser.write(b"zplc reset\r\n")
+    ser.write(SPOIL_LINE + b"zplc reset\r\n")
     ser.flush()
     time.sleep(0.5)
 
@@ -117,8 +118,8 @@ def reboot_and_reconnect(
             candidate = serial.Serial(port, baud, timeout=0.5)
             time.sleep(0.3)
             candidate.reset_input_buffer()
-            # Probe: send a bare CR and look for any output within 3s.
-            candidate.write(b"\r\n")
+            # Probe: clear any typed line, then send a bare CR and look for any output within 3s.
+            candidate.write(SPOIL_LINE)
             probe_end = time.time() + 3.0
             got_bytes = False
             while time.time() < probe_end:
@@ -179,7 +180,7 @@ def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:
     start = time.time()
     seen: list[str] = []
     while time.time() - start < timeout_s:
-        ser.write(b"\r\n")
+        ser.write(SPOIL_LINE)
         out = send_cmd(ser, "zplc version", wait=0.5, max_read_s=2.0)
         if any("ZPLC Runtime v" in line for line in out):
             return
@@ -415,6 +416,7 @@ def main() -> int:
     # Deassert RTS/DTR explicitly so we don't accidentally reset the chip
     ser.dtr = False
     ser.rts = False
+    ser.write(SPOIL_LINE)
     time.sleep(0.5)
     ser.reset_input_buffer()
     try:

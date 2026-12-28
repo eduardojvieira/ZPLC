@@ -34,6 +34,8 @@ export interface ShellLine {
   text(): string;
   clear(): void;
   write(typed: string): Promise<void>;
+  /** The port failed while this line was waiting: every wait ends with that error. */
+  failed?(): Error | undefined;
   /** A confirmed refused mark closes a secret window and discards what came before it. */
   markConfirmed?(): void;
   /** A line with a secret goes out now: its echo comes before Enter. */
@@ -310,6 +312,8 @@ export async function startOver(line: ShellLine, ms: number): Promise<boolean> {
   let last = line.text();
   let changed = Date.now();
   for (;;) {
+    const failure = line.failed?.();
+    if (failure) throw failure;
     const now = Date.now();
     const text = line.text();
     if (text !== last) {
@@ -341,6 +345,8 @@ export async function waitEcho(line: ShellLine, expectedLine: string, ms: number
   let last = line.text();
   let changed = Date.now();
   for (;;) {
+    const failure = line.failed?.();
+    if (failure) throw failure;
     const now = Date.now();
     const text = line.text();
     if (text !== last) {
@@ -361,6 +367,8 @@ export async function typeLine(line: ShellLine, command: string, synced: boolean
   const guardedLine = guarded(command);
   try {
     for (let attempt = 0; attempt < TRIES; attempt += 1) {
+      const failure = line.failed?.();
+      if (failure) throw failure;
       if ((attempt > 0 || !synced) && !(await startOver(line, times.syncMs))) continue;
       line.clear();
       if (carriesSecret(command)) line.secretTyped?.();

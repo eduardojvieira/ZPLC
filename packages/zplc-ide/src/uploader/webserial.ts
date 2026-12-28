@@ -76,6 +76,7 @@ import { STORING_TIMEOUT_MS } from '../runtime/link/deviceLink';
 import { commandTimeoutMs } from '../runtime/serialAdapterTypes';
 import { getUploadCommandSet, isPartTaken, isReadyFor } from '../runtime/uploadProtocol';
 import { runStop } from '../runtime/stopText';
+import { SPOIL_LINE } from '../runtime/shellText';
 import { abortable, sleepFor } from '../runtime/abortable';
 import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from '../runtime/stopErrors';
 import { t } from '../i18n';
@@ -285,10 +286,10 @@ export async function connect(port: SerialPort, baudRate: number = 115200): Prom
     // Give the device a moment to initialize
     await new Promise((r) => setTimeout(r, 200));
 
-    // Send a few newlines to wake up the shell and trigger some output
+    // Wake the shell with a refused line that clears what stood before its Enter: a bare newline would run it.
     const encoder = new TextEncoder();
-    debugLog('[WebSerial] Sending wake-up newlines...');
-    await writer.write(encoder.encode('\n\n\n'));
+    debugLog('[WebSerial] Sending wake-up spoil line...');
+    await writer.write(encoder.encode(SPOIL_LINE));
 
     // Wait for any response
     await new Promise((r) => setTimeout(r, 500));
@@ -539,9 +540,9 @@ export async function uploadBytecode(
     // Clear any stale data in the buffer before starting
     connection._rxBuffer = '';
 
-    // Send a newline to ensure shell is ready and clear any partial input
+    // Spoil whatever stood on the line before its Enter: a bare newline would run it.
     const encoder = new TextEncoder();
-    await abortable(connection.writer.write(encoder.encode('\n')), signal);
+    await abortable(connection.writer.write(encoder.encode(SPOIL_LINE)), signal);
     await sleepFor(200, signal, interrupted);
     connection._rxBuffer = ''; // Clear the prompt that comes back
 

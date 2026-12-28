@@ -15,6 +15,8 @@ import type { PlantMapV2 } from '../../plants/plantMap';
 import { connectionManager } from '../../runtime/connectionManager';
 import type { FirmwareProtocol } from '../../runtime/link/firmwareProtocol';
 import type { IoMap } from '../../runtime/ioMap';
+import { boardMapProblem, useBoardProgram, type BoardMapProblem } from '../../store/boardProgram';
+import { BoardProgramMismatchError, refuseForceUnlessBoardHolds } from '../../hooks/boardForceGuard';
 import { LinkError } from '../../runtime/link/deviceLink';
 import { plantIoSupport } from '../board/support';
 import { bindIoModeLink, type BoardAfter, type IoModeLink, type IoModeState } from '../../store/ioModeStatus';
@@ -229,6 +231,12 @@ export function createPlantIoAdapter(
   return adapter;
 }
 
+const PLANT_BOARD_KEY = {
+  other: 'plant.ioMode.boardOther',
+  unknown: 'plant.ioMode.boardUnknown',
+  silent: 'plant.ioMode.boardSilent',
+} as const satisfies Record<BoardMapProblem, string>;
+
 export interface BoardPlantIoDeps {
   /** The plant link port of the connected board, or none; read when a person confirms and when the offer is decided. */
   port(): PlantBoardPort | null;
@@ -272,11 +280,14 @@ export function useBoardPlantIo(input: BoardPlantIoInput, deps: BoardPlantIoDeps
   const [, repaint] = useReducer((count: number) => count + 1, 0);
   useEffect(() => deps.subscribe(repaint), [deps]);
   const { core, map, ioMap, shortestPulseMs } = input;
+  const boardState = useBoardProgram();
+  const debugMap = useIDEStore((state) => state.debug.debugMap);
+  const boardProblem = boardMapProblem(boardState, boardState.session, debugMap);
   const supported = deps.port()?.supported() ?? false;
   const loaded = mode === 'hardware' && isConnected && core !== undefined && map !== undefined;
   const ready = loaded && supported;
   const empty = ioMap.inputs.length + ioMap.outputs.length === 0;
-  const available = ready && !empty && input.idle && input.visible && !feeding;
+  const available = ready && !empty && boardProblem === null && input.idle && input.visible && !feeding;
   /** Why the action is shown but disabled (LNK-012: the person is told). */
   let blocked: string | undefined;
   if (loaded && input.idle && input.visible) {
@@ -284,7 +295,8 @@ export function useBoardPlantIo(input: BoardPlantIoInput, deps: BoardPlantIoDeps
       const support = plantIoSupport(deps.firmware());
       const reason = support.supported ? '' : currentLocale() === 'es' ? support.reason.es : support.reason.en;
       blocked = t('plant.ioMode.unsupported', { reason });
-    } else if (empty) blocked = t('plant.ioMode.noProgram');
+    } else if (boardProblem !== null) blocked = t(PLANT_BOARD_KEY[boardProblem]);
+    else if (empty) blocked = t('plant.ioMode.noProgram');
   }
 
   useEffect(() => {
@@ -302,6 +314,9 @@ export function useBoardPlantIo(input: BoardPlantIoInput, deps: BoardPlantIoDeps
     const ports = () => {
       const link = deps.port();
       if (!link) throw new Error(t('plant.ioMode.noPort'));
+      const board = useBoardProgram.getState().session;
+      if (!board || board.type !== 'serial') throw new BoardProgramMismatchError('unknown');
+      refuseForceUnlessBoardHolds(board);
       return {
         link,
         core,

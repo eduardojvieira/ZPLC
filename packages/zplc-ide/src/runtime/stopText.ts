@@ -73,6 +73,7 @@ export class TextStopSender {
   private readonly options: TextStopSenderOptions;
   private attempt: TextStopAttempt | null = null;
   private writePending = false;
+  private writeStartedAt = 0;
   private nextSendAt: number;
   private fatal: Error | null = null;
 
@@ -107,7 +108,7 @@ export class TextStopSender {
         return found;
       }
     }
-    if (this.writePending && now - this.started >= STOP_WRITE_TIMEOUT_MS) {
+    if (this.writePending && now - this.writeStartedAt >= STOP_WRITE_TIMEOUT_MS) {
       this.fatal = new Error('Command timeout');
       throw this.fatal;
     }
@@ -115,6 +116,7 @@ export class TextStopSender {
       const attempt = textStopAttempt(this.connection);
       this.attempt = attempt;
       this.writePending = true;
+      this.writeStartedAt = now;
       this.nextSendAt = now + this.intervalAt(now);
       attempt.write().then(
         () => {

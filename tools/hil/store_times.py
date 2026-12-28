@@ -67,9 +67,9 @@ class Times:
             self.say(f"\nno answer to {name} in the {ms / 1000:.0f} s until the wait was cut")
             raise
         ms = (self.link.clock() - start) * 1000
-        if column:
-            self.note(column, ms)
         if answer is None:
+            if column:
+                self.waited[column] = ms
             raise BenchError(f"the board did not answer {name} in {ms / 1000:.0f} s")
         status = answer["payload"][0]
         if ERR.get(status) == "NO_SESSION":
@@ -79,6 +79,8 @@ class Times:
             return self.ask(name, payload)
         if status != 0:
             raise BenchError(f"the board refused {name}: {ERR.get(status, status)}")
+        if column:
+            self.note(column, ms)
         return answer["payload"][1:]
 
     def deploy(self, program: bytes) -> None:
@@ -111,10 +113,11 @@ class Times:
             self.ask("STOP", column="stop")
             self.say("")
 
-    def verdict(self) -> bool:
+    def verdict(self, ended: bool = False) -> bool:
         """Says the longest times and what they mean. True when there is no finding."""
+        tail = "nothing was proven by this run, which ended early" if ended else ""
         if not self.longest and not self.waited:
-            self.say("No time was measured.")
+            self.say("No time was measured." + (f" {tail.capitalize()}." if tail else ""))
             return False
         if self.longest:
             self.say("longest: " + ", ".join(f"{name} {self.longest[name]:.0f} ms" for name in COLUMNS if name in self.longest))
@@ -126,8 +129,10 @@ class Times:
         judged = [f"NOT enough for: {', '.join(over[LIMIT_MS])}"] if over[LIMIT_MS] else []
         if unknown:
             judged.append(f"NOT KNOWN for: {', '.join(unknown)}, because the wait was cut")
+        if ended:
+            judged.append(tail)
         self.say(f"ZPLC waits {LIMIT_MS / 1000:.0f} s for each answer: " + ("; ".join(judged) or "enough for all that was measured"))
-        return not over[CALCULATED_MS] and not unknown
+        return not over[CALCULATED_MS] and not unknown and not ended
 
 
 def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=None) -> int:
@@ -184,7 +189,7 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
         confirmed = leave_stopped(tester, open_tester, WAIT_S, clock, sleep)
         stopped = "The program is stopped. Look at the outputs: they must be off." if confirmed else MAY_BE_RUNNING
         tell(("\n" if ended else "") + f"{ended} {stopped}".strip())
-        good = times.verdict()
+        good = times.verdict(ended=bool(ended))
     return 0 if good and not ended and confirmed else 1
 
 

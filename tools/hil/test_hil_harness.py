@@ -172,6 +172,21 @@ class CompiledFixturesAreNotKeptTests(QuietCase):
             self.assertIn("BOOL", str(caught.exception))
             tester.close()
 
+    def test_a_tester_that_knows_its_board_compiles_for_the_boards_memory(self):
+        big = "PROGRAM Main\nVAR a : ARRAY[0..999] OF DINT; END_VAR\na[0] := 1;\nEND_PROGRAM\n"
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "big.st"
+            source.write_text(big)
+            for board, fits in (("rpi_pico", True), ("esp32s3_devkitc", False)):
+                with self.subTest(board=board):
+                    tester = ZPLCTester(transport=NullDevice(), board=board)
+                    if fits:
+                        self.assertTrue(tester.compile_st(str(source)))
+                    else:
+                        with self.assertRaises(Exception):
+                            tester.compile_st(str(source))
+                    tester.close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,7 +22,6 @@ import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
 import type { DebugMap } from '../compiler';
-import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
   isCompileResultCurrent,
@@ -46,6 +45,7 @@ import { useNotifications } from '../store/notifications';
 import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
 import { faultText, locateFault, ProgramFaultError } from '../runtime/programFault';
 import { LinkLostError } from '../hooks/boardCommand';
+import { StopInterruptedError } from '../runtime/stopErrors';
 import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { ExternalNotices } from './ExternalChangePrompt';
@@ -53,7 +53,9 @@ import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
-import { heldProgramOf, type HeldProgram } from './heldProgram';
+import { askBoardHeldProgram } from './askBoardHeldProgram';
+import { repeatUntilAnswered, type HeldProgram } from './heldProgram';
+import { boardProgramView, useBoardProgram } from '../store/boardProgram';
 import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
@@ -184,14 +186,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
     : vmState === 'idle' || vmState === 'disconnected' || (vmState === 'error' && executionMode === EXECUTION_MODE.SIMULATE);
   const controlsBusy = isConnecting || isUploading || isModeTransitioning || isRunPreparing;
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
+  const compilerRunIdNow = useIDEStore((s) => s.compilerRunId);
+  const debugMapNow = useIDEStore((s) => s.debug.debugMap);
   // A connection has an adapter of its own. A deploy counts for the connection that confirmed it, and so does what a board said it holds.
-  const [deployedTo, setDeployedTo] = useState<IDebugAdapter | null>(null);
-  const [toldHeld, setToldHeld] = useState<{ adapter: IDebugAdapter; result: LastCompileResult; held: HeldProgram } | null>(null);
-  const deployedHere = programLoadState === PROGRAM_LOAD_STATE.LOADED && deployedTo !== null && deployedTo === adapter;
-  const held =
-    hasCurrentCompileResult && toldHeld?.adapter === adapter && toldHeld?.result === lastCompileResult ? toldHeld.held : 'untold';
-  const programLoaded =
-    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : deployedHere || held === 'current';
+  const boardState = useBoardProgram();
+  const board = boardProgramView(boardState, adapter, { compilerRunId: compilerRunIdNow, debugMap: debugMapNow });
+  const { deployedHere, held } = board;
+  const programLoaded = executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : board.programLoaded;
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
   const currentCompileResult = () => {
     const result = lastCompileRef.current;
@@ -200,9 +201,9 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const storeCompileResult = (result: LastCompileResult) => {
     lastCompileRef.current = result;
     setLastCompileResult(result);
+    useBoardProgram.getState().recordBuild({ compilerRunId: result.compilerRunId, debugMap: result.debugMap });
     if (result.debugMap) useIDEStore.setState({ builtProgram: { debugMap: result.debugMap, compilerRunId: result.compilerRunId } });
   };
-
   useEffect(() => {
     if (isConnecting || pendingConnectionFocusRef.current !== isConnected) return;
     pendingConnectionFocusRef.current = null;
@@ -787,11 +788,18 @@ export function Toolbar({ debugController }: ToolbarProps) {
   /** The session is with a board. A simulation ends with its session, so nothing of it is left behind. */
   const onBoard = adapter?.type === 'serial';
 
+  /** A confirmed Stop makes the notice of the one before false, whatever had stopped it from answering. */
+  const dismissStopFailure = () => {
+    const { items, dismiss } = useNotifications.getState();
+    for (const item of items) if (item.title === t('refusal.title.stop')) dismiss(item.id);
+  };
   /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
   const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
     // The command did run: what failed is the program, and the notice of its fault says that (R4-08).
     if (error instanceof ProgramFaultError) return;
     if (error instanceof LinkLostError) return; // the notice that the board did not confirm it is there already
+    // Another Stop replaced this one: it did not fail, and the Stop that replaced it answers.
+    if (command === 'stop' && error instanceof StopInterruptedError) return;
     const detail = refusalText(error, t);
     addConsoleEntry({ type: 'error', message: t(`toolbarMsg.${command}Failed`, { value: detail }), source: 'runtime' });
     useNotifications.getState().report({ kind: 'run', status: 'error', title: t(`refusal.title.${command}`), detail, details: 'output' });
@@ -817,18 +825,21 @@ export function Toolbar({ debugController }: ToolbarProps) {
     try {
       if (isConnected) {
         await disconnect();
+        useBoardProgram.getState().forgetBoard(null);
         setProgramLoadState(nextProgramLoadStateAfterConnect());
         notices.finish(operation, { kind: 'connection', status: 'success', title: t('toolbarMsg.disconnected'), details: 'output' });
         return;
       }
       if (executionMode === 'simulate') {
         await startSimulation();
+        useBoardProgram.getState().forgetBoard(null);
         setProgramLoadState(nextProgramLoadStateAfterConnect());
         setLiveValues(true);
         addConsoleEntry({ type: 'success', message: t('toolbarMsg.simulatorReady'), source: 'runtime' });
         notices.finish(operation, { kind: 'connection', status: 'success', title: t('toolbarMsg.simulatorReady'), details: 'output' });
       } else {
         await connectHardware();
+        useBoardProgram.getState().forgetBoard(null);
         setProgramLoadState(nextProgramLoadStateAfterConnect());
         setLiveValues(false);
         addConsoleEntry({ type: 'success', message: t('toolbarMsg.hardwareConnected'), source: 'runtime' });
@@ -874,6 +885,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     }
 
     setIsModeTransitioning(true);
+    useBoardProgram.getState().forgetBoard(null);
     setProgramLoadState(nextProgramLoadStateAfterConnect());
     try {
       if (isConnected) {
@@ -897,6 +909,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     uploadInFlightRef.current = true;
     setIsUploading(true);
     try {
+      let deploy: { token: number; epoch: number } | null = null;
       await performHardwareDeploy({
         result,
         running: isRunning || isPaused,
@@ -910,13 +923,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
         systemInfo: getHardwareSystemInfo,
         heldProgram: async () => (await adapter?.heldProgram?.()) ?? null,
         loadProgram: (...program) => {
-          setToldHeld(null); // from here on the board has neither the program of before for certain, nor the new one yet
-          setDeployedTo(null);
+          // neither the program of before nor the new one is certain yet
+          if (adapter) deploy = useBoardProgram.getState().beginDeploy(adapter);
           return loadProgram(...program);
         },
         setProgramLoadState: (state) => {
           setProgramLoadState(state);
-          setDeployedTo(state === PROGRAM_LOAD_STATE.LOADED ? adapter : null);
+          if (state === PROGRAM_LOAD_STATE.LOADED && adapter && deploy !== null)
+            useBoardProgram.getState().finishDeploy(deploy, adapter, result.debugMap);
         },
         log: addConsoleEntry,
       });
@@ -932,18 +946,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // ==========================================================================
 
   /** Asks the board which program it holds: one that is the current build is as good as deployed, whoever sent it (FLW-003). */
-  const askHeldProgram = async (): Promise<HeldProgram> => {
-    const result = currentCompileResult();
-    if (!result || !isConnected || !adapter) return 'untold';
-    const held = await heldProgramOf(adapter, selectRuntimeArtifact(result));
-    if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
-    setToldHeld({ adapter, result, held });
-    if (held === 'current') {
-      const { debug, setDebugMap } = useIDEStore.getState();
-      if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
-    } else if (held !== 'untold') setDeployedTo(null);
-    return held;
-  };
+  const askHeldProgram = () => askBoardHeldProgram(adapter, isConnected, currentCompileResult(), currentCompileResult);
 
   /** The same before Run, Resume or Step: whether the program may go on, or null when the board could not be asked, which is said. */
   const heldForRun = async (command: 'run' | 'resume' | 'step'): Promise<{ held: HeldProgram; loaded: boolean } | null> => {
@@ -964,14 +967,20 @@ export function Toolbar({ debugController }: ToolbarProps) {
   };
 
   // The rail does not say "deploy needed" of a board that holds the current build already: after a new connection, or a build.
-  const recogniseHeldProgram = useEffectEvent(() => {
-    if (!connectionManager.passthroughMode) void askHeldProgram().catch(() => undefined);
+  const recogniseHeldProgram = useEffectEvent(async (): Promise<boolean> => {
+    if (!isConnected || !adapter) return true;
+    // The text shell cannot be asked inside the Terminal; the pass runs again after it closes.
+    if (connectionManager.passthroughMode && connectionManager.linkInfo.firmware?.protocol.kind !== 'framed') return false;
+    try {
+      await askHeldProgram();
+      return true;
+    } catch {
+      return false;
+    }
   });
   useEffect(() => {
-    if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy) return;
-    if (programLoaded) return;
-    const soon = setTimeout(() => recogniseHeldProgram(), 0);
-    return () => clearTimeout(soon);
+    if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy || programLoaded) return;
+    return repeatUntilAnswered(recogniseHeldProgram);
   }, [executionMode, isConnected, adapter, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
 
   const runSituation = (): RunSituation => ({
@@ -1162,7 +1171,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
     const plan = planRun(runSituation(), 'rebuildAndRestart');
     if (plan.kind === 'offer') return offerStep(plan.offer);
     if (plan.kind !== 'steps') return;
-    if (isRunning || isPaused) await transport.stop();
+    if (isRunning || isPaused) {
+      await transport.stop();
+      dismissStopFailure();
+    }
     await executeSteps(plan, false);
   };
 
@@ -1172,6 +1184,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     setIsConnecting(true);
     try {
       await startSimulation();
+      useBoardProgram.getState().forgetBoard(null);
       setProgramLoadState(nextProgramLoadStateAfterConnect());
       setLiveValues(true);
       useNotifications
@@ -1255,6 +1268,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const stopTransport = async (target: typeof transport) => {
     try {
       await target.stop();
+      dismissStopFailure();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;

@@ -191,3 +191,92 @@ describe('forces are released by the tool at the end and on abort (HIL-003)', ()
     expect(link.calls.filter((call) => call === 'stop')).toHaveLength(1);
   });
 });
+
+describe('forced inputs stay set during a long run, and a board that lost them voids the run', () => {
+  test('the inputs are forced again every 10 s, so a scenario longer than 30 s keeps them', async () => {
+    const link = new FakeLink();
+    link.tickPerStatus = 1000;
+    const port = new HardwareRuntimePort(link, noWait);
+    await port.loadProgram(Uint8Array.of(1));
+    await port.reset();
+    await port.setInput(0, 0, true);
+    await port.step(15_000);
+    expect(link.calls.filter((call) => call.startsWith('force ')).length).toBeGreaterThanOrEqual(2);
+    expect(link.forced.get(0)).toBe(1);
+  });
+
+  test('when the board lists forces that are not what was set, the run is void', async () => {
+    const link = new FakeLink();
+    link.tickPerStatus = 1000;
+    link.forces = async () => [];
+    const port = new HardwareRuntimePort(link, noWait);
+    await port.loadProgram(Uint8Array.of(1));
+    await port.reset();
+    await port.setInput(0, 0, true);
+    await expect(port.step(15_000)).rejects.toThrow(/not what this run set.*void/i);
+  });
+});
+
+describe('a board that let go of its forced inputs is seen before they are set again', () => {
+  test('the list is read and compared before any force is set again', async () => {
+    const link = new FakeLink();
+    link.tickPerStatus = 1000;
+    const port = new HardwareRuntimePort(link, noWait);
+    await port.loadProgram(Uint8Array.of(1));
+    await port.reset();
+    await port.setInput(0, 0, true);
+    link.forced.clear();
+    await expect(port.step(15_000)).rejects.toThrow(/not what this run set.*void/i);
+    expect(link.calls.filter((call) => call.startsWith('force '))).toHaveLength(1);
+  });
+
+  test('the list is compared once more at the end, before Stop, and the run is void', async () => {
+    const link = new FakeLink();
+    const done = withHardwarePort(link, noWait, async (port) => {
+      await port.loadProgram(Uint8Array.of(1));
+      await port.reset();
+      await port.setInput(0, 0, true);
+      await port.step(0);
+      link.forced.clear();
+      return 'ran';
+    });
+    await expect(done).rejects.toThrow(/not what this run set.*void/i);
+    expect(link.running).toBe(false);
+    expect(link.forced.size).toBe(0);
+  });
+
+  test('a direct release compares the inputs before Stop and says the run is void', async () => {
+    const link = new FakeLink();
+    const port = new HardwareRuntimePort(link, noWait);
+    await port.loadProgram(Uint8Array.of(1));
+    await port.reset();
+    await port.setInput(0, 0, true);
+    link.forced.clear();
+    const report = await port.release();
+    expect(report.ok).toBe(false);
+    expect(report.stopped).toBe(true);
+    expect(report.errors.join(' ')).toMatch(/not what this run set.*void/i);
+  });
+});
+
+describe('only idle, error and uninit count as a stopped board', () => {
+  for (const state of ['paused', 'running', 'unknown'] as const) {
+    test(`the ${state} state after STOP is not stopped`, async () => {
+      const link = new FakeLink();
+      link.status = async () => ({ state, uptimeMs: 1, cycles: 1 });
+      const report = await new HardwareRuntimePort(link, noWait).release();
+      expect(report.stopped).toBe(false);
+      expect(report.ok).toBe(false);
+      expect(report.errors.join(' ')).toContain(state);
+    });
+  }
+  for (const state of ['idle', 'error', 'uninit'] as const) {
+    test(`the ${state} state after STOP is stopped`, async () => {
+      const link = new FakeLink();
+      link.status = async () => ({ state, uptimeMs: 1, cycles: 1 });
+      const report = await new HardwareRuntimePort(link, noWait).release();
+      expect(report.stopped).toBe(true);
+      expect(report.ok).toBe(true);
+    });
+  }
+});

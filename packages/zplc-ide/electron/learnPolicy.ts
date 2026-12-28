@@ -5,10 +5,7 @@
  * an agent sends. Writing is atomic (temporary file, then rename), as in `shellPreferences.ts`. Reading fails closed: a missing,
  * linked, corrupt, oversized or foreign file, or no user-data folder at all, means the solutions are hidden.
  */
-import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
-import path from 'node:path';
-
+import { createPrivateFile, type PrivateFileIo } from './privateFile.js';
 import { LEARN_POLICY_FILENAME, readSolutionsHidden, type LearnPolicy } from '../shared/learnPolicyModel.js';
 
 // The reader is shared with zplc-mcp (shared/learnPolicyModel.ts); this module keeps the store that writes the file.
@@ -21,19 +18,12 @@ export {
 } from '../shared/learnPolicyModel.js';
 
 /** The file operations of the store; a test replaces one to make a write fail. */
-export interface LearnPolicyIo {
-  mkdir: typeof mkdir;
-  writeFile: typeof writeFile;
-  rename: typeof rename;
-  unlink: typeof unlink;
-}
+export type LearnPolicyIo = PrivateFileIo;
 
 const isMissing = (error: unknown): boolean => typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 
 export function createLearnPolicyStore(userDataPath: string, override: Partial<LearnPolicyIo> = {}) {
-  const io: LearnPolicyIo = { mkdir, writeFile, rename, unlink, ...override };
-  const file = path.join(userDataPath, LEARN_POLICY_FILENAME);
-  let writing: Promise<void> = Promise.resolve();
+  const file = createPrivateFile(userDataPath, LEARN_POLICY_FILENAME, override);
   // Set when a save that hides solutions failed and the old file could not be removed: no file on disk says hidden, so this
   // process holds it until a later save succeeds.
   let heldHidden = false;
@@ -45,33 +35,27 @@ export function createLearnPolicyStore(userDataPath: string, override: Partial<L
      */
     save(next: LearnPolicy): Promise<void> {
       const text = JSON.stringify({ hideSolutions: next.hideSolutions });
-      const job = writing.then(async () => {
-        const temporary = `${file}.${randomUUID()}.tmp`;
+      return file.serial(async () => {
         try {
-          await io.mkdir(path.dirname(file), { recursive: true });
-          await io.writeFile(temporary, text, { mode: 0o600 });
-          await io.rename(temporary, file);
+          await file.replace(text);
           heldHidden = false;
         } catch (error) {
-          await io.unlink(temporary).catch(() => undefined);
           if (next.hideSolutions) {
-            await io.unlink(file).catch((removal: unknown) => {
+            await file.remove().catch((removal: unknown) => {
               if (!isMissing(removal)) heldHidden = true;
             });
           }
           throw error;
         }
       });
-      writing = job.catch(() => undefined);
-      return job;
     },
     /** Read from the file each time, after any write in flight: no copy held here can be changed from outside. */
     async solutionsHidden(): Promise<boolean> {
-      await writing;
+      await file.settled();
       return heldHidden || readSolutionsHidden(userDataPath);
     },
     settled(): Promise<void> {
-      return writing;
+      return file.settled();
     },
   };
 }

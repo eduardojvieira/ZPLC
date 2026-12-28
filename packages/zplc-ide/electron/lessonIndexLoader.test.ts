@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { buildProjectContext } from '../src/ai/projectContext';
-import { createLessonLoader, lessonIndexPath } from './lessonIndexLoader';
+import { createLessonIndex, createLessonLoader, lessonIndexPath } from './lessonIndexLoader';
 
 const ID = 'ld-no-nc-contacts';
 const index = {
@@ -104,5 +104,20 @@ describe('the lesson text of the assistant, read from the generated index (AIX-0
     };
     const shipped = builder.extraResources.find((resource) => resource.to === 'lessons/lessonIndex.json');
     expect(join(import.meta.dir, '..', shipped!.from)).toBe(source);
+  });
+});
+
+describe('the stage keys of the lesson index (AIX-002)', () => {
+  it('answers the keys of a lesson, and undefined for a lesson it does not have', async () => {
+    const file = await indexFile(JSON.stringify(index));
+    const reader = createLessonIndex(file);
+    expect(await reader.stagesOf(ID)).toEqual(['edit']);
+    expect(await reader.stagesOf('unknown-lesson')).toBeUndefined();
+    const source = lessonIndexPath({
+      isPackaged: false,
+      resourcesPath: '',
+      mainDirectory: join(import.meta.dir, '..', 'electron-dist', 'electron'),
+    });
+    expect(await createLessonIndex(source).stagesOf(ID)).toEqual(['objective', 'predict', 'edit', 'run', 'observe', 'reflect']);
   });
 });

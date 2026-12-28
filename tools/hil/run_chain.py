@@ -49,7 +49,7 @@ import hil_steps
 from hil_devices import DeviceError, SerialTransport, open_fake
 from hil_ports import DeviceRefused, PortError, require_board_serial_port
 from language_tester import LanguageTester, fixtures_of
-from zplc_tester import MAY_BE_RUNNING, CompileError, UploadError, end_like_ctrl_c, leave_stopped
+from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, CompileError, UploadError, end_like_ctrl_c, leave_stopped, status_state
 
 # the board manifest's library (description hash, image extent): one description of a board, not a copy of it here
 sys.path.append(str(Path(__file__).resolve().parents[2] / "firmware" / "zephyr" / "scripts"))
@@ -393,9 +393,9 @@ class Chain(hil_steps.BenchSteps):
     def stop_step(self):
         self.tester.send("zplc stop", wait_for="OK:")
         self.tester.settle(0.2)
-        status = self.tester.send("zplc status --json").replace(" ", "")
-        if '"state":"running"' in status:
-            raise AssertionError("the device still reports running after STOP")
+        state = status_state(self.tester.send("zplc status --json"))
+        if state not in STOPPED_STATES:
+            raise AssertionError(f"the device reports {state!r} after STOP, not stopped")
         outputs = self.tester.peek(0x1000, 8)
         if len(outputs) < 8 or any(outputs):
             raise AssertionError(f"the output image is not zero after STOP: {outputs}")

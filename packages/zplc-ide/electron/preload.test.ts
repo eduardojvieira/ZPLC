@@ -135,6 +135,7 @@ describe('preload bridge (IDE-017)', () => {
       'importProgress',
     ]);
     expect(methods('learnWorkspace')).toEqual(['open']);
+    expect(methods('lessonStage')).toEqual(['report', 'clear']);
     expect(methods('mcpConnection')).toEqual(['preview', 'write', 'selfCheck']);
   });
 
