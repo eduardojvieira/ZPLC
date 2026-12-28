@@ -573,24 +573,20 @@ static void end_session(zplc_proto_dev_t *dev, uint8_t reason, int notify) {
 
 /* A watch set while the port lock was busy: every force is already cleared; end the session it belonged to. */
 static void apply_watch_expiry(zplc_proto_dev_t *dev) {
+  uint8_t owned;
+
   if (dev->watch_expired == 0U) {
     return;
   }
   dev->watch_expired = 0U;
-  if (dev->session_open != 0U) {
-    zplc_proto_link_t *link = dev->owner;
-    const uint8_t released = dev->owned_count;
-
-    dev->owned_count = 0U;
-    dev->pending_count = 0U;
-    dev->pending_next = 0U;
-    leave_plant_for_session_end(dev, (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END);
-    finish_session(dev, link, (uint8_t)ZPLC_PROTO_SESSION_END_IDLE, 1, released);
-  } else {
-    dev->owned_count = 0U;
-    dev->pending_count = 0U;
-    dev->pending_next = 0U;
+  if (dev->session_open == 0U || elapsed_ms(now_ms(dev), dev->last_activity_ms) < (uint32_t)dev->idle_timeout_s * 1000U) {
+    return;
   }
+  leave_plant_for_session_end(dev, (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END);
+  owned = dev->owned_count;
+  (void)release_owned_forces(dev);
+  finish_session(dev, dev->owner, (uint8_t)ZPLC_PROTO_SESSION_END_IDLE, 1,
+                 (uint8_t)(owned > dev->pending_count ? (owned - dev->pending_count) : 0));
 }
 
 static void begin_session(zplc_proto_dev_t *dev, zplc_proto_link_t *link, uint8_t authenticated) {
@@ -665,10 +661,10 @@ void zplc_proto_session_force_changed(zplc_proto_link_t *link, uint8_t change, u
 int zplc_proto_session_is_open(const zplc_proto_dev_t *dev) { return dev->session_open != 0U; }
 
 int zplc_proto_dev_watch_idle(zplc_proto_dev_t *dev) {
-  if (dev == NULL || dev->session_open == 0U || dev->watch_expired != 0U) {
+  if (dev == NULL || dev->watch_expired != 0U || (dev->session_open == 0U && dev->pending_count == 0U)) {
     return 0;
   }
-  if (elapsed_ms(now_ms(dev), dev->last_activity_ms) < (uint32_t)dev->idle_timeout_s * 1000U) {
+  if (dev->session_open != 0U && elapsed_ms(now_ms(dev), dev->last_activity_ms) < (uint32_t)dev->idle_timeout_s * 1000U) {
     return 0;
   }
   if (dev->ops->force_clear_all != NULL && ops_error(dev->ops->force_clear_all(dev->ops->context)) != 0) {

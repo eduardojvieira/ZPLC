@@ -278,7 +278,7 @@ static int run_legacy_mode(void) {
     unsigned misses = 0U;
     unsigned miss_limit = 0U;
     bool log_run = false;
-    uint32_t run_cycle = 0U;
+    uint32_t scan_cycle = 0U;
     uint8_t run_opi = 0U;
 
     /* A pending step is meaningful only while paused. */
@@ -315,9 +315,9 @@ static int run_legacy_mode(void) {
         misses = (unsigned)single_task.slot[0].consecutive_misses;
         miss_limit = (unsigned)single_task.core.miss_limit;
       }
+      scan_cycle = cycle_count;
       if (cycle_count % 50 == 0) {
         log_run = true;
-        run_cycle = cycle_count;
         run_opi = (uint8_t)zplc_core_get_opi(0);
       }
 
@@ -330,13 +330,13 @@ static int run_legacy_mode(void) {
 
     /* The scan locks are free before a line is printed: a cable that goes out must not stop the scan or Stop. */
     if (scan_failed) {
-      zplc_hal_log("[ERR] Cycle %u: scan failed %d (VM error %d)\n", cycle_count - 1U, scan_result, vm_error);
+      zplc_hal_log("[ERR] Cycle %u: scan failed %d (VM error %d)\n", scan_cycle, scan_result, vm_error);
     }
     if (warn_deadline) {
-      zplc_hal_log("[WARN] Cycle %u: deadline missed (%u of %u in a row)\n", cycle_count - 1U, misses, miss_limit);
+      zplc_hal_log("[WARN] Cycle %u: deadline missed (%u of %u in a row)\n", scan_cycle, misses, miss_limit);
     }
     if (log_run) {
-      zplc_hal_log("[RUN] Cycle %u: OPI[0]=%u\n", run_cycle, run_opi);
+      zplc_hal_log("[RUN] Cycle %u: OPI[0]=%u\n", scan_cycle, run_opi);
     }
 
     if (!executed_cycle) {

@@ -3939,11 +3939,14 @@ BUILD_ASSERT(CONFIG_SHELL_CMD_BUFF_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC
              "CONFIG_SHELL_CMD_BUFF_SIZE cannot hold a frame of the device link in hexadecimal: raise it or lower "
              "CONFIG_ZPLC_PROTO_PAYLOAD_MAX (2 * (payload + 47) + 11 characters)");
 /* The receive ring holds the same whole line: a late shell thread drops bytes when it is full, and a frame that lost
- * its end is not a frame. The default, the Pico and the RP2040-Zero have 4096 bytes; the ESP32-S3 has 2048. */
+ * its end is not a frame. The default, the Pico and the RP2040-Zero have 4096 bytes; the ESP32-S3 has 2048. Guarded
+ * by the setting itself: a build with another shell backend has no serial ring. */
+#if defined(CONFIG_SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE)
 BUILD_ASSERT(CONFIG_SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
              "CONFIG_SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE cannot hold one line of the device link in hexadecimal: "
              "raise it to at least 2 * (payload + 47) + 11 characters");
-#if defined(CONFIG_USB_CDC_ACM)
+#endif
+#if defined(CONFIG_USB_CDC_ACM) && defined(CONFIG_USB_CDC_ACM_RINGBUF_SIZE)
 BUILD_ASSERT(CONFIG_USB_CDC_ACM_RINGBUF_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
              "CONFIG_USB_CDC_ACM_RINGBUF_SIZE cannot hold one line of the device link in hexadecimal: raise it or "
              "lower CONFIG_ZPLC_PROTO_PAYLOAD_MAX");
@@ -3952,11 +3955,15 @@ static struct k_work_delayable link_service_work;
 static K_MUTEX_DEFINE(link_mutex);
 
 /* The link service runs on its own queue, so a print stuck in link_write cannot block the system work queue (the
- * idle watch below and the plant stop work stay free); the idle watch itself needs no port lock. */
-#define LINK_SERVICE_STACK_SIZE 1536U
+ * idle watch below and the plant stop work stay free); the idle watch itself needs no port lock. The stack is 2560
+ * bytes: the ESP32-S3 needs 1472 at the end of a session with SESSION_END waiting for the port, and 1440 to 1552 at
+ * the end of a plant mode, with up to 128 bytes of interrupt, and a quarter stays free as tests/stack_margin asks;
+ * the other boards need 1096 to 1276 of 1536 (Pico 1212), so the same 2560 leaves them room too. */
+#define LINK_SERVICE_STACK_SIZE 2560U
 static K_THREAD_STACK_DEFINE(link_service_stack, LINK_SERVICE_STACK_SIZE);
 static struct k_work_q link_service_workq;
 static struct k_work_delayable link_idle_watch_work;
+static uint16_t link_busy_ticks;
 static void link_idle_watch_handler(struct k_work *work);
 
 static uint32_t lk_now(void *context) {
@@ -4599,11 +4606,18 @@ static void link_idle_watch_handler(struct k_work *work) {
   ARG_UNUSED(work);
   if (link_started) {
     if (k_mutex_lock(&link_mutex, K_NO_WAIT) == 0) {
+      link_busy_ticks = 0U;
       k_mutex_unlock(&link_mutex);
     } else {
-      /* A print stuck on a cable that went out holds link_mutex: the watch needs no lock of the port, releases
-       * every force under the scheduler lock and marks the session; the engine ends it when it gets its lock. */
-      (void)zplc_proto_dev_watch_idle(&link_dev);
+      /* One busy tick is ordinary work on the port; only a second of them means the print is stuck. */
+      if (link_busy_ticks < 50U) {
+        link_busy_ticks++;
+      }
+      if (link_busy_ticks >= 50U) {
+        /* A print stuck on a cable that went out holds link_mutex: the watch needs no lock of the port, releases
+         * every force under the scheduler lock and marks the session; the engine ends it when it gets its lock. */
+        (void)zplc_proto_dev_watch_idle(&link_dev);
+      }
     }
   }
   (void)k_work_reschedule(&link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
