@@ -133,6 +133,10 @@ export function hilTraceProblems(config: Map<string, string>, identity: BuildIde
     problems.push('the build sets CONFIG_ZPLC_HIL_IMAGE=y: the HIL image of the record run is never shipped (RT-020)');
   if (/(?:^|,)HIL_IMAGE=y(?:,|$)/.test(identity.options))
     problems.push('the identity of the build lists HIL_IMAGE=y among its options: the HIL image is never shipped (RT-020)');
+  // The pin probe reads the pins and switches the resistor of an input for the bench by serial port, on that image only.
+  if (config.get('CONFIG_ZPLC_HIL_PINS') === 'y')
+    problems.push('the build sets CONFIG_ZPLC_HIL_PINS=y: the pin probe of the HIL image is never shipped');
+  if (/(?:^|,)HIL_PINS=y(?:,|$)/.test(identity.options)) problems.push('the identity of the build lists HIL_PINS=y among its options');
   return problems;
 }
 
