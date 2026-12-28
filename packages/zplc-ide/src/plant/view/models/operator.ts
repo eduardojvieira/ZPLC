@@ -370,27 +370,21 @@ const SIGNAL_ROLE: Record<(typeof STACK_COLOURS)[number], readonly [Role, Role]>
   red: ['signalRed', 'signalRedOff'],
 };
 
-/** The ways the wires of a stack light may leave its foot, as turns about its pole: to its back, else to a side or the front. */
-const WIRE_TURNS = [0, -Math.PI / 2, Math.PI / 2, Math.PI] as const;
-/** How many they are; the plan of the scene picks one (`way` of ModelContext). */
-export const LIGHT_WAYS: Readonly<Record<string, number>> = { 'stack-light': WIRE_TURNS.length };
-
 /** The wires of a stack light leave its pole at the foot, for a box on the floor. */
-function stackLightCable(floor: number, way = 0): Piece[] {
-  const half = WIRE_TURNS[way]! / 2;
-  const path = [
+function stackLightCable(floor: number): Piece[] {
+  const path: Vec3[] = [
     [0, floor + 0.05, -0.008],
     [0, floor + 0.04, -0.035],
     [0, floor + 0.021, -0.06],
     [0, floor + 0.014, -0.115],
-  ].map((point) => rotate([0, Math.sin(half), 0, Math.cos(half)], point as unknown as Vec3));
+  ];
   return [cable('conduit', path, 0.0055), ...floorBox('conduit', path.at(-1)!, floor)];
 }
 
-/** A stack light with the room that its foot and the box of its cable take on the floor, whichever way it goes; any other part as it is. */
+/** A stack light with the room that its foot and the box of its cable take on the floor. Any other part is as it is. */
 export function withFootRoom(view: PartView): PartView {
   if (view.part !== 'stack-light') return view;
-  return { ...view, pose: { ...view.pose, size: [0.31, view.pose.size[1], 0.31] } };
+  return { ...view, pose: { ...view.pose, size: [0.13, view.pose.size[1], 0.31] } };
 }
 
 function stackLightModel(view: PartView, context: ModelContext): Piece[] {
@@ -403,7 +397,7 @@ function stackLightModel(view: PartView, context: ModelContext): Piece[] {
   return [
     ...(rise ? [piece(`${STAND}pole`, rod(pole, rise, 'y'), [0, floor + rise / 2, 0], 'steel')] : []),
     ...(rise ? [piece(`${STAND}base`, box([0.12, 0.012, 0.12], 0.003), [0, floor + 0.006, 0], 'steel')] : []),
-    ...(context.parts ? [...stackLightCable(floor, context.way), ...postSign(view.name, foot - 0.012, -0.013, 0.013, 0.1)] : []),
+    ...(context.parts ? [...stackLightCable(floor), ...postSign(view.name, foot - 0.012, -0.013, 0.013, 0.1)] : []),
     // A ring at the foot of each segment is as wide as a lit one, so the footprint is the same lit or not.
     ...STACK_COLOURS.flatMap((colour, k) => {
       const base = foot + k * segment;

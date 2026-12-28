@@ -9,7 +9,6 @@ import type { PartView, Vec3 } from '../../contracts';
 import { blocks, depthOf, grown, publishedSolid, solidsOf, type Solid } from './clearance';
 import { beltPlate, drivePieces, drivesOf, guideRoom, platesNearEnd, platesOf } from './conveyors';
 import { gateRails } from './flow';
-import { LIGHT_WAYS } from './operator';
 import { TRAVELS, WAYS } from './pneumatics';
 import { CABLE_WAYS } from './sensors';
 import { conjugate, isClear, rotate, type BeltLayout, type Gate, type ModelContext, type Piece } from './shared';
@@ -48,30 +47,12 @@ const nearTo = (solids: readonly Solid[], others: readonly Solid[]): Solid[] => 
   return others.filter((other) => depthOf(all, other) > 0);
 };
 
-/** Every place that the head of a machine with linear axes comes to, as one box: it says its strokes in its state. None for any other. */
-function sweptBy(view: PartView): Solid[] {
-  const { strokeX, strokeY, strokeZ, x, y, z } = view.state;
-  if (typeof strokeX !== 'number') return [];
-  const ends = [
-    [strokeX, x],
-    [strokeY, y],
-    [strokeZ, z],
-  ].map(([stroke, now]) => [-Number(now ?? 0), Number(stroke ?? 0) - Number(now ?? 0)] as const);
-  const at = ([a, b, c]: readonly number[]): Solid => {
-    const way = rotate(view.pose.q, [ends[0]![a!]!, ends[1]![b!]!, ends[2]![c!]!]);
-    return publishedSolid({ ...view, pose: { ...view.pose, p: view.pose.p.map((v, i) => v + way[i]!) as unknown as Vec3 } });
-  };
-  return [round([0, 1].flatMap((a) => [0, 1].flatMap((b) => [0, 1].map((c) => at([a, b, c])))))];
-}
-
-/** What lays its wires on the floor in one of several ways, and how many it has. */
-const WIRED: Readonly<Record<string, number>> = { ...LIGHT_WAYS, ...CABLE_WAYS };
-const STANCES: Readonly<Record<string, number>> = { ...WAYS, ...WIRED };
+/** What stands, or lays its cable on the floor, in one of several ways, and how many it has. */
+const STANCES: Readonly<Record<string, number>> = { ...WAYS, ...CABLE_WAYS };
 
 /**
  * Which conveyors have a stop between their legs, and the first way for each stop and pusher to stand clear of what is round it, and for
- * each stack light and sensor to lay its wires so. Those lie on the open floor: they also keep out of every place that the head of a
- * machine comes down to.
+ * each sensor to lay its cable so.
  */
 function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
   const out = new Map<string, Way>();
@@ -85,8 +66,8 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
       .map(([x]) => x);
     if (stops.length > 0) out.set(view.id, { stops });
   }
-  // The wires first: the stops and the pushers make room for them.
-  const devices = [...parts.filter(({ part }) => WIRED[part]), ...parts.filter(({ part }) => WAYS[part])];
+  // The cables first: the stops and the pushers make room for them.
+  const devices = [...parts.filter(({ part }) => CABLE_WAYS[part]), ...parts.filter(({ part }) => WAYS[part])];
   if (devices.length === 0) return out;
   // A name plate is thinner than what may touch: it counts with some room round it.
   const solids = (view: PartView, way?: Way) =>
@@ -97,13 +78,12 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
   const round = parts
     .filter((view) => !STANCES[view.part])
     .flatMap((view) => solids(view, out.get(view.id)).filter(({ slot }) => !DRIVEN.test(view.part) || !slot.startsWith('tag')));
-  const reached = parts.flatMap(sweptBy);
   for (const view of devices) {
     let best = { way: 0, mine: [] as Solid[], depth: Infinity };
     // The first that touches nothing, or the one that bites the least.
     for (let way = 0; way < STANCES[view.part]! && best.depth > 0; way++) {
       const mine = solids(view, { way });
-      const near = nearTo(mine, WIRED[view.part] ? [...round, ...reached] : round);
+      const near = nearTo(mine, round);
       const depth = mine.reduce((sum, a) => sum + near.reduce((s, b) => s + Math.max(0, depthOf(a, b) - TOUCH), 0), 0);
       if (depth < best.depth - 1e-9) best = { way, mine, depth };
     }
