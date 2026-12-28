@@ -114,6 +114,19 @@ describe.skipIf(process.platform !== 'linux')('a serial port that Node holds', (
     await board.says(/RELEASED/);
   }, 60_000);
 
+  test('a bridge that hangs does not keep the program from ending', async () => {
+    const board = program('python3', ['-c', BOARD]);
+    const port = await NodePort.open(await board.says(/\/dev\/pts\/\d+/), 115200);
+    await answer(port, 'ready', 'READY');
+    port['bridge'].kill('SIGSTOP');
+    const before = Date.now();
+    await new Promise<void>((resolve) => {
+      port.close(() => resolve());
+    });
+    expect(Date.now() - before).toBeLessThan(10_000);
+    await board.says(/RELEASED/);
+  }, 30_000);
+
   test('says what is missing: Node, or the port', async () => {
     await expect(NodePort.open('/dev/pts/0', 115200, '/nonexistent/node')).rejects.toThrow(/install Node/);
     await expect(NodePort.open('/dev/pts/0', 115200, process.execPath)).rejects.toThrow(/is Bun, and a serial port needs Node/);

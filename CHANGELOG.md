@@ -565,7 +565,7 @@ loop) or manual.
   Stop is not confirmed, and handles SIGINT, SIGTERM and SIGHUP (not on Windows) with a second Ctrl+C saying Stop is
   in progress. `serialTransport.ts` forwards the terminal's Ctrl+C, listens to port errors, clears a typed line with
   `SPOIL_LINE` and reads the refusal of that clearing line before the first command, so a slow serial answer is read
-  whole; it limits a write. `nodePort.ts` and `serialBridge.mjs` hold the port in a Node process outside Windows, in a
+  whole; on Windows it limits a write. `nodePort.ts` and `serialBridge.mjs` hold the port in a Node process outside Windows, in a
   session of its own, so Ctrl+C does not take the port from Stop, and the port closes when `zplc-hil` ends or dies.
   `hardwarePort.ts` re-reads and compares the force list before a refresh and before Stop, refreshes every 10 s of
   device time, voids the run on a mismatch, and keeps the stop before the force clear; `cli.ts` refuses a scenario

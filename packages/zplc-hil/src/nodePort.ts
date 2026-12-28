@@ -3,6 +3,8 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
+/** The bridge gives itself 2 s to close a port that is gone (serialBridge.mjs); one that takes longer is hung. */
+const CLOSE_LIMIT_MS = 3000;
 const BRIDGE = fileURLToPath(new URL('./serialBridge.mjs', import.meta.url));
 
 export class SerialRuntimeError extends Error {
@@ -55,8 +57,8 @@ export class NodePort extends EventEmitter {
       bridge.on('error', () =>
         lost(new SerialRuntimeError(`a serial port is opened with Node here, and "${node}" did not start: install Node and try again`)),
       );
-      bridge.on('close', () => {
-        const reason = /^ERROR (.*)$/m.exec(said)?.[1] ?? 'the process that holds the serial port ended';
+      bridge.on('close', (code, signal) => {
+        const reason = /^ERROR (.*)$/m.exec(said)?.[1] ?? `the process that holds the serial port ended (${signal ?? code})`;
         lost(port ? new Error(reason) : new SerialRuntimeError(reason));
       });
     });
@@ -68,7 +70,11 @@ export class NodePort extends EventEmitter {
 
   close(callback: (error?: Error | null) => void): void {
     this.isOpen = false;
-    this.bridge.once('close', () => callback());
+    const hung = setTimeout(() => this.bridge.kill('SIGKILL'), CLOSE_LIMIT_MS);
+    this.bridge.once('close', () => {
+      clearTimeout(hung);
+      callback();
+    });
     this.bridge.stdin.end();
   }
 }

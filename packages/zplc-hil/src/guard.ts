@@ -70,6 +70,10 @@ export async function terminalIo(): Promise<HumanIo & { close(): void }> {
   const lines = createInterface({ input: process.stdin, output: process.stdout });
   // readline puts the terminal in raw mode and takes Ctrl+C itself: pass it on so the process signal reaches the CLI.
   lines.on('SIGINT', () => process.kill(process.pid, 'SIGINT'));
+  // Suspended, this tool would leave the program of the board running, and after `fg` readline reads no key: Ctrl+C would be lost.
+  lines.on('SIGTSTP', () => {
+    process.stderr.write('Ctrl+Z does nothing here. Press Ctrl+C to stop.\n');
+  });
   return {
     interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     say: (text) => {
