@@ -26,7 +26,7 @@ import { confirmPhysicalStep, IdentityMismatchError, NotInteractiveError, requir
 import type { HumanIo } from './guard';
 import { HostRuntimeLink } from './hostLink';
 import type { DeviceIdentity, DeviceLink } from './link';
-import { listSerialPorts, SerialShellTransport } from './serialTransport';
+import { listSerialPorts, SerialRuntimeError, serialRuntimeProblem, SerialShellTransport } from './serialTransport';
 import { selectPort } from './ports';
 import { ShellLink } from './shellLink';
 import { firmwareIdentity, sha256, summarize, validate, VERSION_OF_HARNESS } from './record';
@@ -341,7 +341,12 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     deps.io.say(`${final.result.toUpperCase()}: ${file}`);
     return final.result === 'pass' && release?.ok === true && !failure ? 0 : 1;
   } catch (error) {
-    if (error instanceof IdentityMismatchError || error instanceof NotInteractiveError || error instanceof FirmwareIdentityError) {
+    if (
+      error instanceof IdentityMismatchError ||
+      error instanceof NotInteractiveError ||
+      error instanceof FirmwareIdentityError ||
+      error instanceof SerialRuntimeError
+    ) {
       deps.stderr(`error: ${error.message}`);
       return 2;
     }
@@ -355,6 +360,8 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
 }
 
 async function openSerial(port: string | undefined, board: string, env: Record<string, string | undefined>): Promise<DeviceLink> {
+  const unsupported = serialRuntimeProblem();
+  if (unsupported) throw new SerialRuntimeError(unsupported);
   const listed = await listSerialPorts();
   const path = selectPort({ port, board, env, listed: () => listed });
   return new ShellLink(await SerialShellTransport.open(path), 'serial');

@@ -404,6 +404,9 @@ manual.
   proof on a physical board is pending its bench record, and on Windows and macOS it is not measured. Every board is at
   the `cross-build` level: it builds, and no board has a passing hardware record yet. Evidence: host and `cross-build`;
   HIL pending.
+- `zplc-hil` cannot open a serial port on Linux with Bun 1.3.13 or 1.3.14: the `serialport` package crashes before the
+  port opens, so the tool refuses before opening it and drives no board there. Left to 2.2. Evidence: host (read in the
+  code; no board was used).
 - Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
   application on a computer; no board has proven them yet. Evidence: host.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server

@@ -535,3 +535,12 @@ describe('a scenario whose short ticks would make the input refresh late is refu
     }
   }, 120_000);
 });
+
+describe('the serial runtime limit ends the command before a port opens', () => {
+  test('on Linux under Bun the command says why and exits 2', async () => {
+    const context = deps(person(['Ana']));
+    const code = await main(RUN, context);
+    expect(code).toBe(2);
+    expect(context.errors.join('\n')).toMatch(/cannot open a serial port on Linux with Bun.*before it opens the port/);
+  });
+});

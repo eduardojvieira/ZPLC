@@ -659,3 +659,12 @@ describe('a port error ends every wait in progress', () => {
     expect(Date.now() - started).toBeLessThan(500);
   });
 });
+
+describe('the tool refuses a serial port on the runtime that crashes in serialport', () => {
+  test('on Linux under Bun it says why and ends before opening the port', async () => {
+    const { openSerialLink } = await import('../src/index');
+    await expect(openSerialLink({ port: '/dev/pts/9', board: 'rpi_pico' })).rejects.toThrow(
+      /cannot open a serial port on Linux with Bun.*before it opens the port/,
+    );
+  });
+});
