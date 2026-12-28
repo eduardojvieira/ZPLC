@@ -56,7 +56,11 @@ export function withNames(pieces: Piece[], fits: ReadonlyMap<string, NameFit>): 
     // The body between the two signs of a post goes with the one that is read.
     const id = !p.slot.startsWith('tag-') ? undefined : p.slot === 'tag-body' ? [...plates.keys()][0] : OF_PLATE.exec(p.slot)?.[1];
     const plate = id === undefined ? undefined : plates.get(id);
-    if (!plate) return [p];
+    if (!plate) {
+      // What holds a plate to its post goes down the post with it, when it went farther than it grew.
+      const down = p.slot.startsWith('tag-stay-') ? (fits.get(p.slot.slice('tag-stay-'.length))?.up ?? 0) : 0;
+      return [down < -0.05 ? { ...p, at: [p.at[0], p.at[1] + down, p.at[2]] } : p];
+    }
     const { scale, along, up, stem } = fits.get(id!)!;
     const q = plate.q ?? ([0, 0, 0, 1] as const);
     const [x, y, z] = rotate(conjugate(q), [p.at[0] - plate.at[0], p.at[1] - plate.at[1], p.at[2] - plate.at[2]]);
@@ -75,7 +79,7 @@ export function withNames(pieces: Piece[], fits: ReadonlyMap<string, NameFit>): 
   });
 }
 
-/** Where a hidden plate may go: along the bar of a gate, or over a pusher, on a stem, and over the lamps of a stack light. */
+/** Where a hidden plate may go: along the bar of a gate, along the post of a stop, over a pusher, on a stem, or over a stack light. */
 function placesOf(view: PartView, pieces: readonly Piece[], plate: Piece): Place[] {
   const [half, high] = plate.shape.kind === 'box' ? [plate.shape.size[0] / 2, plate.shape.size[1] / 2] : [0, 0];
   if (view.part === 'emitter') {
@@ -83,10 +87,13 @@ function placesOf(view: PartView, pieces: readonly Piece[], plate: Piece): Place
     const room = bar ? pieceExtent(bar)[2] - half : 0;
     return [0.4, -0.4, 0.7, -0.7, 1, -1].map((share) => ({ ...STILL, along: share * room }));
   }
+  // The posts of a stop go down to the floor: its plate may be to one side of its own, and lower.
+  if (view.part === 'stop-blade')
+    return [0, -0.06, -0.12, -0.18, -0.24].flatMap((up) => [0, 0.055, -0.055].map((along) => ({ along, up, stem: 0 }))).slice(1);
   if (view.part !== 'pusher' && view.part !== 'stack-light') return [];
   const solid = pieces.filter(({ slot, visible }) => visible && !slot.startsWith('tag') && slot !== 'plate');
-  const up = Math.max(...solid.map((p) => p.at[1] + pieceExtent(p)[1])) + high + 0.012 - plate.at[1];
-  return [{ along: 0, up, stem: view.part === 'pusher' ? up : 0 }];
+  const up = Math.max(...solid.map((p) => p.at[1] + pieceExtent(p)[1])) + high - plate.at[1];
+  return [view.part === 'pusher' ? { along: 0, up: up + 0.012, stem: up } : { along: 0, up, stem: 0 }];
 }
 
 /** How each plate of a scene is shown to `who`, by part and by plate; one that is right as it is made is not in it. */
@@ -101,7 +108,8 @@ export function fitNames(
   const stands = new Map(parts.map((view) => [view.id, solidsOf(view, models.get(view.id)!)]));
   const moving = strokes.flatMap((view) => solidsOf(view, piecesOf(view)).filter(({ slot }) => !slot.startsWith('tag')));
   const perMetre = who.pixels / (2 * Math.tan((who.fovDeg * Math.PI) / 360));
-  for (const view of parts) {
+  // An emitter stands for what feeds the line, and is no machine of it: its name takes the room that the others leave.
+  for (const view of [...parts].sort((a, b) => Number(a.part === 'emitter') - Number(b.part === 'emitter'))) {
     const pieces = models.get(view.id)!;
     const fits = new Map<string, NameFit>();
     for (const plate of pieces) {
@@ -173,6 +181,9 @@ export function fitNames(
       if (fit) fits.set(id, fit);
     }
     if (fits.size === 0) continue;
+    // The sign of a post is lettered on both faces of one body: its back goes where its front does.
+    if (pieces.some(({ slot }) => slot === 'tag-body'))
+      for (const [id, fit] of [...fits]) fits.set(id === 'front' ? 'back' : 'front', { ...fit, along: -fit.along });
     out.set(view.id, fits);
     stands.set(view.id, solidsOf(view, withNames(pieces, fits)));
   }

@@ -55,7 +55,7 @@ function open(id: string, width: number, height: number) {
     });
     return best.sort((a, b) => b.seen * b.capital - a.seen * a.capital).slice(0, 1);
   });
-  return { rest, made, now, shown, at };
+  return { rest, made, now, shown, at, eye };
 }
 
 describe('PL-20 the names are read from where a scene opens', () => {
@@ -74,6 +74,27 @@ describe('PL-20 the names are read from where a scene opens', () => {
     expect(all).toBeGreaterThan(150);
     expect(small.length / all).toBeLessThan(1 / 8);
     expect(least).toBeGreaterThan(4.5); // BinMedium of the turntable: a long name on the narrow side of its bin
+  }, 120_000);
+
+  // From their side, the letters of a plate are a line: the one of this start button was 1.3 pixels wide for 3.4 of height.
+  it('a button and a stack light that stand alone show their name on the side that looks at who opens the scene', () => {
+    const turned: string[] = [];
+    let all = 0;
+    for (const id of IDS) {
+      const { rest, eye } = open(id, 1280, 720);
+      for (const view of rest.parts.filter(({ part }) => part === 'push-button' || part === 'stack-light')) {
+        const context = { ...contextOf(view, rest.parts), eye };
+        if (context.station) continue;
+        all += 1;
+        const faces = partModel(view, context)!.flatMap((p) =>
+          PLATE.test(p.slot) && p.role === 'plate' ? [rotate(view.pose.q, rotate(p.q ?? [0, 0, 0, 1], [0, 0, 1]))] : [],
+        );
+        const straight = Math.max(...faces.map((face) => (face[0] * eye[0] + face[2] * eye[2]) / Math.hypot(eye[0], eye[2])));
+        if (straight < 0.7) turned.push(`${id}: ${view.name} ${straight.toFixed(2)}`);
+      }
+    }
+    expect(turned).toEqual([]);
+    expect(all).toBeGreaterThan(25);
   }, 120_000);
 
   it('the name of a gate leaves the column that stands before its middle', () => {

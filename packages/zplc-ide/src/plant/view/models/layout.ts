@@ -29,8 +29,9 @@ import {
 const TOUCH = 0.004;
 /** The room round a machine that moves: its places are known every 5 cm. */
 const ROOM = 0.03;
-/** The room round a name plate: one beside another is read as two. */
+/** The room round a name plate: one beside another is read as two. And what one may still grow, for who looks from far. */
 const ROUND = 0.02;
+const GROWS = 0.1;
 /** No motor and no name plate of a belt, with the room round it, is further from the belt than this, but for the cable to the floor. */
 const REACH = 0.1;
 
@@ -220,8 +221,12 @@ function work(
     const others = [...stands].flatMap(([id, solids]) =>
       id === belt.id ? solids.filter(({ slot }) => slot === 'chain-cover' || slot.startsWith('tag')) : solids,
     );
+    // With room for another name beside it to grow (names.ts), or else without; two emitters on one belt need all there is.
+    const alone = parts.filter((other) => other.part === 'emitter' && zoneOf(other, parts)?.belt === belt).length === 1;
+    const roomy = others.map((solid) => (alone && solid.slot.startsWith('tag') ? grown(solid, GROWS) : solid));
     return ([-1, 1] as const).flatMap((side) => {
-      const free = places.filter((x) => isFree(named, side, x, others));
+      const wide = places.filter((x) => isFree(named, side, x, roomy));
+      const free = wide.length > 0 ? wide : places.filter((x) => isFree(named, side, x, others));
       const beside = free.length > 0 ? free : places.filter((x) => isFree(named, side, x, others, true));
       const lost = beside.map((x) => lostAt(named, side, x));
       const x = beside[lost.indexOf(Math.min(...lost))];
