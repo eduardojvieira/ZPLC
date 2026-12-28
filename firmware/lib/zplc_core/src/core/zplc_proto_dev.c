@@ -346,12 +346,29 @@ static void owned_remove(zplc_proto_dev_t *dev, uint16_t address) {
   }
 }
 
+static int force_still_in_table(zplc_proto_dev_t *dev, uint16_t address);
+
+typedef char zplc_owned_forces_hold_the_force_table[(ZPLC_FORCE_MAX_ENTRIES <= ZPLC_PROTO_OWNED_FORCES) ? 1 : -1];
+
 static void owned_add(zplc_proto_dev_t *dev, uint16_t address) {
   uint8_t i;
 
   for (i = 0U; i < dev->owned_count; i++) {
     if (dev->owned[i] == address) {
       return;
+    }
+  }
+  if (dev->owned_count >= ZPLC_PROTO_OWNED_FORCES) {
+    /* Stop, Reset, a load, a fault or the watch empties the force table and the engine is not told: a full list drops
+     * the addresses that are not forced any more. A force without an owner would never be released. The list is as
+     * long as the table (the rule above), so a force that is in the table always finds a place. */
+    i = 0U;
+    while (i < dev->owned_count) {
+      if (!force_still_in_table(dev, dev->owned[i])) {
+        owned_remove(dev, dev->owned[i]);
+      } else {
+        i++;
+      }
     }
   }
   if (dev->owned_count < ZPLC_PROTO_OWNED_FORCES) {
@@ -392,8 +409,8 @@ static int force_still_in_table(zplc_proto_dev_t *dev, uint16_t address) {
     uint16_t size = 0U;
     uint8_t data[ZPLC_FORCE_MAX_BYTES];
 
-    if (dev->ops->force_get(dev->ops->context, index, &at, &size, data) == 0 && at == address) {
-      return 1;
+    if (dev->ops->force_get(dev->ops->context, index, &at, &size, data) != 0 || at == address) {
+      return 1; /* it is there, or an entry could not be read: never forget what may still be held */
     }
   }
   return 0;

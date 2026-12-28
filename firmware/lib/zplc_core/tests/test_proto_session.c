@@ -1497,6 +1497,33 @@ static void test_the_watch_mark_is_applied_on_frame_lease_and_console_change(voi
   CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U, "a console change applies the mark before taking the new force");
 }
 
+/* ---- Stop, Reset, a load and a fault empty the force table and tell the engine nothing: the addresses of before must
+ * not take the place of a force that is set later, which would then have no owner and never be released ---- */
+static void test_a_force_after_stops_has_an_owner(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  uint8_t data[3] = {0x00U, 0x20U, 0xAAU};
+  uint8_t i;
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  for (i = 0U; i < ZPLC_PROTO_OWNED_FORCES; i++) {
+    data[0] = i;
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a force before the stop");
+  }
+  memset(fake.forces, 0, sizeof(fake.forces)); /* what a Stop does */
+  data[0] = 0x40U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a force after the stop");
+  CHECK(dev.owned_count == 1U && dev.owned[0] == 0x2040U, "the session owns it, and not what the stop took away");
+  fake.now += 31000U;
+  zplc_proto_dev_service(&dev, links, 1U);
+  for (i = 0U; i < FORCE_SLOTS; i++) {
+    CHECK(fake.forces[i].used == 0U, "the idle session leaves no force behind");
+  }
+}
+
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
 static void test_a_force_set_takes_its_address_out_of_pending_for_any_path(void) {
   client_t c;
@@ -2535,6 +2562,7 @@ int main(void) {
   test_clear_commands_remove_their_pending_debts();
   test_a_full_pending_list_is_pruned_of_dead_addresses();
   test_the_watch_mark_is_applied_on_frame_lease_and_console_change();
+  test_a_force_after_stops_has_an_owner();
   test_an_idle_watch_releases_forces_while_the_print_is_stuck();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();

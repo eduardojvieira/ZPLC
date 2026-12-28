@@ -8,7 +8,8 @@ forces. This check reads firmware/app/src, takes the scheduler lock as held from
 release in the function, follows calls to functions defined in the same file, and reports a print while it is held.
 
 It does not follow calls into other files or into libraries, and it does not evaluate macros: a function pointer in
-a table that prints is not seen. A source-level rule, not a proof for that code.
+a table that prints is not seen. Nor does it see a print after a switch or a loop that ends in break, a call that
+prints inside a condition or a return, or an unlock in only one branch. A source-level rule, not a proof for that code.
 Usage: check_print_under_lock.py            prints findings and exits 1 when there are any
 """
 from __future__ import annotations
