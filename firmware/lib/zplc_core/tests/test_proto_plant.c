@@ -613,6 +613,20 @@ static void test_proto_plant_new_session_does_not_inherit_an_owed_exit(void) {
   }
 }
 
+static void test_proto_plant_watch_expiry_leaves_the_mode(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+
+  reset_world(1);
+  open_and_enter(&c, links);
+  fake.now += 31000U;
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && fake.active, "the idle watch marks the session");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(!zplc_proto_session_is_open(&dev) && !fake.active && fake.exits == 1U &&
+            fake.last_exit_reason == ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END,
+        "applying the watch mark ends the session and leaves plant mode");
+}
+
 static void test_proto_plant_network_transport_requires_authentication(void) {
   client_t net;
   zplc_proto_link_t *links[1];
@@ -681,6 +695,7 @@ int main(void) {
   test_proto_plant_frame_counts_as_session_activity();
   test_proto_plant_exit_busy_stays_owed_and_is_retried();
   test_proto_plant_new_session_does_not_inherit_an_owed_exit();
+  test_proto_plant_watch_expiry_leaves_the_mode();
   test_proto_plant_network_transport_requires_authentication();
   test_proto_plant_bad_length_is_bad_request();
   printf("%d checks, %d failed\n", test_count, fail_count);
