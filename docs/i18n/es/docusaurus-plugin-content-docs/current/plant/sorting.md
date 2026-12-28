@@ -46,7 +46,7 @@ Un retirador retira cada pieza cuyo centro entra en su volumen y la cuenta como 
 
 ## Sensores de clasificación
 
-La zona de detección de cada sensor empieza a `heightM` sobre la posición del componente y corre a lo largo de su +x durante `rangeM`. Los sensores difuso, retrorreflectivo y de color usan un haz de luz; los sensores inductivo y capacitivo detectan una pieza que entra en el campo frente a su cara. La vista 3D dibuja la zona como una línea con su alcance real.
+La zona de detección de cada sensor empieza a `heightM` sobre la posición del componente y corre a lo largo de su +x durante `rangeM`. Los sensores difuso, retrorreflectivo y de color usan un haz de luz; los sensores inductivo y capacitivo detectan una pieza que entra en el campo frente a su cara. La vista 3D dibuja la zona con su alcance real: un haz en los tres primeros y, en los dos últimos, un campo corto frente a la cara, nunca un haz.
 
 | Sensor                   | Señales           | Regla                                                                                                                     |
 | ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |

@@ -46,7 +46,7 @@ A remover removes every item whose centre enters its volume and counts it as `de
 
 ## Sorting sensors
 
-Each sensor's sensing range starts `heightM` above the part position and runs along its own +x for `rangeM`. The diffuse, retro-reflective and colour sensors use a beam of light; the inductive and capacitive sensors detect an item that enters the field in front of their face. The 3D view draws the range as a line with its real length.
+Each sensor's sensing range starts `heightM` above the part position and runs along its own +x for `rangeM`. The diffuse, retro-reflective and colour sensors use a beam of light; the inductive and capacitive sensors detect an item that enters the field in front of their face. The 3D view draws the range with its real length: a beam for the first three, and for the last two a short field in front of the face, never a beam.
 
 | Sensor         | Signals           | Rule                                                                                             |
 | -------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
