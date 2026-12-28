@@ -178,6 +178,19 @@ describe('S2 a force that the board no longer holds', () => {
     }
   });
 
+  it('makes the listed force confirmed again, also when it was unconfirmed, and never one the board did not list', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    await force('Motor', 0x1001, MOTOR.bitOffset, true);
+    useIDEStore.getState().markForcedValuesUnconfirmed();
+    held.delete(0x1000);
+    view.rerender(<Bench epoch={1} vmState="running" />);
+    await dom.settle();
+    const rows = useIDEStore.getState().debug.forcedValues;
+    expect(rows.has('Lamp')).toBe(false);
+    expect(rows.get('Motor')?.state).toBe(WATCH_FORCE_STATE.FORCED);
+  });
+
   it('says nothing for a release the person asked for', async () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);

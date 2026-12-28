@@ -313,7 +313,9 @@ export function useDebugControllerForces({
           }
         }
         clearForcedValues();
-        for (const entry of entries) for (const force of forcesOfListed(entry, known, debugMap, watchVariables)) setForcedValue(force);
+        for (const entry of entries)
+          for (const force of forcesOfListed(entry, known, debugMap, watchVariables))
+            setForcedValue({ ...force, state: WATCH_FORCE_STATE.FORCED });
       })
       .catch((err) => {
         if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter)) {
