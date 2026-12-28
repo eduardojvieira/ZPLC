@@ -237,9 +237,17 @@
   ],
   "AIX-002": [
     {
-      "kind": "gate",
-      "ref": "packages/zplc-ide/src/mcp/resources.ts",
-      "note": "The agent, or the owner as a known limit: zplc://lesson/current gives the goal and the hints and never the solution (lessonPrivacy.test.ts), but not the stage the learner is at: lessonCurrentResource passes no stage. The assistant reads it (projectContext.test.ts, aiProvider.ts). Host."
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/lessonPrivacy.test.ts",
+      "test": "AIX-002 zplc://lesson/current reads the lesson goal and never its solution",
+      "note": "Opened: zplc://lesson/current reads the lesson goal, objectives, hints and the saved stage from <userData> when the saved stage belongs to the lesson and its stages, and gives a plain stageNote to ask the person when it is missing, damaged, of another lesson or unknown; it never returns the solution (lessonPrivacy.test.ts). shared/lessonStageModel.test.ts and electron/lessonStage.test.ts prove the private store and reader, electron/lessonStageIpc.test.ts the main-process check, Guide.test.tsx and WorkbenchShell.dom.test.tsx the writing, keeping and removal of the stage; aiProvider.test.ts and projectContext.test.ts prove the assistant receives the goal and the stage from the file and no solution while solutions are hidden. Journey 1 moves to stage 2 and reads it over the real zplc-mcp; journey 5 reads the goal and no solution over the real zplc-mcp. Host."
+    },
+    {
+      "kind": "journey",
+      "ref": "packages/zplc-ide/scripts/journeys014/jrn001Learner.ts",
+      "test": "Golden journey 1, the Learner, passes the first lesson and the first plant lesson with its plant running",
+      "partial": true,
+      "note": "Step 6 of journey 1 moves the Guide to stage 2 and reads zplc://lesson/current over the real zplc-mcp until lessonId and stage.key match stage 2. The journey is registered with proves JRN-005 only, not AIX-002; recorded here by hand because requirement-coverage.ts scans only the journey declarations in scripts/journeys.ts. No run of journey 1 is recorded for this change."
     }
   ],
   "AIX-003": [
