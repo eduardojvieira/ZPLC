@@ -653,7 +653,7 @@ describe('ConnectionManager lifecycle', () => {
     }
   });
 
-  it('R6 starts no automatic pass while the page is hidden and one pass as soon as it is shown', async () => {
+  it('R6 starts no automatic pass while the page is hidden and one pass after it has been shown for 500 ms', async () => {
     jest.useFakeTimers();
     const listeners = new Set<() => void>();
     const fakeDocument = {
@@ -687,8 +687,61 @@ describe('ConnectionManager lifecycle', () => {
 
       fakeDocument.hidden = false;
       listeners.forEach((listener) => listener());
+      jest.advanceTimersByTime(499);
+      expect(passes).toBe(0);
+      jest.advanceTimersByTime(1);
       expect(passes).toBe(1);
       await Promise.resolve();
+      expect(passes).toBe(1);
+      await manager.disconnect();
+    } finally {
+      jest.useRealTimers();
+      if (previousDocument === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, 'document', previousDocument);
+    }
+  });
+
+  it('P3 a page shown briefly 12 times starts no pass, and one shown for 600 ms starts one', async () => {
+    jest.useFakeTimers();
+    const listeners = new Set<() => void>();
+    const fakeDocument = {
+      hidden: true,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.add(listener);
+      },
+      removeEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.delete(listener);
+      },
+    };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: fakeDocument });
+    let passes = 0;
+    const adapter = createAdapter({
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'idle', uptime_ms: 0, stats: { cycles: 0 } };
+      },
+    });
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    const internals = manager as unknown as { connectionPublished: boolean; _systemInfo: unknown };
+    internals.connectionPublished = true;
+    internals._systemInfo = validSystemInfo();
+    adapter.connected = true;
+    const show = (visible: boolean) => {
+      fakeDocument.hidden = !visible;
+      listeners.forEach((listener) => listener());
+    };
+    try {
+      for (let round = 1; round <= 12; round += 1) {
+        show(true);
+        jest.advanceTimersByTime(round * 8);
+        show(false);
+        jest.advanceTimersByTime(2500);
+      }
+      expect(passes).toBe(0);
+      show(true);
+      jest.advanceTimersByTime(600);
       expect(passes).toBe(1);
       await manager.disconnect();
     } finally {
