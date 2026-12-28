@@ -49,10 +49,7 @@ export const deployRefusalTitle = ({ code }: DeviceAdmissionError) =>
 export function refusalText(error: unknown, t: Translator['t']): string {
   const message = error instanceof Error ? error.message : String(error);
   if (error instanceof BoardStillForcesError)
-    return t(
-      error.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other',
-      { count: error.count },
-    );
+    return t(error.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other', { count: error.count });
   if (error instanceof WriteNotSentError && error.reason === 'garbled') return t('forceByte.garbled');
   if (error instanceof WriteNotSentError)
     return error.reason === 'held' ? t('forceByte.inTheWay', { names: error.names.join(', ') }) : t('forceByte.unreadable');

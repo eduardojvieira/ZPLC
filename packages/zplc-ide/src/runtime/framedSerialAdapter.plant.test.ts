@@ -161,13 +161,7 @@ describe('FramedSerialAdapter.plantBoardPort (LNK-012, COM-025)', () => {
     const read = fake.adapter.peek(0x2000, 1);
     await new Promise((resolve) => setTimeout(resolve, 30));
     // the forces were looked at, the session opened for the change, then the frame went out; the read waits for the answer
-    expect(fake.log).toEqual([
-      'FORCE_LIST:in',
-      'FORCE_LIST:out',
-      'SESSION_OPEN:in',
-      'SESSION_OPEN:out',
-      'PLANT_FRAME:in',
-    ]);
+    expect(fake.log).toEqual(['FORCE_LIST:in', 'FORCE_LIST:out', 'SESSION_OPEN:in', 'SESSION_OPEN:out', 'PLANT_FRAME:in']);
     gate.release();
     await Promise.all([frame, read]);
     expect(fake.log.slice(-4)).toEqual(['PLANT_FRAME:in', 'PLANT_FRAME:out', 'MEM_READ:in', 'MEM_READ:out']);
