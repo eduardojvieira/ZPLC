@@ -249,6 +249,77 @@ class ReconnectTests(QuietCase):
         self.assertEqual([serial.fd is None for serial in opened], [True, True, False], "each try closed before the next opened")
 
 
+class WaitBoardTests(unittest.TestCase):
+    def test_wait_board_follows_the_uptime_of_the_board(self):
+        import hil_steps  # noqa: PLC0415
+
+        class Steps(hil_steps.BenchSteps):
+            def __init__(self):
+                self.uptime, self.host = 0.0, 0.0
+
+            def status(self):
+                return {"uptime_ms": int(self.uptime)}
+
+            def wait(self, seconds):
+                self.host += seconds * 1000
+                self.uptime += seconds * 250  # the board clock runs at a quarter of the host
+
+        steps = Steps()
+        steps.wait_board(1.0)
+        self.assertGreaterEqual(steps.uptime, 1000)
+        self.assertGreaterEqual(steps.host, 4000)
+
+    def test_the_link_loss_step_waits_on_the_board_clock(self):
+        import types  # noqa: PLC0415
+        import hil_steps  # noqa: PLC0415
+
+        class Steps(hil_steps.BenchSteps):
+            def __init__(self):
+                self.uptime, self.forced, self.running, self.sends = 0.0, True, False, []
+                self.record = {"steps": [{}]}
+                self.tester = types.SimpleNamespace(send=self.send)
+
+            def send(self, command, **_):
+                self.sends.append(command)
+                if command == "zplc start":
+                    self.running = True
+                elif command == "zplc stop":
+                    self.running = False
+                return "OK: done\r\n"
+
+            def deploy_program(self, name, **values):
+                return {}
+
+            def wait(self, seconds):
+                self.uptime += seconds * 250  # the board clock runs at a quarter of the host
+
+            def status(self):
+                return {"uptime_ms": int(self.uptime)}
+
+            def outputs(self):
+                return 0x0F if self.running and self.forced else 0
+
+            def forces_on(self):
+                if self.forced and self.uptime >= 30000:
+                    self.forced = False
+                return self.forced
+
+            def drop_link(self):
+                pass
+
+            def now(self):
+                return self.uptime
+
+            def stop_and_clear(self):
+                pass
+
+        steps = Steps()
+        with mock.patch.object(hil_steps, "ShellLink", lambda _tester: types.SimpleNamespace(idle_seconds=lambda: 30)):
+            detail = hil_steps.BenchSteps.stop_and_link_loss(steps)
+        self.assertIn("released by the idle time", detail)
+        self.assertGreaterEqual(steps.uptime, 30000)
+
+
 class LeftStoppedTests(QuietCase):
     """The chain leaves the board stopped whatever ends it, and says when it could not."""
 
