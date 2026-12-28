@@ -2521,6 +2521,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/signalVocabulary.test.tsx","test":"UX-009 lists the five states and the plain value in SIGNAL_TONES"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/signalVocabulary.test.tsx","test":"UX-009 says ACTIVE, IDLE and UNAVAILABLE for a step in words as well as in the tone"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/signalVocabulary.test.tsx","test":"UX-009 the vocabulary names every state once"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/hooks/pollAfterDisconnect.dom.test.tsx","test":"a read that fails (UX-009)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/elementStates.test.ts","test":"forced and faulted variables reach the state of the element that shows them (UX-009, LNG-006)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/signalFlags.test.ts","test":"the variables the poll could not read (UX-009)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/signalFlags.test.ts","test":"which variables a diagram shows as forced or faulted (UX-009)"},
