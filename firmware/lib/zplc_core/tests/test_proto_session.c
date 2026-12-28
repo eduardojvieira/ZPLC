@@ -83,7 +83,7 @@ typedef struct {
   unsigned calls_mem_write;
   unsigned calls_force_set;
   unsigned calls_force_clear;
-  unsigned force_clear_busy; /* answers to force_clear that are BUSY before it works */
+  unsigned force_clear_busy;     /* answers to force_clear that are BUSY before it works */
   unsigned force_clear_all_busy; /* answers to force_clear_all that are BUSY before it works */
   unsigned calls_force_clear_all;
   uint16_t clear_requests[64];
@@ -1332,16 +1332,13 @@ static void test_the_watch_clears_an_owed_release_without_a_session(void) {
   client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
   links[0] = &c.link;
   open_serial_session(&c, 0U);
-  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, a, 3U) == ZPLC_PROTO_ERR_OK &&
-            ask(&c, ZPLC_PROTO_MSG_FORCE_SET, b, 3U) == ZPLC_PROTO_ERR_OK,
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, a, 3U) == ZPLC_PROTO_ERR_OK && ask(&c, ZPLC_PROTO_MSG_FORCE_SET, b, 3U) == ZPLC_PROTO_ERR_OK,
         "a session sets two forces");
   fake.force_clear_busy = 1U;
-  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK,
-        "the close releases one force and owes the other");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK, "the close releases one force and owes the other");
   CHECK(!zplc_proto_session_is_open(&dev) && dev.pending_count == 1U && forces_in_use() == 1U, "one release is owed");
   fake.force_clear_busy = 0U;
-  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U,
-        "the watch releases the owed force although no session is open");
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U, "the watch releases the owed force although no session is open");
   zplc_proto_dev_service(&dev, links, 1U);
   CHECK(dev.pending_count == 0U && forces_in_use() == 0U, "the service removes the debt that is already gone");
 }
@@ -1357,10 +1354,8 @@ static void test_the_watch_waits_for_a_busy_clear_and_marks_once(void) {
   CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets a force");
   fake.now += 31000U;
   fake.force_clear_all_busy = 1U;
-  CHECK(zplc_proto_dev_watch_idle(&dev) == 0 && dev.watch_expired == 0U && forces_in_use() == 1U,
-        "a BUSY clear does not mark the session");
-  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && dev.watch_expired == 1U && forces_in_use() == 0U,
-        "the next watch clears and marks it");
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 0 && dev.watch_expired == 0U && forces_in_use() == 1U, "a BUSY clear does not mark the session");
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && dev.watch_expired == 1U && forces_in_use() == 0U, "the next watch clears and marks it");
   {
     const unsigned calls = fake.calls_force_clear_all;
     const uint32_t expired = fake.now;
@@ -1439,8 +1434,7 @@ static void test_a_full_pending_list_is_pruned_of_dead_addresses(void) {
     CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, d, 3U) == ZPLC_PROTO_ERR_OK, "first table fills");
   }
   fake.force_clear_busy = FORCE_SLOTS;
-  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && dev.pending_count == FORCE_SLOTS,
-        "first eight debts");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && dev.pending_count == FORCE_SLOTS, "first eight debts");
   CHECK(port_force_clear_all(NULL) == 0, "the first force table is emptied");
   open_serial_session(&c, 0U);
   for (i = 0U; i < FORCE_SLOTS; i++) {
@@ -1500,8 +1494,7 @@ static void test_the_watch_mark_is_applied_on_frame_lease_and_console_change(voi
   fake.now += 31000U;
   CHECK(zplc_proto_dev_watch_idle(&dev) == 1, "the watch marks it");
   zplc_proto_session_force_changed(&c.link, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET, 0x2020U);
-  CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U,
-        "a console change applies the mark before taking the new force");
+  CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U, "a console change applies the mark before taking the new force");
 }
 
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
