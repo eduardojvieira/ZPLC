@@ -764,11 +764,9 @@ export abstract class SerialDeviceLink {
         let status: StatusInfo | null = null;
         try {
           await abortable(connection.writer.write(new TextEncoder().encode(SPOIL_LINE)), signal);
-          status = noteUnsupportedIo(
-            this,
-            parseStatusInfo(await this._sendJsonCommandRaw('zplc status', timeoutMs, signal)),
-            this.events.onSerialData,
-          );
+          const parsed = parseStatusInfo(await this._sendJsonCommandRaw('zplc status', timeoutMs, signal));
+          this.setState(deriveHardwareDebugState(parsed).vmState);
+          status = noteUnsupportedIo(this, parsed, this.events.onSerialData);
         } catch {
           status = null;
         } finally {

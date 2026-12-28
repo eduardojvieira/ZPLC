@@ -527,11 +527,17 @@ describe('ConnectionManager lifecycle', () => {
       _readerTask: null,
       port: { close: async () => undefined },
     } as unknown as SerialConnection;
+    let machine = 'idle';
     const type = shellLine(
       (text) => (connection._rxBuffer += text),
       (line, reply) => {
-        if (line === 'zplc start') reply('OK: Scheduler started\r\n');
-        else if (line === 'zplc status --json') reply('{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n');
+        if (line === 'zplc start') {
+          machine = 'running';
+          reply('OK: Scheduler started\r\n');
+        } else if (line === 'zplc stop') {
+          machine = 'idle';
+          reply('OK: Scheduler stopped\r\n');
+        } else if (line === 'zplc status --json') reply(`{"state":"${machine}","uptime_ms":1,"stats":{"cycles":1}}\r\n`);
       },
     );
     connection.writer = {
@@ -552,9 +558,15 @@ describe('ConnectionManager lifecycle', () => {
     const end = Date.now() + 2000;
     while (!states.includes('running') && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
     expect(states).toContain('running');
+    expect(adapter.state).toBe('running');
     expect(connection._rxBuffer).toContain('OK: Scheduler started');
     expect(connection._rxBuffer).not.toContain('zplc status --json');
     expect(connection._rxBuffer).not.toContain('"state"');
+    await manager.sendRaw('zplc stop\r\n');
+    const stopEnd = Date.now() + 2000;
+    while (!states.includes('idle') && Date.now() < stopEnd) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(states.at(-1)).toBe('idle');
+    expect(adapter.state).toBe('idle');
     await manager.disconnect();
   });
 
