@@ -24,29 +24,29 @@ The station has fifteen parts. The tables say what each one is in a real plant a
 | `StartButton` | Push button            | A button on the operator panel that is pressed only while a finger holds it.                                  |
 | `Beacon`      | Stack light            | A tower of coloured lamps that shows from afar what the machine is doing.                                     |
 
-| Variable      | Signal                | Direction & type  | Meaning                                                 |
-| ------------- | --------------------- | ----------------- | ------------------------------------------------------- |
-| `RunIn`       | `Infeed.run`          | PLC output · BOOL | TRUE runs the belt forward.                             |
-| —             | `Source1`             | —                 | Not wired to the PLC.                                   |
-| `Raised`      | `Chain1.raised`       | PLC input · BOOL  | TRUE when the chains are fully up.                      |
-| `Lowered`     | `Chain1.lowered`      | PLC input · BOOL  | TRUE when the chains are fully down.                    |
-| `RunChain`    | `Chain1.run`          | PLC output · BOOL | TRUE moves items forward along the line (chains down).  |
-| `Lift`        | `Chain1.lift`         | PLC output · BOOL | TRUE raises the chains; FALSE lowers them.              |
-| `MoveRight`   | `Chain1.moveRight`    | PLC output · BOOL | TRUE moves items sideways to the right (chains up).     |
-| `MoveLeft`    | `Chain1.moveLeft`     | PLC output · BOOL | TRUE moves items sideways to the left (chains up).      |
-| `RunStraight` | `Straight.run`        | PLC output · BOOL | TRUE runs the belt forward.                             |
-| `RunRight`    | `SideRight.run`       | PLC output · BOOL | TRUE runs the belt forward.                             |
-| `RunLeft`     | `SideLeft.run`        | PLC output · BOOL | TRUE runs the belt forward.                             |
-| `Hold`        | `Stop1.extend`        | PLC output · BOOL | TRUE raises the blade across the belt; FALSE lowers it. |
-| `Low`         | `BeamLow.detect`      | PLC input · BOOL  | TRUE while an object is in the beam.                    |
-| `High`        | `BeamHigh.detect`     | PLC input · BOOL  | TRUE while an object is in the beam.                    |
-| `AtBlade`     | `EyeChain.detect`     | PLC input · BOOL  | TRUE while an object is in the beam.                    |
-| —             | `BinShort`            | —                 | Not wired to the PLC.                                   |
-| —             | `BinMedium`           | —                 | Not wired to the PLC.                                   |
-| —             | `BinTall`             | —                 | Not wired to the PLC.                                   |
-| `Start`       | `StartButton.pressed` | PLC input · BOOL  | TRUE while the button is held down.                     |
-| `Busy`        | `Beacon.amber`        | PLC output · BOOL | TRUE lights the amber lamp.                             |
-| `Done`        | `Beacon.green`        | PLC output · BOOL | TRUE lights the green lamp.                             |
+| Variable      | Signal                | Direction & type  | Meaning                                                                    |
+| ------------- | --------------------- | ----------------- | -------------------------------------------------------------------------- |
+| `RunIn`       | `Infeed.run`          | PLC output · BOOL | TRUE runs the belt forward.                                                |
+| —             | `Source1`             | —                 | Not wired to the PLC.                                                      |
+| `Raised`      | `Chain1.raised`       | PLC input · BOOL  | TRUE when the chains are fully up.                                         |
+| `Lowered`     | `Chain1.lowered`      | PLC input · BOOL  | TRUE when the chains are fully down.                                       |
+| `RunChain`    | `Chain1.run`          | PLC output · BOOL | TRUE moves items forward along the line (chains down).                     |
+| `Lift`        | `Chain1.lift`         | PLC output · BOOL | TRUE raises the chains; FALSE lowers them.                                 |
+| `MoveRight`   | `Chain1.moveRight`    | PLC output · BOOL | TRUE moves items to the right of the direction they arrive in (chains up). |
+| `MoveLeft`    | `Chain1.moveLeft`     | PLC output · BOOL | TRUE moves items to the left of the direction they arrive in (chains up).  |
+| `RunStraight` | `Straight.run`        | PLC output · BOOL | TRUE runs the belt forward.                                                |
+| `RunRight`    | `SideRight.run`       | PLC output · BOOL | TRUE runs the belt forward.                                                |
+| `RunLeft`     | `SideLeft.run`        | PLC output · BOOL | TRUE runs the belt forward.                                                |
+| `Hold`        | `Stop1.extend`        | PLC output · BOOL | TRUE raises the blade across the belt; FALSE lowers it.                    |
+| `Low`         | `BeamLow.detect`      | PLC input · BOOL  | TRUE while an object is in the beam.                                       |
+| `High`        | `BeamHigh.detect`     | PLC input · BOOL  | TRUE while an object is in the beam.                                       |
+| `AtBlade`     | `EyeChain.detect`     | PLC input · BOOL  | TRUE while an object is in the beam.                                       |
+| —             | `BinShort`            | —                 | Not wired to the PLC.                                                      |
+| —             | `BinMedium`           | —                 | Not wired to the PLC.                                                      |
+| —             | `BinTall`             | —                 | Not wired to the PLC.                                                      |
+| `Start`       | `StartButton.pressed` | PLC input · BOOL  | TRUE while the button is held down.                                        |
+| `Busy`        | `Beacon.amber`        | PLC output · BOOL | TRUE lights the amber lamp.                                                |
+| `Done`        | `Beacon.green`        | PLC output · BOOL | TRUE lights the green lamp.                                                |
 
 Two of the three sensors measure the box. `BeamLow` looks across the infeed at 0.25 m above the belt and `BeamHigh` at 0.35 m, so a short box breaks neither, a medium box breaks `BeamLow` only, and a tall box breaks both. The third sensor, `EyeChain`, sees a box standing at the blade.
 

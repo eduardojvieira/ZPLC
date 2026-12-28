@@ -213,8 +213,16 @@ afterEach(async () => {
 });
 
 const text = () => document.querySelector('[data-plant-text]')?.textContent ?? '';
+/**
+ * The panel shows its plant and its effects have run. React puts the text on the screen first and, on a loaded machine, runs the effects in
+ * a later task: what a test did in between met a panel that had registered no transport and did not listen to its session yet. The scene
+ * that the panel tells the Plant activity is set in those same effects, also by a panel that has no session.
+ */
 const ready = async () => {
-  await dom.waitFor(() => expect(document.querySelector('[data-plant-text]')).toBeTruthy());
+  await dom.waitFor(() => {
+    expect(document.querySelector('[data-plant-text]')).toBeTruthy();
+    expect(usePlantChoice.getState().shown).toBeDefined();
+  });
   await dom.act(async () => undefined); // the plant becomes the transport in an effect that runs after the text is there
 };
 
@@ -610,7 +618,10 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
     await dom.waitFor(() => expect(b.renderer.options.length).toBe(1));
     expect(b.renderer.options[0]).toMatchObject({ quality: 'low' });
     await dom.act(async () => useAppSettings.getState().update({ plantQuality: 'high' }));
-    await dom.waitFor(() => expect(b.renderer.qualities).toEqual(['high']));
+    // The canvas opened at low has no antialiasing for its whole life: a higher level is drawn on a new one.
+    await dom.waitFor(() => expect(b.renderer.options.length).toBe(2));
+    expect(b.renderer.options[1]).toMatchObject({ quality: 'high' });
+    expect(b.renderer.qualities).toEqual([]);
   });
 
   // The shell binds the command in every state (FND-002); the 3D view on screen is what it fits.
@@ -1296,7 +1307,8 @@ describe('one plant edit session and the plant toolbar (PLS-004, PLS-005, PLS-00
       expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.redo') })).toBeNull();
       // and Done is plant.endEdit
       expect(runCommand('plant.endEdit')).toBe('ran');
-      await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]')).toBeNull());
+      // A boolean: a look that finds the editor still there would spend 8 seconds or more on printing it.
+      await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]') === null).toBe(true));
       expect(usePlantEdit.getState().editor).toBeNull();
       resetCommandsForTest();
     },

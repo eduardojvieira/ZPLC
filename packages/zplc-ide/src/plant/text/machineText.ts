@@ -1,7 +1,7 @@
 /**
- * What a part of the plant is in a real plant, and what each of its signals means, in English and Spanish: the text of the machine
- * pages of the plant lessons (signal-table.ts, machine-images.ts). The part catalogue (src/plant/core/parts) names each part and
- * documents how the simulation models it; it has no place for this text, so it lives here until the catalogue gets one.
+ * What a part of the plant is in a real plant, and what each of its signals means, in English and Spanish: the one source of the card
+ * of a device in the 3D view (PL-21, ui/deviceCard.ts) and of the machine pages of the plant lessons (scripts/learn/signal-table.ts,
+ * machine-images.ts). The part catalogue (src/plant/core/parts) names each part and documents how the simulation models it.
  *
  * Spanish follows docs/docs/learn/glossary.md: usted, "cinta" for the belt, signal values as the program writes them.
  */
@@ -34,7 +34,19 @@ const AXES: Record<string, Text> = {
   zPos: t('Where the Z axis is now.', 'Dónde está ahora el eje Z.'),
   grip: t('TRUE closes the gripper (vacuum on, or jaws closed).', 'TRUE cierra la pinza (vacío activado, o mordazas cerradas).'),
   gripped: t('TRUE while the gripper holds an item.', 'TRUE mientras la pinza sostiene una pieza.'),
+  zPlus: t(
+    'TRUE moves the Z axis (across) forward while it is held.',
+    'TRUE mueve el eje Z (transversal) hacia adelante mientras se mantiene.',
+  ),
+  zMinus: t('TRUE moves the Z axis (across) back while it is held.', 'TRUE mueve el eje Z (transversal) hacia atrás mientras se mantiene.'),
+  zAtMin: t('TRUE when the Z axis is at its start limit.', 'TRUE cuando el eje Z está en su límite inicial.'),
+  zAtMax: t('TRUE when the Z axis is at its end limit.', 'TRUE cuando el eje Z está en su límite final.'),
 };
+
+const RUN_REVERSE = t('TRUE runs the conveyor backwards.', 'TRUE hace avanzar el transportador en sentido contrario.');
+const DETECT = t('TRUE while the sensor detects an item.', 'TRUE mientras el sensor detecta una pieza.');
+const SELECTED = (n: number): Text =>
+  t(`TRUE while the selector points to position ${n}.`, `TRUE mientras el selector apunta a la posición ${n}.`);
 
 export const PART_TEXT: Readonly<Record<string, PartText>> = {
   belt: {
@@ -43,7 +55,96 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       'Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, ' +
         'la base de casi toda línea de embalaje o clasificación.',
     ),
-    signals: { run: t('TRUE runs the belt forward.', 'TRUE hace avanzar la cinta.') },
+    signals: { run: t('TRUE runs the belt forward.', 'TRUE hace avanzar la cinta.'), runReverse: RUN_REVERSE },
+  },
+  roller: {
+    plant: t(
+      'A row of driven rollers that carries boxes and pallets with a firm, flat base.',
+      'Una fila de rodillos accionados que transporta cajas y tarimas de base firme y plana.',
+    ),
+    signals: { run: t('TRUE turns the rollers forward.', 'TRUE hace girar los rodillos hacia adelante.'), runReverse: RUN_REVERSE },
+  },
+  curved: {
+    plant: t(
+      'A conveyor that turns a corner, so a line changes direction without letting go of the goods.',
+      'Un transportador en curva, con el que una línea cambia de dirección sin soltar la mercancía.',
+    ),
+    signals: { run: t('TRUE runs the curve forward.', 'TRUE hace avanzar la curva.'), runReverse: RUN_REVERSE },
+  },
+  chute: {
+    plant: t(
+      'A sloping plate that items slide down by their own weight, with no motor.',
+      'Una placa inclinada por la que las piezas bajan por su propio peso, sin motor.',
+    ),
+    signals: {},
+  },
+  workpiece: {
+    plant: t('A part that the line makes, checks or sorts.', 'Una pieza que la línea fabrica, controla o clasifica.'),
+    signals: {},
+  },
+  crate: {
+    plant: t('An open container that carries several parts together.', 'Un contenedor abierto que lleva varias piezas juntas.'),
+    signals: {},
+  },
+  lid: {
+    plant: t('The upper half of a product that a station puts together.', 'La mitad superior de un producto que una estación ensambla.'),
+    signals: {},
+  },
+  base: {
+    plant: t('The lower half of a product that a station puts together.', 'La mitad inferior de un producto que una estación ensambla.'),
+    signals: {},
+  },
+  'sensor-retro': {
+    plant: t(
+      'A photoelectric sensor that sends light to a reflector and sees it come back; an item between them breaks the beam.',
+      'Un sensor fotoeléctrico que envía luz a un reflector y la ve volver; una pieza entre ambos corta el haz.',
+    ),
+    signals: { detect: t('TRUE while an item breaks the beam.', 'TRUE mientras una pieza corta el haz.') },
+  },
+  'sensor-inductive': {
+    plant: t(
+      'A proximity sensor that notices metal a few millimetres from its face, without touching it.',
+      'Un sensor de proximidad que nota el metal a pocos milímetros de su cara, sin tocarlo.',
+    ),
+    signals: { detect: t('TRUE while a metal item is in front of the sensor.', 'TRUE mientras hay una pieza de metal frente al sensor.') },
+  },
+  'sensor-capacitive': {
+    plant: t(
+      'A proximity sensor that notices any material close to its face: plastic, cardboard, glass or metal.',
+      'Un sensor de proximidad que nota cualquier material cerca de su cara: plástico, cartón, vidrio o metal.',
+    ),
+    signals: { detect: DETECT },
+  },
+  'limit-switch': {
+    plant: t(
+      'A switch with a lever that an item pushes as it passes: it detects by touch.',
+      'Un interruptor con una palanca que la pieza empuja al pasar: detecta por contacto.',
+    ),
+    signals: { contact: t('TRUE while an item pushes the lever.', 'TRUE mientras una pieza empuja la palanca.') },
+  },
+  'selector-switch': {
+    plant: t(
+      'A knob that an operator turns to choose a mode, such as manual or automatic.',
+      'Una perilla que el operario gira para elegir un modo, como manual o automático.',
+    ),
+    signals: {
+      pos0: SELECTED(0),
+      pos1: SELECTED(1),
+      pos2: SELECTED(2),
+      pos3: SELECTED(3),
+      position: t('The number of the position that is chosen, from 0.', 'El número de la posición elegida, desde 0.'),
+    },
+  },
+  aligner: {
+    plant: t(
+      'Two guides at the sides of a belt that close on an item to square it with the line.',
+      'Dos guías a los lados de una cinta que se cierran sobre la pieza para alinearla con la línea.',
+    ),
+    signals: {
+      align: t('TRUE closes the guides; FALSE opens them.', 'TRUE cierra las guías; FALSE las abre.'),
+      aligned: t('TRUE when the guides are fully closed.', 'TRUE cuando las guías están totalmente cerradas.'),
+      open: t('TRUE when the guides are fully open.', 'TRUE cuando las guías están totalmente abiertas.'),
+    },
   },
   emitter: {
     plant: t(
@@ -133,6 +234,8 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
         'TRUE swings the arm across the belt; FALSE brings it back to rest.',
         'TRUE gira el brazo sobre la cinta; FALSE lo devuelve al reposo.',
       ),
+      diverted: t('TRUE when the arm is fully across the belt.', 'TRUE cuando el brazo está totalmente cruzado sobre la cinta.'),
+      home: t('TRUE when the arm is back at rest.', 'TRUE cuando el brazo está de vuelta en reposo.'),
     },
   },
   pusher: {
@@ -151,7 +254,11 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       'A plate that rises across the belt to hold items back until they are let through.',
       'Una placa que se eleva sobre la cinta para retener las piezas hasta dejarlas pasar.',
     ),
-    signals: { extend: t('TRUE raises the blade across the belt; FALSE lowers it.', 'TRUE eleva el tope sobre la cinta; FALSE lo baja.') },
+    signals: {
+      extend: t('TRUE raises the blade across the belt; FALSE lowers it.', 'TRUE eleva el tope sobre la cinta; FALSE lo baja.'),
+      extended: t('TRUE when the blade is fully raised.', 'TRUE cuando el tope está totalmente elevado.'),
+      retracted: t('TRUE when the blade is fully lowered.', 'TRUE cuando el tope está totalmente bajo.'),
+    },
   },
   'machining-centre': {
     plant: t(
@@ -159,6 +266,8 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       'Una máquina herramienta cerrada que mecaniza una pieza en bruto hasta terminarla, con puertas que se cierran durante el ciclo.',
     ),
     signals: {
+      busy: t('TRUE while a cycle is under way.', 'TRUE mientras hay un ciclo en curso.'),
+      doorClosed: t('TRUE when the doors are closed.', 'TRUE cuando las puertas están cerradas.'),
       feed: t(
         "TRUE runs the machine's own belt, into the chamber and out of it.",
         'TRUE hace avanzar la cinta propia de la máquina, hacia la cámara y fuera de ella.',
@@ -190,6 +299,7 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       'El pulsador rojo tipo hongo que detiene la máquina; queda hundido hasta que alguien lo gira para liberarlo.',
     ),
     signals: {
+      pressed: t('TRUE from the push until the button is released.', 'TRUE desde que se presiona hasta que se libera el pulsador.'),
       ok: t(
         'TRUE while the button is released (its normally closed contact); FALSE when it is pushed or its wire is cut.',
         'TRUE mientras el pulsador está liberado (su contacto normalmente cerrado); FALSE si está presionado o su cable está cortado.',
@@ -263,15 +373,16 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       'Un tramo de la línea cuyas cadenas suben entre los rodillos para mover una pieza de lado hacia otra línea.',
     ),
     signals: {
+      runReverse: RUN_REVERSE,
       run: t('TRUE moves items forward along the line (chains down).', 'TRUE mueve las piezas hacia adelante en la línea (cadenas abajo).'),
       lift: t('TRUE raises the chains; FALSE lowers them.', 'TRUE sube las cadenas; FALSE las baja.'),
       moveRight: t(
-        'TRUE moves items sideways to the right (chains up).',
-        'TRUE mueve las piezas de lado hacia la derecha (cadenas arriba).',
+        'TRUE moves items to the right of the direction they arrive in (chains up).',
+        'TRUE mueve las piezas a la derecha del sentido en que llegan (cadenas arriba).',
       ),
       moveLeft: t(
-        'TRUE moves items sideways to the left (chains up).',
-        'TRUE mueve las piezas de lado hacia la izquierda (cadenas arriba).',
+        'TRUE moves items to the left of the direction they arrive in (chains up).',
+        'TRUE mueve las piezas a la izquierda del sentido en que llegan (cadenas arriba).',
       ),
       raised: t('TRUE when the chains are fully up.', 'TRUE cuando las cadenas están totalmente arriba.'),
       lowered: t('TRUE when the chains are fully down.', 'TRUE cuando las cadenas están totalmente abajo.'),
@@ -283,18 +394,25 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       'Una plataforma giratoria que orienta una pieza hacia una de varias líneas.',
     ),
     signals: {
+      runReverse: RUN_REVERSE,
       run: t("TRUE runs the platform's surface forward.", 'TRUE hace avanzar la superficie de la plataforma.'),
       toLeft: t(
-        'TRUE turns the platform to the left line; with neither command it returns to the centre.',
-        'TRUE gira la plataforma hacia la línea izquierda; sin ninguna de las dos órdenes vuelve al centro.',
+        'TRUE turns the platform to the left of the direction items arrive in; with neither command it returns to the centre.',
+        'TRUE gira la plataforma a la izquierda del sentido en que llegan las piezas; sin ninguna de las dos órdenes vuelve al centro.',
       ),
       toRight: t(
-        'TRUE turns the platform to the right line; with neither command it returns to the centre.',
-        'TRUE gira la plataforma hacia la línea derecha; sin ninguna de las dos órdenes vuelve al centro.',
+        'TRUE turns the platform to the right of the direction items arrive in; with neither command it returns to the centre.',
+        'TRUE gira la plataforma a la derecha del sentido en que llegan las piezas; sin ninguna de las dos órdenes vuelve al centro.',
       ),
-      atCentre: t('TRUE when the platform faces the centre line.', 'TRUE cuando la plataforma apunta a la línea central.'),
-      atLeft: t('TRUE when the platform faces the left line.', 'TRUE cuando la plataforma apunta a la línea izquierda.'),
-      atRight: t('TRUE when the platform faces the right line.', 'TRUE cuando la plataforma apunta a la línea derecha.'),
+      atCentre: t('TRUE when the platform faces straight on.', 'TRUE cuando la plataforma apunta de frente.'),
+      atLeft: t(
+        'TRUE when the platform faces the left of the direction items arrive in.',
+        'TRUE cuando la plataforma apunta a la izquierda del sentido en que llegan las piezas.',
+      ),
+      atRight: t(
+        'TRUE when the platform faces the right of the direction items arrive in.',
+        'TRUE cuando la plataforma apunta a la derecha del sentido en que llegan las piezas.',
+      ),
     },
   },
   lift: {
@@ -303,6 +421,7 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       'Un transportador vertical que lleva una pieza entre pisos o niveles de una línea.',
     ),
     signals: {
+      runReverse: RUN_REVERSE,
       up: t('TRUE moves the platform up.', 'TRUE sube la plataforma.'),
       down: t('TRUE moves the platform down.', 'TRUE baja la plataforma.'),
       run: t("TRUE runs the platform's belt forward.", 'TRUE hace avanzar la cinta de la plataforma.'),
@@ -330,19 +449,29 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       ),
       raised: t('TRUE when the fork is lifted.', 'TRUE cuando la horquilla está elevada.'),
       forkLeft: t(
-        'TRUE extends the fork to the left while it is held.',
-        'TRUE extiende la horquilla hacia la izquierda mientras se mantiene.',
+        'TRUE extends the fork, while it is held, to the left as seen from the dock along the aisle.',
+        'TRUE extiende la horquilla, mientras se mantiene, a la izquierda de quien mira el pasillo desde el muelle.',
       ),
       forkRight: t(
-        'TRUE extends the fork to the right while it is held.',
-        'TRUE extiende la horquilla hacia la derecha mientras se mantiene.',
+        'TRUE extends the fork, while it is held, to the right as seen from the dock along the aisle.',
+        'TRUE extiende la horquilla, mientras se mantiene, a la derecha de quien mira el pasillo desde el muelle.',
       ),
       forkCentre: t('TRUE when the fork is back in the centre.', 'TRUE cuando la horquilla está de vuelta en el centro.'),
-      forkAtLeft: t('TRUE when the fork is fully out to the left.', 'TRUE cuando la horquilla está totalmente extendida a la izquierda.'),
-      forkAtRight: t('TRUE when the fork is fully out to the right.', 'TRUE cuando la horquilla está totalmente extendida a la derecha.'),
+      forkAtLeft: t(
+        'TRUE when the fork is fully out to the left, as seen from the dock along the aisle.',
+        'TRUE cuando la horquilla está totalmente extendida a la izquierda de quien mira el pasillo desde el muelle.',
+      ),
+      forkAtRight: t(
+        'TRUE when the fork is fully out to the right, as seen from the dock along the aisle.',
+        'TRUE cuando la horquilla está totalmente extendida a la derecha de quien mira el pasillo desde el muelle.',
+      ),
       beltRight: t(
         'TRUE runs the belt on the fork towards the rack side.',
         'TRUE hace avanzar la cinta de la horquilla hacia el lado del estante.',
+      ),
+      beltLeft: t(
+        'TRUE runs the belt on the fork away from the rack side.',
+        'TRUE hace avanzar la cinta de la horquilla hacia el lado opuesto al estante.',
       ),
       loaded: t('TRUE while a box rests on the fork.', 'TRUE mientras una caja reposa en la horquilla.'),
     },
@@ -361,6 +490,8 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
         'The outlet valve: open or closed (BOOL), or how far it is open (REAL).',
         'La válvula de salida: abierta o cerrada (BOOL), o cuánto está abierta (REAL).',
       ),
+      flowIn: t('How much liquid enters the tank each second.', 'Cuánto líquido entra en el tanque por segundo.'),
+      flowOut: t('How much liquid leaves the tank each second.', 'Cuánto líquido sale del tanque por segundo.'),
       level: t('The level of the liquid in the tank.', 'El nivel del líquido en el tanque.'),
       levelLow: t('TRUE while the level is at the low mark or below it.', 'TRUE mientras el nivel está en la marca baja o por debajo.'),
       levelHigh: t('TRUE while the level is at the high mark or above it.', 'TRUE mientras el nivel está en la marca alta o por encima.'),

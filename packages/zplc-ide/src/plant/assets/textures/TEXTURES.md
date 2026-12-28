@@ -1,6 +1,7 @@
 # Plant textures (VIS-019, VIS-013)
 
-The physically based materials of the 3D plant. Geometry is generated in code; these maps give it its surface. Each
+The physically based materials of the 3D plant. Geometry is generated in code, and so are the hall and the finish of its
+floor (`src/plant/view/hall.ts`, `floor.ts`); these maps give the machines their surface. Each
 folder is one material, and its `provenance.json` records the tool, the models, the exact prompt, the date, the
 post-processing, the source and bundled sizes, and the licence.
 
@@ -11,7 +12,6 @@ post-processing, the source and bundled sizes, and the licence.
 | `rubber-belt`   | Black rubber conveyor belt        | Natural                      |
 | `plastic`       | Moulded plastic, spark-eroded     | Grey, tinted by the renderer |
 | `cardboard`     | Corrugated cardboard, outer liner | Natural                      |
-| `floor`         | Epoxy-coated concrete floor       | Natural                      |
 
 Every folder holds `basecolor.png`, `normal.png` (OpenGL convention, green up), `roughness.png` and `metalness.png`, all
 512 x 512 except a uniform metalness map, which is 4 x 4. The maps tile seamlessly.

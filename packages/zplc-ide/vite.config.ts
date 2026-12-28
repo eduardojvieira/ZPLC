@@ -42,7 +42,6 @@ export default defineConfig({
       'react/jsx-dev-runtime',
       'react/jsx-runtime',
       'three',
-      'three/examples/jsm/environments/RoomEnvironment.js',
       'three/examples/jsm/geometries/RoundedBoxGeometry.js',
       'zod/v4',
       'zustand',

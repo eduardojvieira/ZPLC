@@ -8,12 +8,14 @@ import {
   lookFor,
   machineKey,
   measureFrom,
+  isFinal,
   measureQuality,
   resultFor,
   qualityLevels,
   qualitySettings,
   type KeptQuality,
   type QualityLevel,
+  sceneIdentity,
 } from './quality';
 
 const probe = (rendererString: string, maxTextureSize = 16384) => ({ webgl2: true, rendererString, maxTextureSize });
@@ -94,10 +96,10 @@ function fakeProbe(cost: (level: QualityLevel, frame: number) => number, framesU
         whole = false; // changing the level clears the drawing buffer
         seen.levels.push(next);
       },
-      draw() {
-        const n = (seen.drawn[level] = (seen.drawn[level] ?? 0) + 1);
+      draw(frames: number) {
         whole = true;
-        const ms = cost(level, n);
+        let ms = 0;
+        for (let i = 0; i < frames; i++) ms += cost(level, (seen.drawn[level] = (seen.drawn[level] ?? 0) + 1));
         busy += ms;
         return ms;
       },
@@ -133,19 +135,109 @@ describe('PL-01 the measure', () => {
     expect(none.seen.drawn.low).toBe(1); // drawn once so the canvas is whole, not measured
   });
 
+  it('ends, without a result, when the clock stands still or the cost of a frame is not a number', async () => {
+    for (const cost of [0, NaN, Infinity, -1]) {
+      const p = fakeProbe((_level, n) => {
+        if (n > 5000) throw new Error('it draws without an end'); // the loop is synchronous: a test of it must stop it from within
+        return cost;
+      });
+      expect({ cost, level: await measureQuality(p.port, 'high') }).toEqual({ cost, level: undefined });
+      expect(p.seen.levels).toEqual([]);
+    }
+  });
+
+  it('a clock that moves in whole milliseconds still measures: many frames of 0 and one of 1', async () => {
+    const p = fakeProbe((_level, n) => (n % 3 === 0 ? 1 : 0));
+    expect(await measureQuality(p.port, 'high')).toBe('high');
+  });
+
+  it('says what a frame of each run it judged cost, and nothing of the frames that warm it up', async () => {
+    const p = fakeProbe((_level, n) => (n < 2 ? 150 : FAST));
+    const judged: number[] = [];
+    await measureQuality({ ...p.port, judged: (ms) => judged.push(ms) }, 'high');
+    expect(judged).toEqual(Array(20).fill(FAST)); // a frame of each run of three
+  });
+
   it('starts below the top when it is told to, and never climbs', async () => {
     const p = fakeProbe(() => FAST);
     expect(await measureQuality(p.port, 'medium')).toBe('medium');
     expect(p.seen.levels).toEqual([]);
   });
 
-  it('judges the slowest 5 % of sixty frames: two slow ones pass, a third fails the level', async () => {
+  // It judged frames one by one until the first run on the reference machine showed that a frame alone is not what a frame costs.
+  it('judges the slowest 5 % of sixty frames, in runs of three: one slow run passes, a second fails the level', async () => {
     const steady = fakeProbe(() => 2);
     await measureQuality(steady.port, 'high');
     const total = steady.seen.drawn.high!;
     const lastSlow = (slow: number) => (level: QualityLevel, n: number) => (level === 'high' && n > total - slow ? SLOW : 2);
-    expect(await measureQuality(fakeProbe(lastSlow(2)).port, 'high')).toBe('high');
-    expect(await measureQuality(fakeProbe(lastSlow(3)).port, 'high')).toBe('medium');
+    expect(await measureQuality(fakeProbe(lastSlow(3)).port, 'high')).toBe('high');
+    expect(await measureQuality(fakeProbe(lastSlow(6)).port, 'high')).toBe('medium');
+  });
+
+  /**
+   * A machine that takes `cpu` ms to hand a frame over and `gpu` ms to draw it. The two work at the same time on two frames, so in a
+   * view that runs a frame costs the longer of them; a frame drawn alone and waited for costs their sum.
+   */
+  const pipeline = (cpu: number, gpu: number) => {
+    const p = fakeProbe(() => 0);
+    return { ...p.port, draw: (frames: number) => cpu + gpu + (frames - 1) * Math.max(cpu, gpu) };
+  };
+
+  it('a frame is not charged for the CPU and the GPU one after the other: they work at once in a view that runs', async () => {
+    // The reference machine in the largest scene: 6 ms a frame at its slowest 5 % while running, and 12 for a frame drawn alone.
+    expect(await measureQuality(pipeline(6, 6), 'high')).toBe('high');
+    expect(await measureQuality(pipeline(7, 7), 'high')).toBe('high');
+    expect(await measureQuality(pipeline(2, 11), 'high')).toBe('high');
+  });
+
+  it('a machine that cannot keep the budget never passes, however its frames divide between the CPU and the GPU', async () => {
+    for (const slowest of [FRAME_BUDGET_MS + 0.1, 14, 17, 25, 40, 90])
+      for (const other of [0, 1, 4, 8, 12, slowest])
+        for (const [cpu, gpu] of [
+          [slowest, other],
+          [other, slowest],
+        ] as const)
+          expect([cpu, gpu, await measureQuality(pipeline(cpu, gpu), 'high')]).toEqual([cpu, gpu, 'low']);
+  });
+
+  it('a machine so slow that a frame alone says it fails is not asked for three in a row', async () => {
+    const asked: number[] = [];
+    const p = fakeProbe(() => 90);
+    await measureQuality({ ...p.port, draw: (frames) => (asked.push(frames), p.port.draw(frames)) }, 'high');
+    expect(Math.max(...asked)).toBe(1);
+  });
+
+  // The last frame of the warm-up alone said it: one slow moment there, and frames were judged one by one, each charged for the sum.
+  it('one spike in the warm-up, whichever frame it falls on, does not change how a level is judged', async () => {
+    for (let spike = 1; spike <= 24; spike++) {
+      let drawn = 0;
+      const asked: number[] = [];
+      const draw = (frames: number) => {
+        asked.push(frames);
+        drawn += 1;
+        return frames > 1 ? frames * 8 : drawn === spike ? 40 : 14; // alone a frame costs 14 ms, and 8 in a view that runs
+      };
+      expect([spike, await measureQuality({ ...fakeProbe(() => 0).port, draw }, 'high')]).toEqual([spike, 'high']);
+      expect([spike, asked.filter((frames) => frames === 3).length]).toEqual([spike, 20]);
+    }
+  });
+
+  it('a result at the bar can differ from one start to the next, and the first high is the one that stays', async () => {
+    // Runs that cost 11.9 or 12.1 ms a frame, as the machine happens to be: a level passes with one of them over the bar, not with two.
+    const start = (over: number) => {
+      let runs = 0;
+      const p = fakeProbe(() => 0);
+      return measureQuality({ ...p.port, draw: (frames) => frames * (frames > 1 && ++runs <= over ? 12.1 : 11.9) }, 'high');
+    };
+    expect([await start(1), await start(2)]).toEqual(['high', 'medium']);
+    const at = (level: QualityLevel, confirmed?: true) => ({
+      scene: 's',
+      level,
+      pixels: 1e6,
+      parts: 9,
+      ...(confirmed ? { confirmed } : {}),
+    });
+    expect([isFinal(at('high')), isFinal(at('medium')), isFinal(at('medium', true))]).toEqual([true, false, true]);
   });
 
   it('a hopeless level is left after a few frames', async () => {
@@ -159,11 +251,14 @@ describe('PL-01 the measure', () => {
     expect(await measureQuality(p.port, 'high')).toBe('high');
   });
 
-  it('leaves half of each animation frame to the interface', async () => {
-    const p = fakeProbe(() => FAST);
-    await measureQuality(p.port, 'high');
-    p.endFrame();
-    expect(p.seen.longest).toBeLessThanOrEqual(1000 / 60 / 2 + FAST);
+  // Half an animation frame and one frame more, until three in a row became what is measured.
+  it('leaves the interface half of each animation frame, but for the run that is under way', async () => {
+    for (const cost of [1, FAST, 6]) {
+      const p = fakeProbe(() => cost);
+      await measureQuality(p.port, 'high');
+      p.endFrame();
+      expect(p.seen.longest).toBeLessThanOrEqual(1000 / 60 / 2 + 3 * cost);
+    }
   });
 
   it('no animation frame ends with a cleared canvas, whatever the outcome', async () => {
@@ -185,13 +280,22 @@ describe('PL-01 the measure', () => {
     const port = {
       ...p.port,
       setLevel: (next: QualityLevel) => p.port.setLevel((level = next) as QualityLevel),
-      draw: () => (level === 'low' ? null : p.port.draw()),
+      draw: (frames: number) => (level === 'low' ? null : p.port.draw(frames)),
     };
     expect(await measureQuality(port, 'high')).toBeUndefined();
   });
 });
 
 describe('PL-01 the kept result', () => {
+  it('belongs to a scene by what the scene holds, not by its name', () => {
+    const part = (x: number) => ({ id: 'a', position: [x, 0, 0] });
+    const scene = { name: 'Line', parts: [part(1), part(2)] };
+    expect(sceneIdentity(scene)).toBe(sceneIdentity({ name: 'Line', parts: [part(1), part(2)] }));
+    expect(sceneIdentity(scene)).not.toBe(sceneIdentity({ name: 'Line', parts: [part(1), part(3)] }));
+    expect(sceneIdentity(scene)).not.toBe(sceneIdentity({ name: 'Line 2', parts: [part(1), part(2)] }));
+    expect(sceneIdentity(scene).length).toBeLessThan(30);
+  });
+
   const kept = (over: Partial<KeptQuality> = {}): KeptQuality => ({ scene: 'A', level: 'medium', pixels: 1_000_000, parts: 10, ...over });
   const memory = (text?: string) => {
     let value = text ?? null;

@@ -6,7 +6,7 @@
  */
 import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
-import { button, css, type App } from '../journeyApp';
+import { button, closingClick, css, type App } from '../journeyApp';
 import { openFolder, type Journey } from '../journeys';
 
 const DIALOG = '[role=alertdialog]';
@@ -86,7 +86,7 @@ export const journeysFeedBoardClose: Journey[] = [
 
       close();
       await question();
-      await app.click(css(`${DIALOG} button:last-of-type`), 'Stop feeding the board');
+      await closingClick(app.click(css(`${DIALOG} button:last-of-type`), 'Stop feeding the board'));
       await app.until('the window to close', async () => (await app.pages().catch(() => 0)) === 0, 30_000);
       assert(exits() === 1, `The board must be told to leave once before the window goes; it was told ${exits()} times.`);
     },

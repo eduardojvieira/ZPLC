@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta estación une dos piezas en una sola: una tapa llega por la cinta izquierda, una base llega por la cinta central, y un manipulador de dos ejes levanta la tapa con una ventosa y la coloca sobre la base. Una vez colocada la tapa, el tope retráctil de la cinta de bases se abre y el ensamblaje terminado sale por la cinta de salida hacia el retirador.
+Esta estación une dos piezas en una sola: una tapa llega por `LidBelt`, una base llega por `BaseBelt`, la cinta siguiente de la línea, y un manipulador de dos ejes levanta la tapa con una ventosa y la coloca sobre la base. Una vez colocada la tapa, el tope retráctil de la cinta de bases se abre y el ensamblaje terminado sale por `ExitBelt` hacia el retirador.
 
 ![La escena del ensamblador de dos ejes vista de frente. Tres cintas transportadoras están en línea de izquierda a derecha: LidBelt con LidEmitter, LidBlade y LidEye a la izquierda; BaseBelt con BaseEmitter, BaseBlade y BaseEye en el centro; y ExitBelt terminando en Remover1 a la derecha. Un bastidor manipulador de dos ejes, Pick1, une LidBelt y BaseBelt. StartButton está detrás de LidBelt y StackLight1 está junto a ExitBelt. Cada componente tiene una etiqueta con su nombre, su tipo y sus señales conectadas.](images/machine.es.png)
 

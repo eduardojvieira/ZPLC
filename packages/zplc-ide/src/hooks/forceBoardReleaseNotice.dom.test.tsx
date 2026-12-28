@@ -12,6 +12,7 @@ const { compileSingleFileWithTask } = await import('../compiler');
 const { useIDEStore } = await import('../store/useIDEStore');
 const { useBoardProgram } = await import('../store/boardProgram');
 const { useNotifications } = await import('../store/notifications');
+const { useAppSettings } = await import('../store/useAppSettings');
 const { useDebugControllerForces } = await import('./useDebugControllerForces');
 const { connectionManager } = await import('../runtime/connectionManager');
 
@@ -89,7 +90,7 @@ function Bench({
 const forceNotices = () => useNotifications.getState().items.filter((item) => item.kind === 'force');
 const forced = () => [...useIDEStore.getState().debug.forcedValues.keys()];
 
-async function open() {
+async function open(locale: 'en' | 'es' = 'en') {
   adapter = fakeAdapter();
   adapterRef.current = adapter;
   held = new Map();
@@ -118,7 +119,7 @@ async function open() {
       forcesUnconfirmed: false,
     },
   } as never);
-  const view = dom.render(<Bench epoch={0} />);
+  const view = dom.render(<Bench epoch={0} />, { locale });
   await dom.settle();
   return view;
 }
@@ -402,4 +403,92 @@ describe('S2 a force that the board no longer holds', () => {
     await force('Motor', 0x1001, MOTOR.bitOffset, true);
     expect(forceNotices()).toHaveLength(1);
   });
+
+  for (const locale of ['en', 'es'] as const) {
+    it(`P1 keeps the notice of a force from before the connection beside a later release (${locale})`, async () => {
+      const text = dom.tFor(locale);
+      const view = await open(locale);
+      await force('Lamp', 0x1000, LAMP.bitOffset, true);
+      held = new Map();
+      adapter = fakeAdapter();
+      adapterRef.current = adapter;
+      useBoardProgram.getState().recordHeld(adapter, 1, DEBUG_MAP, 'current');
+      useIDEStore.getState().markForcedValuesUnconfirmed();
+      view.rerender(<Bench epoch={1} />);
+      await dom.settle();
+      expect(forceNotices()).toMatchObject([{ title: text('forceBoard.notHeldTitle'), names: ['Lamp'] }]);
+
+      await force('Motor', 0x1001, MOTOR.bitOffset, true);
+      held.delete(0x1001);
+      view.rerender(<Bench epoch={2} />);
+      await dom.settle();
+      expect(forceNotices()).toMatchObject([
+        {
+          tag: 'board-not-held',
+          title: text('forceBoard.notHeldTitle'),
+          detail: text('forceBoard.notHeldDetail', { names: 'Lamp' }),
+          names: ['Lamp'],
+        },
+        {
+          tag: 'board-release',
+          title: text('forceBoard.releasedTitle'),
+          detail: text('forceBoard.releasedDetail', { names: 'Motor' }),
+          names: ['Motor'],
+        },
+      ]);
+    });
+  }
+
+  for (const locale of ['en', 'es'] as const) {
+    const other = locale === 'en' ? 'es' : 'en';
+    it(`P2 keeps the names of a release across a change of language (${locale} to ${other})`, async () => {
+      const end = dom.tFor(other);
+      const view = await open(locale);
+      await force('Lamp', 0x1000, LAMP.bitOffset, true);
+      held.delete(0x1000);
+      view.rerender(<Bench epoch={1} />);
+      await dom.settle();
+      expect(forceNotices()).toMatchObject([{ tag: 'board-release', names: ['Lamp'] }]);
+
+      useAppSettings.getState().update({ language: other });
+      await force('Motor', 0x1001, MOTOR.bitOffset, true);
+      held.delete(0x1001);
+      view.rerender(<Bench epoch={2} />);
+      await dom.settle();
+      expect(forceNotices()).toMatchObject([
+        {
+          tag: 'board-release',
+          title: end('forceBoard.releasedTitle'),
+          detail: end('forceBoard.releasedDetail', { names: 'Lamp, Motor' }),
+          names: ['Lamp', 'Motor'],
+        },
+      ]);
+    });
+
+    it(`P2 rewrites a notice the board does not hold in the language of the change (${locale} to ${other})`, async () => {
+      const end = dom.tFor(other);
+      const view = await open(locale);
+      await force('Lamp', 0x1000, LAMP.bitOffset, true);
+      await force('Motor', 0x1001, MOTOR.bitOffset, true);
+      held = new Map();
+      adapter = fakeAdapter();
+      adapterRef.current = adapter;
+      useBoardProgram.getState().recordHeld(adapter, 1, DEBUG_MAP, 'current');
+      useIDEStore.getState().markForcedValuesUnconfirmed();
+      view.rerender(<Bench epoch={1} />);
+      await dom.settle();
+      expect(forceNotices()).toMatchObject([{ names: ['Lamp', 'Motor'] }]);
+
+      useAppSettings.getState().update({ language: other });
+      await force('Lamp', 0x1000, LAMP.bitOffset, true);
+      expect(forceNotices()).toMatchObject([
+        {
+          tag: 'board-not-held',
+          title: end('forceBoard.notHeldTitle'),
+          detail: end('forceBoard.notHeldDetail', { names: 'Motor' }),
+          names: ['Motor'],
+        },
+      ]);
+    });
+  }
 });

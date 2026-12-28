@@ -1,6 +1,6 @@
 ## The machine
 
-This station moves one box from the left end of a belt to the right end without an operator button. The box starts already resting in front of sensor `EyeA`. Once the belt moves, the box leaves `EyeA` behind and travels across the empty middle of the belt until it reaches sensor `EyeB`, where it must stop.
+This station moves one box from the start of `Belt1` to its far end without an operator button. The box starts already resting in front of sensor `EyeA`. Once the belt moves, the box leaves `EyeA` behind and travels across the empty middle of the belt until it reaches sensor `EyeB`, where it must stop.
 
 ![The latch-two-sensors scene seen from the front. A belt conveyor on legs runs from left to right with a cardboard box resting near its left end, directly in front of the EyeA sensor. Near the right end, a second optical sensor EyeB looks across the belt. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
 

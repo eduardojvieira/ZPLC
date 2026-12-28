@@ -35,7 +35,7 @@ export const newSession = (): QualitySession => ({ steps: new Map(), results: []
 const SESSION = newSession();
 
 export interface AutoQualityHost {
-  /** The name of the scene, and how many parts it has. */
+  /** What the scene is (`sceneIdentity`, not its name alone), and how many parts it has. */
   scene: string;
   parts: number;
   /** The level chosen in Preferences; undefined is Automatic. */
@@ -133,8 +133,9 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
     if (pixels === 0 || !host.snapshot()) return;
     const { holds, doubtful, from } = look(pixels);
     const next = holds?.level ?? from;
-    // Without antialiasing a higher level is neither what the person would see nor what it costs: it waits until the view opens again.
-    if (qualitySettings(next).antialias && !smooth) return;
+    // Without antialiasing a higher level is neither what the person would see nor what it costs. One that is already known for this
+    // size opens the view again; one that would have to be measured waits until the view opens by itself.
+    if (qualitySettings(next).antialias && !smooth) return void (holds && host.reopen && renew());
     if (holds) {
       if (level !== next) change(next);
       return;
@@ -145,9 +146,9 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
     const result = await measureQuality(
       {
         setLevel: change,
-        draw() {
+        draw(frames) {
           const snapshot = host.snapshot();
-          return snapshot ? (renderer?.measureFrame?.(snapshot) ?? null) : null;
+          return snapshot ? (renderer?.measureFrame?.(snapshot, frames) ?? null) : null;
         },
         async nextFrame() {
           await nextFrame();
@@ -162,6 +163,13 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
     const entry: KeptQuality = { scene, level: result, pixels, parts, ...(doubtful ? { confirmed: true } : {}) };
     session.results = withResult(session.results, entry);
     keepQuality(storage, machine, entry, doubtful);
+  };
+
+  /** Opens the view again on a canvas with antialiasing; this one is over. */
+  const renew = (): void => {
+    settle();
+    measurable = false;
+    host.reopen?.();
   };
 
   const self: AutoQuality = {
@@ -198,7 +206,7 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
       if (!renderer) return;
       current = 0;
       const chosen = host.chosen();
-      if (chosen) return set(chosen);
+      if (chosen) return host.reopen && qualitySettings(chosen).antialias && !smooth ? renew() : set(chosen);
       const gpu = renderer.gpu?.();
       if (!gpu) return;
       recognise(gpu);
@@ -206,11 +214,7 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
       steps.delete(scene);
       if (measurable) forget();
       const next = openingLevel();
-      if (host.reopen && qualitySettings(next).antialias && !smooth) {
-        settle();
-        measurable = false; // this canvas is over
-        return host.reopen();
-      }
+      if (host.reopen && qualitySettings(next).antialias && !smooth) return renew();
       set(next);
       void measure();
     },

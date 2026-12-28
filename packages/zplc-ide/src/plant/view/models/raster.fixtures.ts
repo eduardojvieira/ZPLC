@@ -5,10 +5,10 @@
  * Only the tests import this file.
  */
 import type { PartView, Quat, Vec3 } from '../../contracts';
-import { FOV_DEG } from '../camera';
+import { cameraFromPreset, FOV_DEG, viewAxes } from '../camera';
 import { paletteFor } from '../displayModes';
 import { roleLook } from '../look';
-import { partModel, type ModelContext, type Piece } from './index';
+import { partModel, pieceExtent, type ModelContext, type Piece } from './index';
 
 export const CELL = { w: 300, h: 225 } as const;
 const PALETTE = paletteFor({ mode: 'light', reducedMotion: false });
@@ -37,6 +37,7 @@ interface Box {
 function ownHalf(p: Piece): Vec3 {
   const s = p.shape;
   if (s.kind === 'box') return [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2];
+  if (s.kind === 'tube' || s.kind === 'text') return pieceExtent({ ...p, yaw: 0, q: undefined });
   const [a, b] =
     s.kind === 'cylinder'
       ? [s.radius, s.radius]
@@ -78,12 +79,7 @@ export function rasterize(
 ): Int32Array {
   const { w, h } = cell;
   const [px, py, pz] = camera.position;
-  const f = [camera.target[0] - px, camera.target[1] - py, camera.target[2] - pz];
-  const fl = Math.hypot(f[0]!, f[1]!, f[2]!);
-  const fw: Vec3 = [f[0]! / fl, f[1]! / fl, f[2]! / fl];
-  const rl = Math.hypot(fw[2], fw[0]);
-  const right: Vec3 = [-fw[2] / rl, 0, fw[0] / rl];
-  const up: Vec3 = [right[1] * fw[2] - right[2] * fw[1], right[2] * fw[0] - right[0] * fw[2], right[0] * fw[1] - right[1] * fw[0]];
+  const { r: right, u: up, f: fw, shift } = viewAxes(cameraFromPreset({ name: '', ...camera }));
   const tanV = Math.tan((FOV_DEG * Math.PI) / 360);
   const tanH = tanV * (w / h);
   const local = boxes.map((b) => ({ b, o: turn(b.inv, [px - b.c[0], py - b.c[1], pz - b.c[2]]) }));
@@ -91,7 +87,7 @@ export function rasterize(
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const sx = ((2 * (i + 0.5)) / w - 1) * tanH;
-      const sy = (1 - (2 * (j + 0.5)) / h) * tanV;
+      const sy = (1 - (2 * (j + 0.5)) / h) * tanV - shift;
       const d: Vec3 = [fw[0] + sx * right[0] + sy * up[0], fw[1] + sx * right[1] + sy * up[1], fw[2] + sx * right[2] + sy * up[2]];
       let best = Infinity;
       let colour = -1;

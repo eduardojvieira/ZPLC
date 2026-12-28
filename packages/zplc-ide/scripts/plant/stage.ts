@@ -9,13 +9,15 @@
  * rate is evidence only in a window with the GPU on.
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { BodyPose, PlantCore, PlantSceneFile, PlantSnapshot } from '../../src/plant/contracts';
 import { createPlantCore } from '../../src/plant/core/plantCore';
+import { lastCommands } from '../../src/plant/ui/deviceCard';
+import { withCommands } from '../../src/plant/view/commands';
+import { watchTanks } from '../../src/plant/view/tankWatch';
 import { applyDisplayPrefs, type DisplayMode, type DisplayTarget } from '../../src/plant/view/displayModes';
 import type { QualityLevel } from '../../src/plant/view/quality';
-import { createRenderer, type PlantRenderer } from '../../src/plant/view/renderer';
+import { ADDONS, createRenderer, type PlantRenderer } from '../../src/plant/view/renderer';
 
 export interface StageOptions {
   quality: QualityLevel;
@@ -68,7 +70,7 @@ export async function openStage(sceneOrId: string | PlantSceneFile, options: Sta
     PerspectiveCamera: class extends THREE.PerspectiveCamera {
       constructor(...args: ConstructorParameters<typeof THREE.PerspectiveCamera>) {
         super(...args);
-        spy.camera = this;
+        spy.camera ??= this; // the first is the view; the reflection of the floor and the prefiltered room have their own
       }
     },
     Scene: class extends THREE.Scene {
@@ -98,14 +100,16 @@ export async function openStage(sceneOrId: string | PlantSceneFile, options: Sta
     powerPreference: 'high-performance',
     preserveDrawingBuffer: !options.fullWindow,
   });
-  const built = createRenderer(canvas, scene, { quality: options.quality }, T, { RoomEnvironment, RoundedBoxGeometry });
+  const built = createRenderer(canvas, scene, { quality: options.quality }, T, { RoundedBoxGeometry, ...ADDONS });
   if ('unavailable' in built) throw new Error(`${scene.name}: ${built.unavailable}`);
   const renderer = built;
   applyDisplayPrefs(renderer as PlantRenderer & DisplayTarget, { mode: options.mode, reducedMotion: options.reducedMotion ?? false });
   renderer.resize(options.width, options.height);
+  const commands = lastCommands(core);
+  const watch = watchTanks(scene);
   const publish = () => {
     const snapshot = core.snapshot();
-    renderer.setSnapshot(snapshot);
+    renderer.setSnapshot(watch(withCommands(snapshot, core.signals, commands()))); // as the plant panel draws it
     return snapshot;
   };
   publish();
@@ -224,9 +228,26 @@ export function hsl(r: number, g: number, b: number): { h: number; s: number; l:
   return { h: (h * 60 + 360) % 360, s, l };
 }
 
-/** The median colour of a 7 x 7 patch around the projected centre of an item's top face. */
+/** Whether no body that is drawn stands between the camera and `point`: the lines of the outlines do not count. */
+function inSight(stage: Stage, point: THREE.Vector3): boolean {
+  const { camera, world } = stage.spy;
+  const eye = camera.getWorldPosition(new THREE.Vector3());
+  const ray = new THREE.Raycaster(eye, point.clone().sub(eye).normalize(), 0, eye.distanceTo(point) - 0.02);
+  ray.layers.mask = camera.layers.mask;
+  const drawn = (o: THREE.Object3D | null): boolean => !o || (o.visible && drawn(o.parent));
+  return !ray.intersectObject(world, true).some(({ object }) => (object as THREE.Mesh).isMesh && drawn(object));
+}
+
+/**
+ * The median colour of a 7 x 7 patch on an item's top face: round its middle or, when something stands in front of that, round the first
+ * of eight places nearer its edges that the camera sees. Null when it sees none.
+ */
 export function itemColour(stage: Stage, image: ImageData, item: BodyPose): { rgb: [number, number, number]; at: [number, number] } | null {
-  const at = project(stage, new THREE.Vector3(item.p[0], item.p[1] + item.size[1] / 2, item.p[2]));
+  const [w, h, d] = item.size;
+  const places = [0, -0.3, 0.3].flatMap((u) => [0, -0.3, 0.3].map((v) => new THREE.Vector3(u * w, h / 2 + 0.001, v * d)));
+  const seen = places.map((p) => p.applyQuaternion(new THREE.Quaternion(...item.q)).add(new THREE.Vector3(...item.p)));
+  const place = seen.find((p) => inSight(stage, p));
+  const at = place && project(stage, place);
   if (!at) return null;
   const [cx, cy] = at.map(Math.round) as [number, number];
   const channels: [number[], number[], number[]] = [[], [], []];

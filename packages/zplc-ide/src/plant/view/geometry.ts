@@ -1,6 +1,7 @@
 import type { BodyPose, PartView, Quat, Vec3 } from '../contracts';
 import type { Palette } from './displayModes';
-import { modelBounds, rotate } from './models';
+import { boxCorners } from './camera';
+import { contextOf, modelBounds, partModel, pieceExtent, rotate } from './models';
 
 /** Shape descriptions generated in code (PRT-009): no asset is loaded. The renderer turns them into three geometry. */
 export type ShapeSpec =
@@ -421,6 +422,39 @@ export function snapshotBounds(snapshot: { parts: readonly PartView[]; items: re
   return Number.isFinite(min[0]) ? { min: min as unknown as Vec3, max: max as unknown as Vec3 } : null;
 }
 
+/** A scene as it is drawn, with the height of the tallest item its belts may carry when that is known (rehearsal.ts). */
+interface Drawn {
+  parts: readonly PartView[];
+  items: readonly BodyPose[];
+  goods?: number;
+}
+
+/**
+ * The corners of every piece a snapshot draws, and of every part and item: what the view is fitted to (PL-05). A belt at rest is empty:
+ * the room of the goods over it is in too, or a box that comes by would stand out of the picture.
+ */
+export function drawnPoints(snapshot: Drawn): Vec3[] {
+  const points: Vec3[] = [];
+  const add = ({ p, q }: BodyPose, at: Vec3, half: Vec3) => {
+    for (const corner of boxCorners({ min: [-half[0], -half[1], -half[2]], max: half })) {
+      const c = rotate(q, [at[0] + corner[0], at[1] + corner[1], at[2] + corner[2]]);
+      points.push([p[0] + c[0], p[1] + c[1], p[2] + c[2]]);
+    }
+  };
+  const halves = (size: Vec3): Vec3 => [size[0] / 2, size[1] / 2, size[2] / 2];
+  for (const view of snapshot.parts) {
+    const pieces = partModel(view, contextOf(view, snapshot.parts));
+    for (const piece of pieces ?? []) if (piece.visible) add(view.pose, piece.at, pieceExtent(piece));
+    add(view.pose, [0, 0, 0], halves(shapeExtent(partShape(view)))); // what the part is in the plant: a tank to its brim
+    if (view.part === 'belt' && snapshot.goods) {
+      const [length, thickness, width] = view.pose.size;
+      add(view.pose, [0, (thickness + snapshot.goods) / 2, 0], [length / 2, snapshot.goods / 2, width / 2]);
+    }
+  }
+  for (const item of snapshot.items) add(item, [0, 0, 0], halves(item.size));
+  return points;
+}
+
 /** Column-major 4x4 matrix for translation `p`, rotation `q` and scale `s` (same layout as three's Matrix4). */
 export function composeMatrix(p: Vec3, q: Quat, s: Vec3, out: Float32Array, offset: number): void {
   const [x, y, z, w] = q;
@@ -480,9 +514,10 @@ export function itemToneOf(item: Partial<Pick<BodyPose, 'kind' | 'tag' | 'colour
   return palette.item;
 }
 
-/** The surface of an item at the textured levels: an item with no colour, a crate or a pallet is cardboard; a coloured, lid or
+/** What an item is drawn as: an item with no colour is a carton (carton.ts); a crate or a pallet is made of boards; a coloured, lid or
  * base item is plastic; a metal item is metal. */
-export function itemSkin(item: Partial<Pick<BodyPose, 'kind' | 'tag' | 'colour' | 'metal'>>): 'cardboard' | 'plastic' | 'metal' {
+export function itemSkin(item: Partial<Pick<BodyPose, 'kind' | 'tag' | 'colour' | 'metal'>>): 'carton' | 'cardboard' | 'plastic' | 'metal' {
   if (item.metal) return 'metal';
-  return item.colour || item.tag === 'lid' || item.tag === 'base' ? 'plastic' : 'cardboard';
+  if (item.colour || item.tag === 'lid' || item.tag === 'base') return 'plastic';
+  return item.tag === 'crate' || item.kind === 'pallet' ? 'cardboard' : 'carton';
 }

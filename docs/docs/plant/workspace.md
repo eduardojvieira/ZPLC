@@ -43,6 +43,15 @@ The plant map is what binds each signal of the scene to a variable of your progr
 - **Create declarations.** Writes the declarations of the signals into the program open in the editor, in its language: the names and the types, never an address. When no program is open, choose the language in **Language of the program**; the declarations are then copied, and ZPLC says so, for you to paste. When every variable is already there, ZPLC says so and adds nothing.
 - **Save the plant map.** Writes the bindings next to the scene and says "Plant map saved." It is offered for the scene of the project and for its saved scenes while the scene is not being edited; while you edit, the plant map is saved with the scene.
 
+## The card of a device
+
+In the 3D view, almost every device carries a plate with its name in the scene, such as `EyeFar`. Point at any device to see its card, with its name, beside it. The card says what the device is in a real plant and, for each of its signals, the variable of the program that the plant map binds, its address, whether it is an input or an output of the program, and its value now. A command that the program has not written yet reads "Not read yet", and an address appears once the program is built.
+
+- **Pointer.** A click keeps the card open until you click another device, click the floor or press Escape.
+- **Keyboard.** With the view focused, **Enter** goes to the next device and **Shift+Enter** to the one before; a screen reader says the card. **Page Down** and **Page Up** read a card that is longer than the view, and **Escape** closes it.
+
+The state of a device is also on the device itself. The light on a sensor is lit while it detects. A belt that runs shows it in its band, in the joint of the band and in the fan of its motor; with reduced motion or high contrast it carries still arrow heads instead. The rollers of a conveyor that runs turn, and the key in each shows it. A diffuse optical sensor sends out a beam of light and detects the item that sends part of it back: the view draws the beam, dashed while it meets nothing, and the red spot on the item that it meets.
+
 ## The Inspector for a part
 
 While you edit a scene, selecting a part shows **Plant part** in the Inspector, with its **Part settings**: **Name**, **Position X (m)**, **Position Z (m)**, **Rotation (degrees)** and one field for each setting of the part. This is the one section of the Inspector that you can edit; everything else in it is read-only. A value outside its range is refused at its field and the scene keeps its last good value. While the plant runs, the form is disabled and says why: "The scene can only be edited while the plant is stopped. Stop the plant to edit it."
@@ -67,4 +76,4 @@ Plant I/O mode, where the plant feeds the inputs of a connected board, is an act
 
 ## Evidence
 
-Evidence level: host. `PlantActivityView.test.tsx`, `PlantMapEditor.test.tsx`, `plantGroup.test.ts`, `PlantPartInspector.dom.test.tsx` and `Faceplate.test.tsx` under `packages/zplc-ide/src` render these views and check their controls and their text. No frame rate, latency or time to complete a task is measured for them.
+Evidence level: host. `PlantActivityView.test.tsx`, `PlantMapEditor.test.tsx`, `plantGroup.test.ts`, `PlantPartInspector.dom.test.tsx`, `Faceplate.test.tsx`, `PlantCanvas.test.tsx` and `deviceCard.test.ts` under `packages/zplc-ide/src` render these views and check their controls and their text. No frame rate, latency or time to complete a task is measured for them.

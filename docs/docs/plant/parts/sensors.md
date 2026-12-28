@@ -62,7 +62,7 @@ A beam to a reflector rangeM away; detects an item that breaks the beam. Signal:
 
 `sensor-inductive`
 
-Detects metal items only; plastic items, boxes and pallets pass unseen; the floor and belts never count. The sensing range starts heightM above the part position and runs along +x for rangeM; the 3D view draws it as a line. Signal: detect. Faults: stuckOn, stuckOff.
+Detects metal items only; plastic items, boxes and pallets pass unseen; the floor and belts never count. The sensing range starts heightM above the part position and runs along +x for rangeM. Signal: detect. Faults: stuckOn, stuckOff.
 
 ### Settings
 
@@ -85,7 +85,7 @@ Detects metal items only; plastic items, boxes and pallets pass unseen; the floo
 
 `sensor-capacitive`
 
-Detects any item or pallet, metal or not; the floor and belts never count. The sensing range starts heightM above the part position and runs along +x for rangeM; the 3D view draws it as a line. Signal: detect. Faults: stuckOn, stuckOff.
+Detects any item or pallet, metal or not; the floor and belts never count. The sensing range starts heightM above the part position and runs along +x for rangeM. Signal: detect. Faults: stuckOn, stuckOff.
 
 ### Settings
 

@@ -2,9 +2,12 @@
  * Page side of scripts/plant/capture.ts: draws one scene in one state, display mode, quality level and size and returns the frame as
  * a PNG data URL, composes labelled contact sheets, and measures the frame rate of a scene left running. See stage.ts for the method.
  */
+import { Color } from 'three';
 import type { CameraPreset, PlantSceneFile } from '../../src/plant/contracts';
 import type { DisplayMode } from '../../src/plant/view/displayModes';
-import { measureQuality, type QualityLevel } from '../../src/plant/view/quality';
+import { chooseInitialQuality, measureQuality, type QualityLevel } from '../../src/plant/view/quality';
+import { paceOf, PHASES, sampleCost, slowest5, median, type Cost, type Pace, type Spread } from './frameCost';
+import { singles } from './singles';
 import { draw, frames, openStage, partRect, pngOf, type Rect, type Stage } from './stage';
 
 export interface ShotSpec {
@@ -21,6 +24,8 @@ export interface ShotSpec {
   focus?: string;
   /** A camera of the capture's own, added as a preset of the scene in the page (the file does not change); default the fitted view. */
   camera?: Omit<CameraPreset, 'name'>;
+  /** Also returns the frame without the hall and the floor, on one plain colour that no part has: what the scene itself covers. */
+  bare?: boolean;
 }
 
 const pulse = async (stage: Stage, signal: string) => {
@@ -106,8 +111,22 @@ export const STATES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
   },
 };
 
+/** The stage as it stands, drawn without what surrounds the scene (surroundings.ts names its materials) and without the floor. */
+async function withoutHall(stage: Stage): Promise<ImageData> {
+  const world = stage.spy.world!;
+  world.traverse((o) => {
+    const { material } = o as { material?: { name?: string } };
+    if (['hall', 'line', 'contact', 'floor'].includes(material?.name ?? '')) o.visible = false;
+  });
+  // The hall sets the haze of each frame while it is drawn, and looks at its own group, not at each side.
+  world.fog = null;
+  for (const o of world.children) if (o.type === 'Group' && o.children.every((c) => !c.visible)) o.visible = false;
+  world.background = new Color(0xff00ff);
+  return draw(stage);
+}
+
 /** Draws one frame and returns it as a PNG data URL with the size it was drawn at, and the box of the focused part. */
-export async function shot(spec: ShotSpec): Promise<{ png: string; width: number; height: number; rect?: Rect }> {
+export async function shot(spec: ShotSpec): Promise<{ png: string; bare?: string; width: number; height: number; rect?: Rect }> {
   const stage = await openStage(spec.scene, spec);
   try {
     const state = STATES[spec.state];
@@ -117,10 +136,13 @@ export async function shot(spec: ShotSpec): Promise<{ png: string; width: number
       stage.scene.cameras.push({ name: 'capture', ...spec.camera });
       stage.renderer.setCameraAnimation?.(false); // jump to it; the state has already moved the bands
       stage.renderer.setCameraPreset('capture');
+      stage.renderer.setCameraAnimation?.(!spec.reducedMotion); // without motion the belts carry their still marks
     }
     const image = await draw(stage);
     const rect = spec.focus ? partRect(stage, spec.focus) : null;
-    return { png: pngOf(image), width: image.width, height: image.height, ...(rect ? { rect } : {}) };
+    const png = pngOf(image);
+    const bare = spec.bare ? { bare: pngOf(await withoutHall(stage)) } : {};
+    return { png, ...bare, width: image.width, height: image.height, ...(rect ? { rect } : {}) };
   } finally {
     stage.dispose();
   }
@@ -166,39 +188,138 @@ export async function sheet(title: string, cells: SheetCell[], columns: number, 
 
 /**
  * What Automatic quality (PL-01) picks for a scene on this machine, and what a frame cost at each level it tried, in ms at the slowest
- * 5 % of the last sixty: the product's own measure, on a canvas laid out like the one of `frameRate`.
+ * 5 % of the frames the product's own measure judged, on a canvas laid out like the one of `frameRate`. A software renderer is not
+ * measured by the application, which draws low on it: `picked` says so, and `level` is only what the measure would have said.
  */
 export async function automaticLevel(
   scene: string,
   width: number,
   height: number,
-): Promise<{ level: QualityLevel | undefined; costMs: Partial<Record<QualityLevel, number>> }> {
+): Promise<{ picked: QualityLevel | undefined; level: QualityLevel | undefined; costMs: Partial<Record<QualityLevel, number>> }> {
   const stage = await openStage(scene, { quality: 'high', mode: 'light', width, height, fullWindow: true });
   try {
     await stage.renderer.ready?.();
     const snapshot = stage.core.snapshot();
-    const drawn: Partial<Record<QualityLevel, number[]>> = {};
+    const judged: Partial<Record<QualityLevel, number[]>> = {};
     let current: QualityLevel = 'high';
     const level = await measureQuality(
       {
         setLevel: (next) => stage.renderer.setQuality((current = next)),
-        draw() {
-          const ms = stage.renderer.measureFrame!(snapshot);
-          if (ms !== null && current !== 'low') (drawn[current] ??= []).push(ms); // low is drawn once, not measured
-          return ms;
-        },
+        draw: (frames) => stage.renderer.measureFrame!(snapshot, frames),
         nextFrame: () => frames(1).then(() => true),
+        judged: (ms) => (judged[current] ??= []).push(ms),
       },
       'high',
     );
-    const slowest = (all: number[]) => {
-      const last = all
-        .slice(2)
-        .slice(-60)
-        .sort((a, b) => b - a); // the first two compile the shaders
-      return last[Math.floor((last.length - 1) * 0.05)]!;
+    const software = chooseInitialQuality(stage.renderer.gpu!()) === 'low';
+    return {
+      picked: software ? 'low' : level,
+      level,
+      costMs: Object.fromEntries(Object.entries(judged).map(([name, all]) => [name, slowest5(all)])),
     };
-    return { level, costMs: Object.fromEntries(Object.entries(drawn).map(([name, all]) => [name, slowest(all)])) };
+  } finally {
+    stage.dispose();
+  }
+}
+
+/**
+ * Sixty frames drawn one at a time in a scene that just opened, the same again at once, and again after the card had nothing to do for
+ * two seconds: whether a frame of the first measure costs more because the scene is new, or because the card is asleep.
+ */
+export async function freshAndAgain(
+  scene: string,
+  width: number,
+  height: number,
+): Promise<Record<'opened' | 'again' | 'rested', { ms: Spread; from: number; to: number }>> {
+  const stage = await openStage(scene, { quality: 'high', mode: 'light', width, height, fullWindow: true });
+  try {
+    await stage.renderer.ready?.();
+    const snapshot = stage.core.snapshot();
+    const now = () => performance.timeOrigin + performance.now();
+    const take = async () => {
+      const from = now();
+      const ms = await singles(() => stage.renderer.measureFrame!(snapshot));
+      return { ms: { median: median(ms), slow: slowest5(ms) }, from, to: now() };
+    };
+    const opened = await take();
+    const again = await take();
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    return { opened, again, rested: await take() };
+  } finally {
+    stage.dispose();
+  }
+}
+
+export interface RunningCost {
+  calls: Spread;
+  /** The card's own time for a frame (a timer query), or null where the browser does not give it. */
+  card: Spread | null;
+  interval: Spread;
+  from: number;
+  to: number;
+}
+export interface FrameCosts {
+  /** The frames of the first measure and its variants (frameCost.ts), by phase. */
+  phases: Record<string, Cost>;
+  /** Frames drawn one per animation frame and never waited for, as a view that runs does, at the pace of the window. */
+  running: RunningCost;
+}
+
+/** What a frame of a scene costs at the high level on this machine, taken apart. Times of phases are milliseconds since the epoch. */
+export async function frameCosts(scene: string, width: number, height: number): Promise<FrameCosts> {
+  const stage = await openStage(scene, { quality: 'high', mode: 'light', width, height, fullWindow: true });
+  try {
+    await stage.renderer.ready?.();
+    const snapshot = stage.core.snapshot();
+    const gl = stage.spy.gl.getContext() as WebGL2RenderingContext;
+    // The renderer waits for the card by reading a pixel, before and after a frame: here its own read does nothing and this one waits.
+    const read = gl.readPixels.bind(gl) as (...of: unknown[]) => void;
+    gl.readPixels = () => undefined;
+    const pixel = new Uint8Array(4);
+    const now = () => performance.timeOrigin + performance.now();
+    const until = async (ms: number) => {
+      while (now() < ms) await new Promise((resolve) => setTimeout(resolve, Math.max(0, ms - now() - 1)));
+    };
+    const submit = () => void stage.renderer.measureFrame!(snapshot);
+    const wait = () => read(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const port = { now, until, submit, wait, nextFrame: () => frames(1) };
+    const phases: Record<string, Cost> = {};
+    for (const phase of PHASES) phases[phase.name] = await sampleCost(port, phase);
+
+    const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+    const spread = (all: number[]): Spread => ({ median: median(all), slow: slowest5(all) });
+    const run = async (): Promise<RunningCost> => {
+      await until(now() + 500);
+      const [calls, interval, queries]: [number[], number[], WebGLQuery[]] = [[], [], []];
+      let from = now();
+      let last: number | undefined;
+      const start = now();
+      for (let warm = true; calls.length < 120;) {
+        await frames(1);
+        const at = now();
+        if (warm && at - start > 500) [warm, last, from] = [false, undefined, at];
+        const query = !warm && timer ? gl.createQuery() : null;
+        if (query) gl.beginQuery(timer!.TIME_ELAPSED_EXT, query);
+        submit();
+        if (query) gl.endQuery(timer!.TIME_ELAPSED_EXT);
+        if (!warm) {
+          calls.push(now() - at);
+          if (last !== undefined) interval.push(at - last);
+          if (query) queries.push(query);
+        }
+        last = at;
+      }
+      const to = now();
+      const card: number[] = [];
+      for (const deadline = now() + 3000; queries.length > 0 && now() < deadline; await frames(1))
+        while (queries.length > 0 && gl.getQueryParameter(queries[0]!, gl.QUERY_RESULT_AVAILABLE)) {
+          card.push(Number(gl.getQueryParameter(queries[0]!, gl.QUERY_RESULT)) / 1e6);
+          gl.deleteQuery(queries.shift()!);
+        }
+      const whole = card.length === calls.length && !gl.getParameter(timer!.GPU_DISJOINT_EXT);
+      return { calls: spread(calls), card: whole ? spread(card) : null, interval: spread(interval), from, to };
+    };
+    return { phases, running: await run() };
   } finally {
     stage.dispose();
   }
@@ -215,7 +336,7 @@ export async function frameRate(
   seconds: number,
   width: number,
   height: number,
-): Promise<{ gpu: string; frames: number; mean: number; p5: number; current: number }> {
+): Promise<{ gpu: string; frames: number; mean: number; p5: number; current: number; from: number; to: number; pace: Pace }> {
   const stage = await openStage(scene, { quality, mode: 'light', width, height, fullWindow: true });
   try {
     await stage.renderer.ready?.();
@@ -223,6 +344,8 @@ export async function frameRate(
     const gl = stage.spy.gl.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const idle: number[] = [];
+    while (idle.length < 60) idle.push(await new Promise<number>((resolve) => requestAnimationFrame(resolve)));
     let last = performance.now();
     let sinceEmit = 0;
     const times: number[] = [];
@@ -250,7 +373,17 @@ export async function frameRate(
     const sorted = [...deltas].sort((a, b) => a - b);
     const mean = deltas.reduce((a, b) => a + b, 0) / Math.max(1, deltas.length);
     const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0;
-    return { gpu, frames: times.length, mean: 1000 / mean, p5: p95 > 0 ? 1000 / p95 : 0, current: stage.renderer.fps().current };
+    const to = performance.timeOrigin + performance.now();
+    return {
+      gpu,
+      frames: times.length,
+      mean: 1000 / mean,
+      p5: p95 > 0 ? 1000 / p95 : 0,
+      current: stage.renderer.fps().current,
+      from: to - seconds * 1000,
+      to,
+      pace: paceOf(times, idle),
+    };
   } finally {
     stage.dispose();
   }

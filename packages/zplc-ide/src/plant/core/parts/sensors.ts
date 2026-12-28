@@ -144,12 +144,11 @@ export const sensorParts: readonly RuntimePartDefinition[] = [
     {
       en:
         'Detects metal items only; plastic items, boxes and pallets pass unseen; the floor and belts never count. The sensing range ' +
-        'starts heightM above the part position and runs along +x for rangeM; the 3D view draws it as a line. Signal: detect. ' +
-        'Faults: stuckOn, stuckOff.',
+        'starts heightM above the part position and runs along +x for rangeM. Signal: detect. Faults: stuckOn, stuckOff.',
       es:
         'Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas pasan sin ser vistas; el piso y las cintas ' +
         'nunca cuentan. La zona de detección empieza a heightM sobre la posición del componente y corre a lo largo de +x durante ' +
-        'rangeM; la vista 3D la dibuja como una línea. Señal: detect. Fallas: stuckOn, stuckOff.',
+        'rangeM. Señal: detect. Fallas: stuckOn, stuckOff.',
     },
     inductive,
   ),
@@ -161,10 +160,10 @@ export const sensorParts: readonly RuntimePartDefinition[] = [
     {
       en:
         'Detects any item or pallet, metal or not; the floor and belts never count. The sensing range starts heightM above the part ' +
-        'position and runs along +x for rangeM; the 3D view draws it as a line. Signal: detect. Faults: stuckOn, stuckOff.',
+        'position and runs along +x for rangeM. Signal: detect. Faults: stuckOn, stuckOff.',
       es:
         'Detecta cualquier pieza o tarima, sea metálica o no; el piso y las cintas nunca cuentan. La zona de detección empieza a ' +
-        'heightM sobre la posición del componente y corre a lo largo de +x durante rangeM; la vista 3D la dibuja como una línea. ' +
+        'heightM sobre la posición del componente y corre a lo largo de +x durante rangeM. ' +
         'Señal: detect. Fallas: stuckOn, stuckOff.',
     },
     capacitive,

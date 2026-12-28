@@ -9,6 +9,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { CONVEYORS } from './conveyors';
 import { FLOW } from './flow';
+import { planOf } from './layout';
 import { MANIPULATORS } from './manipulators';
 import { OPERATOR } from './operator';
 import { PROCESS } from './process';
@@ -20,7 +21,7 @@ import { STATIONS } from './stations';
 export { BELT } from './conveyors';
 export { EMITTER } from './flow';
 export { PUSH_BUTTON } from './operator';
-export { SENSOR, sensorMount } from './sensors';
+export { beamHit, beamSpot, SENSOR, sensorMount } from './sensors';
 export { pieceExtent, rotate, type ModelContext, type Piece, type PieceShape, type Section } from './shared';
 
 /** The families in the order of plan-vis C1 to C7. */
@@ -30,6 +31,37 @@ export const FAMILIES: readonly ModelFamily[] = [CONVEYORS, FLOW, SENSORS, OPERA
 export const MODELS: ModelFamily = Object.assign({}, ...FAMILIES);
 
 const STILL: ModelContext = { travel: 0 };
+
+/**
+ * What the other parts of a scene mean to the model of `view`: where it is mounted, the station it stands in, what is in its way. `parts`
+ * is the scene at rest, not of this moment, and its plan is made once for the list: `planScene` makes it with the strokes of what moves.
+ */
+export function contextOf(view: PartView, parts: readonly PartView[], travel = 0): ModelContext {
+  const { belts, gates, ways } = planScene(parts);
+  const [layout, gate] = [belts.get(view.id), gates.get(view.id)];
+  return { ...placeOf(view, parts), travel, ...(layout ? { layout } : {}), ...(gate ? { gate } : {}), ...ways.get(view.id) };
+}
+export const planScene = (parts: readonly PartView[], strokes?: readonly PartView[]) =>
+  planOf(
+    parts,
+    (view, towards, way) => {
+      // The plate and the cable of a sensor may be on either side of it: what is laid out round it leaves both free.
+      const eyes: ReadonlyArray<Vec3 | undefined> = view.part === 'sensor' && !towards ? EYES : [towards];
+      const pieces = eyes.map((eye) => partModel(view, { ...placeOf(view, parts), eye, ...way }));
+      return pieces[0] ? pieces.flatMap((all) => all ?? []) : null;
+    },
+    strokes,
+  );
+const EYES: readonly Vec3[] = [
+  [1, 0, -1],
+  [-1, 0, 1],
+];
+const placeOf = (view: PartView, parts: readonly PartView[]): ModelContext => ({
+  travel: 0,
+  mount: sensorMount(view, parts),
+  station: controlStation(view, parts),
+  parts,
+});
 
 /** The pieces of a part view, or null for a part kind drawn as a single shape. */
 export function partModel(view: PartView, context: ModelContext = STILL): Piece[] | null {
@@ -41,7 +73,7 @@ export function partModel(view: PartView, context: ModelContext = STILL): Piece[
  * other parts of the snapshot, a sensor is measured on the bracket that mounts it to a belt.
  */
 export function modelBounds(view: PartView, parts: readonly PartView[] = []): { min: Vec3; max: Vec3 } | null {
-  const pieces = partModel(view, { travel: 0, mount: sensorMount(view, parts), station: controlStation(view, parts) });
+  const pieces = partModel(view, contextOf(view, parts));
   if (!pieces || pieces.length === 0) return null;
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];

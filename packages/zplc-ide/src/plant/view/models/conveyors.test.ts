@@ -9,9 +9,9 @@ import beltScene from '../../../../plant-scenes/belt-to-sensor/scene.json';
 import chainScene from '../../../../plant-scenes/height-sorting-chain/scene.json';
 import liftScene from '../../../../plant-scenes/lift-stacking/scene.json';
 import tableScene from '../../../../plant-scenes/height-sorting-turntable/scene.json';
-import { levellingLeg, slotted, type Piece } from './shared';
+import { levellingLeg, slotted } from './shared';
 import { BELT, CHAIN, CONVEYORS, CURVE, LIFT, ROLLER } from './conveyors';
-import { modelBounds, partModel, pieceExtent } from './index';
+import { contextOf, modelBounds, partModel, pieceExtent, type Piece } from './index';
 import { beltToSensor, bottom, shown, slot, top } from './models.fixtures';
 
 const plant = beltToSensor();
@@ -91,9 +91,11 @@ describe('conveyor models (VIS-014)', () => {
     // scene stays as it was (VIS-002).
     const railZ = belt.pose.size[2] / 2 + rail.width / 2;
     const bounds = modelBounds(belt)!;
-    const ends = length / 2 + 0.008; // the end caps, 8 mm wider than the drums
+    const ends = length / 2; // the end caps stood 8 mm out, into the belt that a belt hands its load to (PL-11)
     const expected = [-ends, ends, -belt.pose.p[1], -railZ - 0.04, railZ + 0.04];
-    [bounds.min[0], bounds.max[0], bounds.min[1], bounds.min[2], bounds.max[2]].forEach((v, i) => expect(v).toBeCloseTo(expected[i]!, 9));
+    [bounds.min[0], bounds.max[0], bounds.min[1], bounds.min[2], bounds.max[2]].forEach((v, i) =>
+      expect(Math.abs(v - expected[i]!)).toBeLessThanOrEqual(0.0045),
+    );
   });
 
   it('VIS-014 a belt close to the floor has no legs', async () => {
@@ -102,23 +104,126 @@ describe('conveyor models (VIS-014)', () => {
     expect(partModel(low)!.some((p) => p.slot.startsWith('leg-'))).toBe(false);
   });
 
-  it('VIS-016 a stopped belt shows no direction mark; a running one shows marks that point its way and travel with the band', async () => {
+  // The marks were white triangles the size of a hand that travelled with every belt (T13): with motion on, the band, its joint
+  // and the motor say that it runs, and the marks are left to the modes that draw no motion or no colour (PL-24).
+  it('PL-24 arrow heads lie on a running belt only where still marks are asked for: they point its way and stand still', async () => {
     const belt = (await plant.views()).belt!;
-    expect(shown(partModel(belt)!, 'mark-')).toEqual([]);
-    const running = { ...belt, state: { ...belt.state, speedMps: 0.5 } };
-    const at0 = shown(partModel(running, { travel: 0 })!, 'mark-');
-    const at1 = shown(partModel(running, { travel: 0.1 })!, 'mark-');
-    expect(at0.length).toBeGreaterThan(4);
-    expect(at0.every((m) => m.yaw === Math.PI / 2)).toBe(true);
-    const x = (marks: Piece[], s: string) => marks.find((m) => m.slot === s)?.at[0];
-    expect(x(at1, 'mark-3')! - x(at0, 'mark-3')!).toBeCloseTo(0.1, 9);
-    // Each mark stays on the band, wrapping round at the end.
-    const length = belt.pose.size[0];
-    for (const travel of [0, 0.7, 5.3, -2])
-      for (const m of shown(partModel(running, { travel })!, 'mark-'))
-        expect(Math.abs(m.at[0]) + BELT.markRadius).toBeLessThanOrEqual(length / 2 + 1e-9);
-    const back = { ...belt, state: { ...belt.state, speedMps: -0.5 } };
-    expect(shown(partModel(back)!, 'mark-').every((m) => m.yaw === -Math.PI / 2)).toBe(true);
+    const at = (speedMps: number, context: object) =>
+      shown(partModel({ ...belt, state: { ...belt.state, speedMps } }, { travel: 0, ...context })!, 'mark-');
+    expect(at(0.5, {})).toEqual([]);
+    expect(at(0, { stillMarks: true })).toEqual([]);
+    const marks = at(0.5, { stillMarks: true });
+    expect(marks.length).toBeGreaterThanOrEqual(3);
+    expect(marks.every((m) => m.yaw === Math.PI / 2)).toBe(true);
+    expect(at(0.5, { stillMarks: true, travel: 0.17 })).toEqual(marks);
+    expect(at(-0.5, { stillMarks: true }).every((m) => m.yaw === -Math.PI / 2)).toBe(true);
+    // Of a sensible size: a tenth of the band or less, and never past its ends.
+    const [length, , width] = belt.pose.size;
+    for (const m of marks) {
+      expect(2 * BELT.markRadius).toBeLessThanOrEqual(width * 0.16);
+      expect(Math.abs(m.at[0]) + BELT.markRadius).toBeLessThanOrEqual(length / 2 + 1e-9);
+    }
+  });
+
+  it('PL-24 the joint of the band goes round with it: over the top, round the drum and back underneath, always on the band', async () => {
+    const belt = (await plant.views()).belt!;
+    const joint = (travel: number) => slot(partModel(belt, { travel })!, 'joint-0');
+    const [length, thickness, width] = belt.pose.size;
+    const [axle, axis] = [length / 2 - BELT.drum, thickness / 2 - BELT.drum];
+    expect(joint(0.1).at[0] - joint(0).at[0]).toBeCloseTo(0.1, 9);
+    const loop = 4 * axle + 2 * Math.PI * BELT.drum;
+    let under = 0;
+    for (let travel = -1; travel < loop; travel += 0.013) {
+      const { at, shape } = joint(travel);
+      const past = Math.max(0, Math.abs(at[0]) - axle);
+      const off = past > 0 ? Math.hypot(past, at[1] - axis) : Math.abs(at[1] - axis);
+      expect(Math.abs(off - BELT.drum)).toBeLessThan(0.002);
+      expect((shape as unknown as { size: number[] }).size[2]).toBeLessThanOrEqual(width);
+      if (at[1] < axis) under += 1;
+    }
+    expect(under).toBeGreaterThan(50);
+    expect(joint(loop).at.map((v) => Number(v.toFixed(6)))).toEqual(joint(0).at.map((v) => Number(v.toFixed(6))));
+  });
+
+  // F5: with one joint on the loop, half the time it was underneath, and an empty belt that ran looked like one that stands.
+  it('PL-24 VIS-003 wherever the band is, a joint of it lies whole on top, so an empty belt that runs always shows it', async () => {
+    const belt = (await plant.views()).belt!;
+    const size = belt.pose.size;
+    for (const length of [0.6, 1, 1.5, 2, 3, 5]) {
+      const view = { ...belt, pose: { ...belt.pose, size: [length, size[1], size[2]] as const } };
+      for (let travel = 0; travel < 2 * length + 0.4; travel += 0.021) {
+        const strips = partModel(view, { travel })!.filter((p) => p.slot.startsWith('joint-') && p.at[1] > size[1] / 2);
+        const flat = strips.filter((p) => Math.abs(p.at[0]) < length / 2 - BELT.drum);
+        expect(flat.length, `${length} m after ${travel.toFixed(2)}`).toBeGreaterThanOrEqual(BELT.joint.strips);
+      }
+    }
+  });
+
+  it('PL-10 a gear motor under the end of the belt drives it: hung from both rails, wired from the floor, its fan turning', async () => {
+    const v = await plant.views();
+    const belt = v.belt!;
+    const drawn = (travel: number) => partModel(belt, contextOf(belt, Object.values(v), travel))!;
+    const pieces = drawn(0);
+    const plate = slot(pieces, 'drive-plate');
+    expect(top(plate)).toBeCloseTo(bottom(slot(pieces, 'rail-a')), 9);
+    expect(top(slot(pieces, 'drive-neck'))).toBeCloseTo(bottom(plate), 9);
+    expect(slot(pieces, 'motor-gearbox').at[0]).toBeGreaterThan(belt.pose.size[0] / 4); // at the end the load goes to
+    // Its cable reaches the floor; nothing of it does otherwise, and nothing reaches up to the band.
+    const drive = pieces.filter((p) => /^(motor|drive)-/.test(p.slot));
+    for (const p of drive) {
+      expect(bottom(p)).toBeGreaterThan(-belt.pose.p[1] + 0.1);
+      expect(top(p)).toBeLessThan(belt.pose.size[1] / 2 - 2 * BELT.drum);
+    }
+    expect(bottom(slot(pieces, 'cable')) + belt.pose.p[1]).toBeGreaterThanOrEqual(-1e-6);
+    expect(bottom(slot(pieces, 'cable')) + belt.pose.p[1]).toBeLessThan(0.01);
+    expect(slot(drawn(0.05), 'motor-fan').q).not.toEqual(slot(pieces, 'motor-fan').q);
+    // A belt too near the floor for it has none.
+    const low = { ...belt, pose: { ...belt.pose, p: [0, 0.2, 0] as const } };
+    expect(partModel(low, contextOf(low, []))!.some((p) => p.slot === 'motor-gearbox')).toBe(false);
+  });
+
+  it('PL-07 a belt that runs is built once: its still pieces are the same ones while its joint and its fan go round', async () => {
+    const v = await plant.views();
+    const context = contextOf(v.belt!, Object.values(v));
+    const kept = {};
+    const drawn = (travel: number) => partModel(v.belt!, { ...context, travel, kept })!;
+    const [first, next] = [drawn(0.1), drawn(0.7)];
+    const other = next.filter((p) => !first.includes(p)).map((p) => p.slot);
+    expect(new Set(other.map((s) => s.replace(/-\d+$/, '')))).toEqual(new Set(['joint', 'motor-fan']));
+    const bySlot = (pieces: Piece[]) => new Map(pieces.map((p) => [p.slot, p]));
+    const fresh = bySlot(partModel(v.belt!, { ...context, travel: 0.7 })!);
+    expect(next).toHaveLength(fresh.size);
+    for (const p of next) expect(p).toEqual(fresh.get(p.slot)!); // and none of them is out of date
+    const stopped = { ...v.belt!, state: { ...v.belt!.state, speedMps: 0 } };
+    const running = { ...v.belt!, state: { ...v.belt!.state, speedMps: 0.5 } };
+    const role = (view: PartView) => partModel(view, { ...context, kept })!.find((p) => p.slot === 'band')!.role;
+    expect([role(stopped), role(running), role(stopped)]).toEqual(['band', 'bandRun', 'band']);
+  });
+
+  it('PL-11 the motor goes to the other end, else to the middle, where something stands in its way', async () => {
+    const v = await plant.views();
+    const belt = v.belt!;
+    const others = Object.values(v);
+    const block = (id: string, p: [number, number, number], size: [number, number, number]): PartView => ({
+      ...belt,
+      id,
+      part: 'stop-blade',
+      pose: { ...belt.pose, id, p, size },
+    });
+    const gearbox = (parts: PartView[]) => partModel(belt, contextOf(belt, parts))!.find((p) => p.slot === 'motor-gearbox')?.at[0];
+    expect(gearbox([...others, block('k', [1, 0.3, 0], [0.2, 0.3, 0.4])])).toBeLessThan(0);
+    const both = [block('k', [1, 0.3, 0], [0.2, 0.3, 0.4]), block('l', [-1, 0.3, 0], [0.2, 0.3, 0.4])];
+    expect(gearbox([...others, ...both])).toBeCloseTo(0.525, 3); // between two pairs of legs
+    expect(gearbox([...others, block('k', [0, 0.3, 0], [2, 0.3, 0.6])])).toBeUndefined(); // no room at all
+  });
+
+  it('PL-10 a guide runs only along a side where nothing passes', async () => {
+    const v = await plant.views();
+    const belt = v.belt!;
+    const others = Object.values(v);
+    const guides = shown(partModel(belt, contextOf(belt, others))!, 'guide-').map((p) => p.slot);
+    expect(guides.length).toBeGreaterThan(3);
+    expect(guides.every((s) => !s.includes('--1'))).toBe(true); // the sensor looks across from the other side
   });
 });
 
@@ -155,6 +260,8 @@ const feetOnFloor = (view: PartView, pieces: readonly Piece[]) => {
   for (const foot of feet) expect(bottom(foot)).toBeCloseTo(-view.pose.p[1], 9);
 };
 const running = (view: PartView, speedMps = 0.5): PartView => ({ ...view, state: { ...view.state, speedMps } });
+/** From the middle of an arrow head to its farthest corner. */
+const markReach = ({ shape }: Piece) => (shape.kind === 'extrusion' ? Math.max(...shape.section.map(([a, b]) => Math.hypot(a, b))) : NaN);
 
 describe('roller conveyor model (VIS-014, VIS-016)', () => {
   it('VIS-014 a roller conveyor is steel rollers standing proud of two slotted side frames, on levelling legs', async () => {
@@ -182,24 +289,41 @@ describe('roller conveyor model (VIS-014, VIS-016)', () => {
     expect(bounds.max[1]).toBeCloseTo(thickness / 2, 9);
   });
 
-  it('VIS-016 a stopped roller conveyor shows no direction mark; a running one shows marks that point its way and travel', async () => {
+  // PL-24 took the travelling arrow heads away: the rollers themselves are seen to turn, as the joint of a belt is seen to go round.
+  it('PL-24 VIS-016 a running roller conveyor is known by its rollers: the key in each turns with the load', async () => {
     const view = await viewOf(lineScene, 'roller');
-    expect(shown(partModel(view)!, 'mark-')).toEqual([]);
-    const at0 = shown(partModel(running(view), { travel: 0 })!, 'mark-');
-    const at1 = shown(partModel(running(view), { travel: 0.1 })!, 'mark-');
-    expect(at0.length).toBeGreaterThanOrEqual(5);
-    expect(at0.every((m) => m.yaw === Math.PI / 2 && m.at[1] > view.pose.size[1] / 2)).toBe(true);
-    const x = (marks: Piece[], s: string) => marks.find((m) => m.slot === s)!.at[0];
-    expect(x(at1, 'mark-2') - x(at0, 'mark-2')).toBeCloseTo(0.1, 9);
-    expect(shown(partModel(running(view, -0.5))!, 'mark-').every((m) => m.yaw === -Math.PI / 2)).toBe(true);
+    const keys = (travel: number) => shown(partModel(running(view), { travel })!, 'key-');
+    const angle = (p: Piece) => 2 * Math.atan2(p.q![2], p.q![3]);
+    const rollers = partModel(view)!.filter((p) => p.slot.startsWith('roller-'));
+    expect(keys(0).length).toBe(rollers.length);
+    for (const [k, key] of keys(0).entries()) {
+      expect(key.at).toEqual(rollers[k]!.at);
+      const out = Math.max(...(key.shape.kind === 'box' ? key.shape.size.slice(0, 2) : [0])) / 2 - ROLLER.radius;
+      expect(out).toBeGreaterThan(0.0005); // it stands out of the roller, and no item feels it
+      expect(out).toBeLessThan(0.003);
+    }
+    // The top of a roller goes the way of the load: forward is clockwise about +z.
+    expect(angle(keys(0.01)[0]!) - angle(keys(0)[0]!)).toBeCloseTo(-0.01 / ROLLER.radius, 6);
+    expect(shown(partModel(running(view), { travel: 0.1 })!, 'mark-')).toEqual([]);
   });
 
-  it("VIS-016 a running roller conveyor shows marks bigger than a belt's, so the change reads from the scene's first view", async () => {
+  it('PL-24 with still marks asked for, arrow heads of the size of those of a belt lie on it and point its way', async () => {
     const view = await viewOf(lineScene, 'roller');
-    const marks = shown(partModel(running(view))!, 'mark-');
-    expect(marks.length).toBeGreaterThanOrEqual(5);
-    for (const m of marks) expect(m.shape).toMatchObject({ radius: ROLLER.mark.radius });
-    expect(ROLLER.mark.radius).toBeGreaterThanOrEqual(1.5 * BELT.markRadius);
+    const marks = (v: PartView, travel = 0) => shown(partModel(v, { travel, stillMarks: true })!, 'mark-');
+    expect(marks(view)).toEqual([]);
+    expect(marks(running(view)).length).toBeGreaterThanOrEqual(3);
+    expect(marks(running(view)).every((m) => m.yaw === Math.PI / 2 && m.at[1] > view.pose.size[1] / 2)).toBe(true);
+    for (const m of marks(running(view))) expect(markReach(m)).toBeLessThanOrEqual(1.4 * BELT.markRadius);
+    // White on bright steel is not seen: each lies on a dark one, a little larger.
+    const rims = shown(partModel(running(view), { travel: 0, stillMarks: true })!, 'rim-mark-');
+    expect(rims.map((p) => [p.at[0], p.yaw, p.role])).toEqual(marks(running(view)).map((p) => [p.at[0], p.yaw, 'collar']));
+    for (const [k, rim] of rims.entries()) expect(markReach(rim)).toBeGreaterThan(1.3 * markReach(marks(running(view))[k]!));
+    expect(marks(running(view), 0.1)).toEqual(marks(running(view)));
+    expect(marks(running(view, -0.5)).every((m) => m.yaw === -Math.PI / 2)).toBe(true);
+    // The rollers do not turn then: while it runs, the key of each is up, where it is seen, and flat while it does not.
+    const tall = (v: PartView) =>
+      shown(partModel(v, { travel: 0, stillMarks: true })!, 'key-').map((p) => pieceExtent(p)[1] > ROLLER.radius);
+    expect([new Set(tall(running(view))), new Set(tall(view))]).toEqual([new Set([true]), new Set([false])]);
   });
 });
 
@@ -241,24 +365,37 @@ describe('curved conveyor model (VIS-014, VIS-016)', () => {
     expect(bounds.max[2]).toBeLessThan(0.2);
   });
 
-  it('VIS-016 a running curved conveyor shows marks along its centreline that point along the arc and travel round it', async () => {
+  it('PL-24 VIS-016 a running curved conveyor shows the joints of its band go round the arc, the way of the load', async () => {
     const view = await viewOf(lineScene, 'arc');
-    expect(shown(partModel(view)!, 'mark-')).toEqual([]);
     const centre = (view.state.radius as number) - view.pose.size[0] / 2;
-    const at0 = shown(partModel(running(view), { travel: 0 })!, 'mark-');
-    const at1 = shown(partModel(running(view), { travel: 0.1 })!, 'mark-');
-    expect(at0.length).toBeGreaterThanOrEqual(4);
-    for (const m of at0) {
-      expect(Math.hypot(m.at[0], m.at[2])).toBeCloseTo(centre, 9);
-      // The arrow's tip, (sin yaw, cos yaw), is along the arc: square to the radius.
-      expect(m.at[0] * Math.sin(m.yaw) + m.at[2] * Math.cos(m.yaw)).toBeCloseTo(0, 9);
+    const joints = (travel: number) => shown(partModel(running(view), { travel })!, 'joint-');
+    expect(joints(0).length).toBeGreaterThanOrEqual(1);
+    for (const travel of [0, 0.2, 0.5, 0.9]) {
+      expect(joints(travel).length).toBeGreaterThanOrEqual(1); // one is on top wherever the band is
+      for (const p of joints(travel)) expect(Math.hypot(p.at[0], p.at[2])).toBeCloseTo(centre, 9);
     }
-    // Forward runs from the 'in' end (on -z) to the 'out' end (on +x) of a right-hand curve: x grows, and the tip leads.
-    const a = at0.find((m) => m.slot === 'mark-1')!;
-    const b = at1.find((m) => m.slot === 'mark-1')!;
-    expect(Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2])).toBeCloseTo(0.1, 2);
+    // Forward runs from the 'in' end (on -z) to the 'out' end (on +x) of a right-hand curve: x grows.
+    const [a, b] = [joints(0)[0]!, joints(0.05).find((p) => p.slot === joints(0)[0]!.slot)!];
     expect(b.at[0]).toBeGreaterThan(a.at[0]);
-    expect((b.at[0] - a.at[0]) * Math.sin(a.yaw) + (b.at[2] - a.at[2]) * Math.cos(a.yaw)).toBeGreaterThan(0);
+    expect(Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2])).toBeCloseTo(0.05, 3);
+    expect(slot(partModel(running(view))!, 'band').role).toBe('bandRun');
+    expect(shown(partModel(running(view))!, 'mark-')).toEqual([]);
+  });
+
+  it('PL-24 with still marks asked for, arrow heads along its centreline point along the arc and stand still', async () => {
+    const view = await viewOf(lineScene, 'arc');
+    const marks = (v: PartView, travel = 0) => shown(partModel(v, { travel, stillMarks: true })!, 'mark-');
+    expect(marks(view)).toEqual([]);
+    const centre = (view.state.radius as number) - view.pose.size[0] / 2;
+    expect(marks(running(view)).length).toBeGreaterThanOrEqual(2);
+    for (const m of marks(running(view))) {
+      expect(Math.hypot(m.at[0], m.at[2])).toBeCloseTo(centre, 9);
+      // The arrow's tip, (sin yaw, cos yaw), is along the arc: square to the radius, towards the end on +x.
+      expect(m.at[0] * Math.sin(m.yaw) + m.at[2] * Math.cos(m.yaw)).toBeCloseTo(0, 9);
+      expect(Math.sin(m.yaw)).toBeGreaterThan(0);
+      expect(markReach(m)).toBeLessThanOrEqual(1.4 * BELT.markRadius);
+    }
+    expect(marks(running(view), 0.1)).toEqual(marks(running(view)));
   });
 });
 
@@ -299,18 +436,31 @@ describe('chain transfer model (VIS-014, VIS-016)', () => {
     expect(lift('strand-0')).toBeCloseTo(CHAIN.lift + CHAIN.sink, 9);
   });
 
-  it('VIS-016 a running chain transfer shows marks along its rollers lowered, and across along its strands raised', async () => {
+  it('PL-24 VIS-016 a running chain transfer turns its rollers while lowered, and moves the links of its strands raised', async () => {
     const lowered = await viewOf(chainScene, 'chain', { 'Chain1.run': true }, 600);
-    const along = shown(partModel(lowered)!, 'mark-');
-    expect(along.length).toBeGreaterThanOrEqual(2);
-    expect(along.every((m) => m.yaw === Math.PI / 2 && m.at[2] === 0)).toBe(true);
-    expect(shown(partModel({ ...lowered, state: { ...lowered.state, speedMps: 0 } })!, 'mark-')).toEqual([]);
     const raised = await viewOf(chainScene, 'chain', { 'Chain1.lift': true, 'Chain1.moveRight': true }, 1500);
     expect(raised.state.axis).toBe('z');
     expect(raised.state.speedMps).toBeGreaterThan(0);
-    const across = shown(partModel(raised)!, 'mark-');
-    expect(across.length).toBeGreaterThanOrEqual(2);
-    expect(across.every((m) => m.yaw === 0 && m.at[0] === 0)).toBe(true);
+    const at = (view: PartView, prefix: string, travel: number) => shown(partModel(view, { travel })!, prefix);
+    expect(at(lowered, 'key-', 0.01)).not.toEqual(at(lowered, 'key-', 0));
+    expect(at(lowered, 'link-', 0.01)).toEqual(at(lowered, 'link-', 0));
+    expect(at(raised, 'key-', 0.01)).toEqual(at(raised, 'key-', 0));
+    const [a, b] = [at(raised, 'link-', 0), at(raised, 'link-', 0.01)];
+    expect(a.length).toBeGreaterThanOrEqual(6);
+    expect(b[1]!.at[2] - a[1]!.at[2]).toBeCloseTo(0.01, 9);
+    for (const link of a) expect(Math.abs(link.at[2]) + pieceExtent(link)[2]).toBeLessThanOrEqual(raised.pose.size[2] / 2 + 1e-9);
+    expect([...at(lowered, 'mark-', 0), ...at(raised, 'mark-', 0)]).toEqual([]);
+  });
+
+  it('PL-24 with still marks asked for, they lie along its rollers lowered, and across along its strands raised', async () => {
+    const lowered = await viewOf(chainScene, 'chain', { 'Chain1.run': true }, 600);
+    const raised = await viewOf(chainScene, 'chain', { 'Chain1.lift': true, 'Chain1.moveRight': true }, 1500);
+    const marks = (view: PartView) => shown(partModel(view, { travel: 0, stillMarks: true })!, 'mark-');
+    expect(marks(lowered).length).toBeGreaterThanOrEqual(1);
+    expect(marks(lowered).every((m) => m.yaw === Math.PI / 2 && m.at[2] === 0)).toBe(true);
+    expect(marks({ ...lowered, state: { ...lowered.state, speedMps: 0 } })).toEqual([]);
+    expect(marks(raised).length).toBeGreaterThanOrEqual(1);
+    expect(marks(raised).every((m) => m.yaw === 0 && m.at[0] === 0)).toBe(true);
   });
 });
 
@@ -351,6 +501,19 @@ describe('turntable model (VIS-014, VIS-016)', () => {
     expect(Math.abs(turned)).toBeCloseTo(Math.PI / 2, 2);
   });
 
+  it('PL-24 an arrow head is longer than it is wide, and has one tip, so it reads one way from every side of the view', async () => {
+    const v = await plant.views();
+    const mark = partModel(running(v.belt!), { travel: 0, stillMarks: true })!.find((p) => p.slot.startsWith('mark-'))!;
+    if (mark.shape.kind !== 'extrusion') throw new Error('an arrow is an outline');
+    const [across, along] = [0, 1].map((i) => mark.shape.kind === 'extrusion' && mark.shape.section.map((p) => p[i]!)) as [
+      number[],
+      number[],
+    ];
+    const size = (values: number[]) => Math.max(...values) - Math.min(...values);
+    expect(size(along) / size(across)).toBeGreaterThan(1.2);
+    expect(along.filter((v2) => v2 === Math.max(...along))).toHaveLength(1);
+  });
+
   it('VIS-016 a turntable carries one arrow along its rollers, so the turned platform shows its quarter turn', async () => {
     const centre = await viewOf(tableScene, 'table');
     const right = await viewOf(tableScene, 'table', { 'Table1.toRight': true }, 2000);
@@ -359,12 +522,16 @@ describe('turntable model (VIS-014, VIS-016)', () => {
     expect(Math.abs(yawOf(right) - yawOf(centre))).toBeCloseTo(Math.PI / 2, 2);
   });
 
-  it('VIS-016 a stopped turntable shows no direction mark; a running one shows marks along its platform', async () => {
+  it('PL-24 VIS-016 a running turntable turns its rollers; its still marks lie on both sides of its own arrow', async () => {
     const view = await viewOf(tableScene, 'table');
-    expect(shown(partModel(view)!, 'mark-')).toEqual([]);
-    const marks = shown(partModel(running(view))!, 'mark-');
-    expect(marks.length).toBeGreaterThanOrEqual(2);
-    expect(marks.every((m) => m.yaw === Math.PI / 2 && m.at[2] === 0)).toBe(true);
+    const keys = (travel: number) => shown(partModel(running(view), { travel })!, 'key-');
+    expect(keys(0).length).toBeGreaterThanOrEqual(5);
+    expect(keys(0.01)).not.toEqual(keys(0));
+    expect(shown(partModel(running(view))!, 'mark-')).toEqual([]);
+    const still = (v: PartView) => shown(partModel(v, { travel: 0, stillMarks: true })!, 'mark-');
+    expect(still(view)).toEqual([]);
+    expect(still(running(view)).length).toBeGreaterThanOrEqual(2);
+    expect(still(running(view)).every((m) => m.yaw === Math.PI / 2 && Math.abs(m.at[2]) > 0.21 * view.pose.size[0])).toBe(true);
   });
 
   it(
@@ -498,11 +665,15 @@ describe('lift model (VIS-014, VIS-016)', () => {
     box(high).forEach((v, i) => expect(v).toBeCloseTo(box(low)[i]!, 9));
   });
 
-  it('VIS-016 a stopped lift shows no direction mark; a running one shows marks on its platform that point its way', async () => {
+  it('PL-24 VIS-016 the platform of a running lift is a belt that runs: its joint goes round, and its arrows are still marks', async () => {
     const view = await viewOf(liftScene, 'lift');
-    expect(shown(partModel(view)!, 'mark-')).toEqual([]);
-    const marks = shown(partModel(running(view))!, 'mark-');
-    expect(marks.length).toBeGreaterThanOrEqual(3);
+    const drawn = (context: { travel: number; stillMarks?: boolean }, v = running(view)) => partModel(v, context)!;
+    expect(shown(drawn({ travel: 0.1 }), 'joint-')).not.toEqual(shown(drawn({ travel: 0 }), 'joint-'));
+    expect(slot(drawn({ travel: 0 }), 'band').role).toBe('bandRun');
+    expect(shown(drawn({ travel: 0 }), 'mark-')).toEqual([]);
+    const marks = shown(drawn({ travel: 0, stillMarks: true }), 'mark-');
+    expect(marks.length).toBeGreaterThanOrEqual(2);
     expect(marks.every((m) => m.yaw === Math.PI / 2)).toBe(true);
+    expect(shown(drawn({ travel: 0, stillMarks: true }, view), 'mark-')).toEqual([]);
   });
 });

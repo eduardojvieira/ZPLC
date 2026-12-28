@@ -1,8 +1,8 @@
 import type * as THREE_NS from 'three';
-import type { BodyPose, PartView, PlantSceneFile, PlantSnapshot } from '../contracts';
+import type { BodyPose, PartView, PlantSceneFile, PlantSnapshot, Vec3 } from '../contracts';
 import {
+  aimCamera,
   cameraFromPreset,
-  cameraPosition,
   firstViewCamera,
   fitCamera,
   FOV_DEG,
@@ -12,6 +12,8 @@ import {
   type Bounds,
   type CameraState,
 } from './camera';
+import { cartonMesh, type CartonMesh } from './carton';
+import { NAIL_COLOUR, NAILS, palletNailMatrices, workpieceMesh } from './goods';
 import { paletteFor, type Palette } from './displayModes';
 import {
   crateWallMatrices,
@@ -23,13 +25,19 @@ import {
   partDecor,
   partShape,
   snapshotBounds,
+  drawnPoints,
   type Decor,
   type ShapeSpec,
 } from './geometry';
-import { epoxyFloor, partColour, roleLook, type Role, type Skin } from './look';
-import { controlStation } from './controlStations';
-import { partModel, sensorMount, type Piece, type PieceShape, type Section } from './models';
+import { engravedTriangles } from './engraving';
+import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
+import { LIGHT, openingView, sunDirection } from './opening';
+import { createBatches, placeOf, samePlace, STILL, type Place } from './batches';
+import { printsOf, type Footprint } from './floor';
+import { beamHit, contextOf, partModel, planScene, type ModelContext, type Piece, type PieceShape, type Section } from './models';
+import { rehearse } from './rehearsal';
 import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
+import { createSurroundings } from './surroundings';
 import { MAP_NAMES, textureUrl, TILE_M, type MapName } from './textures';
 
 type Three = typeof THREE_NS;
@@ -74,15 +82,15 @@ export interface PlantRenderer {
   pick?(ndc: readonly [number, number]): string | null;
   /** Draws a box around one part view, or none (VIS-003: the part named on hover and on focus). */
   setHighlight?(id: string | null): void;
-  /** Where the top of a part view is on the canvas, as fractions of its width and height from the top left, or null. */
-  anchorOf?(id: string): readonly [number, number] | null;
+  /** Where a part view is on the canvas, as fractions of its width and height from the top left (its beam left out), or null. */
+  boxOf?(id: string): readonly [left: number, top: number, right: number, bottom: number] | null;
   orbit(dxDeg: number, dyDeg: number): void;
   pan(dx: number, dz: number): void;
   zoom(factor: number): void;
   onContext(listener: (event: ContextEvent) => void): () => void;
   fps(): { current: number; p5: number };
   /** Draws `snapshot` now and gives what it cost in ms, the GPU's work included; null while the context is lost (PL-01). */
-  measureFrame?(snapshot: PlantSnapshot): number | null;
+  measureFrame?(snapshot: PlantSnapshot, frames?: number): number | null;
   /** Where it looks from, or is moving to, for a renderer that takes its place. */
   viewpoint?(): Viewpoint;
   /** The graphics it draws on. */
@@ -103,9 +111,10 @@ export interface RendererOptions {
   restoreTimeoutMs?: number;
 }
 
-/** three's own add-ons (three/examples/jsm), loaded with it; without them there is no environment map and no bevel. */
+/** What a renderer draws beside the parts; without them (a stand-in for three in a test) there is no hall, no merging and no bevel. */
 export interface RendererAddons {
-  RoomEnvironment?: new () => THREE_NS.Scene;
+  surroundings?: typeof createSurroundings;
+  batches?: typeof createBatches;
   RoundedBoxGeometry?: new (width?: number, height?: number, depth?: number, segments?: number, radius?: number) => THREE_NS.BufferGeometry;
 }
 
@@ -179,6 +188,17 @@ function buildGeometry(THREE: Three, spec: ShapeSpec): THREE_NS.BufferGeometry {
   }
 }
 
+function goodsGeometry(THREE: Three, { position, normal, colour, index }: CartonMesh): THREE_NS.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+  // Each side of the board holds its own piece of the texture, as a unit of the box holds one tile.
+  projectUv(THREE, g);
+  g.setIndex(new THREE.BufferAttribute(index, 1));
+  return g;
+}
+
 /** How much light reaches the faces inside the slots of a profile: a slot reads as a dark groove, as on a real profile (VIS-014). */
 const RECESS_SHADE = 0.3;
 
@@ -218,7 +238,23 @@ export function pieceGeometry(THREE: Three, addons: RendererAddons, shape: Piece
     else if (shape.axis === 'y') g.rotateX(Math.PI / 2);
     return g;
   }
-  const g = new THREE.CylinderGeometry(shape.radius, shape.radius, shape.length, shape.sides ?? 20);
+  if (shape.kind === 'tube') {
+    const path = new THREE.CatmullRomCurve3(
+      shape.points.map((p) => new THREE.Vector3(...p)),
+      false,
+      'catmullrom',
+      0.35,
+    );
+    return new THREE.TubeGeometry(path, Math.min(48, shape.points.length * 6), shape.radius, 7);
+  }
+  if (shape.kind === 'text') {
+    const g = new THREE.BufferGeometry();
+    const position = engravedTriangles(shape.text, shape.height);
+    g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  const g = new THREE.CylinderGeometry(shape.radius, shape.radius, shape.length, shape.sides ?? (shape.radius < 0.02 ? 12 : 28));
   if (shape.axis === 'x') g.rotateZ(Math.PI / 2);
   else if (shape.axis === 'z') g.rotateX(Math.PI / 2);
   return g;
@@ -271,15 +307,25 @@ const DECOR_COLORS: Readonly<Record<string, number>> = {
   'jaw:true': 0xe5e7eb,
 };
 
-/** The light of the scene: direction of the sun, and intensities with and without the environment map (VIS-015). */
-const SUN_DIRECTION = [0.45, 0.8, 0.4] as const;
+/**
+ * The light of the scene (PL-02): the intensities with the room the machines reflect and without it (the low level), so that the levels
+ * of one display mode are about as bright. Where the one key light stands is up to the opening view (`sunDirection`).
+ */
 const LIGHTS = {
   flat: { hemi: Math.PI, sun: 0, sky: 0xffffff, ground: 0xffffff },
-  environment: { hemi: 0.1, sun: 2.2, sky: 0xffffff, ground: 0x8a8f98, environment: 0.45 },
-  plain: { hemi: 1.6, sun: 1.9, sky: 0xffffff, ground: 0x8a8f98 },
+  light: {
+    environment: { hemi: 0.1, sun: 2.2, sky: 0xffffff, ground: 0x8a8f98, environment: 0.6 },
+    plain: { hemi: 1.5, sun: 1.9, sky: 0xffffff, ground: 0x7d828a },
+  },
+  dark: {
+    environment: { hemi: 0.1, sun: 1, sky: 0xdfe8ff, ground: 0x596070, environment: 0.3 },
+    plain: { hemi: 0.95, sun: 0.95, sky: 0xdfe8ff, ground: 0x596070 },
+  },
 } as const;
-/** Where the fog starts and ends, in metres from the camera: the floor fades into the background before its edge. */
+/** Where the haze starts and ends, in metres from the camera, until the hall is placed (surroundings.ts). */
 const FOG = { near: 18, far: 70 } as const;
+/** How soft the edge of a shadow is, in metres, and the least size of a texel of its map. */
+const SHADOW = { edge: 0.03, texel: 0.005 } as const;
 
 function gpuOf(gl: WebGL2RenderingContext): GpuProbe {
   const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -347,7 +393,7 @@ interface TextureSet {
 }
 
 interface ItemLayer {
-  skin: 'cardboard' | 'plastic' | 'metal';
+  skin: ReturnType<typeof itemSkin>;
   material: THREE_NS.MeshStandardMaterial;
   geometry: THREE_NS.BufferGeometry;
   mesh: THREE_NS.InstancedMesh;
@@ -414,14 +460,26 @@ export function createRenderer(
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(6, 12, 8);
   world.add(hemi, sun);
+  // Drawn first and never in the depth buffer, which cannot tell it from what lies a hair over it. What a part has under it, as a stop
+  // that a person sets too low, is hidden by a plane that is not seen, 30 mm down: clear of all that lies on the floor, from anywhere.
   const floorGeometry = new THREE.PlaneGeometry(200, 200);
   const floorMaterial = new THREE.MeshStandardMaterial({ color: palette.floor, roughness: 0.9 });
   floorMaterial.name = 'floor';
-  floorMaterial.envMapIntensity = 0.3; // a matt floor: the room it reflects must not lift a dark floor to grey
+  floorMaterial.depthWrite = false;
   const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+  floor.renderOrder = -10;
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  const groundMaterial = new THREE.MeshBasicMaterial();
+  groundMaterial.colorWrite = false;
+  groundMaterial.depthWrite = true;
+  const ground = new THREE.Mesh(floorGeometry, groundMaterial);
+  ground.renderOrder = -9;
+  ground.position.z = -0.03;
+  floor.add(ground);
   world.add(floor);
+  const surroundings = addons.surroundings?.(THREE, renderer, world, floor);
+  const batches = addons.batches?.(THREE, world);
 
   // Textures (VIS-015): one set per surface, loaded the first time a textured look needs it; each map scales in metres.
   const textureSets = new Map<Skin, TextureSet>();
@@ -488,26 +546,21 @@ export function createRenderer(
     return maps;
   };
 
-  // The environment map (VIS-015): a room generated in code by three's RoomEnvironment, prefiltered once; nothing is loaded.
-  let environment: THREE_NS.Texture | null = null;
-  const environmentMap = (): THREE_NS.Texture | null => {
-    if (environment || !addons.RoomEnvironment) return environment;
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    environment = pmrem.fromScene(new addons.RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
-    return environment;
-  };
-
-  // Items: one instanced mesh per surface (cardboard boxes, plastic workpieces), each scaled per item.
+  // Items: one instanced mesh per surface (cartons, boards, plastic workpieces, metal), each scaled per item.
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const makeLayer = (skin: ItemLayer['skin']): ItemLayer => {
     const material = new THREE.MeshStandardMaterial({
-      roughness: skin === 'cardboard' ? 0.85 : skin === 'metal' ? 0.35 : 0.45,
+      roughness: skin === 'cardboard' || skin === 'carton' ? 0.85 : skin === 'metal' ? 0.35 : 0.45,
       ...NO_Z_FIGHT,
     });
+    // Cartons and workpieces have a shape of their own, whose shades multiply the colour of the item.
+    const made = skin === 'cardboard' || !THREE.BufferGeometry ? null : skin === 'carton' ? cartonMesh() : workpieceMesh(skin);
+    material.vertexColors = made !== null;
+    material.normalScale?.set(0.35, 0.35);
     material.name = `item:${skin}`;
     // A unit box whose faces each hold one tile of the texture, rounded when the add-on is there.
-    const geometry = addons.RoundedBoxGeometry ? new addons.RoundedBoxGeometry(1, 1, 1, 2, 0.04) : unitBox;
+    const geometry =
+      made !== null ? goodsGeometry(THREE, made) : addons.RoundedBoxGeometry ? new addons.RoundedBoxGeometry(1, 1, 1, 2, 0.04) : unitBox;
     const mesh = new THREE.InstancedMesh(geometry, material, 64);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -517,8 +570,8 @@ export function createRenderer(
     world.add(mesh);
     return { skin, material, geometry, mesh, capacity: 64, items: [] };
   };
-  const layers: ItemLayer[] = [makeLayer('cardboard'), makeLayer('plastic'), makeLayer('metal')];
-  const cardboard = layers[0]!;
+  const layers: ItemLayer[] = [makeLayer('carton'), makeLayer('cardboard'), makeLayer('plastic'), makeLayer('metal')];
+  const cardboard = layers[1]!;
   // The four wall bars of every crate (an item drawn open, VIS-003): cardboard, matrices from `crateWallMatrices`.
   let wallCapacity = 16;
   let walls = new THREE.InstancedMesh(unitBox, cardboard.material, wallCapacity);
@@ -529,7 +582,8 @@ export function createRenderer(
   world.add(walls);
   let wallOutline: THREE_NS.InstancedMesh | undefined;
   let crates: BodyPose[] = [];
-  // A pallet is eight more bars of the same mesh (five deck boards, three runners), after the crates' walls.
+  // A pallet is eight more bars of the same mesh (five deck boards, three runners), after the crates' walls; after all pallets, the heads
+  // of their nails.
   let pallets: BodyPose[] = [];
 
   const partEntries = new Map<string, PartEntry>();
@@ -619,6 +673,7 @@ export function createRenderer(
       return;
     }
     m.emissive.set(0x000000);
+    m.normalScale?.set(rl.relief, rl.relief);
     const set = look.textures && rl.skin ? textureSet(rl.skin) : null;
     m.color.copy(tinted(rl.colour, set));
     setMaps(m, set && entry.owner && set.loaded ? bandMapsOf(entry.owner, set) : (set?.maps ?? null));
@@ -644,6 +699,10 @@ export function createRenderer(
   let goal: CameraState | null = null; // a preset the camera is still easing toward
   // The first view and a resize show the whole scene (VIS-002) until a person moves the camera or chooses another named preset.
   let sceneBounds: Bounds | null = null;
+  /** The parts at rest: what a part draws because of its neighbours is worked out from them, once, and never from the moment. */
+  let atRest: readonly PartView[] = [];
+  /** The corners of what the scene drew when it opened: the view is fitted to them. */
+  let scenePoints: Vec3[] = [];
   let autoFit = options.viewpoint?.fitted ?? true;
   let animate = true;
   // Outlines (VIS-009): built lazily, only while the palette has an outline colour.
@@ -657,10 +716,13 @@ export function createRenderer(
   let highlightId: string | null = null;
   let highlight: THREE_NS.Box3Helper | undefined;
 
+  const itemTexture = (skin: ItemLayer['skin']): TextureSet | null =>
+    skin === 'metal' ? null : textureSet(skin === 'carton' ? 'cardboard' : skin);
   const paintItems = (): void => {
     for (const layer of layers) {
-      const set = look.textures && layer.skin !== 'metal' ? textureSet(layer.skin) : null;
-      layer.items.forEach((item, i) => layer.mesh.setColorAt(i, tinted(itemToneOf(item, palette), set)));
+      const set = look.textures ? itemTexture(layer.skin) : null;
+      const toneOf = (item: BodyPose) => (layer.skin === 'carton' ? palette.carton : itemToneOf(item, palette));
+      layer.items.forEach((item, i) => layer.mesh.setColorAt(i, tinted(toneOf(item), set)));
       if (layer.mesh.instanceColor) layer.mesh.instanceColor.needsUpdate = true;
     }
     // The crate's walls take the crate's own tone.
@@ -674,16 +736,17 @@ export function createRenderer(
       const tone = tinted(itemToneOf(pallet, palette), set);
       for (let k = 0; k < 8; k++) walls.setColorAt(w++, tone);
     }
+    const iron = tinted(NAIL_COLOUR, set);
+    for (let k = 0; k < pallets.length * NAILS; k++) walls.setColorAt(w++, iron);
     if (walls.instanceColor) walls.instanceColor.needsUpdate = true;
   };
+  /** Sealed concrete (hallLook), its finish given by the surroundings; in high contrast the plain floor of the palette. */
   const paintFloor = (): void => {
-    const set = look.textures ? textureSet('floor') : null;
-    if (set) withUv(floorGeometry);
-    // A textured floor is an epoxy coat whose finish shows (epoxyFloor); a plain one stays matt, in the palette's floor colour.
-    const epoxy = set ? epoxyFloor(palette) : null;
-    floorMaterial.color.copy(tinted(epoxy?.floor ?? palette.floor, set));
-    floorMaterial.roughness = epoxy?.roughness ?? 0.9;
-    setMaps(floorMaterial, set?.maps ?? null);
+    const h = hallLook(palette);
+    if (h && look.textures) withUv(floorGeometry);
+    floorMaterial.color.set(h?.floor ?? palette.floor);
+    floorMaterial.roughness = h && look.environment ? h.roughness : 0.9;
+    floorMaterial.envMapIntensity = look.reflection ? 0.55 : 0.8; // what it mirrors is not counted twice
   };
   /** Colours, surfaces and maps of everything drawn, for the current palette and look. */
   const paintAll = (): void => {
@@ -695,7 +758,7 @@ export function createRenderer(
     partMaterials.forEach((m, part) => paintPart(part, m));
     roleMaterials.forEach(paintRole);
     for (const layer of layers) {
-      setMaps(layer.material, look.textures && layer.skin !== 'metal' ? (textureSet(layer.skin)?.maps ?? null) : null);
+      setMaps(layer.material, look.textures ? (itemTexture(layer.skin)?.maps ?? null) : null);
       // Bare metal shines under the environment; a flat or low look keeps the plain tone.
       if (layer.skin === 'metal') layer.material.metalness = look.environment ? 0.8 : 0;
     }
@@ -704,7 +767,13 @@ export function createRenderer(
 
   let width = canvas.width || 1280;
   let height = canvas.height || 720;
-  const fitted = (from: CameraState): CameraState => (sceneBounds ? fitCamera(from, sceneBounds, width / height) : from);
+  const fitted = (from: CameraState): CameraState => (sceneBounds ? fitCamera(from, scenePoints, width / height) : from);
+  /** The view the scene opens with (PL-05), once what it draws is known. */
+  let opening: CameraState | null = null;
+  let eye: Vec3 | undefined;
+  const placeSurroundings = (): void => {
+    if (sceneBounds) surroundings?.fit(sceneBounds, fitted(opening ?? camState).distance);
+  };
   let dirty = true;
   let disposed = false;
   let paused = false;
@@ -712,21 +781,36 @@ export function createRenderer(
   let stats = createFrameStats();
   const listeners = new Set<(event: ContextEvent) => void>();
 
-  /** The sun's shadow covers the scene's bounds, from the same direction at any size. */
+  /** The key light stands where the opening view asks for it, and its shadow covers the scene's bounds. */
   const fitShadow = (): void => {
-    if (!sceneBounds || !look.shadows) return;
+    if (!sceneBounds) return;
     const c = [0, 1, 2].map((i) => (sceneBounds!.min[i]! + sceneBounds!.max[i]!) / 2) as [number, number, number];
     const r = Math.max(1, Math.hypot(...[0, 1, 2].map((i) => sceneBounds!.max[i]! - sceneBounds!.min[i]!)) / 2);
-    sun.position.set(c[0] + SUN_DIRECTION[0] * r * 3, c[1] + SUN_DIRECTION[1] * r * 3, c[2] + SUN_DIRECTION[2] * r * 3);
+    const from = sunDirection(opening ?? camState, sceneBounds);
+    sun.position.set(c[0] + from[0] * r * 2, c[1] + from[1] * r * 2, c[2] + from[2] * r * 2);
     sun.target.position.set(...c);
     if (!sun.target.parent) world.add(sun.target);
+    if (!look.shadows) return;
     const cam = sun.shadow.camera;
     [cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far] = [-r, r, r, -r, 0.1, r * 6];
     cam.updateProjectionMatrix();
+    // A small scene gets a smaller map: a texel finer than the edge is soft would only make the edge hard.
+    const size = Math.max(512, Math.min(look.shadowMapSize, 2 ** Math.ceil(Math.log2((2 * r) / SHADOW.texel))));
+    if (sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    sun.shadow.radius = Math.max(1.5, SHADOW.edge / ((2 * r) / size));
   };
 
+  /** Raised by whatever changes how every part is drawn: the look, and the marks on what runs. */
+  let lookNow = 0;
+  /** The parts of the last snapshot that are drawn as parts, and the look they were drawn with. */
+  let latest: { views: readonly PartView[]; snapshot: PlantSnapshot; look: number } | undefined;
   /** Lights, tone mapping, colour space, shadows, environment and maps for the quality level and display mode (VIS-015). */
   const applyLook = (): void => {
+    lookNow++;
     look = lookFor(quality, palette.mode);
     renderer.toneMapping = look.toneMapping === 'filmic' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     renderer.toneMappingExposure = 1;
@@ -736,24 +820,25 @@ export function createRenderer(
     sun.castShadow = look.shadows;
     if (look.shadows) {
       sun.shadow.mapSize.set(look.shadowMapSize, look.shadowMapSize);
-      sun.shadow.radius = 4;
       sun.shadow.bias = -0.0004;
       sun.shadow.normalBias = 0.02;
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
       fitShadow();
     }
-    const lights = look.flat ? LIGHTS.flat : look.environment ? LIGHTS.environment : LIGHTS.plain;
+    const mode = LIGHTS[palette.mode === 'dark' ? 'dark' : 'light'];
+    const lights = look.flat ? LIGHTS.flat : look.environment ? mode.environment : mode.plain;
     hemi.color.set(lights.sky);
     hemi.groundColor.set(lights.ground);
     hemi.intensity = lights.hemi;
     sun.intensity = lights.sun;
-    world.environment = look.environment ? environmentMap() : null;
+    world.environment = (look.environment && surroundings?.environment()) || null;
     world.environmentIntensity = 'environment' in lights ? lights.environment : 1;
-    // The floor fades into a haze at the horizon and the far wall stands above it (medium and high); otherwise one plain colour.
-    const horizon = look.environment ? epoxyFloor(palette) : null;
-    world.background = new THREE.Color(horizon?.wall ?? palette.floor);
-    world.fog?.color.set(horizon?.haze ?? palette.floor);
+    // The hall is lost in a light haze (PL-04); high contrast has one plain colour.
+    const haze = hallLook(palette)?.haze ?? palette.floor;
+    world.background = new THREE.Color(haze);
+    world.fog?.color.set(haze);
+    surroundings?.applyLook(look, palette);
     for (const maps of [...[...textureSets.values()].map((set) => set.maps), ...bandMaps.values()])
       for (const texture of Object.values(maps))
         if (texture && texture.anisotropy !== maxAnisotropy()) {
@@ -763,6 +848,7 @@ export function createRenderer(
     renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, look.pixelRatioCap));
     renderer.setSize(width, height, false);
     paintAll();
+    batches?.refresh();
     const recompile = (m: THREE_NS.Material) => {
       m.needsUpdate = true;
     };
@@ -779,10 +865,9 @@ export function createRenderer(
     canvas,
     (event) => {
       paused = event === 'lost' || event === 'unavailable';
-      if (event === 'restored' && environment) {
-        // The prefiltered environment lived in the lost context: make it again.
-        environment.dispose();
-        environment = null;
+      if (event === 'restored' && surroundings) {
+        // The room the machines reflect lived in the lost context: make it again.
+        surroundings.restore();
         applyLook();
       }
       dirty = true;
@@ -792,11 +877,7 @@ export function createRenderer(
   );
 
   const placeCamera = (): void => {
-    const [cx, cy, cz] = cameraPosition(camState);
-    camera.position.set(cx, cy, cz);
-    camera.lookAt(...camState.target);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    aimCamera(camera, camState, width, height);
   };
   const draw = (): void => {
     dirty = false;
@@ -805,8 +886,20 @@ export function createRenderer(
       if (camState === goal) goal = null;
       else dirty = true;
     }
+    // A look that changed while the plant stands still shows at once: no snapshot comes to draw the parts again.
+    if (latest && latest.look !== lookNow) {
+      latest.look = lookNow;
+      for (const view of latest.views) drawPart(view, latest.snapshot);
+      applyOutlines();
+    }
     placeCamera();
+    batches?.build();
+    surroundings?.prepare(camera, camState.distance, width, height);
+    // The shadows are those of the reflection just drawn, if there is one: they are cast once a frame.
+    const shadows = renderer.shadowMap;
+    if (look.reflection && surroundings) shadows.autoUpdate = false;
     renderer.render(world, camera);
+    shadows.autoUpdate = true;
   };
   const frame = (now: number): void => {
     if (disposed) return;
@@ -826,6 +919,7 @@ export function createRenderer(
       if (entry.key === 'model')
         for (const mesh of entry.pieces.values()) {
           const shape = (mesh.userData as { shape: PieceShape }).shape;
+          if (shape.kind === 'text') continue; // an outline as thick as its strokes would hide the name
           const key = `piece:${JSON.stringify(shape)}`;
           out.push({ mesh, key, geometry: () => new THREE.EdgesGeometry(pieceGeometry(THREE, addons, shape, true), 30) });
         }
@@ -840,6 +934,7 @@ export function createRenderer(
   /** Sensors and blades get edge lines; items get a wireframe pass that shares the item matrices (one extra draw call per layer). */
   const applyOutlines = (): void => {
     const colour = palette.outline;
+    batches?.open(colour !== null);
     if (colour === null) {
       for (const [mesh, o] of outlined) mesh.remove(o.line);
       outlined.clear();
@@ -921,11 +1016,40 @@ export function createRenderer(
     world.add(walls);
   };
 
+  const loose = new WeakSet<THREE_NS.Mesh>();
+  const lastPiece = new WeakMap<THREE_NS.Mesh, Piece>();
+  /** Where each piece that has never moved was first seen: one that only changes its look (a lamp) is merged again with its new kind. */
+  const firstPlace = new WeakMap<THREE_NS.Mesh, Place>();
+
+  /** What stands low enough over the floor to darken it (floor.ts). */
+  const footprints = (): Footprint[] => {
+    const out: Footprint[] = [];
+    const v = new THREE.Vector3();
+    for (const entry of partEntries.values()) {
+      entry.object.updateMatrixWorld(true);
+      for (const mesh of entry.pieces.values()) {
+        const p = lastPiece.get(mesh);
+        if (!p?.visible || !mesh.castShadow) continue;
+        out.push(
+          ...printsOf(p, (at) =>
+            v
+              .set(...at)
+              .applyMatrix4(mesh.matrixWorld)
+              .toArray(),
+          ),
+        );
+      }
+    }
+    return out;
+  };
+
   const removeEntry = (id: string): void => {
     const entry = partEntries.get(id);
     if (!entry) return;
+    for (const mesh of entry.pieces.values()) batches?.release(mesh);
     world.remove(entry.object);
     partEntries.delete(id);
+    drawn.delete(id);
   };
 
   /** A part drawn as its single shape (the kinds that have no composed model yet), with the boxes drawn inside it. */
@@ -967,10 +1091,11 @@ export function createRenderer(
   };
 
   /** A part drawn as its composed model (VIS-014): one mesh per piece, moved, shown or hidden as the state changes (VIS-016). */
-  const drawModel = (view: PartView, pieces: readonly Piece[]): void => {
+  const drawModel = (view: PartView, pieces: readonly Piece[], all: boolean): void => {
     let entry = partEntries.get(view.id);
     if (entry && entry.key !== 'model') removeEntry(view.id);
     entry = partEntries.get(view.id);
+    const isNew = !entry;
     if (!entry) {
       const group = new THREE.Group();
       group.userData = { part: view.part, id: view.id };
@@ -983,10 +1108,19 @@ export function createRenderer(
     const shown = new Set<string>();
     for (const piece of pieces) {
       shown.add(piece.slot);
+      const there = entry.pieces.get(piece.slot);
+      if (!all && there && lastPiece.get(there) === piece) continue; // the very piece that is there
       const key = JSON.stringify(piece.shape);
       const recessDark = piece.shape.kind === 'extrusion' && piece.shape.recessDark === true;
-      const material = roleMaterial(piece.role, view.part, piece.role === 'band' ? view.id : undefined, recessDark);
+      const material = roleMaterial(
+        piece.role,
+        view.part,
+        piece.role === 'band' || piece.role === 'bandRun' ? view.id : undefined,
+        recessDark,
+      );
       let mesh = entry.pieces.get(piece.slot);
+      const before = mesh && lastPiece.get(mesh);
+      let changed = !isNew && (!before || before.visible !== piece.visible || (mesh!.userData as { key: string }).key !== key);
       if (!mesh) {
         mesh = new THREE.Mesh(pieceGeometryFor(piece.shape, key), material);
         entry.object.add(mesh);
@@ -1006,14 +1140,80 @@ export function createRenderer(
       mesh.visible = piece.visible;
       mesh.castShadow = roleLook(piece.role, view.part, palette).castShadow;
       mesh.receiveShadow = true;
+      lastPiece.set(mesh, piece);
+      if (!loose.has(mesh)) {
+        const place = placeOf(view.pose, piece);
+        const first = firstPlace.get(mesh);
+        if (!first) firstPlace.set(mesh, place);
+        else changed ||= !samePlace(first, place);
+      }
+      // What has moved, or is seen through, draws by itself; the rest is merged with others of its material (batches.ts).
+      if (changed) loose.add(mesh);
+      if (loose.has(mesh) || !piece.visible || material.transparent) batches?.release(mesh);
+      else batches?.hold(mesh, material, mesh.castShadow);
     }
-    for (const [slot, mesh] of entry.pieces) if (!shown.has(slot)) mesh.visible = false;
+    for (const [slot, mesh] of entry.pieces)
+      if (!shown.has(slot)) {
+        mesh.visible = false;
+        batches?.release(mesh);
+      }
     // The band's own maps scroll with it: the texture moves as far as the band has travelled.
     const band = bandMaps.get(view.id);
     if (band)
       for (const texture of Object.values(band)) if (texture) texture.offset.x = -(travel.get(view.id) ?? 0) / TILE_M['rubber-belt'];
   };
 
+  /** What each part was drawn from last. Most of a scene is the same from one step of the plant to the next, and is not looked at again. */
+  interface Drawn {
+    view: PartView;
+    context: ModelContext;
+    travel: number;
+    spot: number | null;
+    look: number;
+  }
+  const drawn = new Map<string, Drawn>();
+  const same = (a: Readonly<Record<string, unknown>>, b: Readonly<Record<string, unknown>>): boolean => {
+    if (a === b) return true;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
+  };
+  const samePose = ({ pose: a }: PartView, { pose: b }: PartView): boolean =>
+    a === b || (['p', 'q', 'size'] as const).every((key) => a[key].every((v, i) => v === b[key][i]));
+  const drawPart = (view: PartView, snapshot: PlantSnapshot): void => {
+    const last = drawn.get(view.id);
+    const travelled = travel.get(view.id) ?? 0;
+    const hit = view.part === 'sensor' ? beamHit(view, snapshot.items) : null;
+    const [spot, spotColour] = [hit?.at ?? null, hit?.item.colour];
+    const as =
+      last?.look === lookNow &&
+      last.spot === spot &&
+      last.context.spotColour === spotColour &&
+      samePose(last.view, view) &&
+      same(last.view.state, view.state) &&
+      same(last.view.signals, view.signals);
+    if (as && last.travel === travelled) return;
+    const context = as
+      ? { ...last.context, travel: travelled }
+      : {
+          ...contextOf(view, atRest, travelled),
+          scenePart: scene.parts.find((p) => p.id === view.id) ?? null,
+          eye,
+          stillMarks: !animate || palette.outline !== null,
+          spot,
+          spotColour,
+          kept: {},
+        };
+    drawn.set(view.id, { view, context, travel: travelled, spot, look: lookNow });
+    const pieces = partModel(view, context);
+    if (pieces) drawModel(view, pieces, !as);
+    else drawShape(view);
+  };
+
+  /** The body of a part: its pieces that are there, without its light and the paint on it. */
+  const bodyOf = ({ object, pieces }: PartEntry): THREE_NS.Object3D[] => {
+    const body = [...pieces].filter(([slot, mesh]) => mesh.visible && !LIGHT.test(slot)).map(([, mesh]) => mesh);
+    return body.length > 0 ? body : [object];
+  };
   const placeHighlight = (): void => {
     if (highlight) {
       world.remove(highlight);
@@ -1023,7 +1223,9 @@ export function createRenderer(
     const entry = highlightId ? partEntries.get(highlightId) : undefined;
     if (!entry) return;
     entry.object.updateMatrixWorld(true);
-    highlight = new THREE.Box3Helper(new THREE.Box3().setFromObject(entry.object), palette.outline ?? 0xf59e0b);
+    const box = new THREE.Box3();
+    for (const object of bodyOf(entry)) box.expandByObject(object);
+    highlight = new THREE.Box3Helper(box, palette.outline ?? 0xf59e0b);
     world.add(highlight);
   };
 
@@ -1036,12 +1238,14 @@ export function createRenderer(
     webgl2: true,
     gpu: () => probe ?? gpuOf(gl),
     viewpoint: () => ({ camera: goal ?? camState, fitted: autoFit }),
-    measureFrame(snapshot) {
+    measureFrame(snapshot, frames = 1) {
       if (disposed || paused) return null;
       waitForGpu(); // an earlier frame's work is not this one's
       const from = performance.now();
-      api.setSnapshot(snapshot);
-      draw();
+      for (let i = 0; i < frames; i++) {
+        api.setSnapshot(snapshot);
+        draw();
+      }
       waitForGpu();
       const ms = performance.now() - from;
       // A lost context answers at once and says so before its event arrives: that cost is nobody's.
@@ -1068,7 +1272,7 @@ export function createRenderer(
       lastTimeMs = now;
       for (const layer of layers) layer.items = [];
       for (const item of snapshot.items)
-        if (item.kind !== 'pallet') layers[{ cardboard: 0, plastic: 1, metal: 2 }[itemSkin(item)]]!.items.push(item);
+        if (item.kind !== 'pallet') layers.find((layer) => layer.skin === itemSkin(item))!.items.push(item);
       for (const layer of layers) {
         if (layer.items.length > layer.capacity) growLayer(layer, layer.items.length);
         instanceMatrices(layer.items, layer.mesh.instanceMatrix.array as Float32Array);
@@ -1077,43 +1281,52 @@ export function createRenderer(
       }
       crates = snapshot.items.filter((i) => i.tag === 'crate');
       pallets = snapshot.items.filter((i) => i.kind === 'pallet');
-      const bars = crates.length * 4 + pallets.length * 8;
+      const bars = crates.length * 4 + pallets.length * (8 + NAILS);
       if (bars > wallCapacity) growWalls(bars);
       const barMatrices = walls.instanceMatrix.array as Float32Array;
       crateWallMatrices(crates, barMatrices);
       palletPieceMatrices(pallets, barMatrices.subarray(crates.length * 64));
+      palletNailMatrices(pallets, barMatrices.subarray(crates.length * 64 + pallets.length * 128));
       walls.count = bars;
       walls.instanceMatrix.needsUpdate = true;
       paintItems();
 
+      const first = !sceneBounds;
       if (!sceneBounds) {
-        sceneBounds = snapshotBounds(snapshot);
+        const rest = rehearse(scene) ?? { ...snapshot, strokes: [], goods: 0, crates: [] };
+        atRest = rest.parts;
+        planScene(atRest, rest.strokes);
+        sceneBounds = snapshotBounds(rest);
+        scenePoints = drawnPoints(rest);
+        if (sceneBounds) opening = openingView(rest, sceneBounds, width / height, scene.cameras[0]);
+        if (opening) {
+          const [azimuth, polar] = [opening.azimuthDeg, opening.polarDeg].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
+          eye = [Math.sin(azimuth), 1 / Math.tan(polar), Math.cos(azimuth)];
+          planScene(atRest).turnTo(eye);
+        }
         if (autoFit) {
-          camState = fitted(goal ?? camState);
+          camState = fitted(goal ?? (options.viewpoint ? camState : (opening ?? camState)));
           goal = null;
         }
         fitShadow();
+        placeSurroundings();
       }
+      const ids = [...partEntries.keys()].join();
       // A part whose item is in the snapshot too (a pallet, a fixed crate) is drawn as the item: it can move, and carries the item's
       // colour.
       const itemIds = new Set(snapshot.items.map((item) => item.id));
       const seen = new Set<string>();
-      for (const view of snapshot.parts) {
-        if (itemIds.has(view.id)) continue;
+      const known = snapshot.parts.filter((view) => !itemIds.has(view.id));
+      for (const view of known) {
         seen.add(view.id);
         const speed = typeof view.state.speedMps === 'number' ? view.state.speedMps : 0;
         if (animate && speed !== 0 && dt > 0) travel.set(view.id, (travel.get(view.id) ?? 0) + speed * dt);
-        const pieces = partModel(view, {
-          travel: travel.get(view.id) ?? 0,
-          mount: sensorMount(view, snapshot.parts),
-          station: controlStation(view, snapshot.parts),
-          scenePart: scene.parts.find((p) => p.id === view.id),
-        });
-        if (pieces) drawModel(view, pieces);
-        else drawShape(view);
+        drawPart(view, snapshot);
       }
+      latest = { views: known, snapshot, look: lookNow };
       for (const id of [...partEntries.keys()]) if (!seen.has(id)) removeEntry(id);
       evictGeometries();
+      if (sceneBounds && surroundings && (first || ids !== [...partEntries.keys()].join())) surroundings.shade(footprints(), sceneBounds);
       applyOutlines();
       if (highlightId) placeHighlight();
       dirty = true;
@@ -1129,7 +1342,7 @@ export function createRenderer(
       if (preset) {
         // The first preset is the one the scene opens with, so it is fitted like the first view; the others keep their authored framing.
         autoFit = preset === scene.cameras[0];
-        goal = autoFit ? fitted(firstViewCamera(preset)) : cameraFromPreset(preset);
+        goal = autoFit ? fitted(opening ?? firstViewCamera(preset)) : cameraFromPreset(preset);
         if (!animate) camState = goal;
         dirty = true;
       }
@@ -1168,6 +1381,7 @@ export function createRenderer(
       dirty = true;
     },
     setCameraAnimation(enabled) {
+      if (enabled !== animate) lookNow++; // still marks on what runs
       animate = enabled;
       if (!enabled && goal) camState = goal;
       if (!enabled) goal = null;
@@ -1179,8 +1393,9 @@ export function createRenderer(
       placeCamera();
       camera.updateMatrixWorld();
       const raycaster = new THREE.Raycaster();
+      raycaster.layers.enableAll(); // the pieces drawn merged keep their own meshes on another layer
       raycaster.setFromCamera(new THREE.Vector2(ndc[0], ndc[1]), camera);
-      const shown = (o: THREE_NS.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
+      const shown = (o: THREE_NS.Object3D | null): boolean => !o || ((o.visible || o.name === STILL) && shown(o.parent));
       for (const hit of raycaster.intersectObjects(
         [...partEntries.values()].map((e) => e.object),
         true,
@@ -1198,17 +1413,25 @@ export function createRenderer(
       placeHighlight();
       dirty = true;
     },
-    anchorOf(id) {
+    boxOf(id) {
       const entry = partEntries.get(id);
       if (disposed || !entry) return null;
       placeCamera();
       camera.updateMatrixWorld();
       entry.object.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(entry.object);
-      const top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
-      if (top.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return null;
-      const p = top.project(camera);
-      return [(p.x + 1) / 2, (1 - p.y) / 2];
+      const [x, y]: [number[], number[]] = [[], []];
+      const [box, corner] = [new THREE.Box3(), new THREE.Vector3()];
+      for (const object of bodyOf(entry)) {
+        box.setFromObject(object);
+        for (let i = 0; i < 8; i++) {
+          corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+          if (corner.applyMatrix4(camera.matrixWorldInverse).z >= 0) continue; // behind the eye
+          corner.applyMatrix4(camera.projectionMatrix);
+          x.push((corner.x + 1) / 2);
+          y.push((1 - corner.y) / 2);
+        }
+      }
+      return x.length > 0 ? [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] : null;
     },
     onContext(listener) {
       listeners.add(listener);
@@ -1225,6 +1448,7 @@ export function createRenderer(
         camState = fitted(goal ?? camState);
         goal = null;
       }
+      placeSurroundings();
       dirty = true;
     },
     dispose() {
@@ -1243,11 +1467,13 @@ export function createRenderer(
       decorMaterials.forEach((m) => m.dispose());
       for (const set of textureSets.values()) for (const texture of Object.values(set.maps)) texture?.dispose();
       for (const maps of bandMaps.values()) for (const texture of Object.values(maps)) texture?.dispose();
-      environment?.dispose();
+      surroundings?.dispose();
+      batches?.dispose();
       highlight?.dispose();
       (ghost?.material as THREE_NS.Material | undefined)?.dispose();
       floorGeometry.dispose();
       floorMaterial.dispose();
+      groundMaterial.dispose();
       for (const layer of layers) {
         layer.mesh.dispose();
         layer.material.dispose();
@@ -1261,6 +1487,9 @@ export function createRenderer(
   return api;
 }
 
+/** What the product draws with, beside three's own add-on. */
+export const ADDONS: RendererAddons = { surroundings: createSurroundings, batches: createBatches };
+
 /** Loads three and its add-ons on demand (the only reach into them) and builds the renderer. */
 export async function loadRenderer(
   canvas: HTMLCanvasElement,
@@ -1268,14 +1497,13 @@ export async function loadRenderer(
   options: RendererOptions = {},
 ): Promise<PlantRenderer | RendererUnavailable> {
   try {
-    const [THREE, { RoomEnvironment }, { RoundedBoxGeometry }] = await Promise.all([
+    const [THREE, { RoundedBoxGeometry }] = await Promise.all([
       import('three'),
-      import('three/examples/jsm/environments/RoomEnvironment.js'),
       import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
     ]);
     // Two renderers on one canvas share one GL context: making the late one leaves that context in a state the other does not know of.
     if (options.signal?.aborted) return { unavailable: 'The 3D view was closed before it loaded', cause: 'notLoaded' };
-    return createRenderer(canvas, scene, options, THREE, { RoomEnvironment, RoundedBoxGeometry });
+    return createRenderer(canvas, scene, options, THREE, { RoundedBoxGeometry, ...ADDONS });
   } catch (error) {
     const detail = errorText(error);
     return { unavailable: `The 3D view could not be loaded: ${detail}`, cause: 'notLoaded', detail };

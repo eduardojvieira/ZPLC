@@ -514,6 +514,15 @@ async function connectApp(
   return app;
 }
 
+/**
+ * The click that closes the window. The window may be gone before the answer to it arrives, and the link goes with the window: that is
+ * what the click was for. A click that did not close it is found by what the journey waits for next.
+ */
+export const closingClick = (click: Promise<void>): Promise<void> =>
+  click.catch((error: unknown) => {
+    if (!/WebSocket (is )?closed/.test(String(error))) throw error;
+  });
+
 /** The Chromium switches that depend on the options of a launch: software GL or none, and the pictures two runs can compare. */
 export function chromiumFlags(options: { gl?: 'software'; stable?: boolean }): string[] {
   return [

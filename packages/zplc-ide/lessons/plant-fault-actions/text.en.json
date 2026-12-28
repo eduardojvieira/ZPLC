@@ -18,7 +18,7 @@
       "key": "predict",
       "title": "Predict",
       "body": "The scenario triggers the fault action stuckOn on BeamHigh at {{t:21000}} ms. The fourth box is then on its way to the beams, and the fifth and last one comes four seconds later. Before running, say which boxes the stuck beam makes look different, and which bin a program without a diagnosis sends them to.",
-      "checkpoint": "Every box that is not tall seems to break the stuck BeamHigh, so it looks tall and goes left to BinTall; the diagnosis must stop the line before that."
+      "checkpoint": "Every box that is not tall seems to break the stuck BeamHigh, so it looks tall and goes to BinTall; the diagnosis must stop the line before that."
     },
     {
       "key": "edit",

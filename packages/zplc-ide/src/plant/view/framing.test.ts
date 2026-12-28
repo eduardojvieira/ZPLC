@@ -1,20 +1,21 @@
 /**
  * The first view of a scene shows all of it, in a panel of any size (VIS-002), and a part is drawn once (VIS-003). The renderer
  * is the real one with a fake three, fed the real snapshots of the 21 shipped scenes; the projection below is the test's own
- * oracle (the vertical field of view is three's 45 degrees), not the code under test.
+ * oracle, not the code under test.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type * as THREE from 'three';
-import type { PartView, PlantSceneFile, PlantSnapshot, Quat, ScenePart, Vec3 } from '../contracts';
+import type { PartView, PlantSceneFile, PlantSnapshot, Quat, Vec3 } from '../contracts';
 import { WORKPIECE_SIZE } from '../core/parts/items';
 import '../core/plantCore'; // registers the shipped parts before the catalogue is read
-import { cameraFromPreset, cameraPosition, FIRST_VIEW_POLAR_MAX_DEG, FOV_DEG, type CameraState } from './camera';
-import { partShape } from './geometry';
-import { partModel } from './models/index';
-import { sensorMount } from './models/sensors';
-import type { Piece } from './models/shared';
+import { cameraFromPreset, cameraPosition, FOV_DEG, viewAxes, type CameraState } from './camera';
+import { partShape, snapshotBounds } from './geometry';
+import { contextOf, partModel, pieceExtent } from './models';
+import { solidsOf } from './models/clearance';
+import { LIGHT, openingView } from './opening';
+import { rehearse } from './rehearsal';
 import { createRenderer, type PlantRenderer } from './renderer';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
@@ -22,19 +23,15 @@ const IDS = readdirSync(SCENES).sort();
 const SIZES: ReadonlyArray<[number, number]> = [
   [480, 640],
   [720, 800],
+  [1024, 768],
   [1280, 720],
   [1920, 1080],
 ];
 const loadScene = (id: string): PlantSceneFile => JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
 
-type V = [number, number, number];
+type V = readonly [number, number, number];
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a: V): V => {
-  const l = Math.hypot(...a);
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
 const rot = ([x, y, z, w]: Quat, [vx, vy, vz]: V): V => {
   const tx = 2 * (y * vz - z * vy);
   const ty = 2 * (z * vx - x * vz);
@@ -71,20 +68,39 @@ function corners(snapshot: PlantSnapshot): Array<{ name: string; corners: V[] }>
 
 /** The names of the boxes with a corner outside the frame of the camera `state` on a panel of `aspect`. */
 function outside(state: CameraState, aspect: number, snapshot: PlantSnapshot): string[] {
-  const eye = cameraPosition(state) as V;
-  const f = norm(sub(state.target as V, eye));
-  const r = norm(cross(f, [0, 1, 0]));
-  const u = cross(r, f);
-  const t = Math.tan((45 * Math.PI) / 360);
+  const { eye, r, u, f, shift } = viewAxes(state);
+  const t = Math.tan((FOV_DEG * Math.PI) / 360);
   return corners(snapshot)
     .filter(({ corners: cs }) =>
       cs.some((c) => {
-        const d = sub(c, eye);
+        const d = sub(c, eye as V);
         const z = dot(d, f);
-        return z <= 0.1 || Math.abs(dot(d, r) / (z * t * aspect)) > 1 || Math.abs(dot(d, u) / (z * t)) > 1;
+        return z <= 0.1 || Math.abs(dot(d, r) / (z * t * aspect)) > 1 || Math.abs((dot(d, u) / z + shift) / t) > 1;
       }),
     )
     .map((b) => b.name);
+}
+
+/** The share of the width and of the height of the picture that the machine takes: its bodies as drawn, without light and paint. */
+function share(state: CameraState, aspect: number, snapshot: PlantSnapshot): { width: number; height: number; middle: [number, number] } {
+  const { eye, r, u, f, shift } = viewAxes(state);
+  const t = Math.tan((FOV_DEG * Math.PI) / 360);
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const view of snapshot.parts)
+    for (const piece of partModel(view, contextOf(view, snapshot.parts)) ?? []) {
+      if (!piece.visible || LIGHT.test(piece.slot)) continue;
+      const e = pieceExtent(piece);
+      for (const sx of [-1, 1])
+        for (const sy of [-1, 1])
+          for (const sz of [-1, 1]) {
+            const c = rot(view.pose.q, [piece.at[0] + sx * e[0], piece.at[1] + sy * e[1], piece.at[2] + sz * e[2]]);
+            const d = sub([view.pose.p[0] + c[0], view.pose.p[1] + c[1], view.pose.p[2] + c[2]], eye);
+            const z = dot(d, f);
+            const [x, y] = [dot(d, r) / (z * t * aspect), (dot(d, u) / z + shift) / t];
+            [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+          }
+    }
+  return { width: (x1 - x0) / 2, height: (y1 - y0) / 2, middle: [(x0 + x1) / 2, (y0 + y1) / 2] };
 }
 
 type DrawnNode = { userData?: { part?: string }; position: { x: number; y: number; z: number } };
@@ -146,6 +162,9 @@ function fakeThree() {
     getAttribute() {
       return undefined;
     }
+    setAttribute() {}
+    setIndex() {}
+    computeVertexNormals() {}
   }
   const worlds: Obj[] = [];
   const made = { meshes: 0 };
@@ -168,8 +187,7 @@ function fakeThree() {
       }
     },
     PerspectiveCamera: class extends Obj {
-      aspect = 1;
-      updateProjectionMatrix() {}
+      setViewOffset() {}
     },
     HemisphereLight: class extends Obj {
       color = new Color();
@@ -181,6 +199,7 @@ function fakeThree() {
     },
     DirectionalLight: class extends Obj {
       shadow = { mapSize: { set() {} } };
+      target = new Obj();
     },
     Mesh,
     InstancedMesh: class extends Obj {
@@ -197,6 +216,11 @@ function fakeThree() {
       dispose() {}
     },
     PlaneGeometry: Geometry,
+    BufferGeometry: Geometry,
+    BufferAttribute: class {},
+    TubeGeometry: Geometry,
+    CatmullRomCurve3: class {},
+    Vector3: Vec,
     BoxGeometry: Geometry,
     CylinderGeometry: Geometry,
     ExtrudeGeometry: Geometry,
@@ -205,6 +229,7 @@ function fakeThree() {
       lineTo() {}
     },
     MeshStandardMaterial: Material,
+    MeshBasicMaterial: Material,
     DynamicDrawUsage: 0,
     WebGLRenderer: class {
       shadowMap = { enabled: false };
@@ -250,7 +275,7 @@ async function snapshotOf(scene: PlantSceneFile): Promise<PlantSnapshot> {
 }
 
 describe('the first view fits the whole scene (VIS-002)', () => {
-  it('VIS-002 the first view fits the whole scene at 480×640, 720×800, 1280×720 and 1920×1080, for the 21 shipped scenes', async () => {
+  it('VIS-002 the first view fits the whole scene in the 21 shipped scenes, from 480×640 to 1920×1080', async () => {
     expect(IDS.length).toBe(21);
     const cut: string[] = [];
     for (const id of IDS) {
@@ -268,31 +293,81 @@ describe('the first view fits the whole scene (VIS-002)', () => {
     expect(cut).toEqual([]);
   }, 120_000);
 
-  it('VIS-002 the first view keeps the direction of the first camera preset of the scene', async () => {
-    for (const id of ['belt-to-sensor', 'merge-lines', 'stacker-crane-warehouse']) {
+  // The view is fitted to the scene at rest, which has no goods yet: a box on the far belt of merge-lines stood out of the picture.
+  it('VIS-002 the goods that the belts carry are in the first view too, at the five sizes, in the 21 scenes', async () => {
+    const { createPlantCore } = await import('../core/plantCore');
+    const cut = new Map<string, number>();
+    let carried = 0;
+    for (const id of IDS) {
       const scene = loadScene(id);
-      const authored = cameraFromPreset(scene.cameras[0]!);
+      const core = await createPlantCore(scene);
       const { r } = build(scene);
-      r.setSnapshot(await snapshotOf(scene));
-      r.resize(720, 800);
-      expect(r.cameraState().azimuthDeg).toBeCloseTo(authored.azimuthDeg, 6);
-      expect(r.cameraState().polarDeg).toBeCloseTo(Math.min(authored.polarDeg, FIRST_VIEW_POLAR_MAX_DEG), 6);
+      r.setSnapshot(core.snapshot());
+      const cameras = SIZES.map(([w, h]) => {
+        r.resize(w, h);
+        return { size: `${w}x${h}`, aspect: w / h, state: r.cameraState() };
+      });
+      const commands = (end: string) => core.signals.filter((s) => s.direction === 'command' && s.name.endsWith(end)).map((s) => s.name);
+      core.apply(Object.fromEntries(commands('.run').map((name) => [name, true])));
+      for (let ms = 0; ms < 20_000; ms += 250) {
+        core.apply(Object.fromEntries(commands('.emit').map((name) => [name, ms % 3000 === 0])));
+        core.advance(250);
+        const now = core.snapshot();
+        // What the belts carry: an item that ran off the last one is on its way to the floor.
+        const items = now.items.filter(({ p, size }) =>
+          now.parts.some(
+            ({ part, pose }) =>
+              part === 'belt' &&
+              Math.abs(rot([-pose.q[0], -pose.q[1], -pose.q[2], pose.q[3]], sub(p, pose.p))[0]) <= pose.size[0] / 2 &&
+              Math.abs(rot([-pose.q[0], -pose.q[1], -pose.q[2], pose.q[3]], sub(p, pose.p))[2]) <= pose.size[2] / 2 &&
+              Math.abs(p[1] - size[1] / 2 - pose.p[1] - pose.size[1] / 2) < 0.03,
+          ),
+        );
+        carried += items.length;
+        for (const { size, aspect, state } of cameras) {
+          const out = outside(state, aspect, { ...now, parts: [], items }).length;
+          if (out > 0) cut.set(`${id} ${size}`, (cut.get(`${id} ${size}`) ?? 0) + out);
+        }
+      }
+      r.dispose();
+      core.dispose();
+    }
+    expect(carried).toBeGreaterThan(1000);
+    expect([...cut]).toEqual([]);
+  }, 180_000);
+
+  it('PL-05 the machine takes 75 % of the width or of the height of the first view or more, in its middle, in the 21 scenes', async () => {
+    const small: string[] = [];
+    for (const id of IDS) {
+      const scene = loadScene(id);
+      const snapshot = await snapshotOf(scene);
+      const { r } = build(scene);
+      r.setSnapshot(snapshot);
+      for (const [w, h] of SIZES) {
+        r.resize(w, h);
+        const { width, height, middle } = share(r.cameraState(), w / h, snapshot);
+        if (Math.max(width, height) >= 0.75 && Math.hypot(...middle) <= 0.15) continue;
+        const [across, down, x, y] = [width, height, ...middle].map((v) => (v * 100).toFixed(0));
+        small.push(`${id} ${w}x${h}: ${across} % x ${down} %, off the middle by ${x} and ${y} %`);
+      }
       r.dispose();
     }
-  });
+    expect(small).toEqual([]);
+  }, 120_000);
 
-  it('VIS-002 S3-10 a first preset that looks lower than the horizon allows opens raised to it; a higher one is kept', async () => {
-    for (const id of ['stacker-crane-warehouse', 'three-level-lifts', 'belt-to-sensor']) {
+  // It kept the direction of the scene's first preset, raised so that no empty horizon showed: from the front and from above, where
+  // boxes hid the button and the sensors (plant-look-2 T5). The view computes it now, and behind the scene there is a hall.
+  it('VIS-002 PL-05 the first view is the computed opening view, and choosing the first preset opens the same one again', async () => {
+    // With the room of the goods in the choice, weight-sorting opened from behind, its button hidden by the first box.
+    for (const id of ['stacker-crane-warehouse', 'three-level-lifts', 'belt-to-sensor', 'weight-sorting', 'latch-two-sensors']) {
       const scene = loadScene(id);
-      const authored = cameraFromPreset(scene.cameras[0]!);
+      const snapshot = await snapshotOf(scene);
       const { r } = build(scene);
-      r.setSnapshot(await snapshotOf(scene));
+      r.setSnapshot(snapshot);
       r.resize(1280, 720);
       const opened = r.cameraState();
-      // The top edge of the picture stays at or below the horizon.
-      expect(opened.polarDeg + 45 / 2).toBeLessThanOrEqual(90 + 1e-9);
-      if (authored.polarDeg > FIRST_VIEW_POLAR_MAX_DEG) expect(opened.polarDeg).toBeCloseTo(FIRST_VIEW_POLAR_MAX_DEG, 9);
-      else expect(opened.polarDeg).toBeCloseTo(authored.polarDeg, 6);
+      const expected = openingView(snapshot, snapshotBounds(snapshot)!, 1280 / 720, scene.cameras[0]);
+      expect([opened.azimuthDeg, opened.polarDeg]).toEqual([expected.azimuthDeg, expected.polarDeg]);
       // Choosing the first preset again opens the same raised view; another preset keeps its authored framing.
       r.setCameraAnimation?.(false);
       r.orbit(20, 0);
@@ -304,7 +379,21 @@ describe('the first view fits the whole scene (VIS-002)', () => {
       }
       r.dispose();
     }
-  });
+  }, 120_000);
+
+  it('VIS-002 the renderer tells the choice of the view where the crates are filled: lift-stacking looks into the raised one', async () => {
+    const scene = loadScene('lift-stacking');
+    const rest = rehearse(scene)!;
+    const bounds = snapshotBounds(rest)!;
+    const { r } = build(scene);
+    r.setSnapshot(await snapshotOf(scene));
+    r.resize(1280, 720);
+    const angles = ({ azimuthDeg, polarDeg }: CameraState) => [azimuthDeg, polarDeg];
+    const without = openingView({ ...rest, crates: [] }, bounds, 1280 / 720, scene.cameras[0]);
+    expect(angles(r.cameraState())).toEqual(angles(openingView(rest, bounds, 1280 / 720, scene.cameras[0])));
+    expect(angles(r.cameraState())).not.toEqual(angles(without)); // else this says nothing
+    r.dispose();
+  }, 60_000);
 
   it('VIS-002 a resize refits while the person has not moved the camera, and leaves it alone after an orbit', async () => {
     const scene = loadScene('merge-lines');
@@ -434,38 +523,40 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
     const tz = 2 * (x * vy - y * vx);
     return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)];
   };
-  const ownHalf = (p: Piece): Vec3 => {
-    const s = p.shape;
-    if (s.kind === 'box') return [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2];
-    const [a, b] =
-      s.kind === 'cylinder'
-        ? [s.radius, s.radius]
-        : [Math.max(...s.section.map((q) => Math.abs(q[0]))), Math.max(...s.section.map((q) => Math.abs(q[1])))];
-    const along = s.length / 2;
-    return s.axis === 'x' ? [along, b, a] : s.axis === 'y' ? [a, along, b] : [a, b, along];
-  };
-  const boxesOf = (views: readonly PartView[], parts: readonly PartView[], scenePart?: ScenePart): Box[] => {
-    const out: Box[] = [];
-    for (const view of views) {
+  /** Not a body: the light of a sensor, and where it falls. A name plate is one. */
+  const SHINES = /^(beam|dash|spot)/;
+  /** The bodies of the parts as the view draws them for who looks from `eye`: with their cables, their plates and what holds them. */
+  const boxesOf = (views: readonly PartView[], parts: readonly PartView[], eye: Vec3): Box[] =>
+    views.flatMap((view) => {
       const pq = view.pose.q as unknown as Quat;
-      const context = { travel: 0, mount: sensorMount(view, parts), ...(scenePart ? { scenePart } : {}) };
-      for (const piece of partModel(view, context) ?? []) {
-        if (!piece.visible) continue;
-        const own: Quat = piece.q ?? [0, Math.sin(piece.yaw / 2), 0, Math.cos(piece.yaw / 2)];
-        const q = mul(pq, own);
-        const at = turn(pq, piece.at);
-        out.push({
-          c: [at[0] + view.pose.p[0], at[1] + view.pose.p[1], at[2] + view.pose.p[2]],
-          inv: [-q[0], -q[1], -q[2], q[3]],
-          half: ownHalf(piece),
-          slot: piece.slot,
-          role: piece.role,
-          part: view.id,
+      return (partModel(view, { ...contextOf(view, parts), eye }) ?? [])
+        .filter((piece) => piece.visible && !SHINES.test(piece.slot))
+        .flatMap((piece): Box[] => {
+          const { slot, role } = piece;
+          // A cable is measured along its run: the box round all of it holds what it only goes past.
+          if (piece.shape.kind === 'tube')
+            return solidsOf(view, [piece]).map(({ min, max }) => ({
+              c: min.map((v, k) => (v + max[k]!) / 2) as unknown as Vec3,
+              inv: [0, 0, 0, 1],
+              half: min.map((v, k) => (max[k]! - v) / 2) as unknown as Vec3,
+              slot,
+              role,
+              part: view.id,
+            }));
+          const q = mul(pq, piece.q ?? [0, Math.sin(piece.yaw / 2), 0, Math.cos(piece.yaw / 2)]);
+          const at = turn(pq, piece.at);
+          return [
+            {
+              c: [at[0] + view.pose.p[0], at[1] + view.pose.p[1], at[2] + view.pose.p[2]],
+              inv: [-q[0], -q[1], -q[2], q[3]],
+              half: pieceExtent({ ...piece, q: undefined, yaw: 0 }),
+              slot,
+              role,
+              part: view.id,
+            },
+          ];
         });
-      }
-    }
-    return out;
-  };
+    });
   const gridPoints = (b: Box, n = 9): Vec3[] => {
     const q: Quat = [-b.inv[0], -b.inv[1], -b.inv[2], b.inv[3]];
     const out: Vec3[] = [];
@@ -525,7 +616,8 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
     r.setSnapshot(snapshot);
     r.resize(1280, 720);
     const camera = r.cameraState();
-    const eye = cameraPosition(camera) as Vec3;
+    const eye = cameraPosition(camera);
+    const from: Vec3 = [eye[0] - camera.target[0], 0, eye[2] - camera.target[2]]; // the way to who looks, as the renderer tells the models
     r.dispose();
 
     const [wx, wy, wz] = WORKPIECE_SIZE;
@@ -564,25 +656,17 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
       signals: {},
     });
     const fractions = Array.from({ length: 101 }, (_, i) => i / 100);
-    const pusherBoxes = fractions.map((f) => boxesOf([pusherAt(f)], snapshot.parts, pusherPart));
+    const pusherBoxes = fractions.map((f) => boxesOf([pusherAt(f)], snapshot.parts, from));
     const sensors = snapshot.parts.filter((p) => p.id === 'eye' || p.id === 'colour');
     expect(sensors).toHaveLength(2);
 
-    // Opening camera projection, as framing.test.ts's own projection: 45 degrees vertical at 1280x720.
-    const focus: Vec3 = [camera.target[0] - eye[0], camera.target[1] - eye[1], camera.target[2] - eye[2]];
-    const fl = Math.hypot(...focus);
-    const fw: Vec3 = [focus[0] / fl, focus[1] / fl, focus[2] / fl];
-    const rl = Math.hypot(fw[2], fw[0]);
-    const right: Vec3 = [-fw[2] / rl, 0, fw[0] / rl];
-    const up: Vec3 = [right[1] * fw[2] - right[2] * fw[1], right[2] * fw[0] - right[0] * fw[2], right[0] * fw[1] - right[1] * fw[0]];
-    const tanV = Math.tan((FOV_DEG * Math.PI) / 360);
-    const tanH = tanV * (1280 / 720);
+    // The projection of the opening camera, as in `outside` above.
+    const { r: right, u: up, f: fw, shift } = viewAxes(camera);
+    const tan = Math.tan((FOV_DEG * Math.PI) / 360);
     const project = (p: Vec3): [number, number] => {
-      const d: Vec3 = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
-      const z = d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2];
-      const x = d[0] * right[0] + d[1] * right[1] + d[2] * right[2];
-      const y = d[0] * up[0] + d[1] * up[1] + d[2] * up[2];
-      return [((x / (z * tanH)) * 0.5 + 0.5) * 1280, (0.5 - (y / (z * tanV)) * 0.5) * 720];
+      const d = sub(p, eye);
+      const z = dot(d, fw);
+      return [((dot(d, right) / (z * tan * (1280 / 720))) * 0.5 + 0.5) * 1280, (0.5 - ((dot(d, up) / z + shift) / tan) * 0.5) * 720];
     };
     const screenSize = (boxes: readonly Box[]): [number, number] => {
       const xs: number[] = [];
@@ -603,7 +687,7 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
 
     const blockedBoxes = (sensorId: string, targets: readonly Box[]): { seen: number; total: number } => {
       const otherParts = snapshot.parts.filter((p) => p.id !== sensorId && p.id !== 'pusher');
-      const staticBoxes = boxesOf(otherParts, snapshot.parts);
+      const staticBoxes = boxesOf(otherParts, snapshot.parts, from);
       let seen = 0;
       let total = 0;
       for (const target of targets) {
@@ -620,12 +704,12 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
     };
 
     for (const sensor of sensors) {
-      const parts = boxesOf([sensor], snapshot.parts);
-      const solid = parts.filter((b) => b.role !== 'beam' && !b.slot.startsWith('dash'));
-      const housing = parts.filter((b) => b.role === 'housing');
-      const housingLens = parts.filter((b) => b.role === 'housing' || b.role === 'lens');
+      const solid = boxesOf([sensor], snapshot.parts, from);
+      const housing = solid.filter((b) => b.role === 'housing');
+      const lens = solid.filter((b) => b.role === 'lens');
+      const housingLens = [...housing, ...lens];
       expect(housing.length).toBeGreaterThan(0);
-      expect(housingLens.length).toBeGreaterThan(0);
+      expect(lens.length).toBeGreaterThan(0);
 
       const { seen, total } = blockedBoxes(sensor.id, housingLens);
       expect({ sensor: sensor.name, share: seen / total >= 0.95 }).toEqual({ sensor: sensor.name, share: true });
@@ -644,7 +728,7 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
         }
       }
       const others = snapshot.parts.filter((p) => p.id !== sensor.id && p.id !== 'pusher');
-      const otherBoxes = boxesOf(others, snapshot.parts);
+      const otherBoxes = boxesOf(others, snapshot.parts, from);
       for (const b of solid) {
         const bb = aabb(b);
         for (const o of otherBoxes) {
@@ -669,11 +753,11 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
     const colourPart = scene.parts.find((p) => p.id === 'colour')!;
     const range = Number(colourPart.config.rangeM ?? 0.5);
     const q = colour.pose.q as unknown as Quat;
-    const from: Vec3 = [colour.pose.p[0], colour.pose.p[1], colour.pose.p[2]];
+    const face = colour.pose.p;
     const along = turn(q, [range, 0, 0]);
-    const beamTo: Vec3 = [from[0] + along[0], from[1] + along[1], from[2] + along[2]];
-    expect(blocks(boxAtStop, from, beamTo, 1)).toBe(true);
-    expect(blocks(nextBox, from, beamTo, 1)).toBe(false);
+    const beamTo: Vec3 = [face[0] + along[0], face[1] + along[1], face[2] + along[2]];
+    expect(blocks(boxAtStop, face, beamTo, 1)).toBe(true);
+    expect(blocks(nextBox, face, beamTo, 1)).toBe(false);
 
     // The pushed box path (x -0.57 to -0.27) stays 20 mm clear of the sensors.
     const red = scene.parts.find((p) => p.id === 'red-bin')!;
@@ -683,7 +767,7 @@ describe('the opening view of colour-separation shows its sensors (owner decisio
       max: [sidePath.max[0] + 0.02, sidePath.max[1] + 0.02, sidePath.max[2] + 0.02] as Vec3,
     };
     for (const sensor of sensors) {
-      const solid = boxesOf([sensor], snapshot.parts).filter((b) => b.role !== 'beam' && !b.slot.startsWith('dash'));
+      const solid = boxesOf([sensor], snapshot.parts, from);
       for (const b of solid) {
         expect({ at: `${sensor.name} ${b.slot} clear of box path`, hit: overlaps(aabb(b), swollen) }).toEqual({
           at: `${sensor.name} ${b.slot} clear of box path`,

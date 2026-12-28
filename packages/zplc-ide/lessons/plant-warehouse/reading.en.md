@@ -20,34 +20,34 @@ The warehouse has eleven parts. The tables say what each one is in a real plant 
 | `Req3`        | Push button            | A button on the operator panel that is pressed only while a finger holds it.                                         |
 | `StackLight1` | Stack light            | A tower of coloured lamps that shows from afar what the machine is doing.                                            |
 
-| Variable    | Signal                | Direction & type               | Meaning                                                             |
-| ----------- | --------------------- | ------------------------------ | ------------------------------------------------------------------- |
-| `InPos`     | `Crane1.inPosition`   | PLC input · BOOL               | TRUE when the crane stands still at the column and level asked for. |
-| `Raised`    | `Crane1.raised`       | PLC input · BOOL               | TRUE when the fork is lifted.                                       |
-| `Centre`    | `Crane1.forkCentre`   | PLC input · BOOL               | TRUE when the fork is back in the centre.                           |
-| `AtLeft`    | `Crane1.forkAtLeft`   | PLC input · BOOL               | TRUE when the fork is fully out to the left.                        |
-| `AtRight`   | `Crane1.forkAtRight`  | PLC input · BOOL               | TRUE when the fork is fully out to the right.                       |
-| `Loaded`    | `Crane1.loaded`       | PLC input · BOOL               | TRUE while a box rests on the fork.                                 |
-| `Bay`       | `Crane1.bay`          | PLC output · INT, 0 to 3 bay   | The rack column to travel to (0 is the dock).                       |
-| `Level`     | `Crane1.level`        | PLC output · INT, 0 to 2 level | The rack level to travel to (0 is the dock).                        |
-| `Raise`     | `Crane1.raise`        | PLC output · BOOL              | TRUE lifts the fork a little, to pick a box up or set it down.      |
-| `ForkLeft`  | `Crane1.forkLeft`     | PLC output · BOOL              | TRUE extends the fork to the left while it is held.                 |
-| `ForkRight` | `Crane1.forkRight`    | PLC output · BOOL              | TRUE extends the fork to the right while it is held.                |
-| `BeltRight` | `Crane1.beltRight`    | PLC output · BOOL              | TRUE runs the belt on the fork towards the rack side.               |
-| `RunIn`     | `Infeed.run`          | PLC output · BOOL              | TRUE runs the belt forward.                                         |
-| —           | `Source1`             | —                              | Not wired to the PLC.                                               |
-| `RunOut`    | `Outfeed.run`         | PLC output · BOOL              | TRUE runs the belt forward.                                         |
-| —           | `OutBin`              | —                              | Not wired to the PLC.                                               |
-| `InEye`     | `InEye.detect`        | PLC input · BOOL               | TRUE while an object is in the beam.                                |
-| `Start`     | `StartButton.pressed` | PLC input · BOOL               | TRUE while the button is held down.                                 |
-| `Req1`      | `Req1.pressed`        | PLC input · BOOL               | TRUE while the button is held down.                                 |
-| `Req2`      | `Req2.pressed`        | PLC input · BOOL               | TRUE while the button is held down.                                 |
-| `Req3`      | `Req3.pressed`        | PLC input · BOOL               | TRUE while the button is held down.                                 |
-| `Green`     | `StackLight1.green`   | PLC output · BOOL              | TRUE lights the green lamp.                                         |
+| Variable    | Signal                | Direction & type               | Meaning                                                                                      |
+| ----------- | --------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `InPos`     | `Crane1.inPosition`   | PLC input · BOOL               | TRUE when the crane stands still at the column and level asked for.                          |
+| `Raised`    | `Crane1.raised`       | PLC input · BOOL               | TRUE when the fork is lifted.                                                                |
+| `Centre`    | `Crane1.forkCentre`   | PLC input · BOOL               | TRUE when the fork is back in the centre.                                                    |
+| `AtLeft`    | `Crane1.forkAtLeft`   | PLC input · BOOL               | TRUE when the fork is fully out to the left, as seen from the dock along the aisle.          |
+| `AtRight`   | `Crane1.forkAtRight`  | PLC input · BOOL               | TRUE when the fork is fully out to the right, as seen from the dock along the aisle.         |
+| `Loaded`    | `Crane1.loaded`       | PLC input · BOOL               | TRUE while a box rests on the fork.                                                          |
+| `Bay`       | `Crane1.bay`          | PLC output · INT, 0 to 3 bay   | The rack column to travel to (0 is the dock).                                                |
+| `Level`     | `Crane1.level`        | PLC output · INT, 0 to 2 level | The rack level to travel to (0 is the dock).                                                 |
+| `Raise`     | `Crane1.raise`        | PLC output · BOOL              | TRUE lifts the fork a little, to pick a box up or set it down.                               |
+| `ForkLeft`  | `Crane1.forkLeft`     | PLC output · BOOL              | TRUE extends the fork, while it is held, to the left as seen from the dock along the aisle.  |
+| `ForkRight` | `Crane1.forkRight`    | PLC output · BOOL              | TRUE extends the fork, while it is held, to the right as seen from the dock along the aisle. |
+| `BeltRight` | `Crane1.beltRight`    | PLC output · BOOL              | TRUE runs the belt on the fork towards the rack side.                                        |
+| `RunIn`     | `Infeed.run`          | PLC output · BOOL              | TRUE runs the belt forward.                                                                  |
+| —           | `Source1`             | —                              | Not wired to the PLC.                                                                        |
+| `RunOut`    | `Outfeed.run`         | PLC output · BOOL              | TRUE runs the belt forward.                                                                  |
+| —           | `OutBin`              | —                              | Not wired to the PLC.                                                                        |
+| `InEye`     | `InEye.detect`        | PLC input · BOOL               | TRUE while an object is in the beam.                                                         |
+| `Start`     | `StartButton.pressed` | PLC input · BOOL               | TRUE while the button is held down.                                                          |
+| `Req1`      | `Req1.pressed`        | PLC input · BOOL               | TRUE while the button is held down.                                                          |
+| `Req2`      | `Req2.pressed`        | PLC input · BOOL               | TRUE while the button is held down.                                                          |
+| `Req3`      | `Req3.pressed`        | PLC input · BOOL               | TRUE while the button is held down.                                                          |
+| `Green`     | `StackLight1.green`   | PLC output · BOOL              | TRUE lights the green lamp.                                                                  |
 
 A PLC output drives a part of the machine; a PLC input is what a part reports. Your program sees only these variables: it never sees a box, only what the crane and the sensor say about it.
 
-The crane does two kinds of work. It travels: Bay picks a column of the rack and Level a shelf, and Bay 0 with Level 0 is the dock where the two belts end. InPos turns TRUE when the crane stands still at the place asked for. And it handles boxes: the fork slides out to the left, towards the infeed, or to the right, towards the rack and the outfeed. Raise lifts the fork a few centimetres, which is how it picks a box up off the rails of a cell or sets one down on them. The belt on the fork rolls a box on or off it.
+The crane does two kinds of work. It travels: Bay picks a column of the rack and Level a shelf, and Bay 0 with Level 0 is the dock where the two belts end. InPos turns TRUE when the crane stands still at the place asked for. And it handles boxes: the fork slides out to the left, towards `Infeed`, or to the right, towards the rack and `Outfeed`. Left and right are the sides you would have if you rode on the crane, looking along the aisle from the dock. Raise lifts the fork a few centimetres, which is how it picks a box up off the rails of a cell or sets one down on them. The belt on the fork rolls a box on or off it.
 
 The crane cannot travel while its fork is out. If the program asks for another Bay or Level with the fork out, the crane stays where it is, and the fact `blocked` counts the refused request once.
 

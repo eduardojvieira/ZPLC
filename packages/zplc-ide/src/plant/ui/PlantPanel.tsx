@@ -195,6 +195,8 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   // Plant I/O mode (PLS-008): offered only with a connected board that can be fed and no simulation driving this core.
   const debugMap = useIDEStore((store) => store.debug.debugMap);
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
+  const [plantMap, commands] = [ready?.map, ready?.commands];
+  const signals = useMemo(() => (commands ? { map: plantMap, ioMap, commands } : undefined), [plantMap, ioMap, commands]);
   const projectConfig = useIDEStore((store) => store.projectConfig);
   const entry = useMemo(
     () => (ready?.map ? entryFacts(ready.map, ioMap, debugMap, projectConfig) : undefined),
@@ -497,6 +499,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
                 quality={qualityLevels.includes(quality as QualityLevel) ? (quality as QualityLevel) : undefined}
                 display={display}
                 {...(focusedPart ? { focusedPart } : {})}
+                {...(signals ? { signals } : {})}
                 label={t('plant.panel.canvas', { scene: sceneTitle(ready.scene.name, locale === 'es' ? 'es' : 'en') })}
                 {...(deps.timing ? { timing: deps.timing } : {})}
                 {...(editing ? { edit: { editor: editing.editor, catalogue, onEdited: session.touch } } : {})}

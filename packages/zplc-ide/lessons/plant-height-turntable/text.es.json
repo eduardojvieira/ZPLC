@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/HeightSort.st, ponga en marcha las cintas tras Start y clasifique siete cajas por altura: una caja de unos 20 cm debe salir por la cinta central, una de unos 30 cm por la cinta de la derecha y una de unos 40 cm por la cinta de la izquierda, y ninguna debe caer. Done debe encenderse cuando siete cajas estén clasificadas.",
-      "checkpoint": "Las cajas bajas salen por la cinta central, las medias a la derecha, las altas a la izquierda, y Done se enciende tras siete cajas."
+      "body": "En src/HeightSort.st, ponga en marcha las cintas tras Start y clasifique siete cajas por altura: una caja de unos 20 cm debe salir por OutCentre, una de unos 30 cm por OutRight y una de unos 40 cm por OutLeft, y ninguna debe caer. Done debe encenderse cuando siete cajas estén clasificadas.",
+      "checkpoint": "Las cajas bajas salen por OutCentre, las medias por OutRight, las altas por OutLeft, y Done se enciende tras siete cajas."
     },
     {
       "key": "predict",
@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observar",
       "body": "Observe la {{ui:plant.panel.view3d}} y, en la pestaña {{ui:panel.watch}}, el valor de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
-      "checkpoint": "Una caja baja nunca hace girar la mesa; una caja media la hace apuntar a la derecha y una alta a la izquierda."
+      "checkpoint": "Una caja baja nunca hace girar la mesa; una caja media la hace apuntar a OutRight y una alta a OutLeft."
     },
     {
       "key": "reflect",

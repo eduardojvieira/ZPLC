@@ -5,19 +5,24 @@
  * document is visible (spec 013 PLS-010): a hidden canvas gets no snapshot and no resize, and the renderer draws only when it
  * has something new, so no frame is made. The plant core and the session never depend on it (P14).
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useT } from '../../i18n';
-import type { PlantSceneFile, Vec3 } from '../contracts';
+import type { PlantSceneFile, PlantSnapshot, ScenePart, Vec3 } from '../contracts';
 import { catalogue as shippedCatalogue, type Catalogue } from '../core/catalogue';
 import { dragPlan, pointerToGround, type DragPlan } from '../editor/pointer';
 import type { SceneEditor } from '../editor/model';
 import { prefersReducedMotion } from '../../theme/motion';
 import { cameraKeyAction } from '../view/camera';
+import { withCommands } from '../view/commands';
+import { watchTanks } from '../view/tankWatch';
 import { applyDisplayPrefs, type DisplayPrefs, type DisplayTarget } from '../view/displayModes';
-import { qualitySettings, type QualityLevel } from '../view/quality';
+import { qualitySettings, sceneIdentity, type QualityLevel } from '../view/quality';
 import type { PlantRenderer, Viewpoint } from '../view/renderer';
+import { announce } from '../../utils/announce';
 import { createAutoQuality, type AutoQuality } from './autoQuality';
 import type { PlantEngine } from './loadPlantEngine';
+import { cardOf, cardText, type SignalSource } from './deviceCard';
+import { PartCard } from './PartCard';
 import { DEFAULT_TIMING, MIN_FPS, type CanvasFailure, type CanvasTiming, type SnapshotFeed } from './usePlantSession';
 
 export interface PlantCanvasProps {
@@ -29,8 +34,10 @@ export interface PlantCanvasProps {
   quality: QualityLevel | undefined;
   display: DisplayPrefs;
   label: string;
-  /** The part whose control has the keyboard focus (operate panel): marked in the view with its signal names, like a hover (VIS-003). */
+  /** The part whose control has the keyboard focus (operate panel): marked in the view with its card, like a hover (VIS-003). */
   focusedPart?: string;
+  /** Where the card of a part reads its variables and commands (PL-21). */
+  signals?: SignalSource;
   timing?: CanvasTiming;
   /** While a scene is edited (SCN-008): a drag that starts on a part moves it, as one undo step, and the pointer does not orbit. */
   edit?: { editor: SceneEditor; catalogue: Catalogue; onEdited(): void };
@@ -45,6 +52,9 @@ const show = (renderer: PlantRenderer, prefs: DisplayPrefs): void => applyDispla
 // ponytail: while editing, a drag picks the nearest part origin within 1.5 m of the pointer's ground point (moving a part needs its
 // scene entry, not the drawn view); the hover label below picks with the renderer's raycaster.
 const PICK_M = 1.5;
+/** A press that moves less than this many pixels is a click. */
+const CLICK_PX = 4;
+const NO_PROGRAM: SignalSource['ioMap'] = { inputs: [], outputs: [] };
 
 /** Pixels the canvas has on screen at the high level: what a frame costs grows with them. */
 const pixelsOf = (element: HTMLCanvasElement): number =>
@@ -77,19 +87,21 @@ const partOfView = (scene: PlantSceneFile, id: string) => scene.parts.find((p) =
 
 export function PlantCanvas(props: PlantCanvasProps) {
   const { engine, scene, feed, quality, timing = DEFAULT_TIMING } = props;
-  const { t } = useT();
+  const { t, locale } = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
-  // The part under the pointer, and where its label goes (fractions of the canvas); the focused part shows when nothing is hovered.
+  // The part under the pointer; else the part whose control has the focus; else the one chosen with a click or the keyboard.
   const [hovered, setHovered] = useState<string | undefined>();
-  const [anchor, setAnchor] = useState<readonly [number, number] | null>(null);
+  const [selected, setSelected] = useState<{ of: PlantSceneFile; id: string } | undefined>();
+  const card = useRef<HTMLDivElement>(null);
   // Bumped when a renderer is ready, so a part focused before it existed is marked once it does.
   const [rendererReady, setRendererReady] = useState(0);
-  const shown = hovered ?? props.focusedPart;
+  const shown = hovered ?? props.focusedPart ?? (selected?.of === scene ? selected.id : undefined);
   const live = useRef<PlantRenderer | undefined>(undefined);
   const auto = useRef<AutoQuality | undefined>(undefined);
   // Counted up to draw on a new canvas: what a graphics context was made with cannot change.
   const [generation, setGeneration] = useState(0);
   const viewpoint = useRef<Viewpoint | undefined>(undefined);
+  const refocus = useRef(false);
   // What the effects read without restarting the renderer.
   const visible = useRef(props.visible);
   const callbacks = useRef(props);
@@ -98,26 +110,39 @@ export function PlantCanvas(props: PlantCanvasProps) {
     callbacks.current = props;
     visible.current = props.visible;
   });
+  // What is drawn also shows what the program told each part, and what the level says of the valves of a tank (PL-23): the plant
+  // publishes neither.
+  const asTold = useMemo(() => {
+    const signalDefs = scene.parts.flatMap((part) => shippedCatalogue.get(part.part)?.signals(part) ?? []);
+    const watch = watchTanks(scene);
+    return (snapshot: PlantSnapshot) => watch(withCommands(snapshot, signalDefs, callbacks.current.signals?.commands() ?? {}));
+  }, [scene]);
 
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
+    if (refocus.current) element.focus({ preventScroll: true }); // the canvas it takes the place of had the keyboard
+    refocus.current = false;
     let disposed = false;
     const closed = new AbortController();
     let renderer: PlantRenderer | undefined;
     const cleanups: Array<() => void> = [];
     const automatic = createAutoQuality({
-      scene: scene.name,
+      scene: sceneIdentity(scene),
       parts: scene.parts.length,
       chosen: () => callbacks.current.quality,
       flat: () => callbacks.current.display.mode === 'high-contrast',
       pixels: () => (visible.current && !document.hidden ? pixelsOf(element) : 0),
-      snapshot: () => feed.latest(),
+      snapshot: () => {
+        const latest = feed.latest();
+        return latest && asTold(latest);
+      },
       settle: () => {
         if (!callbacks.current.display.reducedMotion && !prefersReducedMotion()) fadeFrom(element);
       },
       reopen: () => {
         viewpoint.current = live.current?.viewpoint?.();
+        refocus.current = document.activeElement === element;
         setGeneration((n) => n + 1);
       },
       storage: storage(),
@@ -152,11 +177,12 @@ export function PlantCanvas(props: PlantCanvasProps) {
         if (visible.current && element.clientWidth > 0 && element.clientHeight > 0)
           result.resize(element.clientWidth, element.clientHeight);
         const initial = feed.latest();
-        if (initial && visible.current) result.setSnapshot(initial);
+        if (initial && visible.current) result.setSnapshot(asTold(initial));
         automatic.attach(result);
         cleanups.push(
           feed.subscribe((snapshot) => {
-            if (visible.current) result.setSnapshot(snapshot);
+            const told = asTold(snapshot); // also out of sight: it follows the level from one snapshot to the next
+            if (visible.current) result.setSnapshot(told);
           }),
         );
         let lostTimer: ReturnType<typeof setTimeout> | undefined;
@@ -214,8 +240,8 @@ export function PlantCanvas(props: PlantCanvasProps) {
     if (!props.visible || !renderer || !element) return;
     if (element.clientWidth > 0 && element.clientHeight > 0) renderer.resize(element.clientWidth, element.clientHeight);
     const snapshot = feed.latest();
-    if (snapshot) renderer.setSnapshot(snapshot);
-  }, [props.visible, feed]);
+    if (snapshot) renderer.setSnapshot(asTold(snapshot));
+  }, [props.visible, feed, asTold]);
   useEffect(() => {
     const element = canvas.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
@@ -230,17 +256,45 @@ export function PlantCanvas(props: PlantCanvasProps) {
   useEffect(() => {
     const renderer = live.current;
     renderer?.setHighlight?.(shown ?? null);
-    setAnchor(shown && renderer?.anchorOf ? renderer.anchorOf(shown) : null);
   }, [shown, rendererReady]);
   const shownPart = shown ? partOfView(scene, shown) : undefined;
-  const signals = shownPart ? ((props.edit?.catalogue ?? shippedCatalogue).get(shownPart.part)?.signals(shownPart) ?? []) : [];
-  const partLabel = shownPart
-    ? signals.length > 0
-      ? t('plant.view.partSignals', { name: shownPart.name, signals: signals.map((s) => s.name).join(', ') })
-      : t('plant.view.partNoSignals', { name: shownPart.name })
-    : undefined;
+  const boxOf = useCallback(() => (shown ? (live.current?.boxOf?.(shown) ?? null) : null), [shown]);
+  const read = (part: ScenePart) =>
+    cardOf(part, {
+      catalogue: props.edit?.catalogue ?? shippedCatalogue,
+      map: props.signals?.map,
+      ioMap: props.signals?.ioMap ?? NO_PROGRAM,
+      snapshot: feed.latest(),
+      commands: props.signals?.commands() ?? {},
+      locale: locale === 'es' ? 'es' : 'en',
+    });
 
-  const onKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
+  /** Enter goes from device to device, in the order of the scene, and says each one (PL-21). */
+  const step = (by: 1 | -1) => {
+    const count = scene.parts.length;
+    if (count === 0) return;
+    const now = shown ? scene.parts.findIndex((p) => p === partOfView(scene, shown)) : by > 0 ? -1 : 0;
+    const next = scene.parts[(now + by + count) % count]!;
+    setHovered(undefined);
+    setSelected({ of: scene, id: next.id });
+    announce(cardText(read(next), t));
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      return step(event.shiftKey ? -1 : 1);
+    }
+    if (event.key === 'Escape' && selected) {
+      event.preventDefault();
+      return setSelected(undefined);
+    }
+    if ((event.key === 'PageDown' || event.key === 'PageUp') && card.current) {
+      event.preventDefault();
+      // A little less than a page, so the last line read is still there.
+      const page = Math.max(40, card.current.clientHeight - 60);
+      card.current.scrollTop = Math.max(0, card.current.scrollTop + (event.key === 'PageDown' ? page : -page));
+      return;
+    }
     const action = cameraKeyAction(event.key, event.shiftKey);
     const renderer = live.current;
     if (!action || !renderer) return;
@@ -249,9 +303,16 @@ export function PlantCanvas(props: PlantCanvasProps) {
     else if (action.kind === 'zoom') renderer.zoom(action.factor);
     else renderer.pan(action.dx, action.dz);
   };
+  /** The card scrolls, so Tab stops at it too: the keys of the view work there, but for the arrows, which scroll it. */
+  const onCardKey = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key.startsWith('Arrow')) return;
+    // This card goes, and the focus with it: it returns to the view.
+    if (event.key === 'Enter' || event.key === 'Escape') canvas.current?.focus();
+    onKeyDown(event);
+  };
   // Pointer: drag orbits, wheel zooms (VIS-002); the keyboard path above is the equivalent. While editing, a drag that starts
   // within PICK_M of a part moves that part instead (SCN-008); the numeric fields of the editor remain the pointer-free path.
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; moved: number } | null>(null);
   const part = useRef<DragPlan | null>(null);
   const ground = (event: PointerEvent<HTMLCanvasElement>): Vec3 | null => {
     const renderer = live.current;
@@ -291,15 +352,17 @@ export function PlantCanvas(props: PlantCanvasProps) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
     return true;
   };
-  const hover = (event: PointerEvent<HTMLCanvasElement>) => {
+  const hover = (event: PointerEvent<HTMLCanvasElement>): string | undefined => {
     const renderer = live.current;
     const rect = event.currentTarget.getBoundingClientRect();
-    if (!renderer?.pick || rect.width <= 0 || rect.height <= 0) return;
+    if (!renderer?.pick || rect.width <= 0 || rect.height <= 0) return undefined;
     const ndc: [number, number] = [
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
       -(((event.clientY - rect.top) / rect.height) * 2 - 1),
     ];
-    setHovered(renderer.pick(ndc) ?? undefined);
+    const id = renderer.pick(ndc) ?? undefined;
+    setHovered(id);
+    return id;
   };
   return (
     <div className="relative h-full min-h-64 w-full">
@@ -309,7 +372,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
         data-plant-canvas
         tabIndex={0}
         role="img"
-        aria-label={props.label}
+        aria-label={props.edit ? props.label : `${props.label} ${t('plant.card.keys')}`}
         className="h-full min-h-64 w-full touch-none bg-[var(--color-surface-800)]"
         onKeyDown={(event) => {
           if (event.key === 'Escape' && part.current) {
@@ -319,7 +382,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
         }}
         onPointerDown={(event) => {
           if (startPart(event)) return;
-          drag.current = { x: event.clientX, y: event.clientY };
+          drag.current = { x: event.clientX, y: event.clientY, moved: 0 };
         }}
         onPointerMove={(event) => {
           if (part.current) {
@@ -334,11 +397,17 @@ export function PlantCanvas(props: PlantCanvasProps) {
             return;
           }
           if (!drag.current) return hover(event);
-          live.current?.orbit((event.clientX - drag.current.x) * 0.4, (event.clientY - drag.current.y) * 0.4);
-          drag.current = { x: event.clientX, y: event.clientY };
+          const [dx, dy] = [event.clientX - drag.current.x, event.clientY - drag.current.y];
+          live.current?.orbit(dx * 0.4, dy * 0.4);
+          drag.current = { x: event.clientX, y: event.clientY, moved: drag.current.moved + Math.hypot(dx, dy) };
         }}
-        onPointerUp={() => {
+        onPointerUp={(event) => {
           endPart(true);
+          // A click, not an orbit: the card of the device stays until another one, the floor or Escape.
+          if (drag.current && drag.current.moved < CLICK_PX) {
+            const id = hover(event);
+            setSelected(id ? { of: scene, id } : undefined);
+          }
           drag.current = null;
         }}
         onPointerCancel={() => {
@@ -348,18 +417,17 @@ export function PlantCanvas(props: PlantCanvasProps) {
         onPointerLeave={() => setHovered(undefined)}
         onWheel={(event) => live.current?.zoom(event.deltaY < 0 ? 1.1 : 1 / 1.1)}
       />
-      {partLabel && (
-        <div
-          data-plant-part-label={shown}
-          className="pointer-events-none absolute rounded bg-[var(--color-surface-900)] px-2 py-1 text-sm text-[var(--text-primary)] shadow"
-          style={
-            anchor
-              ? { left: `${anchor[0] * 100}%`, top: `${anchor[1] * 100}%`, transform: 'translate(-50%, calc(-100% - 6px))' }
-              : { left: 8, top: 8 }
-          }
-        >
-          {partLabel}
-        </div>
+      {shown && shownPart && (
+        <PartCard
+          key={shown} // another device: its card is read from the top
+          part={shownPart}
+          shown={shown}
+          onKeyDown={onCardKey}
+          read={read}
+          boxOf={boxOf}
+          kept={selected?.of === scene && selected.id === shown}
+          element={card}
+        />
       )}
     </div>
   );

@@ -105,6 +105,12 @@ export function inState(base: PlantSnapshot, viewId: string, pair: Pair, s: Cata
       const p = new THREE.Vector3(...v.pose.p).add(pivot.clone().applyQuaternion(q)).sub(pivot.clone().applyQuaternion(turned));
       pose = { ...v.pose, p: [p.x, p.y + (s.rise ?? 0), p.z], q: [turned.x, turned.y, turned.z, turned.w] };
     }
+    if ('strokeX' in v.state) {
+      // The pose of a manipulator is its head: it goes where the axes say.
+      const by = new THREE.Vector3(...(['x', 'y', 'z'] as const).map((axis) => Number(state[axis] ?? 0) - Number(v.state[axis] ?? 0)));
+      const p = by.applyQuaternion(new THREE.Quaternion(...v.pose.q)).add(new THREE.Vector3(...pose.p));
+      pose = { ...pose, p: [p.x, p.y, p.z] };
+    }
     return { ...v, state, signals, pose } as typeof v;
   });
   return { ...base, timeMs, parts };

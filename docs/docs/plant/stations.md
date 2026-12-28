@@ -60,10 +60,10 @@ A `stacker-crane` stores boxes in a rack and takes them out again.
 
 The transfer is a sequence of commands. The crane does not do it for you.
 
-| Transfer     | Sequence                                                                  |
-| ------------ | ------------------------------------------------------------------------- |
-| **Store**    | Raise the fork loaded, extend it to the right, lower it, then retract it. |
-| **Retrieve** | Extend it lowered, raise it, then retract it.                             |
+| Transfer     | Sequence                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| **Store**    | Raise the fork loaded, extend it to the right (towards the rack), lower it, then retract it. |
+| **Retrieve** | Extend it lowered, raise it, then retract it.                                                |
 
 A cell counts as stored when a box rests at rest on both rails of that cell. A box on the raised fork sits 0.03 m over the rails, so it is not stored until you lower the fork.
 

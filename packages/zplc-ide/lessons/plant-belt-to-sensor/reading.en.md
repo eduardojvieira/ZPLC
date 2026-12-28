@@ -2,7 +2,7 @@
 
 This is the first machine of the course, and the smallest station of a packing line: a box is put on a belt, the belt carries it to the far end, and a sensor there tells the program that the box has arrived. Real lines are long chains of stations like this one, and each of them starts and stops a belt from what its sensors see.
 
-![The belt-to-sensor scene seen from the front. A belt conveyor on legs runs from left to right. On the left, four cyan corner marks show where the emitter puts a box on the belt, and behind the belt stands the start button on a pedestal. At the far right end a sensor on a post looks across the belt. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
+![The belt-to-sensor scene as the 3D view opens it, with the title "Belt to sensor". The belt conveyor Belt1 stands on legs and crosses the picture at an angle. At its start, on the right and farther away, a frame over the belt carries Emitter1, and four cyan corner marks on the band show where it puts a box. StartButton stands beside that end on a pedestal. Near the other end, on the left and closer, the sensor EyeFar is on the near rail and sends a thin dotted red line across the belt. Four labels give each part its name, its kind and its signal, and a line at the bottom says that an arrow towards the variable is a PLC input and an arrow towards the signal is a PLC output.](images/machine.en.png)
 
 The station has four parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 

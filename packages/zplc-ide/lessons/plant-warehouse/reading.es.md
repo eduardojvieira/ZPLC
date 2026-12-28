@@ -20,34 +20,34 @@ El almacén tiene once componentes. Las tablas dicen qué es cada uno en una pla
 | `Req3`        | Pulsador             | Un pulsador del panel del operador, presionado solo mientras un dedo lo mantiene.                                                     |
 | `StackLight1` | Torre de luces       | Una torre de lámparas de colores que muestra a distancia qué hace la máquina.                                                         |
 
-| Variable del PLC | Señal                 | Dirección y tipo                  | Significado                                                           |
-| ---------------- | --------------------- | --------------------------------- | --------------------------------------------------------------------- |
-| `InPos`          | `Crane1.inPosition`   | Entrada del PLC · BOOL            | TRUE cuando la grúa está quieta en la columna y el nivel pedidos.     |
-| `Raised`         | `Crane1.raised`       | Entrada del PLC · BOOL            | TRUE cuando la horquilla está elevada.                                |
-| `Centre`         | `Crane1.forkCentre`   | Entrada del PLC · BOOL            | TRUE cuando la horquilla está de vuelta en el centro.                 |
-| `AtLeft`         | `Crane1.forkAtLeft`   | Entrada del PLC · BOOL            | TRUE cuando la horquilla está totalmente extendida a la izquierda.    |
-| `AtRight`        | `Crane1.forkAtRight`  | Entrada del PLC · BOOL            | TRUE cuando la horquilla está totalmente extendida a la derecha.      |
-| `Loaded`         | `Crane1.loaded`       | Entrada del PLC · BOOL            | TRUE mientras una caja reposa en la horquilla.                        |
-| `Bay`            | `Crane1.bay`          | Salida del PLC · INT, 0 a 3 bay   | La columna del estante a la que debe ir (0 es el muelle).             |
-| `Level`          | `Crane1.level`        | Salida del PLC · INT, 0 a 2 level | El nivel del estante al que debe ir (0 es el muelle).                 |
-| `Raise`          | `Crane1.raise`        | Salida del PLC · BOOL             | TRUE eleva un poco la horquilla, para levantar o apoyar una caja.     |
-| `ForkLeft`       | `Crane1.forkLeft`     | Salida del PLC · BOOL             | TRUE extiende la horquilla hacia la izquierda mientras se mantiene.   |
-| `ForkRight`      | `Crane1.forkRight`    | Salida del PLC · BOOL             | TRUE extiende la horquilla hacia la derecha mientras se mantiene.     |
-| `BeltRight`      | `Crane1.beltRight`    | Salida del PLC · BOOL             | TRUE hace avanzar la cinta de la horquilla hacia el lado del estante. |
-| `RunIn`          | `Infeed.run`          | Salida del PLC · BOOL             | TRUE hace avanzar la cinta.                                           |
-| —                | `Source1`             | —                                 | No está cableado al PLC.                                              |
-| `RunOut`         | `Outfeed.run`         | Salida del PLC · BOOL             | TRUE hace avanzar la cinta.                                           |
-| —                | `OutBin`              | —                                 | No está cableado al PLC.                                              |
-| `InEye`          | `InEye.detect`        | Entrada del PLC · BOOL            | TRUE mientras hay un objeto en el haz.                                |
-| `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                     |
-| `Req1`           | `Req1.pressed`        | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                     |
-| `Req2`           | `Req2.pressed`        | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                     |
-| `Req3`           | `Req3.pressed`        | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                     |
-| `Green`          | `StackLight1.green`   | Salida del PLC · BOOL             | TRUE enciende la lámpara verde.                                       |
+| Variable del PLC | Señal                 | Dirección y tipo                  | Significado                                                                                                 |
+| ---------------- | --------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `InPos`          | `Crane1.inPosition`   | Entrada del PLC · BOOL            | TRUE cuando la grúa está quieta en la columna y el nivel pedidos.                                           |
+| `Raised`         | `Crane1.raised`       | Entrada del PLC · BOOL            | TRUE cuando la horquilla está elevada.                                                                      |
+| `Centre`         | `Crane1.forkCentre`   | Entrada del PLC · BOOL            | TRUE cuando la horquilla está de vuelta en el centro.                                                       |
+| `AtLeft`         | `Crane1.forkAtLeft`   | Entrada del PLC · BOOL            | TRUE cuando la horquilla está totalmente extendida a la izquierda de quien mira el pasillo desde el muelle. |
+| `AtRight`        | `Crane1.forkAtRight`  | Entrada del PLC · BOOL            | TRUE cuando la horquilla está totalmente extendida a la derecha de quien mira el pasillo desde el muelle.   |
+| `Loaded`         | `Crane1.loaded`       | Entrada del PLC · BOOL            | TRUE mientras una caja reposa en la horquilla.                                                              |
+| `Bay`            | `Crane1.bay`          | Salida del PLC · INT, 0 a 3 bay   | La columna del estante a la que debe ir (0 es el muelle).                                                   |
+| `Level`          | `Crane1.level`        | Salida del PLC · INT, 0 a 2 level | El nivel del estante al que debe ir (0 es el muelle).                                                       |
+| `Raise`          | `Crane1.raise`        | Salida del PLC · BOOL             | TRUE eleva un poco la horquilla, para levantar o apoyar una caja.                                           |
+| `ForkLeft`       | `Crane1.forkLeft`     | Salida del PLC · BOOL             | TRUE extiende la horquilla, mientras se mantiene, a la izquierda de quien mira el pasillo desde el muelle.  |
+| `ForkRight`      | `Crane1.forkRight`    | Salida del PLC · BOOL             | TRUE extiende la horquilla, mientras se mantiene, a la derecha de quien mira el pasillo desde el muelle.    |
+| `BeltRight`      | `Crane1.beltRight`    | Salida del PLC · BOOL             | TRUE hace avanzar la cinta de la horquilla hacia el lado del estante.                                       |
+| `RunIn`          | `Infeed.run`          | Salida del PLC · BOOL             | TRUE hace avanzar la cinta.                                                                                 |
+| —                | `Source1`             | —                                 | No está cableado al PLC.                                                                                    |
+| `RunOut`         | `Outfeed.run`         | Salida del PLC · BOOL             | TRUE hace avanzar la cinta.                                                                                 |
+| —                | `OutBin`              | —                                 | No está cableado al PLC.                                                                                    |
+| `InEye`          | `InEye.detect`        | Entrada del PLC · BOOL            | TRUE mientras hay un objeto en el haz.                                                                      |
+| `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                                                           |
+| `Req1`           | `Req1.pressed`        | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                                                           |
+| `Req2`           | `Req2.pressed`        | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                                                           |
+| `Req3`           | `Req3.pressed`        | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                                                           |
+| `Green`          | `StackLight1.green`   | Salida del PLC · BOOL             | TRUE enciende la lámpara verde.                                                                             |
 
 Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve estas variables: nunca ve una caja, solo lo que el transelevador y el sensor dicen de ella.
 
-El transelevador hace dos clases de trabajo. Se desplaza: Bay elige una columna de la estantería y Level un estante, y Bay 0 con Level 0 es el muelle donde terminan las dos cintas. InPos pasa a TRUE cuando el transelevador está quieto en el lugar pedido. Y maneja cajas: la horquilla sale hacia la izquierda, hacia la cinta de entrada, o hacia la derecha, hacia la estantería y la cinta de salida. Raise eleva la horquilla unos centímetros, y así levanta una caja de los rieles de una celda o la apoya sobre ellos. La cinta de la horquilla hace rodar una caja para subirla o bajarla.
+El transelevador hace dos clases de trabajo. Se desplaza: Bay elige una columna de la estantería y Level un estante, y Bay 0 con Level 0 es el muelle donde terminan las dos cintas. InPos pasa a TRUE cuando el transelevador está quieto en el lugar pedido. Y maneja cajas: la horquilla sale hacia la izquierda, hacia `Infeed`, o hacia la derecha, hacia la estantería y `Outfeed`. Izquierda y derecha son las que usted tendría si viajara en el transelevador mirando el pasillo desde el muelle. Raise eleva la horquilla unos centímetros, y así levanta una caja de los rieles de una celda o la apoya sobre ellos. La cinta de la horquilla hace rodar una caja para subirla o bajarla.
 
 El transelevador no puede desplazarse con la horquilla extendida. Si el programa pide otro Bay u otro Level con la horquilla fuera, el transelevador se queda donde está y el hecho `blocked` cuenta una vez la solicitud rechazada.
 

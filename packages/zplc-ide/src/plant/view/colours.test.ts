@@ -7,7 +7,7 @@ import { contrastRatio } from '../../theme/color';
 import type { BodyPose } from '../contracts';
 import { paletteFor, type DisplayMode } from './displayModes';
 import { itemToneOf } from './geometry';
-import { epoxyFloor, partColour, roleLook } from './look';
+import { hallLook, partColour, roleLook } from './look';
 
 const hsl = (hex: number) => {
   const [r, g, b] = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => v / 255) as [number, number, number];
@@ -36,6 +36,16 @@ describe('item colours (VIS-018)', () => {
     });
   }
 
+  it('PL-06 a carton is as pale as kraft board, and stands out from the belt it rides on', () => {
+    // Items were as dark as a white floor asked for; the floor is grey concrete now, and a carton lies on a dark belt.
+    const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`;
+    for (const mode of ['light', 'dark'] as const) {
+      const p = paletteFor({ mode, reducedMotion: false });
+      for (const role of ['band', 'bandRun'] as const)
+        expect(contrastRatio(hex(p.carton), hex(roleLook(role, 'belt', p).colour))).toBeGreaterThanOrEqual(4);
+    }
+  });
+
   it('VIS-018 a base and a lid have colours of their own, never the colour of a conveyor, in every display mode', () => {
     for (const mode of MODES) {
       const p = paletteFor({ mode, reducedMotion: false });
@@ -59,13 +69,25 @@ describe('part colours (VIS-018)', () => {
   });
 });
 
-describe('the floor of the medium and high levels (VIS-015)', () => {
-  it('VIS-015 in light and dark the floor fades into a haze of another tone at the horizon, under a wall of a third tone', () => {
+// The floor was near white with a wall of one colour above it: it read as snow (plant-look-2 T3, T4). It is concrete in a hall now.
+describe('the hall a scene stands in (PL-03, PL-04)', () => {
+  it('PL-03 in light and dark the floor is a neutral grey, neither white nor black, and the haze is of another tone', () => {
     for (const mode of ['light', 'dark'] as const) {
-      const f = epoxyFloor(paletteFor({ mode, reducedMotion: false }))!;
-      expect(new Set([f.floor, f.haze, f.wall]).size).toBe(3);
+      const f = hallLook(paletteFor({ mode, reducedMotion: false }))!;
+      const [r, g, b] = [(f.floor >> 16) & 255, (f.floor >> 8) & 255, f.floor & 255];
+      expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(16);
+      expect(hsl(f.floor).l).toBeGreaterThan(0.3);
+      expect(hsl(f.floor).l).toBeLessThan(0.75);
+      expect(f.haze).not.toBe(f.floor);
     }
-    expect(epoxyFloor(paletteFor({ mode: 'high-contrast', reducedMotion: false }))).toBeNull(); // flat, as it was
+  });
+
+  it('PL-04 the hall is drawn by night in dark mode, and high contrast has none', () => {
+    const [light, dark, flat] = (['light', 'dark', 'high-contrast'] as const).map((mode) =>
+      hallLook(paletteFor({ mode, reducedMotion: false })),
+    );
+    expect(dark!.brightness).toBeLessThan(light!.brightness / 2);
+    expect(flat).toBeNull();
   });
 });
 

@@ -3,14 +3,14 @@
  * scenes (and a selector switch, which no scene uses yet) as the real plant core publishes them.
  */
 import { afterEach, describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PartView, PlantCore, PlantSceneFile } from '../../contracts';
 import { controlStation } from '../controlStations';
 import { createPlantCore } from '../../core/plantCore';
 import { cameraPosition, firstViewCamera, fitCamera } from '../camera';
 import { snapshotBounds } from '../geometry';
-import { modelBounds, partModel, pieceExtent, rotate } from './index';
+import { contextOf, modelBounds, partModel, pieceExtent, rotate, type Piece } from './index';
 import { rasterize, worldBoxes } from './raster.fixtures';
 import { beltToSensor, bottom, slot, top } from './models.fixtures';
 import { EMERGENCY_STOP, isStand, NUMERIC_DISPLAY, OPERATOR, POTENTIOMETER, PUSH_BUTTON } from './operator';
@@ -96,6 +96,11 @@ describe('operator panel models (VIS-014)', () => {
     core.operate('It.pos2', true);
     core.advance(5);
     expect(deg(lever().yaw)).toBeCloseTo(-45, 9);
+    // Half of it is white, on every face: it tells its way from behind too.
+    const pointer = slot(partModel(viewOf(core, 'it'))!, 'pointer');
+    const [white, whole] = [pieceExtent({ ...pointer, yaw: 0 }), pieceExtent({ ...lever(), yaw: 0 })];
+    expect([pointer.role, pointer.yaw]).toEqual(['mark', lever().yaw]);
+    for (const axis of [0, 1, 2] as const) expect(white[axis]).toBeGreaterThan([1, 1, 0.3][axis]! * whole[axis]!);
     // The lever stands up from its knob, so it reads from the low first view of a scene, not only from above.
     expect(pieceExtent(lever())[1] * 2).toBeGreaterThanOrEqual(0.035);
   });
@@ -334,6 +339,68 @@ describe('numeric display model (VIS-014, F5)', () => {
     expect(body.at[0] + pieceExtent(body)[0]).toBeGreaterThan(0.4);
     expect(bottom(slot(a, 'station-plate'))).toBeCloseTo(-0.5, 9);
     expect(top(body)).toBeCloseTo(bottom(slot(a, 'enclosure')), 9);
+  });
+});
+
+describe('PL-10 PL-20 a control of a plant', () => {
+  const SCENES = join(import.meta.dir, '../../../../plant-scenes');
+  const inPlant = async (id: string) => {
+    const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+    const parts = (await coreOf(scene)).snapshot().parts;
+    return parts
+      .filter((v) => Object.hasOwn(OPERATOR, v.part))
+      .map((view) => ({ view, pieces: partModel(view, contextOf(view, parts))!.filter((p) => p.visible) }));
+  };
+  const texts = (pieces: readonly Piece[], side: string) =>
+    pieces.filter((p) => p.slot.startsWith(`tag-${side}-text`)).map((p) => (p.shape.kind === 'text' ? p.shape : { text: '', height: 0 }));
+
+  it('has its name on both sides, on a sign no wider than its box, in letters that are read from the first view', async () => {
+    const wrong: string[] = [];
+    for (const id of readdirSync(SCENES).sort())
+      for (const { view, pieces } of await inPlant(id))
+        for (const side of ['front', 'back']) {
+          const plate = pieces.find((p) => p.slot === `tag-${side}`);
+          const lines = texts(pieces, side);
+          const ok =
+            plate &&
+            pieceExtent({ ...plate, q: undefined })[0] <= (view.part === 'stack-light' ? 0.0501 : 0.0701) &&
+            lines.map(({ text }) => text).join('') === view.name &&
+            lines.every(({ height }) => height >= 0.0135);
+          if (!ok) wrong.push(`${id} ${view.name} ${side}`);
+        }
+    expect(wrong).toEqual([]);
+  }, 60_000);
+
+  it('stands on a post with a foot, never on a block down to the floor: the controls of timed-tank share a panel (T10)', async () => {
+    for (const [id, name] of [
+      ['timed-tank', 'EStop1'],
+      ['stacker-crane-warehouse', 'Req1'],
+    ]) {
+      const { view, pieces } = (await inPlant(id!)).find((c) => c.view.name === name)!;
+      const floor = -view.pose.p[1];
+      const body = slot(pieces, 'station-body');
+      expect(pieceExtent(body)[1] * 2).toBeLessThan(0.12);
+      expect(bottom(body) - floor).toBeGreaterThan(0.2);
+      const columns = pieces.filter((p) => p.slot.startsWith('station-column'));
+      expect(columns.length).toBe(2);
+      for (const column of columns) {
+        expect(top(column)).toBeCloseTo(bottom(body), 6);
+        expect(bottom(column)).toBeCloseTo(top(slot(pieces, 'station-plate')), 6);
+      }
+      expect(pieces.some((p) => p.slot === 'conduit')).toBe(true);
+    }
+  });
+
+  it('PL-11 a stack light that a scene puts on the floor stands on a pole all the same', async () => {
+    for (const id of ['layer-palletizer', 'three-axis-palletizing', 'lift-stacking']) {
+      const { view, pieces } = (await inPlant(id)).find((c) => c.view.part === 'stack-light')!;
+      const floor = -view.pose.p[1];
+      const [pole, base] = [slot(pieces, 'stand-pole'), slot(pieces, 'stand-base')];
+      expect([id, bottom(base)]).toEqual([id, expect.closeTo(floor, 9)]);
+      expect(top(pole) - bottom(pole)).toBeGreaterThan(0.3);
+      expect(bottom(slot(pieces, 'ring-green'))).toBeCloseTo(top(pole), 9);
+      expect(bottom(slot(pieces, 'segment-red'))).toBeGreaterThan(top(slot(pieces, 'segment-amber')) - 1e-9);
+    }
   });
 });
 

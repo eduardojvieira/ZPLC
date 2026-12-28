@@ -16,14 +16,43 @@ export interface QualitySettings {
   environment: boolean;
   /** Anisotropic filtering of the textures (1 is none). */
   anisotropy: number;
+  /** The floor mirrors what stands on it: the scene is drawn once more, small, from under it. */
+  reflection: boolean;
 }
 
 // Low keeps the frame-rate budget of integrated graphics (VIS-004, VIS-005): no texture, no environment, no shadow. Medium and high
 // draw the physically based look; high raises the shadow resolution, the filtering and the pixel ratio.
 const SETTINGS: Readonly<Record<QualityLevel, QualitySettings>> = {
-  low: { shadows: false, antialias: false, pixelRatioCap: 1, shadowMapSize: 0, textures: false, environment: false, anisotropy: 1 },
-  medium: { shadows: true, antialias: true, pixelRatioCap: 1, shadowMapSize: 1024, textures: true, environment: true, anisotropy: 4 },
-  high: { shadows: true, antialias: true, pixelRatioCap: 2, shadowMapSize: 2048, textures: true, environment: true, anisotropy: 8 },
+  low: {
+    shadows: false,
+    antialias: false,
+    pixelRatioCap: 1,
+    shadowMapSize: 0,
+    textures: false,
+    environment: false,
+    anisotropy: 1,
+    reflection: false,
+  },
+  medium: {
+    shadows: true,
+    antialias: true,
+    pixelRatioCap: 1,
+    shadowMapSize: 1024,
+    textures: true,
+    environment: true,
+    anisotropy: 4,
+    reflection: false,
+  },
+  high: {
+    shadows: true,
+    antialias: true,
+    pixelRatioCap: 2,
+    shadowMapSize: 2048,
+    textures: true,
+    environment: true,
+    anisotropy: 8,
+    reflection: true,
+  },
 };
 
 export const qualityLevels: readonly QualityLevel[] = ['low', 'medium', 'high'];
@@ -48,6 +77,7 @@ export function lookFor(level: QualityLevel, mode: DisplayMode): Look {
     shadows: s.shadows && !flat,
     textures: s.textures && !flat,
     environment: s.environment && !flat,
+    reflection: s.reflection && !flat,
     toneMapping: flat ? 'none' : 'filmic',
   };
 }
@@ -76,27 +106,39 @@ export function chooseInitialQuality(probe: GpuProbe): QualityLevel | 'measure' 
  * the step-down while running is for.
  */
 export const FRAME_BUDGET_MS = 12;
-/** Measured frames per level, and how many of them may be over the budget: the slowest 5 % is judged by its fastest frame. */
-const FRAMES = 60;
-const SLOW_ALLOWED = 2;
+/**
+ * Frames handed over one after another before the wait for the GPU, and judged as one: their time divided by their number. The
+ * processor and the GPU work at once on two frames of a view that runs, so a frame costs the longer of the two; one drawn alone and
+ * waited for costs their sum. A third of that sum is still in a run of three, so a level is judged harder than it runs, never softer.
+ */
+const ROW = 3;
+/** A frame that takes this long alone costs more than the budget in a run of three too, however it divides: 2/3 of it at the least. */
+const HOPELESS_MS = (FRAME_BUDGET_MS * 3) / 2;
+/** Runs judged per level (sixty frames), and how many of them may be over the budget: the slowest 5 %. */
+const ROWS = 20;
+const SLOW_ALLOWED = 1;
 /** Frames that are drawn and not judged: shaders compile, textures upload and an idle GPU raises its clocks. */
 const WARMUP_MS = 250;
 const WARMUP_FRAMES = 2;
 /** Time drawing in one animation frame: half of it at 60 Hz, so typing in the editor beside the view stays smooth. */
 const BATCH_MS = 8;
+/** Frames in one animation frame at most. If all of them took no time at all, the clock stands still and nothing can be measured. */
+const BATCH_FRAMES = 200;
 
 export interface QualityPort {
   /** Changes the level; the canvas is empty until the next `draw`. */
   setLevel(level: QualityLevel): void;
-  /** Draws one frame and gives its cost in ms, the GPU's work included; null when the graphics context is lost. */
-  draw(): number | null;
+  /** Draws `frames` one after another and gives the ms until the GPU has done them all; null when the graphics context is lost. */
+  draw(frames: number): number | null;
   /** Waits for the next animation frame; false when the view can no longer be measured. */
   nextFrame(): Promise<boolean>;
+  /** Told the cost of a frame of each run that is judged, and of no other: for a report of what a level was judged by. */
+  judged?(ms: number): void;
 }
 
 /**
- * The highest level, from `from` down, that the machine draws within the budget; undefined when the view went away first. `from` is the
- * level the view already draws. Low is the floor and is never measured.
+ * The highest level, from `from` down, that the machine draws within the budget; undefined when the view went away first or its clock
+ * measures nothing. `from` is the level the view already draws. Low is the floor and is never measured.
  */
 export async function measureQuality(port: QualityPort, from: QualityLevel): Promise<QualityLevel | undefined> {
   for (let at = qualityLevels.indexOf(from); at > 0; at--) {
@@ -105,7 +147,7 @@ export async function measureQuality(port: QualityPort, from: QualityLevel): Pro
     if (passed) return qualityLevels[at];
     // In one go: a cleared canvas must never reach the screen.
     port.setLevel(qualityLevels[at - 1]!);
-    if (port.draw() === null) return undefined;
+    if (port.draw(1) === null) return undefined;
   }
   return 'low';
 }
@@ -115,19 +157,32 @@ async function passes(port: QualityPort): Promise<boolean | undefined> {
   let warmed = 0;
   let judged = 0;
   let slow = 0;
+  let row = 1;
   while (await port.nextFrame()) {
-    for (let spent = 0; spent < BATCH_MS;) {
-      const ms = port.draw();
-      if (ms === null) return undefined;
+    for (let spent = 0, drawn = 0; spent < BATCH_MS; drawn++) {
+      if (drawn === BATCH_FRAMES) {
+        if (spent === 0) return undefined;
+        break;
+      }
+      const ms = port.draw(row);
+      if (ms === null || !Number.isFinite(ms) || ms < 0) return undefined;
       spent += ms;
       if (warmed < WARMUP_FRAMES || warmedMs < WARMUP_MS) {
         warmed += 1;
         warmedMs += ms;
+        // A machine that fails anyway is not held for the time of three of its frames.
+        if (warmed >= WARMUP_FRAMES && warmedMs >= WARMUP_MS) row = ms > HOPELESS_MS ? 1 : ROW;
+        continue;
+      }
+      if (row === 1 && ms <= HOPELESS_MS) {
+        // It was a spike and not the machine: a frame alone says that a level fails, and never that it is too slow by a little.
+        [row, judged, slow] = [ROW, 0, 0];
         continue;
       }
       judged += 1;
-      if (ms > FRAME_BUDGET_MS && ++slow > SLOW_ALLOWED) return false;
-      if (judged === FRAMES) return true;
+      port.judged?.(ms / row);
+      if (ms / row > FRAME_BUDGET_MS && ++slow > SLOW_ALLOWED) return false;
+      if (judged === ROWS) return true;
     }
   }
   return undefined;
@@ -140,7 +195,7 @@ export interface DrawLoad {
 }
 
 export interface KeptQuality extends DrawLoad {
-  /** The name of the scene. */
+  /** What the scene is (`sceneIdentity`): scenes of two projects may have one name. */
   scene: string;
   level: QualityLevel;
   /** A second start measured it too. A level below high is final only then: one busy moment must not decide for good. */
@@ -174,10 +229,24 @@ export function measureFrom(results: readonly KeptQuality[], now: DrawLoad): Qua
   return qualityLevels[Math.min(2, ...lighter.map((result) => qualityLevels.indexOf(result.level)))]!;
 }
 
+/** The identity of a scene by what it holds, short enough to be kept: two scenes with one name and as many parts are told apart. */
+export function sceneIdentity(scene: { name: string; parts: readonly unknown[] }): string {
+  const text = JSON.stringify([scene.name, scene.parts]);
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ text.charCodeAt(i), 1597334677);
+  }
+  return `${scene.name}#${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
 export const PLANT_QUALITY_STORAGE_KEY = 'zplc-ide-plant-quality';
 
-/** Raise it with every change to what a level draws that changes its cost: the results measured on the old look are thrown away. */
-export const LOOK_REVISION = 1;
+/**
+ * Raise it with every change to what a level draws that changes its cost, and to the rule that judges it: the results that were measured
+ * on the old look or judged by the old rule are thrown away. 3: a level is judged by runs of three frames, and no more by single ones.
+ */
+export const LOOK_REVISION = 3;
 
 /** What a kept result is true for: these graphics, this version of Studio, this look. */
 export const machineKey = (gpu: string, version: string, look = LOOK_REVISION): string => `${gpu}|${version}|${look}`;

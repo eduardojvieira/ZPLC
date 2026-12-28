@@ -152,7 +152,7 @@ describe('M5 views from a real snapshot', () => {
     expect(items[0]).toMatchObject({ part: 'box', size: [0.8, 0.25, 0.6] }); // the snapshot says box: the view keys on the tag
     expect(crateWallMatrices(items)).toHaveLength(64); // four walls of the one crate
     const p = paletteFor({ mode: 'light', reducedMotion: false });
-    expect(itemToneOf(items[0]!, p)).toBe(p.item); // a crate is drawn in the plain item tone, as a box
+    expect(itemToneOf(items[0]!, p)).toBe(p.item); // a crate is drawn in the plain item tone
   });
 
   it(

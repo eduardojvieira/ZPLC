@@ -30,6 +30,7 @@ import type { RendererUnavailable } from '../view/renderer';
 import { subscribeIoMode } from '../../store/ioModeStatus';
 import { shareCore, useHeldPlant } from './heldPlant';
 import { loadPlantEngine, type PlantEngine } from './loadPlantEngine';
+import { lastCommands, type SignalValues } from './deviceCard';
 
 /** `project` is the `scene.json` at the project root, `file` a scene of `<project>/scenes/`, `empty` the empty floor of SCN-016. */
 export type SceneRef = { kind: 'project' } | { kind: 'file'; name: string } | { kind: 'shipped'; id: string } | { kind: 'empty' };
@@ -155,6 +156,8 @@ export interface ReadyPlant {
   sceneText: string;
   mapText: string;
   mapFile: string;
+  /** The last value the program gave to each command of the plant (PL-21). */
+  commands: () => SignalValues;
 }
 
 type Load =
@@ -404,6 +407,7 @@ export function usePlantSession(
       const core = await engine.createPlantCore(parsed.scene);
       if (cancelled) return core.dispose();
       giveBack = shareCore(core);
+      const commands = lastCommands(core);
       latest.current = undefined;
       push(core.snapshot());
       const mapFile = texts.mapFile ?? sceneFilePaths(ref.kind === 'file' ? ref.name : null).map;
@@ -418,6 +422,7 @@ export function usePlantSession(
           sceneText: texts.scene,
           mapText: texts.map,
           mapFile,
+          commands,
         },
       });
     })().catch((error: unknown) => {

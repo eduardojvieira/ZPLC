@@ -1,9 +1,10 @@
 /** The flow control, source and sink models (plan-vis C2; VIS-014): the emitter of belt-to-sensor as the real plant core publishes it. */
 import { describe, expect, it } from 'bun:test';
 import type { PartView, ScenePart } from '../../contracts';
+import { SHADE_SHEET_M } from '../floor';
 import { LEVELLING_FOOT, rotate } from './shared';
 import { ALIGNER, ARM, BLADE, EMITTER, FLOW, PUSHER } from './flow';
-import { partModel, pieceExtent } from './index';
+import { contextOf, partModel, pieceExtent } from './index';
 import { beltToSensor, bottom, slot, top } from './models.fixtures';
 
 const plant = beltToSensor();
@@ -201,6 +202,26 @@ const remover = (size: PartView['pose']['size'] = [0.6, 0.6, 0.6], lift = 0.1) =
   view('remover', size, [0, lift + size[1] / 2, 0], { delivered: 0 });
 
 describe('aligner, chute and remover models (VIS-014)', () => {
+  it('PL-11 in a scene an aligner stands on the floor beside the belt, whatever its guides do, and has its name on both sides', () => {
+    const frame = (f: number) => {
+      const v = aligner(f);
+      const pieces = partModel(v, contextOf(v, [v]))!;
+      const held = pieces.filter((p) => /^(stand|leg|stem|foot|tag)/.test(p.slot));
+      expect(held.length).toBeGreaterThan(10);
+      expect(Math.min(...held.map((p) => bottom(p))) + v.pose.p[1]).toBeCloseTo(0, 6);
+      // Each bracket ends on the beam of its side.
+      for (const side of ['a', 'b'])
+        for (const end of ['0', '1']) {
+          const [bracket, beam] = [slot(pieces, `bracket-${side}-${end}`), slot(pieces, `stand-${side}`)];
+          expect(Math.abs(bracket.at[2]) + pieceExtent(bracket)[2]).toBeCloseTo(Math.abs(beam.at[2]) - pieceExtent(beam)[2], 6);
+        }
+      const names = pieces.filter((p) => p.shape.kind === 'text').map((p) => p.slot);
+      expect(names).toEqual(['tag-front-text', 'tag-back-text']);
+      return held;
+    };
+    expect(frame(1)).toEqual(frame(0));
+  });
+
   it('VIS-014 an aligner is two slotted rails with a rubber strip on their inner faces, held on brackets from the belt sides', () => {
     const pieces = partModel(aligner(0))!;
     for (const s of ['a', 'b']) {
@@ -337,6 +358,21 @@ describe('aligner, chute and remover models (VIS-014)', () => {
         const marks = pieces.filter((p) => p.slot.startsWith('mark-'));
         expect(marks.length).toBe(8);
         expect(marks.every((p) => p.role === 'zone')).toBe(true);
+        // Each comes out from under the levelling foot of its corner by more than half its length: no scrap of colour round a foot.
+        const foot = pieces.find((p) => p.slot === 'foot-0')!;
+        for (const [k, half, pad] of [
+          ['mark-0-x', w / 2, pieceExtent(foot)[0]],
+          ['mark-0-z', d / 2, pieceExtent(foot)[2]],
+        ] as const) {
+          const axis = k.endsWith('x') ? 0 : 2;
+          const mark = marks.find((p) => p.slot === k)!;
+          const inner = mark.at[axis]! + pieceExtent(mark)[axis]!;
+          expect(half + inner - 2 * pad).toBeGreaterThan(0.05);
+          // Paint on the floor: over the sheet that shades it, and flat beside the foot.
+          const top = world(v, mark, 1) + pieceExtent(mark)[1];
+          expect(top).toBeGreaterThan(SHADE_SHEET_M);
+          expect(top).toBeLessThan(0.004);
+        }
         const emitter = partModel(view('emitter', [0.1, 0.1, 0.1], [0, 0.5, 0], {}))!;
         expect(new Set(marks.map((p) => p.role))).toEqual(new Set(emitter.map((p) => p.role)));
         // Recessed painted walls sit inside the outer boundary of the slotted posts.

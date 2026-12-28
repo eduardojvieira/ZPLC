@@ -43,6 +43,15 @@ El mapa de la planta es lo que enlaza cada señal de la escena con una variable 
 - **Crear declaraciones.** Escribe las declaraciones de las señales en el programa abierto en el editor, en su lenguaje: los nombres y los tipos, nunca una dirección. Cuando no hay ningún programa abierto, elija el lenguaje en **Lenguaje del programa**; las declaraciones se copian entonces, y ZPLC lo dice, para que usted las pegue. Cuando todas las variables ya están, ZPLC lo dice y no agrega nada.
 - **Guardar el mapa de la planta.** Escribe los enlaces junto a la escena y dice "Mapa de la planta guardado." Se ofrece para la escena del proyecto y para sus escenas guardadas mientras la escena no se está editando; mientras usted edita, el mapa de la planta se guarda con la escena.
 
+## La ficha de un dispositivo
+
+En la vista 3D, casi todos los dispositivos llevan una placa con su nombre en la escena, como `EyeFar`. Apunte a cualquier dispositivo para ver al lado su ficha, con su nombre. La ficha dice qué es el dispositivo en una planta real y, para cada una de sus señales, la variable del programa que enlaza el mapa de la planta, su dirección, si es una entrada o una salida del programa, y su valor en ese momento. Una orden que el programa aún no ha escrito dice "Aún sin leer", y la dirección aparece cuando el programa está compilado.
+
+- **Puntero.** Un clic deja la ficha abierta hasta que usted hace clic en otro dispositivo o en el suelo, o pulsa Escape.
+- **Teclado.** Con el foco en la vista, **Intro** pasa al dispositivo siguiente y **Mayús+Intro** al anterior; un lector de pantalla dice la ficha. **Av Pág** y **Re Pág** recorren una ficha más larga que la vista, y **Escape** la cierra.
+
+El estado de un dispositivo también está en el propio dispositivo. La luz de un sensor está encendida mientras detecta. Una cinta que corre lo muestra en su banda, en la junta de la banda y en el ventilador de su motor; con movimiento reducido o alto contraste lleva, en cambio, puntas de flecha quietas. Los rodillos de un transportador en marcha giran, y la chaveta de cada uno lo muestra. Un sensor óptico difuso emite un haz de luz y detecta la pieza que devuelve parte de esa luz: la vista dibuja el haz, a trazos mientras no encuentra nada, y el punto rojo sobre la pieza que encuentra.
+
 ## El Inspector de un componente
 
 Mientras usted edita una escena, seleccionar un componente muestra **Componente de la planta** en el Inspector, con sus **Ajustes del componente**: **Nombre**, **Posición X (m)**, **Posición Z (m)**, **Rotación (grados)** y un campo para cada ajuste del componente. Es la única sección del Inspector que usted puede editar; todo lo demás es de solo lectura. Un valor fuera de su rango se rechaza en su campo y la escena conserva su último valor válido. Mientras la planta corre, el formulario está desactivado y dice por qué: "La escena solo se puede editar con la planta detenida. Detenga la planta para editarla."
@@ -67,4 +76,4 @@ El modo E/S de planta, en el que la planta alimenta las entradas de una placa co
 
 ## Evidencia
 
-Nivel de evidencia: host. `PlantActivityView.test.tsx`, `PlantMapEditor.test.tsx`, `plantGroup.test.ts`, `PlantPartInspector.dom.test.tsx` y `Faceplate.test.tsx`, en `packages/zplc-ide/src`, dibujan estas vistas y comprueban sus controles y su texto. No se mide ninguna tasa de fotogramas, ninguna latencia ni el tiempo para completar una tarea en ellas.
+Nivel de evidencia: host. `PlantActivityView.test.tsx`, `PlantMapEditor.test.tsx`, `plantGroup.test.ts`, `PlantPartInspector.dom.test.tsx`, `Faceplate.test.tsx`, `PlantCanvas.test.tsx` y `deviceCard.test.ts`, en `packages/zplc-ide/src`, dibujan estas vistas y comprueban sus controles y su texto. No se mide ninguna tasa de fotogramas, ninguna latencia ni el tiempo para completar una tarea en ellas.

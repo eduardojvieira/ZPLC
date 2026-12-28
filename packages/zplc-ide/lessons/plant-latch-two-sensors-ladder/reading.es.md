@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta estación mueve una caja desde el extremo izquierdo de una cinta hasta el extremo derecho sin ningún pulsador del operador. La caja comienza ya apoyada delante del sensor `EyeA`. En cuanto la cinta avanza, la caja deja atrás `EyeA` y recorre el tramo vacío del centro de la cinta hasta llegar al sensor `EyeB`, donde debe detenerse.
+Esta estación mueve una caja desde el principio de `Belt1` hasta su otro extremo sin ningún pulsador del operador. La caja comienza ya apoyada delante del sensor `EyeA`. En cuanto la cinta avanza, la caja deja atrás `EyeA` y recorre el tramo vacío del centro de la cinta hasta llegar al sensor `EyeB`, donde debe detenerse.
 
 ![La escena de enclavamiento entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha con una caja de cartón apoyada cerca del extremo izquierdo, justo delante del sensor EyeA. Cerca del extremo derecho, un segundo sensor óptico EyeB mira a través de la cinta. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 

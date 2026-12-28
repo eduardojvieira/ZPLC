@@ -8,6 +8,7 @@ import type { DisplayMode } from '../../src/plant/view/displayModes';
 import {
   colourProblems,
   colourWords,
+  inState,
   OUTLINE_MIN,
   PAIR_MIN,
   statePairs,
@@ -126,6 +127,30 @@ describe('E1 stateProblems', () => {
 
   it('VIS-016 reports any stateful kind that appears in neither a shipped scene nor the capture fixture', () => {
     expect(stateProblems({ records: allModes(), missing: ['roller'] })).toEqual([expect.stringContaining('roller')]);
+  });
+});
+
+describe('E1 inState', () => {
+  it('moves the head of a manipulator with its axes, as the core does: its frame stays where it stands', async () => {
+    for (const [id, kind] of [
+      ['belt-to-belt-transfer', 'pick-place'],
+      ['three-axis-palletizing', 'gantry'],
+    ] as const) {
+      const scene = JSON.parse(readFileSync(join(import.meta.dir, '../../plant-scenes', id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const core = await createPlantCore(scene);
+      try {
+        const base = core.snapshot();
+        const pair = statePairs().find((p) => p.key === kind)!;
+        const part = base.parts.find((v) => v.part === kind)!;
+        const poses = [pair.a, pair.b].map((s) => inState(base, part.id, pair, s, 0).parts.find((v) => v.id === part.id)!.pose.p);
+        const [x, y, z] = [0, 1, 2].map((i) => poses[1]![i]! - poses[0]![i]!);
+        const { x: dx = 0, y: dy = 0, z: dz = 0 } = pair.b.state as { x?: number; y?: number; z?: number };
+        expect([x, y, z]).toEqual([dx, dy, dz].map((d) => expect.closeTo(d, 9)) as never);
+        expect(poses[0]!.map((v) => Number(v.toFixed(6)))).toEqual(part.pose.p.map((v) => Number(v.toFixed(6))));
+      } finally {
+        core.dispose();
+      }
+    }
   });
 });
 

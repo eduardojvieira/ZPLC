@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { catalogue } from '../../src/plant/core/catalogue';
 import '../../src/plant/core/plantCore'; // registers the shipped parts in the catalogue
-import { PART_TEXT, type Locale, type Text } from './machineText';
+import { PART_TEXT, type Locale, type Text } from '../../src/plant/text/machineText';
 
 export const LOCALES: readonly Locale[] = ['en', 'es'];
 export const SCENES_DIR = fileURLToPath(new URL('../../plant-scenes', import.meta.url));

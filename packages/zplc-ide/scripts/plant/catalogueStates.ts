@@ -219,12 +219,16 @@ export const CATALOGUE: readonly CatalogueKind[] = [
   kind('pick-place', [0.3, 0.03, 0.2], 0.735, ARM_AXES, [
     { label: 'home, open' },
     { label: 'moved, open', state: { x: 0.8, y: 0.3 } },
-    { label: 'moved, gripping', state: { x: 0.8, y: 0.3, holding: true, closeFraction: 1 } },
+    { label: 'moved, gripping', state: { x: 0.8, y: 0.3, holding: true, closeFraction: 1 }, signals: { gripped: true } },
   ]),
   kind('gantry', [0.3, 0.03, 0.2], 0.2, GANTRY_AXES, [
     { label: 'home, open' },
     { label: 'moved on X, Y, Z', state: { x: 0.9, y: 0.6, z: 0.6 } },
-    { label: 'moved, gripping', state: { x: 0.9, y: 0.6, z: 0.6, holding: true, closeFraction: 1 } },
+    {
+      label: 'moved, gripping',
+      state: { x: 0.9, y: 0.6, z: 0.6, holding: true, closeFraction: 1 },
+      signals: { gripped: true },
+    },
   ]),
   // stations
   machine(
@@ -357,9 +361,12 @@ export function unionBounds(boundsList: readonly Bounds[]): Bounds {
   return { min: min as Vec3, max: max as Vec3 };
 }
 
+/** A cell of the sheet is small: what it shows reaches nearly to its edge. */
+const CELL_MARGIN = 0.02;
+
 /** One camera framing `bounds` at `aspect` from the shared catalogue viewing angle. */
 export function catalogueCamera(bounds: Bounds, aspect: number): { position: Vec3; target: Vec3 } {
-  const fit = fitCamera({ target: [0, 0, 0], azimuthDeg: 35, polarDeg: 62, distance: 1 }, bounds, aspect);
+  const fit = fitCamera({ target: [0, 0, 0], azimuthDeg: 35, polarDeg: 62, distance: 1 }, bounds, aspect, CELL_MARGIN);
   return { position: cameraPosition(fit), target: fit.target };
 }
 

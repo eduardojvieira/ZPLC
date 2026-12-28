@@ -1,6 +1,6 @@
 ## The machine
 
-This station sorts boxes by height. Boxes of three heights come one at a time on an infeed belt. A light array beside the belt measures each box as it passes, and a stop blade holds the box back in front of a turntable. The turntable turns the box towards one of three outfeed belts, straight on, to the right or to the left, and each belt ends in a bin of its own class: short, medium or tall. Real lines split one stream of goods into several in the same way, by a property that a sensor can measure.
+This station sorts boxes by height. Boxes of three heights come one at a time on an infeed belt. A light array beside the belt measures each box as it passes, and a stop blade holds the box back in front of a turntable. The turntable turns the box towards one of three outfeed belts, straight on, to the right or to the left, and each belt ends in a bin of its own class: short, medium or tall. Left and right are the sides you would have if you rode on `Infeed` with the boxes. Real lines split one stream of goods into several in the same way, by a property that a sensor can measure.
 
 ![The height-sorting scene seen from above at an angle. An infeed belt runs from the left to a square turntable in the middle, with the light array on a post beside it near the left end of the belt. Three belts leave the turntable, one straight on to the right, one towards the viewer and one away from the viewer, and each ends in a bin. Cyan corner marks at the left end of the infeed belt show where the emitter puts a box. Each part has a label with its name, its kind and the variables wired to it.](images/machine.en.png)
 
@@ -24,30 +24,30 @@ The tables say what each part is in a real plant and what its signal means to yo
 | `StartButton` | Push button            | A button on the operator panel that is pressed only while a finger holds it.                                  |
 | `Beacon`      | Stack light            | A tower of coloured lamps that shows from afar what the machine is doing.                                     |
 
-| Variable    | Signal                | Direction & type                       | Meaning                                                                                   |
-| ----------- | --------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `RunIn`     | `Infeed.run`          | PLC output · BOOL                      | TRUE runs the belt forward.                                                               |
-| —           | `Source1`             | —                                      | Not wired to the PLC.                                                                     |
-| `ArrayBusy` | `LightArray1.detect`  | PLC input · BOOL                       | TRUE while any beam is broken.                                                            |
-| `HeightCm`  | `LightArray1.height`  | PLC input · REAL, 0 to 60 = 0 to 0.6 m | The height of the top of the item in the curtain; 0 when no beam is broken.               |
-| `Hold`      | `Stop1.extend`        | PLC output · BOOL                      | TRUE raises the blade across the belt; FALSE lowers it.                                   |
-| `AtBlade`   | `EyeStop.detect`      | PLC input · BOOL                       | TRUE while an object is in the beam.                                                      |
-| `AtCentre`  | `Table1.atCentre`     | PLC input · BOOL                       | TRUE when the platform faces the centre line.                                             |
-| `AtLeft`    | `Table1.atLeft`       | PLC input · BOOL                       | TRUE when the platform faces the left line.                                               |
-| `AtRight`   | `Table1.atRight`      | PLC input · BOOL                       | TRUE when the platform faces the right line.                                              |
-| `RunTable`  | `Table1.run`          | PLC output · BOOL                      | TRUE runs the platform's surface forward.                                                 |
-| `ToLeft`    | `Table1.toLeft`       | PLC output · BOOL                      | TRUE turns the platform to the left line; with neither command it returns to the centre.  |
-| `ToRight`   | `Table1.toRight`      | PLC output · BOOL                      | TRUE turns the platform to the right line; with neither command it returns to the centre. |
-| `OnTable`   | `EyeTable.detect`     | PLC input · BOOL                       | TRUE while an object is in the beam.                                                      |
-| `RunCentre` | `OutCentre.run`       | PLC output · BOOL                      | TRUE runs the belt forward.                                                               |
-| `RunRight`  | `OutRight.run`        | PLC output · BOOL                      | TRUE runs the belt forward.                                                               |
-| `RunLeft`   | `OutLeft.run`         | PLC output · BOOL                      | TRUE runs the belt forward.                                                               |
-| —           | `BinShort`            | —                                      | Not wired to the PLC.                                                                     |
-| —           | `BinMedium`           | —                                      | Not wired to the PLC.                                                                     |
-| —           | `BinTall`             | —                                      | Not wired to the PLC.                                                                     |
-| `Start`     | `StartButton.pressed` | PLC input · BOOL                       | TRUE while the button is held down.                                                       |
-| `Busy`      | `Beacon.amber`        | PLC output · BOOL                      | TRUE lights the amber lamp.                                                               |
-| `Done`      | `Beacon.green`        | PLC output · BOOL                      | TRUE lights the green lamp.                                                               |
+| Variable    | Signal                | Direction & type                       | Meaning                                                                                                               |
+| ----------- | --------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `RunIn`     | `Infeed.run`          | PLC output · BOOL                      | TRUE runs the belt forward.                                                                                           |
+| —           | `Source1`             | —                                      | Not wired to the PLC.                                                                                                 |
+| `ArrayBusy` | `LightArray1.detect`  | PLC input · BOOL                       | TRUE while any beam is broken.                                                                                        |
+| `HeightCm`  | `LightArray1.height`  | PLC input · REAL, 0 to 60 = 0 to 0.6 m | The height of the top of the item in the curtain; 0 when no beam is broken.                                           |
+| `Hold`      | `Stop1.extend`        | PLC output · BOOL                      | TRUE raises the blade across the belt; FALSE lowers it.                                                               |
+| `AtBlade`   | `EyeStop.detect`      | PLC input · BOOL                       | TRUE while an object is in the beam.                                                                                  |
+| `AtCentre`  | `Table1.atCentre`     | PLC input · BOOL                       | TRUE when the platform faces straight on.                                                                             |
+| `AtLeft`    | `Table1.atLeft`       | PLC input · BOOL                       | TRUE when the platform faces the left of the direction items arrive in.                                               |
+| `AtRight`   | `Table1.atRight`      | PLC input · BOOL                       | TRUE when the platform faces the right of the direction items arrive in.                                              |
+| `RunTable`  | `Table1.run`          | PLC output · BOOL                      | TRUE runs the platform's surface forward.                                                                             |
+| `ToLeft`    | `Table1.toLeft`       | PLC output · BOOL                      | TRUE turns the platform to the left of the direction items arrive in; with neither command it returns to the centre.  |
+| `ToRight`   | `Table1.toRight`      | PLC output · BOOL                      | TRUE turns the platform to the right of the direction items arrive in; with neither command it returns to the centre. |
+| `OnTable`   | `EyeTable.detect`     | PLC input · BOOL                       | TRUE while an object is in the beam.                                                                                  |
+| `RunCentre` | `OutCentre.run`       | PLC output · BOOL                      | TRUE runs the belt forward.                                                                                           |
+| `RunRight`  | `OutRight.run`        | PLC output · BOOL                      | TRUE runs the belt forward.                                                                                           |
+| `RunLeft`   | `OutLeft.run`         | PLC output · BOOL                      | TRUE runs the belt forward.                                                                                           |
+| —           | `BinShort`            | —                                      | Not wired to the PLC.                                                                                                 |
+| —           | `BinMedium`           | —                                      | Not wired to the PLC.                                                                                                 |
+| —           | `BinTall`             | —                                      | Not wired to the PLC.                                                                                                 |
+| `Start`     | `StartButton.pressed` | PLC input · BOOL                       | TRUE while the button is held down.                                                                                   |
+| `Busy`      | `Beacon.amber`        | PLC output · BOOL                      | TRUE lights the amber lamp.                                                                                           |
+| `Done`      | `Beacon.green`        | PLC output · BOOL                      | TRUE lights the green lamp.                                                                                           |
 
 A PLC output drives a part of the machine; a PLC input is what a part reports. The emitter and the three bins are not wired: your program never sees a box except through the sensors, and only the scenario counts the boxes that reach each bin. The scenario releases seven boxes, one every 8.5 seconds: one of 20 cm, five of 30 cm and one of 40 cm.
 
@@ -117,4 +117,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the inputs and outputs of the station and drives nothing. You will write the program of the station: a press of the start button, which the scenario gives at {{t:200}} ms, starts the line, and the seven boxes must leave on the belt of their class, short on the centre belt, medium to the right and tall to the left, with no box dropped. The green lamp must be lit at the end, at {{t:77000}} ms. Then press {{ui:learn.check}}.
+The starting program declares the inputs and outputs of the station and drives nothing. You will write the program of the station: a press of the start button, which the scenario gives at {{t:200}} ms, starts the line, and the seven boxes must leave on the belt of their class, short on `OutCentre`, medium on `OutRight` and tall on `OutLeft`, with no box dropped. The green lamp must be lit at the end, at {{t:77000}} ms. Then press {{ui:learn.check}}.

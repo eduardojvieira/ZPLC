@@ -4,17 +4,12 @@
  * of pixels where one is covered and the other is not. A proxy of the drawn frame, not renderer pixels.
  */
 import type { PartView, Vec3 } from '../../src/plant/contracts';
-import { FOV_DEG } from '../../src/plant/view/camera';
+import { cameraFromPreset, FOV_DEG, viewAxes } from '../../src/plant/view/camera';
 import { partModel, rotate, sensorMount, type Piece } from '../../src/plant/view/models';
 
 type P2 = [number, number];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: Vec3): Vec3 => {
-  const l = Math.hypot(...a);
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
 
 /** The corners of a piece in the part's frame. */
 function corners(p: Piece): Vec3[] {
@@ -23,7 +18,7 @@ function corners(p: Piece): Vec3[] {
   if (s.kind === 'box') {
     for (const x of [-1, 1])
       for (const y of [-1, 1]) for (const z of [-1, 1]) out.push([(x * s.size[0]) / 2, (y * s.size[1]) / 2, (z * s.size[2]) / 2]);
-  } else {
+  } else if (s.kind === 'cylinder' || s.kind === 'extrusion') {
     const section: ReadonlyArray<readonly [number, number]> =
       s.kind === 'cylinder'
         ? Array.from({ length: 16 }, (_, i) => [s.radius * Math.cos((i * Math.PI) / 8), s.radius * Math.sin((i * Math.PI) / 8)] as const)
@@ -58,9 +53,7 @@ function hull(points: P2[]): P2[] {
 /** The silhouette of the parts of a snapshot, as the renderer mounts them, through `camera` on a `w` x `h` cell. */
 export function silhouette(parts: readonly PartView[], camera: { position: Vec3; target: Vec3 }, w: number, h: number): Uint8Array {
   const mask = new Uint8Array(w * h);
-  const f = unit(sub(camera.target, camera.position));
-  const r = unit(cross(f, [0, 1, 0]));
-  const u = cross(r, f);
+  const { r, u, f, shift } = viewAxes(cameraFromPreset({ name: '', ...camera }));
   const t = Math.tan((FOV_DEG * Math.PI) / 360);
   for (const view of parts)
     for (const p of partModel(view, { travel: 0, mount: sensorMount(view, parts) }) ?? []) {
@@ -70,7 +63,7 @@ export function silhouette(parts: readonly PartView[], camera: { position: Vec3;
           const wc = rotate(view.pose.q, c);
           const v = sub([wc[0] + view.pose.p[0], wc[1] + view.pose.p[1], wc[2] + view.pose.p[2]], camera.position);
           const d = dot(v, f);
-          return [((dot(v, r) / d / (t * (w / h))) * 0.5 + 0.5) * w, (0.5 - (dot(v, u) / d / t) * 0.5) * h];
+          return [((dot(v, r) / d / (t * (w / h))) * 0.5 + 0.5) * w, (0.5 - ((dot(v, u) / d + shift) / t) * 0.5) * h];
         }),
       );
       if (shape.length < 3) continue;

@@ -2,7 +2,7 @@
 
 A three-axis gantry palletizer picks individual boxes from an infeed belt with a vacuum pad and places them in a programmed X–Y–Z grid on a pallet. Unlike a layer palletizer that moves four boxes at once, a gantry places one box at a time at any coordinate within its frame, so changing the stack pattern is a change in the program rather than in the mechanics.
 
-![The three-axis-palletizing scene seen from the front. On the left, a belt conveyor with a cyan emitter mark, a start button, a stop blade and a diffuse optical sensor feeds boxes under a large rectangular gantry frame. Inside the frame, a blue vertical vacuum head moves across X, Y and Z above a wooden pallet on the right, with a stack light behind the pallet. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
+![The three-axis-palletizing scene as the 3D view opens it. A belt conveyor carries boxes from its start, where cyan corner marks show the place of the emitter and the start button stands beside it, to a stop blade and a diffuse optical sensor at its end. That end is under a large rectangular gantry frame. Inside the frame, a vertical axis with a vacuum head moves across X, Y and Z between the end of the belt and a wooden pallet that lies past it, with a stack light beyond the pallet. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
 
 The station has eight parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 

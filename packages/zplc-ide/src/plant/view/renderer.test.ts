@@ -5,7 +5,8 @@ import { createFrameStats, createRenderer, loadRenderer, pieceGeometry, setMaps,
 import { paletteFor } from './displayModes';
 import { partColour, roleLook } from './look';
 import { extrusion, piece, pieceExtent, slotted, slottedSection } from './models/shared';
-import { partModel } from './models';
+import { NAILS } from './goods';
+import { contextOf, partModel } from './models';
 import { instanceMatrices, partDecor, partShape, boxShape, palletShape } from './geometry';
 
 const scene: PlantSceneFile = { schemaVersion: 1, name: 't', parts: [], cameras: [] };
@@ -239,6 +240,9 @@ function fakeThree() {
     getAttribute() {
       return undefined;
     }
+    setAttribute() {}
+    setIndex() {}
+    computeVertexNormals() {}
   }
   /** The outline of an extruded profile; no arcs, so a curved conveyor still has no shape here. */
   class Outline {
@@ -288,8 +292,7 @@ function fakeThree() {
       }
     },
     PerspectiveCamera: class extends Obj {
-      aspect = 1;
-      updateProjectionMatrix() {}
+      setViewOffset() {}
     },
     HemisphereLight: class extends Obj {
       color = new Color(0);
@@ -323,6 +326,11 @@ function fakeThree() {
       dispose() {}
     },
     PlaneGeometry: Geometry,
+    BufferGeometry: Geometry,
+    BufferAttribute: class {},
+    TubeGeometry: Geometry,
+    CatmullRomCurve3: class {},
+    Vector3: Vec,
     BoxGeometry: Geometry,
     MeshStandardMaterial: Material,
     DynamicDrawUsage: 0,
@@ -454,6 +462,11 @@ describe('display preferences reach the renderer', () => {
       // it was drawn: the frame loop has nothing left to draw
       runFrame(0);
       expect(f.drawn).toHaveLength(1);
+      // several in a row are handed over without waiting between them, and waited for once
+      log.length = 0;
+      log.push('an earlier frame');
+      expect(r.measureFrame?.(snapshot, 3)).toBe(7);
+      expect(log.slice(1)).toEqual(['wait 1', 'wait 4']);
       // a lost context draws nothing and answers at once, and its event comes only after the task: the cost means nothing
       gone = true;
       expect(r.measureFrame?.(snapshot)).toBeNull();
@@ -541,6 +554,35 @@ describe('display preferences reach the renderer', () => {
       if (had === undefined) delete (globalThis as { document?: unknown }).document;
       else (globalThis as { document?: unknown }).document = had;
     }
+  });
+
+  // A person may set a part too low: a stop that goes down under a belt at 0.3 m was drawn over the floor.
+  it('PL-02 what a part has under the floor is hidden, by a plane that is not seen and lies clear of all that is on the floor', () => {
+    const { scenes } = build();
+    type Drawn = {
+      material?: { name?: string; depthWrite?: boolean; colorWrite?: boolean };
+      renderOrder?: number;
+      position: { z: number };
+      children: Drawn[];
+    };
+    const floor = ((scenes[0]?.children ?? []) as Drawn[]).find((o) => o.material?.name === 'floor')!;
+    const [ground] = floor.children;
+    expect([ground?.material?.colorWrite, ground?.material?.depthWrite]).toEqual([false, true]);
+    // After the floor, which it would hide from afar, and before all the rest. The z of the floor is up.
+    expect([ground!.renderOrder! > floor.renderOrder!, ground!.renderOrder! < -1]).toEqual([true, true]);
+    expect([ground!.position.z <= -0.02, ground!.position.z >= -0.05]).toEqual([true, true]);
+  });
+
+  // Nothing of a shipped plant is under its floor. When the floor was in the depth buffer, what lies a hair over it was lost in it from
+  // across the cell: the painted line and the shade of the machines in 6 of the 21 first views, and the pool of a tank from 9 m.
+  it('PL-02 the floor is drawn before everything else and hides nothing, so what lies on it is not lost in it', () => {
+    const { r, scenes } = build();
+    r.setSnapshot(snapshot);
+    type Drawn = { material?: { name?: string; depthWrite?: boolean }; renderOrder?: number };
+    const all = (scenes[0]?.children ?? []) as Drawn[];
+    const floor = all.find((o) => o.material?.name === 'floor')!;
+    expect(floor.material!.depthWrite).toBe(false);
+    for (const other of all.filter((o) => o !== floor)) expect(other.renderOrder ?? 0).toBeGreaterThan(floor.renderOrder ?? 0);
   });
 
   it('VIS-009 VIS-018 setPalette recolours the floor and the items, and parts keep their own colours, including ones that exist', () => {
@@ -673,6 +715,32 @@ describe('display preferences reach the renderer', () => {
     expect([leg.quaternion.x, leg.quaternion.z, leg.quaternion.w]).toEqual([0, 0, 1]);
   });
 
+  it('PL-07 a part that is as it was is not touched again; one that changes, moves or is looked at another way is', () => {
+    const { r, scenes } = build();
+    type Node = { children: Node[]; userData: { part?: string }; position: { set(...v: number[]): void } };
+    const tank = (level: number, x = 0) =>
+      ({
+        items: [],
+        parts: [{ ...view('tank', { size: [0.6, 1, 0.6], p: [x, 1, 0] }, { fraction: level, level }), id: 't' }],
+      }) as unknown as Parameters<typeof r.setSnapshot>[0];
+    r.setSnapshot(tank(0.5));
+    const group = (scenes[0] as unknown as Node).children.find((c) => c.userData.part === 'tank')!;
+    let placed = 0;
+    for (const node of [group, ...group.children]) {
+      const { set } = node.position;
+      node.position.set = (...v) => (placed++, set.apply(node.position, v));
+    }
+    const after = (act: () => void): boolean => ((placed = 0), act(), placed > 0);
+    expect(after(() => r.setSnapshot(tank(0.5)))).toBe(false); // another snapshot, with the same in it
+    expect(after(() => r.setSnapshot(tank(0.6)))).toBe(true);
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(true);
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(false);
+    r.setPalette?.(paletteFor({ mode: 'dark', reducedMotion: false }));
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(true);
+    r.setCameraAnimation?.(false);
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(true);
+  });
+
   it('VIS-009 setPalette and setCameraAnimation do not throw after dispose', () => {
     const { r } = build();
     r.dispose();
@@ -728,7 +796,10 @@ describe('display preferences reach the renderer', () => {
     r.setPalette?.(hc);
     expect(mats.some((m) => m.color.hex === partColour('stop-blade', hc))).toBe(true); // the blade keeps its own colour under a palette
     // High contrast outlines every piece of the blade (the fake three has no Shape for the arc).
-    expect(outlinesOf(scenes[0]).filter((o) => o.kind === 'line').length).toBe(partModel(blade)!.length);
+    // In a scene it has its cylinder, its air and its frame (PL-10): what is drawn is the model with the scene round it.
+    // But for the letters of its name, which have no edges to draw.
+    const pieces = partModel(blade, contextOf(blade, [blade]))!.filter((p) => p.visible && p.shape.kind !== 'text');
+    expect(outlinesOf(scenes[0]).filter((o) => o.kind === 'line').length).toBe(pieces.length);
   });
 
   it('PRT-003 a real curved conveyor of radius 1.2 is drawn as an arc whose radii and angle follow its config', async () => {
@@ -924,11 +995,11 @@ describe('items look like what they are', () => {
     expect(m.map ?? null).toBeNull();
   });
 
-  it('a pallet is drawn as eight pieces whose bounds are its size, built once', () => {
+  it('a pallet is drawn as eight boards whose bounds are its size, and its nails, built once', () => {
     const { r, mats, meshes } = build('low');
     const pallet = pose({ kind: 'pallet', size: [1.2, 0.15, 0.8], p: [0, 0, 0] });
     r.setSnapshot(snap([pallet]));
-    const bars = meshes().find((m) => m.count === 8)!;
+    const bars = meshes().find((m) => m.count === 8 + NAILS)!; // PL-10 gave the pallet its nails
     expect(bars).toBeDefined();
     const [lo, hi] = [
       [Infinity, Infinity, Infinity],

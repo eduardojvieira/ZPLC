@@ -4,7 +4,7 @@ import { MODELS, partModel } from '../../src/plant/view/models';
 import { pairPercent, rasterize, worldBoxes } from '../../src/plant/view/models/raster.fixtures';
 import { silhouette, silhouetteXor } from './silhouette.fixtures';
 import sensorKindsScene from './sensorKinds.scene.json';
-import type { PlantSceneFile } from '../../src/plant/contracts';
+import type { PartView, PlantSceneFile } from '../../src/plant/contracts';
 import { createPlantCore } from '../../src/plant/core/plantCore';
 import { CATALOGUE, catalogueCamera, catalogueKindCells, catalogueView, catalogueViews, ITEMS, unionBounds } from './catalogueStates';
 
@@ -59,7 +59,9 @@ describe('the catalogue sheet', () => {
       const views = kind.states.map((s) => catalogueView(kind, s));
       expect(views.every((v) => partModel(v) !== null)).toBe(true);
       // A state changes the pieces, the gripper the renderer adds, or (a diverter arm, a door) the pose.
-      const drawn = views.map((v) => JSON.stringify([partModel(v), gripperDecor(v), v.pose.p, v.pose.q]));
+      // What runs is seen by what moves (PL-24), so a running part is looked at after it has carried its load a little way.
+      const pieces = (v: PartView) => partModel(v, { travel: Math.abs(Number(v.state.speedMps ?? 0)) * 0.04 });
+      const drawn = views.map((v) => JSON.stringify([pieces(v), gripperDecor(v), v.pose.p, v.pose.q]));
       if (kind.stateful) expect({ id: kind.id, distinct: new Set(drawn).size }).toEqual({ id: kind.id, distinct: kind.states.length });
     }
   });

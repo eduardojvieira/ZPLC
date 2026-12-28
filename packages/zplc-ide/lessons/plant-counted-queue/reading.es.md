@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta estación ejecuta un lote fijo de tres cajas a lo largo de una cinta transportadora. Al accionar `StartButton` comienza el lote: `Emitter1` coloca cajas en el extremo izquierdo de `Belt1` una a la vez, `EyeIn` ve cada caja a 0,7 m del emisor, `EyeOut` ve cada caja cerca del extremo de salida, `Remover1` retira toda caja que llega al extremo final y `DoneLight` se enciende cuando la tercera caja ha llegado a `EyeOut`.
+Esta estación ejecuta un lote fijo de tres cajas a lo largo de una cinta transportadora. Al accionar `StartButton` comienza el lote: `Emitter1` coloca cajas al principio de `Belt1`, una a la vez, `EyeIn` ve cada caja a 0,7 m del emisor, `EyeOut` ve cada caja cerca del extremo de salida, `Remover1` retira toda caja que llega al extremo final y `DoneLight` se enciende cuando la tercera caja ha llegado a `EyeOut`.
 
 ![La escena de cola contada vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. En el extremo izquierdo, cuatro marcas cian en las esquinas muestran dónde Emitter1 coloca una caja, con StartButton sobre un pedestal detrás de la cinta. Dos sensores ópticos difusos, EyeIn cerca de la entrada y EyeOut cerca de la salida, están detrás de la cinta mirando a través de ella. Detrás del extremo derecho está DoneLight sobre un pedestal, y en el extremo derecho un contenedor metálico llamado Remover1 recoge las cajas. Cada componente cableado tiene una etiqueta con su nombre, su tipo y su señal; Remover1 no tiene señal.](images/machine.es.png)
 
