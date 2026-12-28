@@ -128,6 +128,55 @@ describe('PL-11 nothing passes through anything else', () => {
     });
 });
 
+describe('PL-11 a bin and the conveyor that feeds it', () => {
+  // The plant takes an item away in a volume that reaches over the end of the conveyor: a closed box drawn there had its legs in the band
+  // and the cartons came in through its wall.
+  it('stands clear of every conveyor, is open where the goods come in, and has its name on its walls', () => {
+    const wrong: string[] = [];
+    let bins = 0;
+    for (const id of readdirSync(SCENES).sort()) {
+      const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const { parts, strokes } = rehearse(scene)!;
+      planScene(parts, strokes);
+      const solidsAt = (view: (typeof parts)[number]) => solidsOf(view, partModel(view, contextOf(view, parts)) ?? []);
+      for (const bin of parts.filter(({ part }) => part === 'remover')) {
+        bins += 1;
+        const mine = solidsAt(bin).filter(({ slot }) => slot.startsWith('tag') || !LIGHT.test(slot));
+        const names = mine.filter(({ slot }) => /^tag-(front|back|left|right)$/.test(slot));
+        if (names.length !== 3) wrong.push(`${id}: ${bin.name} has ${names.length} names`);
+        let fed = false;
+        for (const belt of parts.filter(({ part }) => part === 'belt')) {
+          for (const solid of solidsAt(belt).filter(({ slot }) => !LIGHT.test(slot)))
+            for (const piece of mine) {
+              const depth = depthOf(solid, piece);
+              if (depth > TOUCH)
+                wrong.push(`${id}: ${bin.name}.${piece.slot} in ${belt.name}.${solid.slot} by ${Math.round(depth * 1000)} mm`);
+            }
+          // The way of a carton 0.3 m wide and 0.4 m high off the end of the belt, until its middle is in the volume.
+          const [length, thickness] = belt.pose.size;
+          const end = rotate(belt.pose.q, [length / 2, thickness / 2, 0]).map((v, i) => v + belt.pose.p[i]!);
+          const way = rotate(belt.pose.q, [1, 0, 0]);
+          const [i, j] = Math.abs(way[0]) > 0.5 ? [0, 2] : [2, 0];
+          const half = bin.pose.size.map((v) => v / 2);
+          const to = bin.pose.p[i]! - Math.sign(way[i]!) * half[i]!;
+          if (Math.abs(end[j]! - bin.pose.p[j]!) > 0.1 || Math.abs(end[i]! - to) > 0.55) continue;
+          fed = true;
+          const min = [0, end[1]! + 0.02, 0];
+          const max = [0, end[1]! + 0.4, 0];
+          [min[i], max[i]] = [to - 0.14, to + 0.14];
+          [min[j], max[j]] = [end[j]! - 0.15, end[j]! + 0.15];
+          const carton = { part: '', slot: '', min, max } as unknown as Solid;
+          for (const piece of mine)
+            if (depthOf(carton, piece) > 0) wrong.push(`${id}: ${bin.name}.${piece.slot} is in the way of the goods`);
+        }
+        if (!fed) wrong.push(`${id}: ${bin.name} is fed by no belt`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(bins).toBeGreaterThan(20);
+  }, 60_000);
+});
+
 describe('PL-10 a cable that comes down to the floor', () => {
   it('ends in a floor box, in every scene: none is cut off on the bare floor', async () => {
     const wrong: string[] = [];

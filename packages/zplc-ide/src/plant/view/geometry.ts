@@ -431,9 +431,9 @@ interface Drawn {
 
 /**
  * The corners of every piece a snapshot draws, and of every part and item: what the view is fitted to (PL-05). A belt at rest is empty:
- * the room of the goods over it is in too, or a box that comes by would stand out of the picture.
+ * the room of the goods over it is in too, or a box that comes by would stand out of the picture. `of` says what each part is drawn with.
  */
-export function drawnPoints(snapshot: Drawn): Vec3[] {
+export function drawnPoints(snapshot: Drawn, of = contextOf): Vec3[] {
   const points: Vec3[] = [];
   const add = ({ p, q }: BodyPose, at: Vec3, half: Vec3) => {
     for (const corner of boxCorners({ min: [-half[0], -half[1], -half[2]], max: half })) {
@@ -443,7 +443,7 @@ export function drawnPoints(snapshot: Drawn): Vec3[] {
   };
   const halves = (size: Vec3): Vec3 => [size[0] / 2, size[1] / 2, size[2] / 2];
   for (const view of snapshot.parts) {
-    const pieces = partModel(view, contextOf(view, snapshot.parts));
+    const pieces = partModel(view, of(view, snapshot.parts));
     for (const piece of pieces ?? []) if (piece.visible) add(view.pose, piece.at, pieceExtent(piece));
     add(view.pose, [0, 0, 0], halves(shapeExtent(partShape(view)))); // what the part is in the plant: a tank to its brim
     if (view.part === 'belt' && snapshot.goods) {

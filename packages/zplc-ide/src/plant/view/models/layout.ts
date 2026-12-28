@@ -8,7 +8,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { blocks, depthOf, grown, publishedSolid, solidsOf, type Solid } from './clearance';
 import { beltPlate, drivePieces, drivesOf, guideRoom, platesNearEnd, platesOf } from './conveyors';
-import { gateRails } from './flow';
+import { binPlace, gateRails } from './flow';
 import { TRAVELS, WAYS } from './pneumatics';
 import { CABLE_WAYS } from './sensors';
 import { conjugate, isClear, rotate, type BeltLayout, type Gate, type ModelContext, type Piece } from './shared';
@@ -25,7 +25,7 @@ const REACH = 0.1;
 /** The straight conveyors: each has its motor and its name plates where the plan finds room for them. */
 const DRIVEN = /^(belt|roller|chain-transfer)$/;
 /** What the plan gives to one part by itself. */
-type Way = Pick<ModelContext, 'way' | 'stops'>;
+type Way = Pick<ModelContext, 'way' | 'stops' | 'bin'>;
 /** The pieces of a part, with everything it needs of the scene but a drive; `eye` as in ModelContext, or both ways without it. */
 export type Model = (view: PartView, eye?: Vec3, way?: Way) => Piece[] | null;
 
@@ -51,8 +51,8 @@ const nearTo = (solids: readonly Solid[], others: readonly Solid[]): Solid[] => 
 const STANCES: Readonly<Record<string, number>> = { ...WAYS, ...CABLE_WAYS };
 
 /**
- * Which conveyors have a stop between their legs, and the first way for each stop and pusher to stand clear of what is round it, and for
- * each sensor to lay its cable so.
+ * Which conveyors have a stop between their legs, where each bin stands, and the first way for each stop and pusher to stand clear of
+ * what is round it, and for each sensor to lay its cable so.
  */
 function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
   const out = new Map<string, Way>();
@@ -65,6 +65,10 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
       .filter(([x, , z]) => Math.abs(x) < view.pose.size[0] / 2 && Math.abs(z) < view.pose.size[2] / 2)
       .map(([x]) => x);
     if (stops.length > 0) out.set(view.id, { stops });
+  }
+  for (const view of parts) {
+    const bin = view.part === 'remover' ? binPlace(view, parts) : null;
+    if (bin) out.set(view.id, { bin });
   }
   // The cables first: the stops and the pushers make room for them.
   const devices = [...parts.filter(({ part }) => CABLE_WAYS[part]), ...parts.filter(({ part }) => WAYS[part])];
@@ -110,6 +114,12 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
     return pieces ? solidsOf(view, pieces) : [publishedSolid(view)];
   };
   const stands = new Map<string, Solid[]>(parts.map((view) => [view.id, solidsAt(view)]));
+  // No motor goes inside a bin or under it: who empties the bin could not reach either.
+  const bins = parts.flatMap((view): Solid[] => {
+    if (view.part !== 'remover') return [];
+    const { min, max, ...rest } = publishedSolid(view);
+    return [{ ...rest, min: [min[0], 0, min[2]], max }];
+  });
   const asked = belts.map(roomOf);
   // Most pieces of a machine stay where they are while one of them moves: each place is kept once.
   for (const id of new Set(strokes.map((view) => view.id))) {
@@ -144,7 +154,7 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
     const named = [...solidsOf(belt, beltPlate(belt, -1, plates[0])), ...solidsOf(belt, beltPlate(belt, 1, plates[1]))];
     const drive = drivesOf(belt).find((drive) => {
       const solids = solidsOf(belt, drivePieces(belt, drive));
-      const near = nearTo(solids, others);
+      const near = nearTo(solids, [...others, ...bins]);
       return solids.every(
         (solid) =>
           near.every((other) => depthOf(solid, other) <= TOUCH) &&
@@ -201,7 +211,7 @@ export interface ScenePlan {
   belts: ReadonlyMap<string, BeltLayout>;
   /** Of each emitter that has one: where the rails of the belt under it are. */
   gates: ReadonlyMap<string, Gate>;
-  /** Of each conveyor with a stop under it, and of each stop and pusher: how it makes room. */
+  /** Of each conveyor with a stop under it, of each bin, and of each stop and pusher: how it makes room. */
   ways: ReadonlyMap<string, Way>;
   /** Once it is known from where the scene is looked at (`eye` of ModelContext), finds a place for the plates that had none. */
   turnTo(eye: Vec3): void;

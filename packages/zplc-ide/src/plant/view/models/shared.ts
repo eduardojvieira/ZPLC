@@ -68,6 +68,8 @@ export interface ModelContext {
   layout?: BeltLayout;
   /** Where an emitter has the rails of its belt, when a gate has room over them (`layout.ts`). */
   gate?: Gate;
+  /** Where a bin stands for the conveyor that feeds it (`layout.ts`); without it, it is a closed box of its declared size. */
+  bin?: BinPlace;
   /** Which of its ways a stop or a pusher stands, or a sensor lays its cable, for what is round it (`layout.ts`). */
   way?: number;
   /** Where along a conveyor, from its middle, a stop has its cylinder between the legs: no brace of theirs goes there (`layout.ts`). */
@@ -106,6 +108,16 @@ export interface BeltLayout {
 export interface Gate {
   width: number;
   rail: number;
+}
+
+/**
+ * Where a bin stands, in its frame, and the side its goods come in by, off a conveyor with its `top` and the foot of its frame there.
+ * `over`: it stands round the end of the conveyor, whose legs are where its floor would be.
+ */
+export interface BinPlace {
+  min: readonly [x: number, z: number];
+  max: readonly [x: number, z: number];
+  mouth: { side: 'n' | 's' | 'w' | 'e'; top: number; under: number; over: boolean };
 }
 
 export type ModelBuilder = (view: PartView, context: ModelContext) => Piece[];

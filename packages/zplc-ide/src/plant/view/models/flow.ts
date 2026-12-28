@@ -21,7 +21,10 @@ import {
   rod,
   rotate,
   slotted,
+  pieceExtent,
   tagPlate,
+  tagSize,
+  type BinPlace,
   type Gate,
   type ModelContext,
   type ModelFamily,
@@ -371,6 +374,8 @@ export const REMOVER = {
   rimWidth: 0.045,
   collarHeight: 0.04,
   footRise: 0.05,
+  /** How far a rib stands out of its wall. */
+  rib: 0.004,
 } as const;
 
 function perimeter(
@@ -392,8 +397,106 @@ function perimeter(
   ];
 }
 
-function removerModel(view: PartView): Piece[] {
-  const [width, height, depth] = view.pose.size;
+/**
+ * Round a bin (PL-11): how far its frame stays from a conveyor; how much of it has to be left past the end of the one that feeds it for it
+ * to stand there; how far off that end it may be; the most that a conveyor along its side takes from it; and the room over the band for the
+ * goods.
+ */
+const BIN = { clear: 0.02, left: 0.35, off: 0.3, least: 0.1, goods: 0.42 } as const;
+
+/**
+ * Where a bin stands. The plant takes an item away in a volume that reaches over the end of the conveyor that feeds it: a closed box of
+ * that size has its legs in the band, and the goods come in through its wall. So a bin is open where they come in, and it stands past the
+ * end of the conveyor when enough of its length is left there, or else round that end. Null when no conveyor feeds it.
+ */
+export function binPlace(view: PartView, parts: readonly PartView[]): BinPlace | null {
+  const [w, h, d] = view.pose.size;
+  const min: [number, number] = [-w / 2, -d / 2];
+  const max: [number, number] = [w / 2, d / 2];
+  const back = conjugate(view.pose.q);
+  let mouth: BinPlace['mouth'] | undefined;
+  const beside: Array<{ min: readonly [number, number]; max: readonly [number, number] }> = [];
+  for (const { part, pose } of parts) {
+    if (part !== 'belt' && part !== 'roller') continue;
+    const [x, y, z] = rotate(back, [0, 1, 2].map((i) => pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
+    const along = rotate(back, rotate(pose.q, [1, 0, 0]));
+    const i = Math.abs(along[0]) > 0.99 ? 0 : 1; // the way the conveyor runs: along x, or along z
+    if (i === 1 && Math.abs(along[2]) < 0.99) continue;
+    const j = i === 0 ? 1 : 0;
+    const [length, thickness, width] = pose.size;
+    const middle = [x, z] as const;
+    const across = width / 2 + BELT.rail.width;
+    const top = y + thickness / 2;
+    const under = top + BELT.rail.lip - BELT.rail.height;
+    if (under > h / 2 || top < -h / 2 - 0.2) continue;
+    const from = middle[i]! < 0 ? 1 : -1; // the way to the bin
+    const end = middle[i]! + (from * length) / 2;
+    const [reach, long] = [from > 0 ? end - min[i]! : max[i]! - end, max[i]! - min[i]!];
+    if (Math.abs(middle[j]!) > 0.1 || reach < -BIN.off || reach > long + BIN.least) {
+      const half = i === 0 ? ([length / 2, across] as const) : ([across, length / 2] as const);
+      beside.push({ min: [x - half[0], z - half[1]], max: [x + half[0], z + half[1]] });
+      continue;
+    }
+    mouth = { side: i === 0 ? (from > 0 ? 'w' : 'e') : from > 0 ? 'n' : 's', top, under, over: reach > 0 && long - reach < BIN.left };
+    if (reach <= 0) continue;
+    if (!mouth.over) {
+      if (from > 0) min[i] = end + 0.01;
+      else max[i] = end - 0.01;
+    } else {
+      const half = across + BIN.clear + REMOVER.post / 2 + LEVELLING_FOOT.pad;
+      min[j] = Math.min(min[j]!, middle[j]! - half);
+      max[j] = Math.max(max[j]!, middle[j]! + half);
+      if (from > 0) max[i] = Math.max(max[i]!, end + LEVELLING_FOOT.pad + 0.01);
+      else min[i] = Math.min(min[i]!, end - LEVELLING_FOOT.pad - 0.01);
+    }
+  }
+  if (!mouth) return null;
+  // Another conveyor that runs along its side: it is that much narrower.
+  for (const other of beside) {
+    const bites = [max[0] - other.min[0], other.max[0] - min[0], max[1] - other.min[1], other.max[1] - min[1]] as const;
+    const bite = Math.min(...bites);
+    if (bite <= 0 || bite > BIN.least) continue;
+    const side = bites.indexOf(bite);
+    const k = side < 2 ? 0 : 1;
+    if (side % 2 === 0) max[k] -= bite + 0.01;
+    else min[k] += bite + 0.01;
+  }
+  return { min, max, mouth };
+}
+
+function removerModel(view: PartView, context: ModelContext): Piece[] {
+  if (!context.parts) return binBox(view, view.pose.size);
+  const { min, max, mouth } = context.bin ?? { min: [0, 0], max: [0, 0], mouth: undefined };
+  const size: Vec3 = mouth ? [max[0] - min[0], view.pose.size[1], max[1] - min[1]] : view.pose.size;
+  const pieces = binBox(view, size, mouth);
+  // Its name on every wall, over the ribs, high enough to be seen over the frame of a conveyor.
+  const [wallX, wallZ] = ['wall-s', 'wall-e'].map((slot) => pieces.find((p) => p.slot === slot)!) as [Piece, Piece];
+  const [half, high] = [pieceExtent(wallX), pieceExtent(wallX)[1]];
+  const [sideHalf, out] = [pieceExtent(wallZ), REMOVER.rib + 0.001];
+  const y = wallX.at[1] + high - tagSize(view.name, 2 * half[0] * 0.85).height / 2 - 0.02;
+  pieces.push(
+    ...tagPlate('back', view.name, [0, y, -(wallX.at[2] + half[2] + out)], FACING.back, 2 * half[0] * 0.85),
+    ...tagPlate('front', view.name, [0, y, wallX.at[2] + half[2] + out], FACING.front, 2 * half[0] * 0.85),
+    ...tagPlate('left', view.name, [-(wallZ.at[0] + sideHalf[0] + out), y, 0], FACING.left, 2 * sideHalf[2] * 0.85),
+    ...tagPlate('right', view.name, [wallZ.at[0] + sideHalf[0] + out, y, 0], FACING.right, 2 * sideHalf[2] * 0.85),
+  );
+  if (!mouth) return pieces;
+  // Open where the goods come in: on that side there is only what is under the frame of the conveyor, or higher than the goods on it.
+  const plate = { n: 'back', s: 'front', w: 'left', e: 'right' }[mouth.side];
+  const [cx, cz] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
+  return pieces
+    .filter((p) => {
+      if (p.slot.startsWith(`tag-${plate}`) || (mouth.over && (p.slot === 'floor' || p.slot === `rail-bot-${mouth.side}`))) return false;
+      if (!new RegExp(`^(wall|collar|rib|rim|rail-top|rail-bot)-${mouth.side}(-|$)`).test(p.slot)) return true;
+      const tall = pieceExtent(p)[1];
+      return p.at[1] + tall <= mouth.under || p.at[1] - tall >= mouth.top + BIN.goods;
+    })
+    .map((p) => ({ ...p, at: [p.at[0] + cx, p.at[1], p.at[2] + cz] }));
+}
+
+/** The bin itself, `size` round its middle; with a `mouth` its floor lies under the frame of the conveyor there. */
+function binBox(view: PartView, size: Vec3, mouth?: BinPlace['mouth']): Piece[] {
+  const [width, height, depth] = size;
   const floor = -view.pose.p[1];
   const top = height / 2;
   const binBottom = Math.max(floor, -height / 2);
@@ -402,7 +505,8 @@ function removerModel(view: PartView): Piece[] {
   const cx = Math.max(0, width / 2 - pad);
   const cz = Math.max(0, depth / 2 - pad);
   const footGap = reachDown > MIN_STAND ? 0 : Math.min(REMOVER.footRise, Math.max(0.03, (top - binBottom) * 0.15));
-  const frameBottom = binBottom + footGap;
+  const lowest = mouth ? Math.max(floor + REMOVER.footRise, mouth.under - REMOVER.rail - 0.004) : Infinity;
+  const frameBottom = Math.min(binBottom + footGap, lowest);
   const availH = Math.max(0.08, top - frameBottom);
   const post = Math.min(REMOVER.post, cx > 0 ? cx : width * 0.2, cz > 0 ? cz : depth * 0.2);
   const rail = Math.min(REMOVER.rail, availH * 0.15, post);
@@ -435,7 +539,7 @@ function removerModel(view: PartView): Piece[] {
     ...perimeter('collar', collarY, collarH, wallT + 0.006, wallX, wallZ, wallXPos, wallZPos, 'steel'),
   ];
   const ribT = 0.012;
-  const ribOut = 0.004;
+  const ribOut = REMOVER.rib;
   for (const [side, sz] of [
     ['n', -1],
     ['s', 1],

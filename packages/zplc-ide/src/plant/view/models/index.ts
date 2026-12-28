@@ -41,6 +41,13 @@ export function contextOf(view: PartView, parts: readonly PartView[], travel = 0
   const [layout, gate] = [belts.get(view.id), gates.get(view.id)];
   return { ...placeOf(view, parts), travel, ...(layout ? { layout } : {}), ...(gate ? { gate } : {}), ...ways.get(view.id) };
 }
+/**
+ * What a part means to the choice of the opening view (opening.ts). A bin counts as the volume that it is in the plant: how it is drawn
+ * round the end of a conveyor, and the name on its walls, turn no view.
+ */
+export function viewContextOf(view: PartView, parts: readonly PartView[]): ModelContext {
+  return view.part === 'remover' ? STILL : contextOf(view, parts);
+}
 export const planScene = (parts: readonly PartView[], strokes?: readonly PartView[]) =>
   planOf(
     parts,

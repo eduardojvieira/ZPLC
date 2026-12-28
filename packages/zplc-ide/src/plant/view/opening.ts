@@ -6,7 +6,7 @@ import type { BodyPose, CameraPreset, PartView, Vec3 } from '../contracts';
 import { cameraFromPreset, cameraPosition, fitCamera, FOV_DEG, viewAxes, type Bounds, type CameraState } from './camera';
 import { crateBoxes, drawnPoints } from './geometry';
 import { HALL, hallSize } from './hall';
-import { contextOf, partModel, pieceExtent, rotate, type Piece } from './models';
+import { contextOf, partModel, pieceExtent, rotate, viewContextOf, type Piece } from './models';
 import { isStand, OPERATOR } from './models/operator';
 import { TRAVELS } from './models/pneumatics';
 import { SENSORS } from './models/sensors';
@@ -97,7 +97,7 @@ function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[]; nam
     });
   };
   for (const view of snapshot.parts) {
-    const pieces = partModel(view, contextOf(view, snapshot.parts));
+    const pieces = partModel(view, viewContextOf(view, snapshot.parts));
     if (!pieces) {
       solid(view.id, view, [0, 0, 0], view.pose.size.map((s) => s / 2) as unknown as Vec3);
       continue;
@@ -208,7 +208,7 @@ export const hiddenDevices = (camera: CameraState, snapshot: Seen): number => hi
  * room of the goods over the belts only sets how far the chosen one stands (the renderer fits it again), never which side is the best.
  */
 export function openingCandidates({ parts, items }: Seen, bounds: Bounds, aspect: number): CameraState[] {
-  const points = drawnPoints({ parts, items });
+  const points = drawnPoints({ parts, items }, viewContextOf);
   const [w, d] = [bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]];
   const fronts = w >= d * 0.8 ? [0, 180] : [];
   if (d >= w * 0.8) fronts.push(90, -90);
