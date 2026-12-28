@@ -1,5 +1,5 @@
 // N11: the lines that mark a Stop and a Release all as ZPLC's own release, and not a release of the board.
-import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { afterEach, expect, it, spyOn } from 'bun:test';
 import { useEffect } from 'react';
 
 import type { DebugAdapterEvents, IDebugAdapter, WatchForceEntry } from '../runtime/debugAdapter';

@@ -95,7 +95,9 @@ export function useDebugControllerForces({
   /** A release seen while a command is in flight and the program runs: told when the command did not stop it. */
   const pendingRelease = useRef<WatchForceEntry[]>([]);
   const vmStateRef = useRef(vmState);
-  vmStateRef.current = vmState;
+  useEffect(() => {
+    vmStateRef.current = vmState;
+  }, [vmState]);
   useEffect(() => {
     pendingRelease.current = [];
   }, [adapter]);

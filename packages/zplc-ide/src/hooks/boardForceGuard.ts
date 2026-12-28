@@ -4,7 +4,7 @@
  */
 import { t, type MessageKey } from '../i18n';
 import type { IDebugAdapter } from '../runtime/debugAdapter';
-import { boardMapHeld, boardMapProblem, useBoardProgram, type BoardMapProblem } from '../store/boardProgram';
+import { boardMapProblem, useBoardProgram, type BoardMapProblem } from '../store/boardProgram';
 import { useIDEStore } from '../store/useIDEStore';
 
 export const BOARD_PROBLEM_KEY = {
