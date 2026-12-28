@@ -120,6 +120,29 @@ describe('the chunks the Welcome screen loads at start (IDE-015)', () => {
     expect(lazyModules.some((source) => /src\/editors\/ld\/LDEditor\.tsx$/.test(source))).toBe(true);
     expect(kilobytes(start)).toBeLessThan(kilobytes(lazy));
   });
+
+  it('stay under 3,455 KB: measure with bun packages/zplc-ide/scripts/startBundle.ts', () => {
+    const kilobytes = (files: Iterable<string>) =>
+      [...files].reduce((sum, file) => sum + readFileSync(join(outDir, file)).length, 0) / 1024;
+    expect(kilobytes(startChunks())).toBeLessThan(3_455);
+  });
+
+  it('holds no example project file and no lesson content: both come in one chunk when they are needed', () => {
+    const start = new Set(startChunks());
+    const startModules = [...start].flatMap(sourcesOf);
+    const projectFiles = startModules.filter(
+      (source) => /\/projects\/[^/]+\/.+/.test(source) && !/\/projects\/[^/]+\/zplc\.json\?raw$/.test(source),
+    );
+    expect(projectFiles).toEqual([]);
+    const startProjectManifests = startModules.filter((source) => /\/projects\/[^/]+\/zplc\.json\?raw$/.test(source));
+    expect(startProjectManifests.length).toBeGreaterThan(0);
+    const contentKey = Object.keys(manifest).find((key) => key.endsWith('src/generated/lessonContent.json'));
+    expect(contentKey).toBeDefined();
+    expect(start.has(manifest[contentKey!]!.file)).toBe(false);
+    const lazy = allChunks().filter((file) => !start.has(file));
+    const projectChunks = lazy.filter((file) => sourcesOf(file).some((source) => /\/projects\/[^/]+\/src\//.test(source)));
+    expect(projectChunks).toHaveLength(1);
+  });
 });
 
 describe('the plant engine chunk (VIS-012, VIS-013)', () => {
