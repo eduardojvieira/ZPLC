@@ -16,7 +16,7 @@ const { buildCourseView } = await import('../../learn/course');
 const { Guide } = await import('./Guide');
 const { GuideStages } = await import('./GuideStages');
 const { useAssistantEntry } = await import('../../store/useAssistantEntry');
-const { useAssistantProvider } = await import('../../shell/useSelection');
+const { useAssistantProvider, useSecondaryView } = await import('../../shell/useSelection');
 const { useWorkspaceTestResult } = await import('../../shell/workspaceTestResult');
 const { useProjectTests } = await import('../../projectTests/useProjectTests');
 const { TestResultsTab } = await import('../TestResultsTab');
@@ -279,12 +279,12 @@ describe('The Guide asks the Assistant for a hint (AIX-003)', () => {
     await view.user.click(view.getByRole('button', { name: dom.t('assistant.askHint') }));
     const pending = useAssistantEntry.getState().pending;
     expect(pending?.mode).toBe('ask');
-    expect(pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id, stage: 'objective' });
+    expect(pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id });
     useAssistantEntry.getState().take();
     // the stage the learner has open goes with the question (AIX-002)
     await view.user.click(view.getByRole('button', { name: dom.t('u3Guide.jump', { n: 3 }) }));
     await view.user.click(view.getByRole('button', { name: dom.t('assistant.askHint') }));
-    expect(useAssistantEntry.getState().pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id, stage: 'edit' });
+    expect(useAssistantEntry.getState().pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id });
     useAssistantEntry.getState().take();
   });
 });
@@ -819,4 +819,53 @@ describe('The lesson counter of the Guide is the course counter of the Learn hom
     dom.render(<Guide />);
     expect(counter()).toContain(`1/${home(useLearnProgress.getState().document).total}`);
   });
+});
+
+describe('The Guide keeps the lesson and stage open for the assistant and MCP (AIX-002)', () => {
+  it(
+    'reports the first stage on open, each stage change and another lesson, and keeps it when the Guide gives way to the Assistant and ' +
+      'then the Inspector',
+    async () => {
+      open();
+      const reports: unknown[] = [];
+      let cleared = 0;
+      host.electronAPI = {
+        ...host.electronAPI,
+        lessonStage: {
+          report: async (stage: unknown) => {
+            reports.push(stage);
+            return null;
+          },
+          clear: async () => {
+            cleared += 1;
+            return null;
+          },
+        },
+      };
+      const { unmount } = dom.render(<Guide />);
+      await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: lesson.id, stage: lesson.stageKeys[0] }));
+      await dom.act(async () => {
+        dom.screen.getByRole('button', { name: dom.t('u3Guide.next') }).click();
+      });
+      await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: lesson.id, stage: lesson.stageKeys[1] }));
+      const other = learnLessonCatalog.en.find((candidate) => candidate.id !== lesson.id)!;
+      await dom.act(async () => {
+        dom.patchStore(useLearnUi, { selected: other.id, stage: null } as never);
+      });
+      await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: other.id, stage: other.stageKeys[0] }));
+      await dom.act(async () => {
+        useSecondaryView.setState({ choice: { view: 'assistant', lesson: useLearnUi.getState().workspace } });
+      });
+      unmount();
+      await dom.act(async () => {
+        useSecondaryView.getState().show('inspector');
+      });
+      await dom.settle();
+      expect(cleared).toBe(0);
+      const again = dom.render(<Guide />);
+      await dom.waitFor(() => expect(reports.length).toBeGreaterThanOrEqual(4));
+      again.unmount();
+      expect(cleared).toBe(0);
+    },
+  );
 });

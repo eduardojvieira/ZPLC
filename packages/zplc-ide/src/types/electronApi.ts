@@ -88,6 +88,11 @@ declare global {
       learnWorkspace?: {
         open: (lessonId: string) => Promise<unknown>;
       };
+      /** The lesson and stage the Guide has open (AIX-002); the main process checks them against the lesson index. */
+      lessonStage?: {
+        report: (stage: { lessonId: string; stage: string }) => Promise<unknown>;
+        clear: () => Promise<unknown>;
+      };
       /** The MCP connection panel (AIX-007); every answer is validated by the caller. */
       mcpConnection?: {
         preview: (client: string) => Promise<unknown>;

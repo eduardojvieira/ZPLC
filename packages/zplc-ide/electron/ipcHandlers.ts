@@ -14,6 +14,7 @@ import type { CloseGuard, GuardedAction } from './closeGuard.js';
 import type { AiRequest, createAiProvider } from './aiProvider.js';
 import type { createFirmwareBuildGateway } from './firmwareBuildGateway.js';
 import type { createLearnProgressStore } from './learnProgressStore.js';
+import type { createLessonStageStore } from './lessonStage.js';
 import type { createProjectFiles } from './projectFiles.js';
 import type { RecoveryStore } from './recoveryStore.js';
 import type { SerialPortBroker } from './serialPortBroker.js';
@@ -44,6 +45,7 @@ import { IPC_DENIED, type IpcHandler, type IpcHandlerTable } from './ipcRegistry
 import { isLessonCheckRequest, lessonCheckAnswer } from './lessonCheckProtocol.js';
 import { createLearnProgressHandlers } from './learnProgressIpc.js';
 import { createLearnWorkspaceHandlers } from './learnWorkspaceIpc.js';
+import { createLessonStageHandlers } from './lessonStageIpc.js';
 import { createMcpConfigHandlers, type McpSelfCheckRequest } from './mcpConfigIpc.js';
 import type { NativeSimulationRequest } from '../shared/nativeSimulationIpc.js';
 import { NativeSimulationRuntimeError } from '../shared/nativeSimulationSupervisor.js';
@@ -104,6 +106,10 @@ export interface IpcDeps {
   learnProgress(): ReturnType<typeof createLearnProgressStore> | null;
   /** `<userData>/learn-workspaces`, where the workspaces of the lessons live (LRN-003); null when the user-data folder is unknown. */
   learnWorkspaceRoot(): string | null;
+  /** The private store of the last stage open in the Guide (AIX-002); null when the user-data folder is unknown. */
+  lessonStage(): ReturnType<typeof createLessonStageStore> | null;
+  /** The stage keys of a lesson in the generated index, or undefined for a lesson it does not have. */
+  lessonStages(lessonId: string): Promise<readonly string[] | undefined>;
   /** The user-data folder of this installation, for the MCP connection panel (AIX-007); null when unknown. */
   userDataFolder(): string | null;
   /** The command that a client config names for the local MCP server: `zplc-mcp`, or the path of the binary. */
@@ -323,6 +329,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
       root: deps.learnWorkspaceRoot,
       adopt: (ownerId, directory) => deps.projectFiles.adoptFolder(ownerId, directory),
     }),
+    ...createLessonStageHandlers<RendererOwner>({ store: deps.lessonStage, stagesOf: deps.lessonStages }),
 
     ...createMcpConfigHandlers<RendererOwner>({
       folder: (ownerId) => deps.projectFiles.currentRoot(ownerId),
