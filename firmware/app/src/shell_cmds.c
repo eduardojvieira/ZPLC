@@ -3960,6 +3960,7 @@ static K_MUTEX_DEFINE(link_mutex);
 static K_THREAD_STACK_DEFINE(link_service_stack, LINK_SERVICE_STACK_SIZE);
 static struct k_work_q link_service_workq;
 static struct k_work_delayable link_idle_watch_work;
+static uint16_t link_busy_ticks;
 static void link_idle_watch_handler(struct k_work *work);
 
 static uint32_t lk_now(void *context) {
@@ -4602,11 +4603,18 @@ static void link_idle_watch_handler(struct k_work *work) {
   ARG_UNUSED(work);
   if (link_started) {
     if (k_mutex_lock(&link_mutex, K_NO_WAIT) == 0) {
+      link_busy_ticks = 0U;
       k_mutex_unlock(&link_mutex);
     } else {
-      /* A print stuck on a cable that went out holds link_mutex: the watch needs no lock of the port, releases
-       * every force under the scheduler lock and marks the session; the engine ends it when it gets its lock. */
-      (void)zplc_proto_dev_watch_idle(&link_dev);
+      /* One busy tick is ordinary work on the port; only a second of them means the print is stuck. */
+      if (link_busy_ticks < 50U) {
+        link_busy_ticks++;
+      }
+      if (link_busy_ticks >= 50U) {
+        /* A print stuck on a cable that went out holds link_mutex: the watch needs no lock of the port, releases
+         * every force under the scheduler lock and marks the session; the engine ends it when it gets its lock. */
+        (void)zplc_proto_dev_watch_idle(&link_dev);
+      }
     }
   }
   (void)k_work_reschedule(&link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
