@@ -10,6 +10,7 @@ const dom = await setupDom();
 await stubProjectLoader();
 const { compileSingleFileWithTask } = await import('../compiler');
 const { useIDEStore } = await import('../store/useIDEStore');
+const { useNotifications } = await import('../store/notifications');
 const { boardMapProblem, useBoardProgram } = await import('../store/boardProgram');
 const { useDebugControllerForces } = await import('../hooks/useDebugControllerForces');
 const { BoardProgramMismatchError } = await import('../hooks/boardForceGuard');
@@ -109,6 +110,7 @@ beforeEach(() => {
   prepare();
 });
 afterEach(() => {
+  useNotifications.setState(useNotifications.getInitialState(), true); // a release told here is no notice of the next file
   useBoardProgram.setState({ buildEpoch: 0, build: null, session: null, deployed: null, told: null });
 });
 
