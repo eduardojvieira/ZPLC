@@ -4,20 +4,30 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import {
   createLayoutStorage,
+  layoutSizesRevision,
   readSidebarWidths,
+  resetLayoutSizes,
   SHELL_LAYOUT_ID,
   SIDEBAR_WIDTHS_KEY,
   useWorkspaceLayout,
   WORKSPACE_LAYOUT_ID,
+  writeSidebarWidths,
 } from './layoutStorage';
 
 const KEY = `react-resizable-panels:${WORKSPACE_LAYOUT_ID}`;
 const memory = (initial: Record<string, string> = {}) => {
   const data = new Map(Object.entries(initial));
   return {
+    get length() {
+      return data.size;
+    },
+    key: (index: number) => [...data.keys()][index] ?? null,
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => {
       data.set(key, value);
+    },
+    removeItem: (key: string) => {
+      data.delete(key);
     },
     data,
   };
@@ -88,6 +98,24 @@ describe('the widths of the sidebars (UX-017)', () => {
     expect(read({ [SIDEBAR_WIDTHS_KEY]: '{"primary":300}', [SHARES]: '{"primary":50,"secondary":50}' }).widths).toEqual({ primary: 300 });
     for (const bad of ['{broken', '[1]', '{"primary":"300"}', 'null']) expect(read({ [SIDEBAR_WIDTHS_KEY]: bad }).widths).toEqual({});
     expect(read({}).kept).toBeUndefined();
+  });
+
+  it('a save scheduled before a reset is dropped and does not bring the widths back', () => {
+    const store = memory();
+    const scheduled = layoutSizesRevision();
+    resetLayoutSizes(() => store);
+    writeSidebarWidths(
+      { primary: 360 },
+      createLayoutStorage(() => store),
+      scheduled,
+    );
+    expect(store.data.has(SIDEBAR_WIDTHS_KEY)).toBe(false);
+    writeSidebarWidths(
+      { primary: 280 },
+      createLayoutStorage(() => store),
+      layoutSizesRevision(),
+    );
+    expect(JSON.parse(store.data.get(SIDEBAR_WIDTHS_KEY)!)).toEqual({ primary: 280 });
   });
 });
 

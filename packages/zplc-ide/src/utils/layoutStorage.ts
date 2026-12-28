@@ -83,7 +83,21 @@ export function readSidebarWidths(groupWidth: number, storage: LayoutStorage = w
   return widths;
 }
 
-export function writeSidebarWidths(widths: SidebarWidths, storage: LayoutStorage = workspaceStorage): void {
+/**
+ * A save of the sidebar widths waits a tick for the panel to have its new width on screen. A reset in between makes that save stale:
+ * it would bring back the width the person reset, so the save carries the revision it was scheduled in.
+ */
+let sizesRevision = 0;
+export function layoutSizesRevision(): number {
+  return sizesRevision;
+}
+
+export function writeSidebarWidths(
+  widths: SidebarWidths,
+  storage: LayoutStorage = workspaceStorage,
+  revision: number = sizesRevision,
+): void {
+  if (revision !== sizesRevision) return;
   storage.setItem(SIDEBAR_WIDTHS_KEY, JSON.stringify(widths));
 }
 
@@ -93,6 +107,7 @@ export function writeSidebarWidths(widths: SidebarWidths, storage: LayoutStorage
  */
 const sizesResetListeners = new Set<() => void>();
 export function resetLayoutSizes(resolve: () => StorageLike | undefined = () => globalThis.localStorage): void {
+  sizesRevision += 1;
   try {
     const store = resolve() as Storage | undefined;
     if (store) {
