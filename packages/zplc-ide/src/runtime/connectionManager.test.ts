@@ -570,6 +570,43 @@ describe('ConnectionManager lifecycle', () => {
     await manager.disconnect();
   });
 
+  it('sends the spoil line before the status read of the Terminal', async () => {
+    const writes: string[] = [];
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      _dataListeners: new Set(),
+      _reader: null,
+      _readerTask: null,
+      port: { close: async () => undefined },
+    } as unknown as SerialConnection;
+    const type = shellLine(
+      (text) => (connection._rxBuffer += text),
+      (line, reply) => {
+        if (line === 'zplc status --json') reply('{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n');
+      },
+    );
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        const text = new TextDecoder().decode(data);
+        writes.push(text);
+        type(text);
+      },
+      releaseLock: () => undefined,
+    } as unknown as SerialConnection['writer'];
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    const status = await adapter.readStatusAfterTerminalLine(2000);
+    expect(status?.state).toBe('running');
+    const spoil = writes.findIndex((text) => text.includes('\x15\x15zzz"'));
+    const statusWrite = writes.findIndex((text) => text.includes('zplc status --json'));
+    expect(spoil).toBeGreaterThanOrEqual(0);
+    expect(spoil).toBeLessThan(statusWrite);
+  });
+
   it('puts back the answer of the person that came after the wait, before the echo of the status read', async () => {
     const writes: string[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;

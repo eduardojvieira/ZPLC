@@ -785,7 +785,7 @@ export abstract class SerialDeviceLink {
         let restored = saved;
         try {
           const encoder = new TextEncoder();
-          await abortable(connection.writer.write(encoder.encode(SPOIL_LINE)), signal);
+          await abortable(connection.writer.write(new TextEncoder().encode(SPOIL_LINE)), signal);
           await abortable(connection.writer.write(encoder.encode(`${HIDDEN_STATUS_COMMAND}\r\n`)), signal);
           const started = Date.now();
           let raw = '';
