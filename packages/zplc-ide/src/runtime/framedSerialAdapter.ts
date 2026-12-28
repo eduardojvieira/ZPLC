@@ -30,6 +30,7 @@ import { abortable } from './abortable';
 import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
 import { TextStopSender } from './stopText';
 import { BoardStillForcesError } from './sharedByte';
+import { createBackgroundTimer } from './backgroundTimer';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
@@ -122,7 +123,7 @@ export class FramedSerialAdapter extends SerialAdapter {
   }
 
   override async disconnect(): Promise<void> {
-    this.stopKeepalive();
+    this.disposeKeepalive();
     const link = this.link;
     this.link = null;
     if (link) {
@@ -153,7 +154,7 @@ export class FramedSerialAdapter extends SerialAdapter {
   // Negotiation (COM-029)
 
   private releaseTransport(): void {
-    this.stopKeepalive();
+    this.disposeKeepalive();
     const connection = this.connection;
     if (this.stripFrames && connection) removeDataListener(connection, this.stripFrames);
     this.stripFrames = null;
@@ -291,35 +292,32 @@ export class FramedSerialAdapter extends SerialAdapter {
   /** How long the session of the device may go without a request of this link: less than its 30 s idle end. */
   sessionKeepaliveMs = 10_000;
   private lastRequestAt = 0;
-  private keepaliveTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly keepaliveTimer = createBackgroundTimer();
 
   private stopKeepalive(): void {
-    if (this.keepaliveTimer !== null) {
-      clearTimeout(this.keepaliveTimer);
-      this.keepaliveTimer = null;
-    }
+    this.keepaliveTimer.cancel();
+  }
+
+  private disposeKeepalive(): void {
+    this.keepaliveTimer.dispose();
   }
 
   private scheduleKeepalive(): void {
     this.stopKeepalive();
     if (!this.link || this.link.session === null) return;
     const wait = Math.max(0, this.sessionKeepaliveMs - (Date.now() - this.lastRequestAt));
-    this.keepaliveTimer = setTimeout(() => {
-      this.keepaliveTimer = null;
+    this.keepaliveTimer.schedule(wait, () => {
       void this.sendKeepalive();
-    }, wait);
-    this.keepaliveTimer.unref?.();
+    });
   }
 
   private async sendKeepalive(): Promise<void> {
     const link = this.link;
     if (!link || link.session === null) return;
     if (this.commandBusy()) {
-      this.keepaliveTimer = setTimeout(() => {
-        this.keepaliveTimer = null;
+      this.keepaliveTimer.schedule(200, () => {
         void this.sendKeepalive();
-      }, 200);
-      this.keepaliveTimer.unref?.();
+      });
       return;
     }
     if (Date.now() - this.lastRequestAt < this.sessionKeepaliveMs) {
