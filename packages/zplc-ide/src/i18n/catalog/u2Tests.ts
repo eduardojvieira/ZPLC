@@ -114,7 +114,7 @@ export const u2TestsEs: Record<keyof typeof u2TestsEn, string> = {
   'u2Tests.unavailable.busy':
     'Otra compilación, prueba o comprobación tardó demasiado. Espere a que termine, o cancélela, e inténtelo de nuevo.',
   'u2Tests.unavailable.not-linked':
-    'La aplicación perdió el vínculo con el proyecto abierto. Cierre el proyecto, ábralo de nuevo e inténtelo otra vez.',
+    'La aplicación perdió el enlace con el proyecto abierto. Cierre el proyecto, ábralo de nuevo e inténtelo otra vez.',
   'u2Tests.unavailable.folder-changed':
     'La carpeta del proyecto se movió o se reemplazó en el disco. Abra el proyecto de nuevo e inténtelo otra vez.',
   'u2Tests.unavailable.cancelled': 'Se canceló antes de terminar. Iníciela de nuevo para obtener un resultado.',
