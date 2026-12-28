@@ -3,6 +3,7 @@ import type { BodyPose, PartView, PlantSceneFile, PlantSnapshot, Vec3 } from '..
 import {
   aimCamera,
   cameraFromPreset,
+  cameraPosition,
   firstViewCamera,
   fitCamera,
   FOV_DEG,
@@ -1302,7 +1303,7 @@ export function createRenderer(
         if (opening) {
           const [azimuth, polar] = [opening.azimuthDeg, opening.polarDeg].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
           eye = [Math.sin(azimuth), 1 / Math.tan(polar), Math.cos(azimuth)];
-          planScene(atRest).turnTo(eye);
+          planScene(atRest).turnTo(eye, cameraPosition(fitted(opening)));
         }
         if (autoFit) {
           camState = fitted(goal ?? (options.viewpoint ? camState : (opening ?? camState)));

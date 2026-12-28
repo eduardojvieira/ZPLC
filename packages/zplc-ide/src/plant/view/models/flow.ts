@@ -29,6 +29,7 @@ import {
   type ModelContext,
   type ModelFamily,
   type Piece,
+  type Zone,
 } from './shared';
 
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
@@ -115,10 +116,36 @@ function emitterGate(view: PartView, { width, rail }: Gate): Piece[] {
   return pieces;
 }
 
+/** How high over a band an emitter may be to be the one that feeds it. */
+const DROP = 0.3;
+
+/** The belt an emitter puts its items on, and what of its band is flat there; null when there is none under it. */
+export function zoneOf(view: PartView, parts: readonly PartView[]): { belt: PartView; zone: Omit<Zone, 'plates'> } | null {
+  for (const belt of parts) {
+    if (belt.part !== 'belt') continue;
+    const [length, thickness, width] = belt.pose.size;
+    const at = rotate(conjugate(belt.pose.q), [0, 1, 2].map((i) => view.pose.p[i]! - belt.pose.p[i]!) as unknown as Vec3);
+    const down = at[1] - thickness / 2;
+    if (Math.abs(at[0]) > length / 2 || Math.abs(at[2]) > width / 2 || down < -0.02 || down > DROP) continue;
+    const back = conjugate(view.pose.q);
+    const [x, , z] = rotate(back, [0, 1, 2].map((i) => belt.pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
+    const flat = rotate(back, rotate(belt.pose.q, [length / 2 - BELT.drum, 0, width / 2]));
+    const [hx, hz] = [Math.abs(flat[0]), Math.abs(flat[2])];
+    return { belt, zone: { min: [x - hx, z - hz], max: [x + hx, z + hz], down } };
+  }
+  return null;
+}
+
 function emitterModel(view: PartView, context: ModelContext): Piece[] {
   const { size, mark, bar, thickness } = EMITTER;
-  const h = size / 2;
-  const y = 0.001 + thickness / 2; // just above the surface, so the band does not cover it
+  const { zone } = context;
+  // Just above the surface, so the band does not cover it.
+  const y = 0.001 + thickness / 2 - (zone?.down ?? 0);
+  /** The corner on one side: half the size off, or as far as the band goes, where a mark would hang in the air. */
+  const corner = (sign: 1 | -1, axis: 0 | 1): number => {
+    const far = zone ? sign * (sign > 0 ? zone.max : zone.min)[axis] : size;
+    return sign * Math.max(2 * bar, Math.min(size / 2, far));
+  };
   const pieces: Piece[] = [];
   for (const [i, sx, sz] of [
     [0, -1, -1],
@@ -126,14 +153,16 @@ function emitterModel(view: PartView, context: ModelContext): Piece[] {
     [2, -1, 1],
     [3, 1, 1],
   ] as const) {
-    pieces.push(piece(`corner-${i}-x`, box([mark, thickness, bar], 0), [sx * (h - mark / 2), y, sz * (h - bar / 2)], 'zone'));
+    const [x, z] = [corner(sx, 0), corner(sz, 1)];
+    const [long, deep] = [Math.min(mark, Math.abs(x)), Math.min(mark, Math.abs(z)) - bar];
     pieces.push(
-      piece(`corner-${i}-z`, box([bar, thickness, mark - bar], 0), [sx * (h - bar / 2), y, sz * (h - bar - (mark - bar) / 2)], 'zone'),
+      piece(`corner-${i}-x`, box([long, thickness, bar], 0), [x - (sx * long) / 2, y, z - (sz * bar) / 2], 'zone'),
+      piece(`corner-${i}-z`, box([bar, thickness, deep], 0), [x - (sx * bar) / 2, y, z - sz * (bar + deep / 2)], 'zone'),
     );
   }
   // A pallet is wider than the gate and is set down from above.
   if (context.gate && context.scenePart?.config.kind !== 'pallet') pieces.push(...emitterGate(view, context.gate));
-  return pieces;
+  return zone ? [...pieces, ...zone.plates] : pieces;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

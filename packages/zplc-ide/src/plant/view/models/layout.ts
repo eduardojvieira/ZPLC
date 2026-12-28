@@ -8,10 +8,21 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { blocks, depthOf, grown, publishedSolid, solidsOf, type Solid } from './clearance';
 import { beltPlate, drivePieces, drivesOf, guideRoom, platesNearEnd, platesOf } from './conveyors';
-import { binPlace, gateRails } from './flow';
+import { binPlace, gateRails, zoneOf } from './flow';
 import { TRAVELS, WAYS } from './pneumatics';
 import { CABLE_WAYS } from './sensors';
-import { conjugate, isClear, rotate, type BeltLayout, type Gate, type ModelContext, type Piece } from './shared';
+import {
+  conjugate,
+  isClear,
+  rotate,
+  tagSize,
+  turned,
+  type BeltLayout,
+  type Gate,
+  type ModelContext,
+  type Piece,
+  type Zone,
+} from './shared';
 
 /** Pieces may touch, and a plate may bite this much into what stands beside it. */
 const TOUCH = 0.004;
@@ -103,17 +114,24 @@ export function roomOf(belt: PartView): Solid {
   return { ...rest, min: [min[0], -Infinity, min[2]], max };
 }
 
-function work(parts: readonly PartView[], strokes: readonly PartView[], model: Model): Pick<ScenePlan, 'belts' | 'turnTo'> {
+function work(
+  parts: readonly PartView[],
+  strokes: readonly PartView[],
+  model: Model,
+  gated: ReadonlyMap<string, Gate>,
+): Pick<ScenePlan, 'belts' | 'zones' | 'turnTo'> {
   const out = new Map<string, BeltLayout>();
   const belts = parts.filter((view) => DRIVEN.test(view.part));
   /** The belts with a side on which no place is free while a sensor may have its plate on either side of it. */
   const crowded: PartView[] = [];
-  if (belts.length === 0) return { belts: out, turnTo: () => undefined };
+  if (belts.length === 0) return { belts: out, zones: new Map(), turnTo: () => undefined };
   const solidsAt = (view: PartView): Solid[] => {
     const pieces = model(view);
     return pieces ? solidsOf(view, pieces) : [publishedSolid(view)];
   };
   const stands = new Map<string, Solid[]>(parts.map((view) => [view.id, solidsAt(view)]));
+  /** What moves, where it is at rest. */
+  const rest = new Map(strokes.map(({ id }) => [id, stands.get(id) ?? []]));
   // No motor goes inside a bin or under it: who empties the bin could not reach either.
   const bins = parts.flatMap((view): Solid[] => {
     if (view.part !== 'remover') return [];
@@ -171,50 +189,115 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
       ...(drive ? solidsOf(belt, drivePieces(belt, drive)) : []),
     ]);
   }
-  const turnTo = (eye: Vec3): void => {
-    const turned = new Map(parts.filter(({ part }) => part === 'sensor').map((view) => [view.id, solidsOf(view, model(view, eye) ?? [])]));
+  const zones = new Map<string, Zone>();
+  for (const view of parts) {
+    const found = view.part === 'emitter' ? zoneOf(view, parts) : null;
+    if (!found) continue;
+    const plates = gated.has(view.id) ? [] : railName(view, found.belt, stands);
+    zones.set(view.id, { ...found.zone, plates });
+    stands.set(view.id, [...stands.get(view.id)!, ...solidsOf(view, plates)]);
+  }
+  /**
+   * The name of an emitter on both rails of its belt, each in the free place that is the nearest to it: one that is `seen`, if there is
+   * any, and right beside a machine when no other is free.
+   */
+  function railName(
+    view: PartView,
+    belt: PartView,
+    stands: ReadonlyMap<string, readonly Solid[]>,
+    seen: (belt: PartView, side: 1 | -1, x: number) => boolean = () => true,
+  ): Piece[] {
+    const named = { ...belt, name: view.name };
+    const back = conjugate(view.pose.q);
+    const [length] = belt.pose.size;
+    const from = rotate(conjugate(belt.pose.q), [0, 1, 2].map((i) => view.pose.p[i]! - belt.pose.p[i]!) as unknown as Vec3)[0];
+    const end = length / 2 - 0.17 - tagSize(view.name, length * 0.4).width / 2;
+    const places = Array.from({ length: Math.max(0, Math.floor((2 * end) / 0.03)) + 1 }, (_, k) => k * 0.03 - end)
+      .filter((x) => Math.abs(x - from) < 0.7)
+      .sort((a, b) => Math.abs(a - from) - Math.abs(b - from));
+    const others = [...stands].flatMap(([id, solids]) =>
+      id === belt.id ? solids.filter(({ slot }) => slot === 'chain-cover' || slot.startsWith('tag')) : solids,
+    );
+    return ([-1, 1] as const).flatMap((side) => {
+      const free = places.filter((x) => isFree(named, side, x, others));
+      const beside = free.length > 0 ? free : places.filter((x) => isFree(named, side, x, others, true));
+      const x = beside.find((x) => seen(named, side, x)) ?? beside[0];
+      return x === undefined
+        ? []
+        : beltPlate(named, side, x).map((p) => {
+            const at = rotate(belt.pose.q, p.at).map((v, i) => v + belt.pose.p[i]! - view.pose.p[i]!) as unknown as Vec3;
+            const slot = p.slot.replace(/^tag-/, 'tag-rail');
+            return { ...p, slot, at: rotate(back, at), q: turned(back, turned(belt.pose.q, p.q ?? [0, 0, 0, 1])) };
+          });
+    });
+  }
+  const turnTo = (eye: Vec3, at?: Vec3): void => {
+    const sensors = new Map(parts.filter(({ part }) => part === 'sensor').map((view) => [view.id, solidsOf(view, model(view, eye) ?? [])]));
+    // The names of the emitters on the rails find their place after those of the belts.
+    const now = new Map(
+      [...stands].map(([id, solids]) => [id, sensors.get(id) ?? solids.filter(({ slot }) => !slot.startsWith('tag-rail'))]),
+    );
     for (const belt of crowded) {
       // Of the belt itself only what stands in front of a rail.
-      const others = [...stands].flatMap(([id, solids]) =>
-        id === belt.id ? solids.filter(({ slot }) => slot === 'chain-cover') : (turned.get(id) ?? solids),
-      );
+      const others = [...now].flatMap(([id, solids]) => (id === belt.id ? solids.filter(({ slot }) => slot === 'chain-cover') : solids));
       const near = (side: 1 | -1) => freeFrom(belt, side, others) ?? freeFrom(belt, side, others, true);
       const { plates, ...rest } = out.get(belt.id)!;
       out.set(belt.id, { ...rest, plates: [near(-1) ?? plates[0], near(1) ?? plates[1]] });
     }
-    // A name that a sensor hides from there goes to the first free place where none does.
-    const before = [...turned.values()].flat();
+    // A name that something hides from there goes to the first free place where nothing does: a sensor on the rail, or, for who stands
+    // `at` a place, any machine between the two, where it is at rest.
+    const before = new Map(at ? [...now].map(([id, solids]) => [id, rest.get(id) ?? solids]) : sensors);
+    const seenFrom = (belt: PartView, side: 1 | -1, x: number): boolean => {
+      const hiding = [...before].flatMap(([id, solids]) => (id === belt.id ? [] : solids));
+      return solidsOf(belt, beltPlate(belt, side, x)).every(({ min, max }) =>
+        [0.1, 0.5, 0.9].every((u) =>
+          [0.2, 0.5, 0.8].every((v) => {
+            const from: Vec3 = [min[0] + u * (max[0] - min[0]), min[1] + v * (max[1] - min[1]), min[2] + u * (max[2] - min[2])];
+            const to: Vec3 = at ?? [from[0] + eye[0], from[1] + eye[1], from[2] + eye[2]];
+            return !hiding.some((solid) => blocks(from, to, solid));
+          }),
+        ),
+      );
+    };
     for (const belt of belts) {
       const side = rotate(conjugate(belt.pose.q), eye)[2] < 0 ? -1 : 1;
-      const seen = (x: number) =>
-        solidsOf(belt, beltPlate(belt, side, x)).every(({ min, max }) =>
-          [0.1, 0.5, 0.9].every((u) =>
-            [0.2, 0.5, 0.8].every((v) => {
-              const from: Vec3 = [min[0] + u * (max[0] - min[0]), min[1] + v * (max[1] - min[1]), min[2] + u * (max[2] - min[2])];
-              const to: Vec3 = [from[0] + eye[0], from[1] + eye[1], from[2] + eye[2]];
-              return !before.some((solid) => blocks(from, to, solid));
-            }),
-          ),
-        );
-      const { plates, ...rest } = out.get(belt.id)!;
+      const { plates, ...others } = out.get(belt.id)!;
       const k = side === -1 ? 0 : 1;
-      if (seen(plates[k])) continue;
-      const others = [...stands].flatMap(([id, solids]) => (id === belt.id ? [] : (turned.get(id) ?? solids)));
-      const x = [...platesOf(belt), ...platesNearEnd(belt)].find((x) => seen(x) && isFree(belt, side, x, others));
-      if (x !== undefined) out.set(belt.id, { ...rest, plates: k === 0 ? [x, plates[1]] : [plates[0], x] });
+      if (!seenFrom(belt, side, plates[k])) {
+        const round = [...now].flatMap(([id, solids]) => (id === belt.id ? [] : solids));
+        const x = [...platesOf(belt), ...platesNearEnd(belt)].find((x) => seenFrom(belt, side, x) && isFree(belt, side, x, round));
+        if (x !== undefined) out.set(belt.id, { ...others, plates: k === 0 ? [x, plates[1]] : [plates[0], x] });
+      }
+      const [back, front] = out.get(belt.id)!.plates;
+      now.set(belt.id, [
+        ...now.get(belt.id)!.filter(({ slot }) => !slot.startsWith('tag')),
+        ...solidsOf(belt, [...beltPlate(belt, -1, back), ...beltPlate(belt, 1, front)]),
+      ]);
+    }
+    for (const view of parts) {
+      const found = zones.has(view.id) && !gated.has(view.id) ? zoneOf(view, parts) : null;
+      if (!found) continue;
+      const plates = railName(view, found.belt, now, seenFrom);
+      zones.set(view.id, { ...found.zone, plates });
+      now.set(view.id, [...now.get(view.id)!, ...solidsOf(view, plates)]);
     }
   };
-  return { belts: out, turnTo };
+  return { belts: out, zones, turnTo };
 }
 
 export interface ScenePlan {
   belts: ReadonlyMap<string, BeltLayout>;
   /** Of each emitter that has one: where the rails of the belt under it are. */
   gates: ReadonlyMap<string, Gate>;
+  /** Of each emitter over a belt: that belt, and the name on its rails of one that has no gate. */
+  zones: ReadonlyMap<string, Zone>;
   /** Of each conveyor with a stop under it, of each bin, and of each stop and pusher: how it makes room. */
   ways: ReadonlyMap<string, Way>;
-  /** Once it is known from where the scene is looked at (`eye` of ModelContext), finds a place for the plates that had none. */
-  turnTo(eye: Vec3): void;
+  /**
+   * Once it is known from where the scene is looked at (`eye` of ModelContext, and the place `at` which who looks stands), finds a place
+   * for the plates that had none.
+   */
+  turnTo(eye: Vec3, at?: Vec3): void;
 }
 
 /** By the list of parts that a scene is drawn with: the same list is the same scene. */
@@ -231,7 +314,7 @@ export function planOf(parts: readonly PartView[], model: Model, strokes: readon
   }
   const ways = standing(parts, model);
   const placed: Model = (view, eye) => model(view, eye, ways.get(view.id));
-  const plan = { ...work(parts, strokes, placed), gates, ways };
+  const plan = { ...work(parts, strokes, placed, gates), gates, ways };
   PLANS.set(parts, plan);
   return plan;
 }

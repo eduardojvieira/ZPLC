@@ -68,6 +68,8 @@ export interface ModelContext {
   layout?: BeltLayout;
   /** Where an emitter has the rails of its belt, when a gate has room over them (`layout.ts`). */
   gate?: Gate;
+  /** What an emitter has of the belt under it (`layout.ts`). */
+  zone?: Zone;
   /** Where a bin stands for the conveyor that feeds it (`layout.ts`); without it, it is a closed box of its declared size. */
   bin?: BinPlace;
   /** Which of its ways a stop or a pusher stands, or a sensor lays its cable, for what is round it (`layout.ts`). */
@@ -108,6 +110,17 @@ export interface BeltLayout {
 export interface Gate {
   width: number;
   rail: number;
+}
+
+/**
+ * The belt under an emitter, in the emitter's frame: how far the flat of its band goes, how far down it is, and, where no gate has room,
+ * the name of the emitter on the rails of that belt.
+ */
+export interface Zone {
+  min: readonly [x: number, z: number];
+  max: readonly [x: number, z: number];
+  down: number;
+  plates: readonly Piece[];
 }
 
 /**

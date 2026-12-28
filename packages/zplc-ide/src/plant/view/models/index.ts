@@ -37,16 +37,26 @@ const STILL: ModelContext = { travel: 0 };
  * is the scene at rest, not of this moment, and its plan is made once for the list: `planScene` makes it with the strokes of what moves.
  */
 export function contextOf(view: PartView, parts: readonly PartView[], travel = 0): ModelContext {
-  const { belts, gates, ways } = planScene(parts);
-  const [layout, gate] = [belts.get(view.id), gates.get(view.id)];
-  return { ...placeOf(view, parts), travel, ...(layout ? { layout } : {}), ...(gate ? { gate } : {}), ...ways.get(view.id) };
+  const { belts, gates, zones, ways } = planScene(parts);
+  const [layout, gate, zone] = [belts.get(view.id), gates.get(view.id), zones.get(view.id)];
+  return {
+    ...placeOf(view, parts),
+    travel,
+    ...(layout ? { layout } : {}),
+    ...(gate ? { gate } : {}),
+    ...(zone ? { zone } : {}),
+    ...ways.get(view.id),
+  };
 }
 /**
  * What a part means to the choice of the opening view (opening.ts). A bin counts as the volume that it is in the plant: how it is drawn
- * round the end of a conveyor, and the name on its walls, turn no view.
+ * round the end of a conveyor, and the name on its walls, turn no view; and neither does the name of an emitter on a rail.
  */
 export function viewContextOf(view: PartView, parts: readonly PartView[]): ModelContext {
-  return view.part === 'remover' ? STILL : contextOf(view, parts);
+  if (view.part === 'remover') return STILL;
+  const context = contextOf(view, parts);
+  if (view.part === 'emitter') delete context.zone;
+  return context;
 }
 export const planScene = (parts: readonly PartView[], strokes?: readonly PartView[]) =>
   planOf(
