@@ -35,7 +35,17 @@ import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
 import { LIGHT, openingView, sunDirection } from './opening';
 import { createBatches, placeOf, samePlace, STILL, type Place } from './batches';
 import { printsOf, type Footprint } from './floor';
-import { beamHit, contextOf, partModel, planScene, type ModelContext, type Piece, type PieceShape, type Section } from './models';
+import {
+  beamHit,
+  contextOf,
+  partModel,
+  planScene,
+  showNames,
+  type ModelContext,
+  type Piece,
+  type PieceShape,
+  type Section,
+} from './models';
 import { rehearse } from './rehearsal';
 import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
 import { createSurroundings } from './surroundings';
@@ -1303,7 +1313,7 @@ export function createRenderer(
         if (opening) {
           const [azimuth, polar] = [opening.azimuthDeg, opening.polarDeg].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
           eye = [Math.sin(azimuth), 1 / Math.tan(polar), Math.cos(azimuth)];
-          planScene(atRest).turnTo(eye, cameraPosition(fitted(opening)));
+          showNames(atRest, eye, { at: cameraPosition(fitted(opening)), pixels: height, fovDeg: FOV_DEG });
         }
         if (autoFit) {
           camState = fitted(goal ?? (options.viewpoint ? camState : (opening ?? camState)));

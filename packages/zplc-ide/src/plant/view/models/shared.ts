@@ -68,6 +68,8 @@ export interface ModelContext {
   layout?: BeltLayout;
   /** Where an emitter has the rails of its belt, when a gate has room over them (`layout.ts`). */
   gate?: Gate;
+  /** How its name plates are shown to who opens the scene, by the plate (`names.ts`). */
+  names?: ReadonlyMap<string, NameFit>;
   /** What an emitter has of the belt under it (`layout.ts`). */
   zone?: Zone;
   /** Where a bin stands for the conveyor that feeds it (`layout.ts`); without it, it is a closed box of its declared size. */
@@ -112,6 +114,14 @@ export interface Gate {
   rail: number;
 }
 
+/** A name plate beside the one that is made: how many times as large, how far it is moved, and the stem it then stands on (0: none). */
+export interface NameFit {
+  scale: number;
+  along: number;
+  up: number;
+  stem: number;
+}
+
 /**
  * The belt under an emitter, in the emitter's frame: how far the flat of its band goes, how far down it is, and, where no gate has room,
  * the name of the emitter on the rails of that belt.
@@ -125,12 +135,12 @@ export interface Zone {
 
 /**
  * Where a bin stands, in its frame, and the side its goods come in by, off a conveyor with its `top` and the foot of its frame there.
- * `over`: it stands round the end of the conveyor, whose legs are where its floor would be.
+ * `over`: it stands round the end of the conveyor, whose legs are where its floor would be; `perched`: on the rails of that end, narrower.
  */
 export interface BinPlace {
   min: readonly [x: number, z: number];
   max: readonly [x: number, z: number];
-  mouth: { side: 'n' | 's' | 'w' | 'e'; top: number; under: number; over: boolean };
+  mouth: { side: 'n' | 's' | 'w' | 'e'; top: number; under: number; over: boolean; perched: boolean };
 }
 
 export type ModelBuilder = (view: PartView, context: ModelContext) => Piece[];

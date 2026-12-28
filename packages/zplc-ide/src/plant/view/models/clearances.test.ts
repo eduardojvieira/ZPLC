@@ -9,6 +9,7 @@ import type { PlantSceneFile } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
 import { LIGHT } from '../opening';
 import { depthOf, grown, solidsOf, type Solid } from './clearance';
+import { binPlace } from './flow';
 import { randomDrive } from '../randomDrive.fixtures';
 import { rehearse } from '../rehearsal';
 import { contextOf, partModel, planScene, rotate } from './index';
@@ -139,14 +140,18 @@ describe('PL-11 a bin and the conveyor that feeds it', () => {
       const { parts, strokes } = rehearse(scene)!;
       planScene(parts, strokes);
       const solidsAt = (view: (typeof parts)[number]) => solidsOf(view, partModel(view, contextOf(view, parts)) ?? []);
-      for (const bin of parts.filter(({ part }) => part === 'remover')) {
+      // As it stands, and on the rails, where one goes that would hide a stack light.
+      const both = parts.filter(({ part }) => part === 'remover').flatMap((bin) => [false, true].map((perched) => ({ bin, perched })));
+      for (const { bin, perched } of both) {
         bins += 1;
-        const mine = solidsAt(bin).filter(({ slot }) => slot.startsWith('tag') || !LIGHT.test(slot));
+        const context = { ...contextOf(bin, parts), bin: binPlace(bin, parts, perched)! };
+        const mine = solidsOf(bin, partModel(bin, context)!).filter(({ slot }) => slot.startsWith('tag') || !LIGHT.test(slot));
         const names = mine.filter(({ slot }) => /^tag-(front|back|left|right)$/.test(slot));
         if (names.length !== 3) wrong.push(`${id}: ${bin.name} has ${names.length} names`);
         let fed = false;
         for (const belt of parts.filter(({ part }) => part === 'belt')) {
-          for (const solid of solidsAt(belt).filter(({ slot }) => !LIGHT.test(slot)))
+          // A belt with a bin on its rails has no guide (`turnTo` in layout.ts).
+          for (const solid of solidsAt(belt).filter(({ slot }) => !LIGHT.test(slot) && !(perched && slot.startsWith('guide'))))
             for (const piece of mine) {
               const depth = depthOf(solid, piece);
               if (depth > TOUCH)
@@ -173,7 +178,7 @@ describe('PL-11 a bin and the conveyor that feeds it', () => {
       }
     }
     expect(wrong).toEqual([]);
-    expect(bins).toBeGreaterThan(20);
+    expect(bins).toBeGreaterThan(40);
   }, 60_000);
 });
 

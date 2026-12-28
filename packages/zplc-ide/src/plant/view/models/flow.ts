@@ -436,9 +436,10 @@ const BIN = { clear: 0.02, left: 0.35, off: 0.3, least: 0.1, goods: 0.42 } as co
 /**
  * Where a bin stands. The plant takes an item away in a volume that reaches over the end of the conveyor that feeds it: a closed box of
  * that size has its legs in the band, and the goods come in through its wall. So a bin is open where they come in, and it stands past the
- * end of the conveyor when enough of its length is left there, or else round that end. Null when no conveyor feeds it.
+ * end of the conveyor when enough of its length is left there, or else round that end; or, `perched`, on the rails of that end, where it
+ * is no wider than the conveyor. Null when no conveyor feeds it.
  */
-export function binPlace(view: PartView, parts: readonly PartView[]): BinPlace | null {
+export function binPlace(view: PartView, parts: readonly PartView[], perched = false): BinPlace | null {
   const [w, h, d] = view.pose.size;
   const min: [number, number] = [-w / 2, -d / 2];
   const max: [number, number] = [w / 2, d / 2];
@@ -466,17 +467,20 @@ export function binPlace(view: PartView, parts: readonly PartView[]): BinPlace |
       beside.push({ min: [x - half[0], z - half[1]], max: [x + half[0], z + half[1]] });
       continue;
     }
-    mouth = { side: i === 0 ? (from > 0 ? 'w' : 'e') : from > 0 ? 'n' : 's', top, under, over: reach > 0 && long - reach < BIN.left };
+    const over = reach > 0 && long - reach < BIN.left;
+    mouth = { side: i === 0 ? (from > 0 ? 'w' : 'e') : from > 0 ? 'n' : 's', top, under, over, perched: over && perched };
     if (reach <= 0) continue;
     if (!mouth.over) {
       if (from > 0) min[i] = end + 0.01;
       else max[i] = end - 0.01;
     } else {
-      const half = across + BIN.clear + REMOVER.post / 2 + LEVELLING_FOOT.pad;
+      const { pad } = LEVELLING_FOOT;
+      const half = perched ? across - BELT.rail.width / 2 + pad : across + BIN.clear + REMOVER.post / 2 + pad;
+      const past = pad + 0.01 + (perched ? REMOVER.post / 2 : 0);
       min[j] = Math.min(min[j]!, middle[j]! - half);
       max[j] = Math.max(max[j]!, middle[j]! + half);
-      if (from > 0) max[i] = Math.max(max[i]!, end + LEVELLING_FOOT.pad + 0.01);
-      else min[i] = Math.min(min[i]!, end - LEVELLING_FOOT.pad - 0.01);
+      if (from > 0) max[i] = Math.max(max[i]!, end + past);
+      else min[i] = Math.min(min[i]!, end - past);
     }
   }
   if (!mouth) return null;
@@ -513,7 +517,7 @@ function removerModel(view: PartView, context: ModelContext): Piece[] {
   // Open where the goods come in: on that side there is only what is under the frame of the conveyor, or higher than the goods on it.
   const plate = { n: 'back', s: 'front', w: 'left', e: 'right' }[mouth.side];
   const [cx, cz] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
-  return pieces
+  return (mouth.perched ? onRails(pieces, mouth) : pieces)
     .filter((p) => {
       if (p.slot.startsWith(`tag-${plate}`) || (mouth.over && (p.slot === 'floor' || p.slot === `rail-bot-${mouth.side}`))) return false;
       if (!new RegExp(`^(wall|collar|rib|rim|rail-top|rail-bot)-${mouth.side}(-|$)`).test(p.slot)) return true;
@@ -521,6 +525,31 @@ function removerModel(view: PartView, context: ModelContext): Piece[] {
       return p.at[1] + tall <= mouth.under || p.at[1] - tall >= mouth.top + BIN.goods;
     })
     .map((p) => ({ ...p, at: [p.at[0] + cx, p.at[1], p.at[2] + cz] }));
+}
+
+/** A bin whose two sides, and the posts where the goods come in, stand on the rails of the conveyor and not on the floor. */
+function onRails(pieces: readonly Piece[], { side, top }: BinPlace['mouth']): Piece[] {
+  const rail = top + BELT.rail.lip;
+  const sides = side === 'w' || side === 'e' ? '[ns]' : '[we]';
+  const posts = { w: '[02]', e: '[13]', n: '[01]', s: '[23]' }[side];
+  const gone = new RegExp(`^((collar|rail-bot|brace)-${sides}|(leg|stem|foot)-${posts})$`);
+  const cut = new RegExp(`^((wall|rib)-${sides}(-\\d)?|post-${posts})$`);
+  return pieces.flatMap((p) => {
+    if (gone.test(p.slot)) return [];
+    if (!cut.test(p.slot)) return [p];
+    const isPost = p.slot.startsWith('post');
+    const foot = rail + (isPost ? 0.006 : 0.004);
+    const head = p.at[1] + pieceExtent(p)[1];
+    const at: Vec3 = [p.at[0], (head + foot) / 2, p.at[2]];
+    if (isPost) {
+      const plate = box([0.07, 0.006, BELT.rail.width], 0.001);
+      return [
+        { ...p, at, shape: slotted(REMOVER.post, REMOVER.post, head - foot, 'y') },
+        piece(`post-foot-${p.slot.at(-1)}`, plate, [p.at[0], rail + 0.003, p.at[2]], 'steel', true, sides === '[ns]' ? 0 : Math.PI / 2),
+      ];
+    }
+    return p.shape.kind === 'box' ? [{ ...p, at, shape: { ...p.shape, size: [p.shape.size[0], head - foot, p.shape.size[2]] } }] : [p];
+  });
 }
 
 /** The bin itself, `size` round its middle; with a `mouth` its floor lies under the frame of the conveyor there. */

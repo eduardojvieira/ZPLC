@@ -11,6 +11,7 @@ import { CONVEYORS } from './conveyors';
 import { FLOW } from './flow';
 import { planOf } from './layout';
 import { MANIPULATORS } from './manipulators';
+import { fitNames, withNames, type Onlooker } from './names';
 import { OPERATOR } from './operator';
 import { PROCESS } from './process';
 import { controlStation } from '../controlStations';
@@ -37,11 +38,12 @@ const STILL: ModelContext = { travel: 0 };
  * is the scene at rest, not of this moment, and its plan is made once for the list: `planScene` makes it with the strokes of what moves.
  */
 export function contextOf(view: PartView, parts: readonly PartView[], travel = 0): ModelContext {
-  const { belts, gates, zones, ways } = planScene(parts);
-  const [layout, gate, zone] = [belts.get(view.id), gates.get(view.id), zones.get(view.id)];
+  const { belts, gates, zones, ways, names: shown } = planScene(parts);
+  const [layout, gate, zone, names] = [belts.get(view.id), gates.get(view.id), zones.get(view.id), shown.get(view.id)];
   return {
     ...placeOf(view, parts),
     travel,
+    ...(names ? { names } : {}),
     ...(layout ? { layout } : {}),
     ...(gate ? { gate } : {}),
     ...(zone ? { zone } : {}),
@@ -69,6 +71,16 @@ export const planScene = (parts: readonly PartView[], strokes?: readonly PartVie
     },
     strokes,
   );
+/**
+ * Has the names of a planned scene read by `who`, in the direction `eye` of ModelContext: each plate finds its place, and then its size
+ * (names.ts). The opening view is chosen before, with the plates as they are made, so none of it turns a view.
+ */
+export function showNames(parts: readonly PartView[], eye: Vec3, who: Onlooker): void {
+  const plan = planScene(parts);
+  plan.names = new Map();
+  plan.turnTo(eye, who.at);
+  plan.names = fitNames(parts, plan.strokes, (view) => partModel(view, { ...contextOf(view, parts), eye }) ?? [], who);
+}
 const EYES: readonly Vec3[] = [
   [1, 0, -1],
   [-1, 0, 1],
@@ -82,7 +94,8 @@ const placeOf = (view: PartView, parts: readonly PartView[]): ModelContext => ({
 
 /** The pieces of a part view, or null for a part kind drawn as a single shape. */
 export function partModel(view: PartView, context: ModelContext = STILL): Piece[] | null {
-  return MODELS[view.part]?.(view, context) ?? null;
+  const pieces = MODELS[view.part]?.(view, context) ?? null;
+  return pieces && context.names ? withNames(pieces, context.names) : pieces;
 }
 
 /**
