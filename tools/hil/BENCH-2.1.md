@@ -472,7 +472,7 @@ off, the board lost its power: correct that first, because steps 8 and 10 would 
   the **UART** and the **USB** cable of the DevKitC-1; the **5 V supply** and the **USB** cable of the Pico. Have both within reach before
   you start. If they are not, press **Stop feeding the board**, which is in the status bar in every view. Write it down afterwards. Only the three LEDs with their resistors are on the outputs.
 - **If nothing connects 30 s after the cable is back** (steps 8, 10 and the bench's sequence 3), take both power sources away.
-- **Do not type `zplc dbg force list` in the Terminal while a program runs**: it holds the memory lock the scan needs and can freeze the program with its outputs on. The firmware and ZPLC of this version correct forces after a lost link: never use a cable to release a force, also after B9 passes; press **Stop** or take both power sources away.
+- **Do not type `zplc dbg force list` in the Terminal while a program runs**: a firmware before this version can freeze the program with its outputs on. **Never use a cable to release a force**, also after B9 passes: press **Stop**, or take both power sources away.
 - Pulling only the data cable is not a stop: outside this mode the program goes on.
 - **Never press Run without Reset in projects 1 and 2.** **Stop** keeps the variables: with **Run** alone the program can turn the LEDs
   on at once, before the mode starts and with the real pins.

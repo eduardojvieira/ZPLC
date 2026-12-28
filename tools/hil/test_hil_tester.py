@@ -15,6 +15,7 @@ import re
 import signal
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -365,6 +366,22 @@ class StopConfirmation(unittest.TestCase):
 
 
 class SecondCtrlC(unittest.TestCase):
+    def test_the_first_ctrl_c_leaves_the_words_on_the_terminal(self):
+        # its terminal is still there: the line that says how the board was left has to be seen
+        before = {number: signal.getsignal(number) for number in [*zplc_tester.ENDS, signal.SIGINT]}
+        for number, handler in before.items():
+            self.addCleanup(signal.signal, number, handler)
+        out, errors = sys.stdout, sys.stderr
+        try:
+            zplc_tester.end_like_ctrl_c()
+            with self.assertRaises(KeyboardInterrupt):
+                os.kill(os.getpid(), signal.SIGINT)
+                time.sleep(1)
+            seen = sys.stdout is out and sys.stderr is errors
+        finally:
+            sys.stdout, sys.stderr = out, errors
+        self.assertTrue(seen, "the first Ctrl+C sent every later line to /dev/null")
+
     def test_a_second_ctrl_c_during_stop_says_it_is_in_progress_and_does_not_cut_it(self):
         original = signal.getsignal(signal.SIGINT)
         self.addCleanup(signal.signal, signal.SIGINT, original)

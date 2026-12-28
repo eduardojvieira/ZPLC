@@ -192,7 +192,7 @@ def end_like_ctrl_c() -> None:
         if number == signal.SIGINT and _STOPPING:
             print("Stop is in progress: waiting for the board to confirm it.", file=sys.stderr, flush=True)
             return
-        if number != signal.SIGTERM:  # the terminal is gone: a print to it would be one more error on the way to the stop
+        if number not in (signal.SIGTERM, signal.SIGINT):  # the terminal is gone: a print to it would be one more error on the way to the stop
             sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
         raise KeyboardInterrupt
 
@@ -204,8 +204,8 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
     """Send STOP until the board says that no program runs, for about `seconds`. True when it said so.
 
     `again` opens the port once more and gives a new tester: after a pulled cable the old one never works again. The first try can
-    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C gives up, and that is a stop that nobody confirmed;
-    a terminal that closes meanwhile does not.
+    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C is told that the stop is in progress and does not cut it
+    (`end_like_ctrl_c`), nor does a terminal that closes meanwhile.
     """
     global _STOPPING
     before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
