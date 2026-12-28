@@ -1524,6 +1524,33 @@ static void test_a_force_after_stops_has_an_owner(void) {
   }
 }
 
+/* ---- a full list with one old address among live forces: only the old one makes room, and every live force keeps its
+ * owner ---- */
+static void test_a_full_list_drops_only_the_forces_that_are_gone(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  uint8_t data[3] = {0x00U, 0x20U, 0xAAU};
+  uint8_t i;
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  for (i = 0U; i < ZPLC_PROTO_OWNED_FORCES; i++) {
+    data[0] = i;
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a force fills the list");
+  }
+  fake.forces[3].used = 0U; /* one force is gone and the engine was not told */
+  data[0] = 0x40U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a force takes the place of the one that is gone");
+  CHECK(dev.owned_count == ZPLC_PROTO_OWNED_FORCES, "the session owns the seven live forces and the new one");
+  fake.now += 31000U;
+  zplc_proto_dev_service(&dev, links, 1U);
+  for (i = 0U; i < FORCE_SLOTS; i++) {
+    CHECK(fake.forces[i].used == 0U, "the idle session leaves no live force behind");
+  }
+}
+
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
 static void test_a_force_set_takes_its_address_out_of_pending_for_any_path(void) {
   client_t c;
@@ -2563,6 +2590,7 @@ int main(void) {
   test_a_full_pending_list_is_pruned_of_dead_addresses();
   test_the_watch_mark_is_applied_on_frame_lease_and_console_change();
   test_a_force_after_stops_has_an_owner();
+  test_a_full_list_drops_only_the_forces_that_are_gone();
   test_an_idle_watch_releases_forces_while_the_print_is_stuck();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();
