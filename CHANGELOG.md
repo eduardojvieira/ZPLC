@@ -316,9 +316,10 @@ and version when the release is cut (see `RELEASING.md`).
   Stop, and voids the run if the board no longer holds them.
 - **`zplc-hil` refuses firmware of another board, a dirty image or another commit.** On a board it also refuses a
   scenario with ticks of 100 ms or less and more than 12 s.
-- **`zplc-hil` says before opening a port on Linux with Bun that it cannot open one.**
-- **In 2.0.1** `zplc-hil` sent Stop once and could lose forced inputs after 30 s. It accepted a record for another board
-  and did not handle the first Ctrl+C.
+- **`zplc-hil` opens the port of a board on Linux and macOS.** Bun crashes there when a serial port opens, so Node holds the
+  port; Node has to be installed.
+- **In 2.0.1** `zplc-hil` crashed on Linux when it opened a port, sent Stop once and could lose forced inputs after 30 s. It
+  accepted a record for another board and did not handle the first Ctrl+C.
 - **The HIL bench tools compile each program for its board.** They confirm a stop only on a known stopped state and keep
   the serial port to themselves with a write limit. In 2.0.1 they could compile for another memory size, take a paused
   or unknown state for stopped, and share the port without a write limit.
@@ -450,9 +451,6 @@ loop) or manual.
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
   physical board is pending, and on Windows and macOS it is not measured. Evidence: host and `cross-build`; HIL pending.
-- `zplc-hil` cannot open a serial port on Linux with Bun 1.3.13 or 1.3.14: the `serialport` package crashes before the
-  port opens, so the tool refuses before opening it and drives no board there. Left to 2.2. Evidence: host (read in the
-  code; no board was used).
 - Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
   application on a computer (`native_sim`); no board has proven them yet. Evidence: host.
 - **Feed the board from the plant** needs the serial link of the board. It does not work over the network: the firmware has no
@@ -563,16 +561,18 @@ loop) or manual.
   `tools/ci/test_check_print_under_lock.py`; evidence: host C tests, the firmware program on this computer; no Zephyr
   build and no board.
 - HIL-001, HIL-002, HIL-003: `packages/zplc-hil` repeats Stop through `stopText.ts` and `clear_all` until the board
-  confirms them, checks only `idle`, `error` and `uninit` as stopped, warns in capitals (`STOP_NOT_CONFIRMED`) when Stop
-  is not confirmed, and handles SIGINT, SIGTERM and SIGHUP (not on Windows) with a second Ctrl+C saying Stop is in
-  progress. `serialTransport.ts` forwards the terminal's Ctrl+C, listens to port errors, clears a typed line with
+  confirms them, checks only `idle`, `error` and `uninit` as stopped, warns in capitals (`STOP_NOT_CONFIRMED`) when
+  Stop is not confirmed, and handles SIGINT, SIGTERM and SIGHUP (not on Windows) with a second Ctrl+C saying Stop is
+  in progress. `serialTransport.ts` forwards the terminal's Ctrl+C, listens to port errors, clears a typed line with
   `SPOIL_LINE` and reads the refusal of that clearing line before the first command, so a slow serial answer is read
-  whole; it refuses Linux with Bun before opening a port and limits a write. `hardwarePort.ts` re-reads and compares
-  the force list before a refresh and before Stop, refreshes every 10 s of device time, voids the run on a mismatch, and
-  keeps the stop before the force clear; `cli.ts` refuses a scenario over 12 s with ticks of 100 ms or less on a board;
-  `firmwareCheck.ts` refuses another board, a dirty image or another commit. Tests: `packages/zplc-hil/tests/cli.test.ts`,
-  `hardwarePort.test.ts`, `firmwareCheck.test.ts`, `serialTransport.test.ts`, `shellLink.test.ts`, `terminal.test.ts`;
-  evidence: host, with the firmware program on this computer for the link cases; no board.
+  whole; it limits a write. `nodePort.ts` and `serialBridge.mjs` hold the port in a Node process outside Windows, in a
+  session of its own, so Ctrl+C does not take the port from Stop, and the port closes when `zplc-hil` ends or dies.
+  `hardwarePort.ts` re-reads and compares the force list before a refresh and before Stop, refreshes every 10 s of
+  device time, voids the run on a mismatch, and keeps the stop before the force clear; `cli.ts` refuses a scenario
+  over 12 s with ticks of 100 ms or less on a board; `firmwareCheck.ts` refuses another board, a dirty image or
+  another commit. Tests: `packages/zplc-hil/tests/cli.test.ts`, `hardwarePort.test.ts`, `firmwareCheck.test.ts`,
+  `nodePort.test.ts` (Linux, on a pseudo-terminal), `serialTransport.test.ts`, `shellLink.test.ts`,
+  `terminal.test.ts`; evidence: host, with the firmware program on this computer for the link cases; no board.
 - `tools/hil`: `zplc_tester.py` compiles single files and projects for the board's memory and confirms a stop only on a
   top-level `idle`, `error` or `uninit` state; `hil_devices.SerialTransport` opens with `exclusive=True` and
   `write_timeout=2`, and its `HostRuntimeDevice` starts the runtime in its own session so a Ctrl+C stops it through the

@@ -201,14 +201,14 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   de volver al shell de texto.
 - El estado de una placa ya no queda en **En ejecución** durante algunos segundos después de pausarse en un punto de
   interrupción.
-- **`zplc-hil` detiene la placa o dice que no pudo.** Repite Detener y la liberación de forzados hasta que la placa los
-  confirma, avisa en mayúsculas cuando el programa puede seguir en ejecución y detiene la placa ante SIGINT (Ctrl+C),
-  SIGTERM y SIGHUP (no en Windows). Atiende el primer Ctrl+C en una terminal, limpia una línea dejada escrita antes de su
-  primer comando, mantiene forzadas las entradas de un escenario en ejecuciones largas, anula una ejecución si cambiaron
-  las entradas y rechaza firmware de otra placa, una imagen sucia u otro commit. En una placa rechaza un escenario con
-  marcas de 100 ms o menos y más de 12 s. En Linux con Bun dice antes de abrir un puerto que no puede abrirlo. En 2.0.1
-  enviaba Detener una vez, podía perder entradas forzadas tras 30 s, aceptaba un registro de otra placa y no atendía el
-  primer Ctrl+C.
+- **`zplc-hil` detiene la placa o dice que no pudo.** Repite Detener y la liberación de forzados hasta que la placa
+  los confirma, avisa en mayúsculas cuando el programa puede seguir en ejecución y detiene la placa ante SIGINT
+  (Ctrl+C), SIGTERM y SIGHUP (no en Windows). Atiende el primer Ctrl+C en una terminal, limpia una línea dejada
+  escrita antes de su primer comando, mantiene forzadas las entradas de un escenario en ejecuciones largas, anula una
+  ejecución si cambiaron las entradas y rechaza firmware de otra placa, una imagen sucia u otro commit. En una placa
+  rechaza un escenario con marcas de 100 ms o menos y más de 12 s. En Linux y macOS abre el puerto con Node, que tiene
+  que estar instalado, porque Bun falla allí. En 2.0.1 fallaba en Linux al abrir un puerto, enviaba Detener una vez,
+  podía perder entradas forzadas tras 30 s, aceptaba un registro de otra placa y no atendía el primer Ctrl+C.
 - **Las herramientas de banco HIL son más seguras.** Compilan cada programa para la memoria de su placa, confirman una
   detención solo con un estado detenido conocido, bloquean el puerto serie y limitan sus escrituras, ligan la evidencia de
   planta a la placa y a un firmware limpio del commit, comprueban la carpeta de salida antes de una ejecución, cuentan
@@ -490,9 +490,6 @@ lazo) o manual.
   compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado. Evidencia:
   host y `cross-build`; HIL pendiente.
-- `zplc-hil` no puede abrir un puerto serie en Linux con Bun 1.3.13 ni 1.3.14: el paquete `serialport` falla antes de
-  abrir el puerto, así que la herramienta se rechaza antes de abrirlo y no maneja ninguna placa allí. Queda para 2.2.
-  Evidencia: host (leído en el código; no se usó ninguna placa).
 - Detener, las cargas y las subidas por los enlaces serie, y las reglas de las herramientas de banco, están probados con
   la aplicación del firmware en una computadora; ninguna placa los ha probado todavía. Evidencia: host.
 - El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde

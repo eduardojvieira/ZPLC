@@ -185,13 +185,14 @@ repository.
   connection. ZPLC tries the exchange with firmware that offers the device link three times before it falls back to the
   text shell.
 - The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
-- **`zplc-hil` stops the board or says it could not.** It repeats Stop and force release until the board confirms them,
-  warns in capitals when the program may still be running, and stops the board on SIGINT (Ctrl+C), SIGTERM and SIGHUP
-  (not on Windows). It handles the first Ctrl+C at a terminal, clears a line left typed before its first command, keeps
-  a scenario's input forces during long runs, voids a run whose inputs changed, and refuses firmware built for another
-  board, a dirty image or another commit. On a board it refuses a scenario with ticks of 100 ms or less and more than
-  12 s. On Linux with Bun it says before opening a port that it cannot open one. In 2.0.1 it sent Stop once, could lose
-  forced inputs after 30 s, accepted a record for another board, and did not handle the first Ctrl+C.
+- **`zplc-hil` stops the board or says it could not.** It repeats Stop and force release until the board confirms
+  them, warns in capitals when the program may still be running, and stops the board on SIGINT (Ctrl+C), SIGTERM and
+  SIGHUP (not on Windows). It handles the first Ctrl+C at a terminal, clears a line left typed before its first
+  command, keeps a scenario's input forces during long runs, voids a run whose inputs changed, and refuses firmware
+  built for another board, a dirty image or another commit. On a board it refuses a scenario with ticks of 100 ms or
+  less and more than 12 s. On Linux and macOS it opens the port with Node, which has to be installed, because Bun
+  crashes there. In 2.0.1 it crashed on Linux when it opened a port, sent Stop once, could lose forced inputs after 30
+  s, accepted a record for another board, and did not handle the first Ctrl+C.
 - **The HIL bench tools are safer.** They compile each program for its board's memory, confirm a stop only on a known
   stopped state, lock the serial port and limit its writes, bind plant evidence to the board and a clean firmware
   commit, check the output folder before a run, count only accepted store answers and say when a run proves nothing,
@@ -447,9 +448,6 @@ manual.
   proof on a physical board is pending its bench record, and on Windows and macOS it is not measured. Every board is at
   the `cross-build` level: it builds, and no board has a passing hardware record yet. Evidence: host and `cross-build`;
   HIL pending.
-- `zplc-hil` cannot open a serial port on Linux with Bun 1.3.13 or 1.3.14: the `serialport` package crashes before the
-  port opens, so the tool refuses before opening it and drives no board there. Left to 2.2. Evidence: host (read in the
-  code; no board was used).
 - Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
   application on a computer; no board has proven them yet. Evidence: host.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server

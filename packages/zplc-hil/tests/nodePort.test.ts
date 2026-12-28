@@ -31,7 +31,11 @@ afterEach(() => {
 });
 
 /** Start a program and wait for what it prints. */
-function program(command: string, args: string[], detached = false): { child: ChildProcessWithoutNullStreams; says(what: RegExp): Promise<string> } {
+function program(
+  command: string,
+  args: string[],
+  detached = false,
+): { child: ChildProcessWithoutNullStreams; says(what: RegExp): Promise<string> } {
   const child = spawn(command, args, { stdio: 'pipe', detached });
   started.push(child);
   let text = '';
