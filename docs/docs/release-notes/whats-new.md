@@ -48,7 +48,8 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
 ## The workbench
 
 - **The Guide.** An open lesson is the **Lesson** view of the right sidebar, beside the editor, with its stages, its hints
-  and **Check**. The Reflect stage opens once the lesson passes or you choose to see the solution.
+  and **Check**. The Reflect stage opens once the lesson passes or you choose to see the solution. The Guide saves the
+  last stage you had open in a small private file, so the assistant and `zplc://lesson/current` can read it.
 - **The course outline.** With no lesson open, the Learn activity shows the **Course outline**
   and filters its lessons by title or id.
 - **The reading frame.** A lesson with a reading page opens it first, over the workbench. **Practice** closes the page

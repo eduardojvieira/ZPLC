@@ -53,7 +53,8 @@ lista todas las lecciones.
 
 - **La Guía.** Una lección abierta es la vista **Lección** de la barra lateral derecha, junto al editor, con sus etapas,
   sus pistas y **Comprobar**. La etapa Reflexione se abre cuando la lección se aprueba o cuando usted elige ver la
-  solución.
+  solución. La Guía guarda en un archivo privado pequeño la última etapa que usted tuvo abierta, para que el asistente y
+  `zplc://lesson/current` puedan leerla.
 - **El índice del curso.** Sin una lección abierta, la actividad Aprender muestra el **Índice del curso** y filtra sus
   lecciones por título o id.
 - **El marco de lectura.** Una lección con página de lectura la abre primero, sobre el banco de trabajo. **Practicar**

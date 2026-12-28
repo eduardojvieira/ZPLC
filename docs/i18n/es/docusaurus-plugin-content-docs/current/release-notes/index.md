@@ -149,6 +149,21 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   observación se puede desplazar hasta su fila, y el mensaje de un valor que no se pudo escribir permanece en pantalla. En
   español la lista de observación dice "(forzado)" después de un valor forzado, y las pistas de sus cuadros **Forzar** y
   sus errores de forzado se leen en español.
+- **Un forzado no puede caer en otro programa de la placa.** En 2.0.1, forzar una variable en una placa conectada usaba la
+  dirección de la compilación abierta en ZPLC aunque la placa ejecutara otro programa, y **Observación** podía mostrar
+  valores leídos con el mapa de esa compilación. ZPLC ahora rechaza un forzado por nombre salvo que sepa que la placa
+  tiene la compilación del mapa de depuración, deshabilita la casilla Forzar y la celda Valor con el motivo y qué hacer,
+  y no lee nada del programa equivocado; un forzado que la tabla muestra se puede liberar igualmente. Cuando la placa
+  libera un forzado, un aviso lo nombra y dice que el programa vuelve a controlar la variable; en 2.0.1 un forzado que
+  la placa liberaba podía quedarse en la tabla sin aviso.
+- **Los forzados pertenecen a una sesión con la placa.** Si el enlace se pierde mientras la placa mantiene forzados,
+  ZPLC no abre una sesión nueva sobre ellos: se rechazan un forzado, una escritura o la liberación de un solo forzado, y
+  el mensaje dice que libere todos los forzados o espere a que la placa los suelte, mientras **Detener**,
+  **Restablecer**, **Cargar** y **Liberar todos los forzados** siguen funcionando. Con un firmware que habla el enlace
+  con tramas, ZPLC mantiene viva su sesión mientras está conectado, también con la Terminal abierta. La placa suelta
+  los forzados de una sesión tras 30 s sin actividad; tirar del cable nunca es una forma de liberar un forzado, y en
+  una Raspberry Pi Pico con segunda alimentación la placa puede esperar esos 30 s. En 2.0.1 ZPLC abría una sesión nueva
+  sobre forzados que la placa aún mantenía.
 - **Detener va primero.** En una placa conectada por el puerto serie, Detener no espera detrás de otro comando: ZPLC lo
   envía de inmediato y lo vuelve a enviar hasta que la placa lo confirma, por hasta 30 s. Después de 2 s sin confirmación,
   ZPLC dice que el programa puede seguir en ejecución. En 2.0.1 un Detener dañado se enviaba una vez y esperaba detrás de
@@ -156,20 +171,46 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   Mientras Detener no termina, Ejecutar, un forzado o una escritura se rechazan con un mensaje y no se ejecutan después.
   Con el enlace con tramas, Detener también detiene la placa mientras otra computadora la tiene abierta; antes, ZPLC lo
   rechazaba porque estaba en uso.
+- Un Detener reemplazado por otro ya no muestra un error, un Detener que la placa confirma borra una falla anterior de
+  Detener, y el aviso de que ZPLC espera a Detener o Restablecer termina cuando termina el enlace. Después de cada línea
+  en la Terminal, ZPLC lee una vez el estado de la placa sin mostrarlo allí, así que la barra de herramientas y Detener
+  siguen lo que cambió la línea.
 - En el enlace de shell de texto, un forzado, una liberación, una escritura, un punto de interrupción o una dirección
   Modbus llegan a la placa solo después de que la placa muestra la línea completa tal como se escribió. En 2.0.1 un
   carácter dañado del cable podía actuar sobre otra dirección o con otro valor, y ZPLC decía OK. Una línea que no llegó
   completa se vuelve a escribir; si aun así no llega, ZPLC dice que nada cambió y pide revisar el cable e intentarlo de
-  nuevo.
+  nuevo. Cuando ZPLC se conecta o empieza una carga, limpia una línea que otro programa dejó escrita en el shell antes de
+  escribir la suya; en 2.0.1 una línea nueva sin más podía ejecutar esa línea.
+- En una placa, una liberación de forzado o una salida del modo E/S de planta que encuentra un ciclo ocupado se reintenta
+  hasta que se completa, y un forzado cuenta como liberado solo cuando se liberó; una consola cuya salida no se lee ya
+  no retiene el ciclo ni bloquea a la placa para que suelte sus forzados tras 30 s. El shell del ESP32-S3 puede recibir
+  una línea completa del enlace con tramas.
 - Una carga cuenta como buena solo cuando la placa dice que tiene todos los bytes; en 2.0.1 una carga que perdía bytes
   podía terminar como hecha. En una placa cuyo firmware lo informa, el diálogo de carga muestra el tamaño y la suma de
   comprobación del programa que la placa tiene, y si es la compilación que usted carga o un programa que se va a
   reemplazar; un firmware anterior a 2.1.0 dice que no lo informa.
 - Después de una conexión nueva, **Ejecutar** inicia el programa que la placa ya tiene cuando es la compilación actual,
   sin una carga nueva. Si no lo es, ZPLC dice por qué y ofrece Cargar. Con firmware anterior a 2.1.0, cargue una vez
-  después de cada conexión.
+  después de cada conexión. ZPLC intenta tres veces el intercambio con un firmware que ofrece el enlace con tramas antes
+  de volver al shell de texto.
 - El estado de una placa ya no queda en **En ejecución** durante algunos segundos después de pausarse en un punto de
   interrupción.
+- **`zplc-hil` detiene la placa o dice que no pudo.** Repite Detener y la liberación de forzados hasta que la placa los
+  confirma, avisa en mayúsculas cuando el programa puede seguir en ejecución y detiene la placa ante SIGINT (Ctrl+C),
+  SIGTERM y SIGHUP (no en Windows). Atiende el primer Ctrl+C en una terminal, limpia una línea dejada escrita antes de su
+  primer comando, mantiene forzadas las entradas de un escenario en ejecuciones largas, anula una ejecución si cambiaron
+  las entradas y rechaza firmware de otra placa, una imagen sucia u otro commit. En una placa rechaza un escenario con
+  marcas de 100 ms o menos y más de 12 s. En Linux con Bun dice antes de abrir un puerto que no puede abrirlo. En 2.0.1
+  enviaba Detener una vez, podía perder entradas forzadas tras 30 s, aceptaba un registro de otra placa y no atendía el
+  primer Ctrl+C.
+- **Las herramientas de banco HIL son más seguras.** Compilan cada programa para la memoria de su placa, confirman una
+  detención solo con un estado detenido conocido, bloquean el puerto serie y limitan sus escrituras, ligan la evidencia de
+  planta a la placa y a un firmware limpio del commit, comprueban la carpeta de salida antes de una ejecución, cuentan
+  solo respuestas de almacenamiento aceptadas y dicen cuando una ejecución no prueba nada, detienen un programa comparado
+  al cerrar o matar la terminal, esperan la pérdida de enlace con el reloj de la placa y describen los LED del eco como
+  que se encienden y parpadean. En 2.0.1 podían compilar un programa para otra memoria, tomar un estado en pausa o
+  desconocido por detenido y compartir el puerto sin límite de escritura; la herramienta de banco de E/S de planta es
+  nueva en 2.1.
 
 ### La planta
 
@@ -227,6 +268,10 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   se estrechan, de modo que la bobina queda a la vista sin desplazarse de lado.
 - Las respuestas largas de un cuestionario se ajustan dentro de su recuadro, y la pista de un interruptor de encendido y
   apagado queda bajo su rótulo.
+- La guía de la lección guarda en un archivo privado pequeño la última etapa que usted tuvo abierta (solo el id de la
+  lección y la clave de la etapa), para que el asistente y `zplc://lesson/current` puedan leerla; permanece mientras la
+  lección está abierta, también después de cerrar ZPLC, y se elimina al cerrar la lección o abrir otro proyecto. Las
+  soluciones ocultas no cambian.
 
 ### El entorno de trabajo
 
@@ -317,8 +362,9 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   **Ejecutar la autocomprobación** dice que está listo, sin configurar `ZPLC_NATIVE_SIM_BIN`.
 - `workspace_write` escribe programas, `zplc.json`, escenarios y archivos de la planta solo después de que pasan la
   comprobación que ejecuta `workspace_check_write`; ninguna herramienta borra ni renombra un archivo.
-- Un agente de IA también lee la escena, el mapa de la planta, los escenarios, el objetivo de la lección abierta y los
-  formatos de archivo: el servidor MCP tiene 26 herramientas y 26 recursos, donde 2.0 tenía 15 de cada uno.
+- Un agente de IA también lee la escena, el mapa de la planta, los escenarios, el objetivo y la última etapa abierta de
+  la lección y los formatos de archivo: el servidor MCP tiene 26 herramientas y 26 recursos, donde 2.0 tenía 15 de cada
+  uno.
 - Seis herramientas `debug_*` ejecutan una sesión de depuración privada: un agente se detiene en un punto de interrupción
   en cualquiera de los cinco lenguajes, avanza paso a paso, fija entradas o acciones de la planta y lee por nombre
   variables, miembros de bloques de función, pasos SFC y hechos de la planta; dos sesiones como máximo, cada una detenida
