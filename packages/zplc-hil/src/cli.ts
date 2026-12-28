@@ -20,6 +20,8 @@ import { platform, release as release_, arch } from 'node:os';
 import { REPOSITORY_ROOT } from './compile';
 import { HardwareRuntimePort, ScenarioVoidError, withHardwarePort } from './hardwarePort';
 import type { ReleaseReport, ScenarioRuntimePort } from './hardwarePort';
+import { checkFirmwareIdentity, FirmwareIdentityError, repositoryState } from './firmwareCheck';
+import type { RepositoryState } from './firmwareCheck';
 import { confirmPhysicalStep, IdentityMismatchError, NotInteractiveError, requireInteractive, terminalIo } from './guard';
 import type { HumanIo } from './guard';
 import { HostRuntimeLink } from './hostLink';
@@ -130,6 +132,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   };
 
   let opened: DeviceLink | undefined;
+  let repository: RepositoryState = { commit: null, dirty: null };
   let release: ReleaseReport | undefined;
   let removeSignals: (() => void) | undefined;
   let stopWarningShown = false;
@@ -155,6 +158,11 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         ? await HostRuntimeLink.open(deps.env.ZPLC_NATIVE_SIM_BIN ?? '')
         : await openSerial(values.port, values.board, deps.env);
     const identity: DeviceIdentity = await opened.identity();
+    repository = repositoryState();
+    if (opened.kind === 'serial') {
+      const checked = checkFirmwareIdentity(identity, values.board, repository);
+      if (checked.note) deps.stderr(checked.note);
+    }
     record({
       id: 'handshake',
       title: 'Identity handshake',
@@ -293,6 +301,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         link: opened.kind,
       },
       firmware: { ...firmwareIdentity(identity.build), ...(imageSha256 ? { image_sha256: imageSha256 } : {}) },
+      repository: { commit: repository.commit, dirty: repository.dirty },
       programs: [{ id: scenario.id, sha256: sha256(compiled.zplcFile) }],
       scenario: { id: scenario.id, sha256: sha256(scenarioBytes), tolerance_ms: toleranceMs },
       tools: { harness: VERSION_OF_HARNESS, platform: `${platform()} ${release_()} ${arch()}`, bun: process.versions.bun ?? null },
@@ -322,7 +331,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     deps.io.say(`${final.result.toUpperCase()}: ${file}`);
     return final.result === 'pass' && release?.ok === true && !failure ? 0 : 1;
   } catch (error) {
-    if (error instanceof IdentityMismatchError || error instanceof NotInteractiveError) {
+    if (error instanceof IdentityMismatchError || error instanceof NotInteractiveError || error instanceof FirmwareIdentityError) {
       deps.stderr(`error: ${error.message}`);
       return 2;
     }

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -391,6 +392,77 @@ describe('the stop warning and the signal handlers during the release', () => {
       await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
       expect(listenersAtWarning).toBe(before + 1);
       expect(process.listenerCount('SIGINT')).toBe(before);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+
+describe('a hardware record refuses a board, a dirty image and another commit', () => {
+  const HEAD = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const PICO = 'rpi_pico/rp2040';
+
+  async function runWith(link: FakeLink, board: string, directory: string) {
+    const context = deps(person(['Ana', 'rpi_pico', 'rpi_pico']), { openLink: () => Promise.resolve(link) });
+    const code = await main([...RUN, '--board', board, '--record-dir', directory, '--tolerance-ms', '100000'], context);
+    return { code, errors: context.errors.join('\n'), files: await readdir(directory) };
+  }
+
+  function serialLink(overrides: { commit?: string; dirty?: boolean; target?: string } = {}): FakeLink {
+    const link = new FakeLink();
+    (link as { kind: string }).kind = 'serial';
+    link.tickPerStatus = 40;
+    link.identity = () =>
+      Promise.resolve({
+        board: 'rpi_pico',
+        raw: { board: 'rpi_pico' },
+        build: {
+          version: '2.0.1',
+          commit: overrides.commit ?? HEAD,
+          dirty: overrides.dirty ?? false,
+          board: overrides.target ?? PICO,
+          abiMajor: 1,
+          abiMinor: 0,
+          draftCounter: 6,
+          optionsHash: '00000000',
+          options: 'none',
+        },
+      });
+    return link;
+  }
+
+  test('a board that is not the one of --board is refused at the start, with no record', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const result = await runWith(serialLink(), 'esp32s3_devkitc', directory);
+      expect(result.code).toBe(2);
+      expect(result.errors).toMatch(/built for rpi_pico\/rp2040.*esp32s3_devkitc/);
+      expect(result.files).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('a dirty firmware image is refused at the start, with no record', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const result = await runWith(serialLink({ dirty: true }), 'rpi_pico', directory);
+      expect(result.code).toBe(2);
+      expect(result.errors).toMatch(/dirty tree/);
+      expect(result.files).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('firmware from another commit than the checkout is refused at the start, with no record', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const result = await runWith(serialLink({ commit: 'f'.repeat(40) }), 'rpi_pico', directory);
+      expect(result.code).toBe(2);
+      expect(result.errors).toMatch(/firmware commit f{40}.*checkout is/);
+      expect(result.files).toEqual([]);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
