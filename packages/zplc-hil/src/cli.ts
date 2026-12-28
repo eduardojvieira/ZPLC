@@ -20,11 +20,13 @@ import { platform, release as release_, arch } from 'node:os';
 import { REPOSITORY_ROOT } from './compile';
 import { HardwareRuntimePort, ScenarioVoidError, withHardwarePort } from './hardwarePort';
 import type { ReleaseReport, ScenarioRuntimePort } from './hardwarePort';
+import { checkFirmwareIdentity, FirmwareIdentityError, repositoryState } from './firmwareCheck';
+import type { RepositoryState } from './firmwareCheck';
 import { confirmPhysicalStep, IdentityMismatchError, NotInteractiveError, requireInteractive, terminalIo } from './guard';
 import type { HumanIo } from './guard';
 import { HostRuntimeLink } from './hostLink';
 import type { DeviceIdentity, DeviceLink } from './link';
-import { listSerialPorts, SerialShellTransport } from './serialTransport';
+import { listSerialPorts, SerialRuntimeError, serialRuntimeProblem, SerialShellTransport } from './serialTransport';
 import { selectPort } from './ports';
 import { ShellLink } from './shellLink';
 import { firmwareIdentity, sha256, summarize, validate, VERSION_OF_HARNESS } from './record';
@@ -32,6 +34,8 @@ import type { RunRecord, RunStep } from './record';
 
 interface CompiledScenarioLike {
   readonly id: string;
+  readonly tickMs?: number;
+  readonly durationMs?: number;
 }
 interface ScenarioRunResultLike {
   passed: boolean;
@@ -48,6 +52,7 @@ interface ToolApiLike {
 }
 
 export const STOP_NOT_CONFIRMED = 'THE PROGRAM MAY STILL BE RUNNING. TAKE THE POWER OFF THE OUTPUTS BEFORE TOUCHING THE MACHINE.';
+const STOPPING_PROGRAM = 'STOPPING THE PROGRAM: the stop and the release of the forces are in progress; wait for it to finish.';
 
 const USAGE =
   'usage: zplc-hil run --board <ide_id> --workspace <dir> --scenario <file> [--port PORT] [--link serial|host-runtime] [--tolerance-ms ' +
@@ -129,8 +134,15 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   };
 
   let opened: DeviceLink | undefined;
+  let repository: RepositoryState = { commit: null, dirty: null };
   let release: ReleaseReport | undefined;
   let removeSignals: (() => void) | undefined;
+  let stopWarningShown = false;
+  const warnStopNotConfirmed = (): void => {
+    if (stopWarningShown) return;
+    stopWarningShown = true;
+    deps.stderr(STOP_NOT_CONFIRMED);
+  };
   try {
     const { engine: scenarios, tools } = await engine();
     const workspace = resolve(values.workspace);
@@ -141,6 +153,15 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     }
     const scenarioBytes = readFileSync(resolve(values.scenario));
     const scenario = scenarios.compileScenario(JSON.parse(scenarioBytes.toString('utf8')), compiled.debugMap);
+    // the runtime on this computer has no session that lets go of the forces
+    if (link !== 'host-runtime' && (scenario.tickMs ?? 0) <= 100 && (scenario.durationMs ?? 0) > 12_000) {
+      deps.stderr(
+        `error: a scenario with ticks of ${scenario.tickMs} ms and a length of ${scenario.durationMs} ms is refused: ` +
+          'with ticks of 100 ms or less a run of more than 12 s cannot set its forced inputs again without making a tick late; ' +
+          'use ticks above 100 ms, or a run of 12 s or less',
+      );
+      return 2;
+    }
 
     opened = deps.openLink
       ? await deps.openLink({ link, port: values.port, board: values.board })
@@ -148,6 +169,11 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         ? await HostRuntimeLink.open(deps.env.ZPLC_NATIVE_SIM_BIN ?? '')
         : await openSerial(values.port, values.board, deps.env);
     const identity: DeviceIdentity = await opened.identity();
+    repository = repositoryState();
+    if (opened.kind === 'serial') {
+      const checked = checkFirmwareIdentity(identity, values.board, repository);
+      if (checked.note) deps.stderr(checked.note);
+    }
     record({
       id: 'handshake',
       title: 'Identity handshake',
@@ -199,6 +225,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         deps.stderr('STOP IS IN PROGRESS: the program is being stopped and its forces are being released; wait for it to finish.');
         return;
       }
+      deps.stderr(STOPPING_PROGRAM);
       controller.abort();
     };
     const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
@@ -207,10 +234,12 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     for (const signal of signals) process.on(signal, interrupt);
     const external = deps.signal;
     const onExternalAbort = (): void => {
-      if (!controller.signal.aborted) controller.abort();
+      if (controller.signal.aborted) return;
+      deps.stderr(STOPPING_PROGRAM);
+      controller.abort();
     };
     external?.addEventListener('abort', onExternalAbort, { once: true });
-    if (external?.aborted) controller.abort();
+    if (external?.aborted) onExternalAbort();
     removeSignals = () => {
       for (const signal of signals) process.off(signal, interrupt);
       external?.removeEventListener('abort', onExternalAbort);
@@ -220,7 +249,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     let failure: Error | undefined;
     let result: ScenarioRunResultLike | undefined;
     try {
-      const done = await withHardwarePort(opened, { toleranceMs, signal: controller.signal }, (p) => {
+      const done = await withHardwarePort(opened, { toleranceMs, signal: controller.signal, onStopFailed: warnStopNotConfirmed }, (p) => {
         port = p;
         return scenarios.runScenario(scenario, compiled.zplcFile!, p);
       });
@@ -283,6 +312,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         link: opened.kind,
       },
       firmware: { ...firmwareIdentity(identity.build), ...(imageSha256 ? { image_sha256: imageSha256 } : {}) },
+      repository: { commit: repository.commit, dirty: repository.dirty },
       programs: [{ id: scenario.id, sha256: sha256(compiled.zplcFile) }],
       scenario: { id: scenario.id, sha256: sha256(scenarioBytes), tolerance_ms: toleranceMs },
       tools: { harness: VERSION_OF_HARNESS, platform: `${platform()} ${release_()} ${arch()}`, bun: process.versions.bun ?? null },
@@ -312,20 +342,27 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     deps.io.say(`${final.result.toUpperCase()}: ${file}`);
     return final.result === 'pass' && release?.ok === true && !failure ? 0 : 1;
   } catch (error) {
-    if (error instanceof IdentityMismatchError || error instanceof NotInteractiveError) {
+    if (
+      error instanceof IdentityMismatchError ||
+      error instanceof NotInteractiveError ||
+      error instanceof FirmwareIdentityError ||
+      error instanceof SerialRuntimeError
+    ) {
       deps.stderr(`error: ${error.message}`);
       return 2;
     }
     deps.stderr(`error: ${(error as Error).message}`);
     return 1;
   } finally {
-    removeSignals?.();
     await opened?.close().catch(() => undefined);
     if (release && !release.stopped) deps.stderr(STOP_NOT_CONFIRMED);
+    removeSignals?.();
   }
 }
 
 async function openSerial(port: string | undefined, board: string, env: Record<string, string | undefined>): Promise<DeviceLink> {
+  const unsupported = serialRuntimeProblem();
+  if (unsupported) throw new SerialRuntimeError(unsupported);
   const listed = await listSerialPorts();
   const path = selectPort({ port, board, env, listed: () => listed });
   return new ShellLink(await SerialShellTransport.open(path), 'serial');

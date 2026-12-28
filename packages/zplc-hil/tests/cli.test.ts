@@ -1,4 +1,5 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -284,6 +285,7 @@ describe('every way out stops the board', () => {
       const running = main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
       await started.promise;
       process.emit('SIGINT');
+      expect(context.errors.join('\n')).toMatch(/stopping/i);
       await stopEntered.promise;
       process.emit('SIGINT');
       expect(context.errors.join('\n')).toMatch(/stop is in progress/i);
@@ -335,4 +337,204 @@ describe('every way out stops the board', () => {
       }
     }, 120_000);
   }
+});
+
+describe('the stop warning and the signal handlers during the release', () => {
+  function deferred<T = void>(): { promise: Promise<T>; resolve: (value: T) => void } {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  test('the capitals appear as soon as Stop fails, before the release of the forces is tried', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    const gate = deferred();
+    try {
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      const entered = deferred();
+      link.clearForces = async () => {
+        entered.resolve();
+        await gate.promise;
+      };
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const running = main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      await entered.promise;
+      expect(context.errors.join('\n')).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      gate.resolve();
+      await running;
+    } finally {
+      gate.resolve();
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('the signal handlers stay until the last line, including the warning, is out', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const before = process.listenerCount('SIGINT');
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      let listenersAtWarning = -1;
+      const errors: string[] = [];
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), {
+        openLink: () => Promise.resolve(link),
+        stderr: (text) => {
+          if (text.includes('THE PROGRAM MAY STILL BE RUNNING')) listenersAtWarning = process.listenerCount('SIGINT');
+          errors.push(text);
+        },
+      });
+      await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(listenersAtWarning).toBe(before + 1);
+      expect(process.listenerCount('SIGINT')).toBe(before);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+describe('a hardware record refuses a board, a dirty image and another commit', () => {
+  const HEAD = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const PICO = 'rpi_pico/rp2040';
+
+  async function runWith(link: FakeLink, board: string, directory: string) {
+    const context = deps(person(['Ana', 'rpi_pico', 'rpi_pico']), { openLink: () => Promise.resolve(link) });
+    const code = await main([...RUN, '--board', board, '--record-dir', directory, '--tolerance-ms', '100000'], context);
+    return { code, errors: context.errors.join('\n'), files: await readdir(directory) };
+  }
+
+  function serialLink(overrides: { commit?: string; dirty?: boolean; target?: string } = {}): FakeLink {
+    const link = new FakeLink();
+    (link as { kind: string }).kind = 'serial';
+    link.tickPerStatus = 40;
+    link.identity = () =>
+      Promise.resolve({
+        board: 'rpi_pico',
+        raw: { board: 'rpi_pico' },
+        build: {
+          version: '2.0.1',
+          commit: overrides.commit ?? HEAD,
+          dirty: overrides.dirty ?? false,
+          board: overrides.target ?? PICO,
+          abiMajor: 1,
+          abiMinor: 0,
+          draftCounter: 6,
+          optionsHash: '00000000',
+          options: 'none',
+        },
+      });
+    return link;
+  }
+
+  test('a board that is not the one of --board is refused at the start, with no record', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const result = await runWith(serialLink(), 'esp32s3_devkitc', directory);
+      expect(result.code).toBe(2);
+      expect(result.errors).toMatch(/built for rpi_pico\/rp2040.*esp32s3_devkitc/);
+      expect(result.files).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('a dirty firmware image is refused at the start, with no record', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const result = await runWith(serialLink({ dirty: true }), 'rpi_pico', directory);
+      expect(result.code).toBe(2);
+      expect(result.errors).toMatch(/dirty tree/);
+      expect(result.files).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('firmware from another commit than the checkout is refused at the start, with no record', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const result = await runWith(serialLink({ commit: 'f'.repeat(40) }), 'rpi_pico', directory);
+      expect(result.code).toBe(2);
+      expect(result.errors).toMatch(/firmware commit f{40}.*checkout is/);
+      expect(result.files).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+describe('a scenario whose short ticks would make the input refresh late is refused at the start', () => {
+  test('100 ms ticks over more than 12 s are refused with the reason and nothing is opened', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const scenario = join(directory, 'short-ticks.json');
+      await writeFile(
+        scenario,
+        JSON.stringify({
+          schemaVersion: 1,
+          id: 'ShortTicks',
+          tickMs: 100,
+          durationMs: 13_000,
+          events: [],
+          expectations: [{ kind: 'AT', atMs: 13_000, condition: { 'Motor.Forward': false } }],
+        }),
+      );
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const code = await main(
+        ['run', '--board', 'fake_board', '--workspace', WORKSPACE, '--scenario', scenario, '--record-dir', directory],
+        context,
+      );
+      expect(code).toBe(2);
+      expect(context.errors.join('\n')).toMatch(/ticks of 100 ms or less.*more than 12 s/i);
+      expect(link.calls).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('100 ms ticks over 200 ms and 200 ms ticks over 13 s are not refused for that reason', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      for (const [tickMs, durationMs] of [
+        [100, 200],
+        [200, 13_000],
+      ] as const) {
+        const scenario = join(directory, `ok-${tickMs}.json`);
+        await writeFile(
+          scenario,
+          JSON.stringify({
+            schemaVersion: 1,
+            id: `Ok${tickMs}`,
+            tickMs,
+            durationMs,
+            events: [],
+            expectations: [{ kind: 'AT', atMs: durationMs, condition: { 'Motor.Forward': false } }],
+          }),
+        );
+        const link = new FakeLink();
+        link.tickPerStatus = 40;
+        const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+        await main(['run', '--board', 'fake_board', '--workspace', WORKSPACE, '--scenario', scenario, '--record-dir', directory], context);
+        expect(context.errors.join('\n')).not.toMatch(/ticks of 100 ms or less/);
+        expect(link.calls).toContain('start');
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+describe('the serial runtime limit ends the command before a port opens', () => {
+  test('on Linux under Bun the command says why and exits 2', async () => {
+    const context = deps(person(['Ana']));
+    const code = await main(RUN, context);
+    expect(code).toBe(2);
+    expect(context.errors.join('\n')).toMatch(/cannot open a serial port on Linux with Bun.*before it opens the port/);
+  });
 });

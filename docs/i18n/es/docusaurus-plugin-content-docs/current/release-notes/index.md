@@ -438,6 +438,9 @@ lazo) o manual.
   compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado. Evidencia:
   host y `cross-build`; HIL pendiente.
+- `zplc-hil` no puede abrir un puerto serie en Linux con Bun 1.3.13 ni 1.3.14: el paquete `serialport` falla antes de
+  abrir el puerto, así que la herramienta se rechaza antes de abrirlo y no maneja ninguna placa allí. Queda para 2.2.
+  Evidencia: host (leído en el código; no se usó ninguna placa).
 - Detener, las cargas y las subidas por los enlaces serie, y las reglas de las herramientas de banco, están probados con
   la aplicación del firmware en una computadora; ninguna placa los ha probado todavía. Evidencia: host.
 - El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde

@@ -20,9 +20,15 @@ class Port {
   private typedSinceLog = 0;
   private line = '';
   private listener: (chunk: Buffer) => void = () => undefined;
+  private errorListener: (error: Error) => void = () => undefined;
 
-  on(_event: 'data', listener: (chunk: Buffer) => void): void {
-    this.listener = listener;
+  on(event: 'data' | 'error', listener: ((chunk: Buffer) => void) | ((error: Error) => void)): void {
+    if (event === 'error') this.errorListener = listener as (error: Error) => void;
+    else this.listener = listener as (chunk: Buffer) => void;
+  }
+
+  fail(error: Error): void {
+    this.errorListener(error);
   }
 
   write(data: string, callback: (error?: Error | null) => void): void {
@@ -436,8 +442,8 @@ describe('a line that names an address or a value runs only when the board has i
       let listener: ((chunk: Buffer) => void) | undefined;
       const rawPort = {
         isOpen: true,
-        on(_event: 'data', next: (chunk: Buffer) => void) {
-          listener = next;
+        on(event: 'data' | 'error', next: (value: never) => void) {
+          if (event === 'data') listener = next as (chunk: Buffer) => void;
         },
         write(_data: string, callback: (error?: Error | null) => void) {
           callback();
@@ -562,8 +568,8 @@ describe('a line another program left typed', () => {
       isOpen = true;
       private line = 'zplc dbg force clear_all ';
       private listener: (chunk: Buffer) => void = () => undefined;
-      on(_event: 'data', listener: (chunk: Buffer) => void): void {
-        this.listener = listener;
+      on(event: 'data' | 'error', listener: ((chunk: Buffer) => void) | ((error: Error) => void)): void {
+        if (event === 'data') this.listener = listener as (chunk: Buffer) => void;
       }
       close(callback: () => void): void {
         callback();
@@ -596,5 +602,120 @@ describe('a line another program left typed', () => {
     const answer = await transport.send('zplc sys info --json');
     expect(answer).toContain('"board":"rpi_pico"');
     expect(port.ran).toEqual(['zplc sys info --json']);
+  });
+});
+
+describe('a port error ends every wait in progress', () => {
+  class ErrorPort {
+    isOpen = true;
+    private onData: (chunk: Buffer) => void = () => undefined;
+    private onError: (error: Error) => void = () => undefined;
+    on(event: 'data' | 'error', listener: (value: never) => void): void {
+      if (event === 'data') this.onData = listener as (chunk: Buffer) => void;
+      else this.onError = listener as (error: Error) => void;
+    }
+    write(_data: string, callback: (error?: Error | null) => void): void {
+      callback();
+    }
+    close(callback: () => void): void {
+      callback();
+    }
+    fail(error: Error): void {
+      this.isOpen = false;
+      this.onError(error);
+    }
+    data(text: string): void {
+      this.onData(Buffer.from(text));
+    }
+  }
+
+  test('a read waiting for its answer rejects with the port error at once', async () => {
+    const port = new ErrorPort();
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    const waiting = transport.send('zplc status --json', { timeoutMs: 2000 });
+    setTimeout(() => port.fail(new Error('the cable is out')), 10);
+    const started = Date.now();
+    await expect(waiting).rejects.toThrow(/the cable is out/);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  test('a checked line waiting for its echo rejects with the port error at once', async () => {
+    const port = new ErrorPort();
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    const waiting = transport.send('zplc dbg force set 0x1000 01', { waitFor: 'OK:', timeoutMs: 2000 });
+    setTimeout(() => port.fail(new Error('the cable is out')), 10);
+    const started = Date.now();
+    await expect(waiting).rejects.toThrow(/the cable is out/);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  test('Stop waiting for its confirmation rejects with the port error', async () => {
+    const port = new ErrorPort();
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    const waiting = transport.stop(2000);
+    setTimeout(() => port.fail(new Error('the cable is out')), 10);
+    const started = Date.now();
+    await expect(waiting).rejects.toThrow(/the cable is out/);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+});
+
+describe('the tool refuses a serial port on the runtime that crashes in serialport', () => {
+  test('on Linux under Bun it says why and ends before opening the port', async () => {
+    const { openSerialLink } = await import('../src/index');
+    await expect(openSerialLink({ port: '/dev/pts/9', board: 'rpi_pico' })).rejects.toThrow(
+      /cannot open a serial port on Linux with Bun.*before it opens the port/,
+    );
+  });
+});
+
+describe('the marks that confirm a repeated command and an unchecked answer', () => {
+  class ScriptedPort {
+    isOpen = true;
+    private dataListener: (chunk: Buffer) => void = () => undefined;
+    private errorListener: (error: Error) => void = () => undefined;
+    readonly writes: string[] = [];
+    reply: (text: string) => void = () => undefined;
+    on(event: 'data' | 'error', listener: ((chunk: Buffer) => void) | ((error: Error) => void)): void {
+      if (event === 'data') this.dataListener = listener as (chunk: Buffer) => void;
+      else this.errorListener = listener as (error: Error) => void;
+    }
+    write(data: string, callback: (error?: Error | null) => void): void {
+      this.writes.push(data);
+      callback();
+      this.reply(data);
+    }
+    close(callback: () => void): void {
+      callback();
+    }
+    emit(text: string): void {
+      this.dataListener(Buffer.from(text, 'latin1'));
+    }
+  }
+
+  test('clear_all does not take an answer before the echo of its own mark', async () => {
+    const port = new ScriptedPort();
+    port.reply = () => {
+      queueMicrotask(() => port.emit('OK: Cleared all force entries\r\nzplc:~$ '));
+    };
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    await expect(transport.clearForces(120)).rejects.toThrow(/not confirmed/i);
+  });
+
+  test('an unchecked answer does not settle before the refusal of its trailing mark', async () => {
+    const port = new ScriptedPort();
+    port.reply = () => {
+      port.emit('zplc status --json\r\n{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\nzplc:~$ ');
+    };
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    let settled = false;
+    const waiting = transport.send('zplc status --json', { timeoutMs: 1000 }).then((answer) => {
+      settled = true;
+      return answer;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(settled).toBe(false);
+    port.emit('not terminated: "\r\nzplc:~$ ');
+    expect(await waiting).toContain('"state":"running"');
   });
 });
