@@ -347,12 +347,12 @@ class BenchSteps:
         from hil_devices import DeviceError, SerialTransport  # noqa: PLC0415
         from hil_ports import PortError  # noqa: PLC0415
 
-        try:
-            self.tester.ser.close()
-        except Exception:  # the port is already gone
-            pass
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
+            try:
+                self.tester.ser.close()  # the previous try still holds the exclusive lock
+            except Exception:  # the port is already gone
+                pass
             try:
                 self.tester.ser = SerialTransport(self.bench.port())
                 time.sleep(1)

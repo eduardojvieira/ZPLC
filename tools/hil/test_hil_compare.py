@@ -18,6 +18,7 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"
 import compare_sim  # noqa: E402
 import hil_devices  # noqa: E402
 import hil_guard  # noqa: E402
+import hil_record  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -77,6 +78,52 @@ class TraceTests(unittest.TestCase):
         done = subprocess.run([sys.executable, "-B", str(HERE / "compare_sim.py"), "rpi_pico"], capture_output=True, text=True, cwd=ROOT, env=env, stdin=subprocess.DEVNULL)
         self.assertEqual(done.returncode, 2)
         self.assertIn("interactive terminal", done.stderr)
+
+
+class HardwareIdentityTests(unittest.TestCase):
+    def test_a_hardware_comparison_refuses_another_board_a_dirty_image_or_another_commit(self):
+        commit = hil_record.repository_state()["commit"]
+
+        class Hardware(hil_devices.ShellDevice):
+            kind = "serial"
+
+            def __init__(self, build):
+                super().__init__()
+                self.build = build
+
+            def handle(self, line):
+                if line == "zplc sys build --json":
+                    return json.dumps(self.build) + "\r\n"
+                if line == "zplc sys info --json":
+                    return json.dumps({"board": "rpi_pico"}) + "\r\n"
+                return "OK: done\r\n"
+
+        class Bench:
+            level = "hardware"
+
+            def port(self):
+                return "/dev/fake-board"
+
+        good = {**dict.fromkeys(hil_record.IDENTITY_KEYS, 0), "version": "2.1.0-test", "commit": commit, "dirty": False,
+                "board": "rpi_pico/rp2040", "options": "none", "options_hash": "x"}
+        cases = (
+            ("board", {"board": "rp2040_zero/rp2040"}, "flash the firmware built for rpi_pico"),
+            ("dirty", {"dirty": True}, "git status --short must print nothing"),
+            ("commit", {"commit": "f" * 40}, "build and flash this checkout"),
+        )
+        for name, change, words in cases:
+            with self.subTest(refusal=name), tempfile.TemporaryDirectory() as out, redirect_stderr(io.StringIO()) as errors:
+                build = {**good, **change}
+                with (
+                    mock.patch.object(compare_sim, "SerialTransport", lambda _port: Hardware(build)),
+                    mock.patch.object(compare_sim, "HostRuntimeDevice", lambda: hil_devices.NullDevice()),
+                    mock.patch.object(compare_sim, "compile_for", side_effect=RuntimeError("reached the project loop")),
+                ):
+                    code = compare_sim.run(compare_sim.parse(["rpi_pico", "--projects", "blinky", "--seconds", "0.01", "--out", out]), hil_guard.PipedIo(),
+                                           stdout=io.StringIO(), bench=Bench(), check_serial=lambda *_: None)
+                self.assertEqual(code, 2)
+                self.assertIn(words, errors.getvalue())
+                self.assertEqual(list(Path(out).glob("*.json")), [])
 
 
 class SignalTests(unittest.TestCase):

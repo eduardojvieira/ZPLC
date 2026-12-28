@@ -8,12 +8,14 @@ one command late: the flaky fixtures, force results and restart verdicts of the 
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
 import signal
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -361,6 +363,47 @@ class StopConfirmation(unittest.TestCase):
                 stopped, running, stops = self.attempt(answer)
                 self.assertEqual((stopped, running), (False, True))
                 self.assertGreater(stops, 1, "Stop is sent again while the state is not known")
+
+
+class SecondCtrlC(unittest.TestCase):
+    def test_the_first_ctrl_c_leaves_the_words_on_the_terminal(self):
+        # its terminal is still there: the line that says how the board was left has to be seen
+        before = {number: signal.getsignal(number) for number in [*zplc_tester.ENDS, signal.SIGINT]}
+        for number, handler in before.items():
+            self.addCleanup(signal.signal, number, handler)
+        out, errors = sys.stdout, sys.stderr
+        try:
+            zplc_tester.end_like_ctrl_c()
+            with self.assertRaises(KeyboardInterrupt):
+                os.kill(os.getpid(), signal.SIGINT)
+                time.sleep(1)
+            seen = sys.stdout is out and sys.stderr is errors
+        finally:
+            sys.stdout, sys.stderr = out, errors
+        self.assertTrue(seen, "the first Ctrl+C sent every later line to /dev/null")
+
+    def test_a_second_ctrl_c_during_stop_says_it_is_in_progress_and_does_not_cut_it(self):
+        original = signal.getsignal(signal.SIGINT)
+        self.addCleanup(signal.signal, signal.SIGINT, original)
+        zplc_tester.end_like_ctrl_c()
+
+        class Board(RunningBoard):
+            def __init__(self):
+                super().__init__()
+                self.running, self.signalled = True, False
+
+            def handle(self, line):
+                if line == "zplc stop" and not self.signalled:
+                    self.signalled = True
+                    os.kill(os.getpid(), signal.SIGINT)
+                return super().handle(line)
+
+        board, ticks = Board(), iter(range(100))
+        with mock.patch.object(sys, "stderr", io.StringIO()) as errors:
+            stopped = zplc_tester.leave_stopped(ZPLCTester(transport=board), None, 3, lambda: next(ticks), lambda _: None)
+        self.assertTrue(stopped)
+        self.assertFalse(board.running)
+        self.assertIn("Stop is in progress", errors.getvalue())
 
 
 class RawSerialToolsClearLine(unittest.TestCase):

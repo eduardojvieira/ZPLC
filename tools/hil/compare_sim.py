@@ -33,6 +33,7 @@ import hil_record
 from hil_devices import DeviceError, HostRuntimeDevice, SerialTransport, open_fake
 from hil_ports import DeviceRefused, require_board_serial_port
 from language_tester import LanguageTester
+from plant_io_bench import RefusedStart, require_firmware_identity
 from zplc_tester import end_like_ctrl_c, note_cleanup_errors
 from run_chain import DEFAULT_OUT, find_board
 
@@ -165,6 +166,7 @@ def run(args, io, stdout=None, opener=open_fake, bench=None, *, check_serial=req
     }
     try:
         if level == "hardware":
+            require_firmware_identity(hil_record.firmware_identity(device.build_identity()), board["ide_id"], record["repository"].get("commit"))
             identity = device.identity().get("board", "")
             bench.identity = identity
             record["confirmation"] = hil_guard.confirm_physical(io, {"id": "compare", "title": "Compare simulation and this board", "instruction": "The reference projects drive the outputs of this board."}, identity)
@@ -175,7 +177,7 @@ def run(args, io, stdout=None, opener=open_fake, bench=None, *, check_serial=req
             found = differences(sim, real, args.tolerance_ms)
             record["projects"].append({"id": name, "simulation": sim, "bench": real, "differences": found})
             print(f"{name}: {'same' if not found else 'DIFFERENT: ' + '; '.join(found)}", file=out)
-    except (RuntimeError, DeviceError, hil_guard.IdentityMismatch, OSError) as error:
+    except (RuntimeError, DeviceError, hil_guard.IdentityMismatch, RefusedStart, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     finally:
