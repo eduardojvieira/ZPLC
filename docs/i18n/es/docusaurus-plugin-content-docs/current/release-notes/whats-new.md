@@ -106,9 +106,10 @@ serie en crudo ni ejecutan una shell. Consulte [Usar un asistente de IA y MCP co
 
 ## Placas
 
-**Alimentar la placa desde la planta** conecta una planta con una placa conectada cuyo firmware ofrece E/S de planta: la
-placa ejecuta el programa, la planta le da las entradas que enlaza su mapa de la planta y toma la imagen de salida de la
-placa, y solo se retienen los pines, así que el programa todavía puede mandar a otros equipos por Modbus o MQTT. El modo
+**Alimentar la placa desde la planta** conecta una planta con una placa conectada cuyo firmware ofrece E/S de planta, y
+solo cuando ZPLC sabe que la placa tiene la compilación abierta. La placa ejecuta el programa, la planta le da las
+entradas que enlaza su mapa de la planta y toma la imagen de salida de la placa, y solo se retienen los pines, así que el
+programa todavía puede mandar a otros equipos por Modbus o MQTT. El modo
 sobrevive a un cambio de disposición, tema, idioma o densidad; cerrar la planta, el proyecto o la ventana pregunta
 primero, y minimizar la ventana lo termina, con el programa detenido y las salidas seguras. Está probado con una placa
 simulada, el simulador nativo y las compilaciones para las placas. La prueba en una placa física espera su registro de

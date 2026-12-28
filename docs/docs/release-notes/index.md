@@ -37,7 +37,8 @@ repository.
   assistant and the MCP server still never flash, deploy, force, start or stop a program, open a raw serial port or run a
   shell.
 - **Feed the board from the plant.** The **Online** menu and a button of the plant document work with a connected board
-  whose firmware offers plant I/O. The command asks first, names the inputs that keep reading their terminals, and says
+  whose firmware offers plant I/O, and only when ZPLC knows that the board holds the open build. The command asks first,
+  names the inputs that keep reading their terminals, and says
   that only the pins are held, not Modbus or MQTT; the board runs the program, the plant supplies the inputs its plant
   map binds and takes the board's output image. The status bar shows the mode with its mirroring mark and response time,
   and beside it the way back to the plant and **Stop**. The layout, theme, language and density do not end the mode;
@@ -142,17 +143,22 @@ repository.
   and its force errors read in Spanish.
 - **A force cannot land on another program on a board.** In 2.0.1, forcing a variable on a connected board used the
   address from the build open in ZPLC even when the board ran another program, and **Watch** could show values read by
-  that build's map. ZPLC now refuses a force by name unless it knows the board holds the build of the debug map,
-  disables the Force box and the Value cell with the reason and what to do, and reads nothing from the wrong program; a
-  shown force can still be released. When the board itself releases a force, a notice names it and says that the
-  program drives the variable again; in 2.0.1 a force the board released could stay in the table without a notice.
+  that build's map. ZPLC now refuses a force by name unless it knows the board holds the build of the debug map, and
+  says why: the board holds another program, ZPLC does not yet know which one it holds, or the firmware does not say.
+  The Force box and the Value cell are disabled with the reason and what to do; a shown force can still be released.
+- **A force the board releases is reported.** In 2.0.1 a force the board released could stay in the table without a
+  notice. The notice now adds up the names, says that the program drives them again, and stays until you close it or
+  connect another board.
+- **A force after eight earlier ones and a Stop is still released.** In 2.0.1, after eight forces and a Stop, the
+  next force had no owner on the board and was never released.
 - **Forces belong to a session with the board.** If the link is lost while the board holds forces, ZPLC does not open
-  a new session over them: a force, a write or the release of one force is refused and says to release all forces or
-  wait until the board lets go of them, while **Stop**, **Reset**, **Deploy** and **Release all forces** go through.
-  With firmware that speaks the device link, ZPLC keeps its session alive while it is connected, also with the
-  Terminal open. The board lets go of a session's forces after 30 s without activity; pulling a cable is never a way
-  to release a force, and on a Raspberry Pi Pico with a second supply the board can wait for that 30 s. In 2.0.1 ZPLC
-  opened a new session over forces the board still held.
+  a new session over them: a force, a write or the release of one force is refused and says to release all forces and
+  try again, while **Stop**, **Reset**, **Deploy** and **Release all forces** go through.
+- **The board keeps the 30 s idle time.** With firmware that speaks the device link, ZPLC keeps its session alive
+  while it is connected, also with the Terminal open. The board lets go of a session's forces after 30 s without
+  activity; pulling a cable is never a way to release a force, and on a Raspberry Pi Pico with a second supply the
+  board can wait for that 30 s. In 2.0.1 ZPLC opened a new session over forces the board still held, and a session
+  could end under a force when the Terminal stayed open.
 - **Stop goes first.** On a board connected by the serial port, Stop does not wait behind another command: it goes out at
   once, and ZPLC sends it again until the board confirms it, for up to 30 s. After 2 s without a confirmation, ZPLC says
   that the program may still be running. In 2.0.1 a damaged Stop was sent once and waited behind the other commands.
@@ -259,7 +265,7 @@ repository.
   `Ctrl+Shift+-` on macOS), the editor area can be split in two groups or a document maximised, and the navigator creates
   programs, function blocks, functions, data types, global variables and tasks by name, and renames, moves, duplicates
   and deletes them there; 2.0 did this only for files, in the Files mode. **Reset the layout** puts the regions back as
-  at the first start.
+  at the first start and drops a sidebar width saved a moment before the reset.
 - Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. In 2.0 that
   could happen when the Explorer was reading the project at the same moment.
 - Opening a declaration, a problem or a search result just after a file of the project was written goes to its place. Before,

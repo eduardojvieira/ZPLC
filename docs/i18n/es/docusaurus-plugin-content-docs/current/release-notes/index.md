@@ -39,8 +39,9 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   objetivo de la lección abierta y los formatos de archivo. Un asistente y el servidor MCP siguen sin grabar firmware,
   desplegar, forzar, iniciar ni detener un programa, abrir un puerto serie en crudo ni ejecutar una shell.
 - **Alimentar una placa desde la planta.** El menú **En línea** y un botón del documento de la planta funcionan con una placa
-  conectada cuyo firmware ofrece E/S de planta. El comando pregunta primero, nombra las entradas que siguen leyendo sus
-  terminales y dice que solo se retienen los pines, no Modbus ni MQTT; la placa ejecuta el programa, la planta le da las
+  conectada cuyo firmware ofrece E/S de planta, y solo cuando ZPLC sabe que la placa tiene la compilación abierta. El comando
+  pregunta primero, nombra las entradas que siguen leyendo sus terminales y dice que solo se retienen los pines, no Modbus ni
+  MQTT; la placa ejecuta el programa, la planta le da las
   entradas que enlaza su mapa de la planta y toma la imagen de salida de la placa. La barra de estado muestra el modo con
   su marca de réplica y el tiempo de respuesta, y a su lado el camino de vuelta a la planta y **Detener**. La disposición,
   el tema, el idioma y la densidad no terminan el modo; cerrar la pestaña de la planta, el proyecto o la ventana, y abrir
@@ -152,18 +153,23 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - **Un forzado no puede caer en otro programa de la placa.** En 2.0.1, forzar una variable en una placa conectada usaba la
   dirección de la compilación abierta en ZPLC aunque la placa ejecutara otro programa, y **Observación** podía mostrar
   valores leídos con el mapa de esa compilación. ZPLC ahora rechaza un forzado por nombre salvo que sepa que la placa
-  tiene la compilación del mapa de depuración, deshabilita la casilla Forzar y la celda Valor con el motivo y qué hacer,
-  y no lee nada del programa equivocado; un forzado que la tabla muestra se puede liberar igualmente. Cuando la placa
-  libera un forzado, un aviso lo nombra y dice que el programa vuelve a controlar la variable; en 2.0.1 un forzado que
-  la placa liberaba podía quedarse en la tabla sin aviso.
+  tiene la compilación del mapa de depuración, y dice por qué: la placa tiene otro programa, ZPLC todavía no sabe cuál
+  tiene, o el firmware no lo dice. La casilla Forzar y la celda Valor se deshabilitan con el motivo y qué hacer; un
+  forzado que la tabla muestra se puede liberar igualmente.
+- **Se avisa cuando la placa libera un forzado.** En 2.0.1 un forzado que la placa liberaba podía quedarse en la tabla
+  sin aviso. El aviso ahora suma los nombres, dice que el programa vuelve a controlarlos y permanece hasta que usted lo
+  cierre o se conecte otra placa.
+- **Un forzado tras ocho anteriores y un Detener se libera igualmente.** En 2.0.1, tras ocho forzados y un Detener, el
+  siguiente forzado no tenía dueño en la placa y nunca se liberaba.
 - **Los forzados pertenecen a una sesión con la placa.** Si el enlace se pierde mientras la placa mantiene forzados,
   ZPLC no abre una sesión nueva sobre ellos: se rechazan un forzado, una escritura o la liberación de un solo forzado, y
-  el mensaje dice que libere todos los forzados o espere a que la placa los suelte, mientras **Detener**,
-  **Restablecer**, **Cargar** y **Liberar todos los forzados** siguen funcionando. Con un firmware que habla el enlace
-  con tramas, ZPLC mantiene viva su sesión mientras está conectado, también con la Terminal abierta. La placa suelta
-  los forzados de una sesión tras 30 s sin actividad; tirar del cable nunca es una forma de liberar un forzado, y en
-  una Raspberry Pi Pico con segunda alimentación la placa puede esperar esos 30 s. En 2.0.1 ZPLC abría una sesión nueva
-  sobre forzados que la placa aún mantenía.
+  el mensaje dice que libere todos los forzados e inténtelo de nuevo, mientras **Detener**, **Restablecer**, **Cargar**
+  y **Liberar todos los forzados** siguen funcionando.
+- **La placa conserva el tiempo de inactividad de 30 s.** Con un firmware que habla el enlace con tramas, ZPLC mantiene
+  viva su sesión mientras está conectado, también con la Terminal abierta. La placa suelta los forzados de una sesión
+  tras 30 s sin actividad; tirar del cable nunca es una forma de liberar un forzado, y en una Raspberry Pi Pico con
+  segunda alimentación la placa puede esperar esos 30 s. En 2.0.1 ZPLC abría una sesión nueva sobre forzados que la placa
+  aún mantenía, y una sesión podía terminar bajo un forzado con la Terminal abierta.
 - **Detener va primero.** En una placa conectada por el puerto serie, Detener no espera detrás de otro comando: ZPLC lo
   envía de inmediato y lo vuelve a enviar hasta que la placa lo confirma, por hasta 30 s. Después de 2 s sin confirmación,
   ZPLC dice que el programa puede seguir en ejecución. En 2.0.1 un Detener dañado se enviaba una vez y esperaba detrás de
@@ -285,7 +291,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos o maximizar un documento, y el navegador
   crea programas, bloques de función, funciones, tipos de datos, variables globales y tareas por su nombre, y los
   renombra, mueve, duplica y elimina ahí; 2.0 hacía esto solo con archivos, en el modo Archivos. **Restablecer la
-  disposición** devuelve las regiones como al primer inicio.
+  disposición** devuelve las regiones como al primer inicio y descarta un ancho de barra lateral guardado un momento antes.
 - Renombrar o mover un archivo con cambios sin guardar, o una carpeta que contiene uno, ya no lo cierra ni pierde esos cambios.
   En 2.0 podía ocurrir cuando el explorador leía el proyecto en ese mismo momento.
 - Abrir una declaración, un problema o un resultado de búsqueda justo después de escribir un archivo del proyecto lleva a su
