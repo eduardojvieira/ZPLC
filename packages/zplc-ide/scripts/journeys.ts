@@ -60,6 +60,7 @@ import { journeysCourse } from './journeys/plantCourse';
 import { journeysSiteCaptures } from './journeys/siteCaptures';
 import { followFirstLesson, followFirstPlantLesson } from './journeys/courseText';
 import { journeysOperator } from './journeys/plantOperator';
+import { pressCheckOnce } from './journeys/pressCheck';
 import { openPlantDocument, SHIPPED, shippedSceneProject, writeSceneProject } from './journeys/plantSupport';
 import { pause } from './journeyTiming';
 import { chooseByKeys, chooseOption, pressMod, selectOption, shortcutName, shortcutText, toggleTabFocus } from './journeyKeys';
@@ -6087,7 +6088,6 @@ export const JOURNEYS: Journey[] = [
         `The closed record of the lesson does not hold the trace addresses: ${JSON.stringify(files)}`,
       );
       // Wherever the person was reading, the end of a check is on screen at the three reference sizes.
-      const busy = `document.querySelector('[data-learn-check]')?.getAttribute('aria-disabled') === 'true'`;
       for (const [width, height] of [
         [1366, 768],
         [1440, 900],
@@ -6095,12 +6095,8 @@ export const JOURNEYS: Journey[] = [
       ]) {
         await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
         await app.eval(`(document.querySelector('[data-learn-grade]').parentElement.scrollTop = 0)`);
-        await app.click(css('[data-learn-check]'), 'the Check button');
-        await app.until('the check to start', async () => (await app.eval<boolean>(busy)) || undefined);
-        await app.until(
-          'the check to end',
-          async () => (await app.eval<boolean>(`!(${busy}) && !!document.querySelector('[data-learn-grade="failed"]')`)) || undefined,
-        );
+        const again = await pressCheckOnce(app);
+        assert(again.grade === 'failed', `The starter is not graded as failed again: ${JSON.stringify(again)}`);
         const seen = await app.eval<{ top: number; bottom: number; from: number; to: number }>(
           `(() => { const verdict = document.querySelector('[data-learn-grade] [data-test-verdict-sentence]').getBoundingClientRect(); ` +
             `const guide = document.querySelector('[data-learn-grade]').parentElement.getBoundingClientRect(); ` +

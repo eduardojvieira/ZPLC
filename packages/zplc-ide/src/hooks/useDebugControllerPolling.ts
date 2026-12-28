@@ -85,7 +85,8 @@ export function useDebugControllerPolling({
           // a variable that comes back without a value, or a read that fails, is shown as a fault in the diagrams (UX-009)
           const names = variables.map((variable) => variable.name);
           const results = await polled.readWatchVariables(variables, { useMpeek: mpeekEnabled }).catch((err: unknown) => {
-            recordReadFaults(names, []);
+            // The session that ended took its faults with it: a read cut by the disconnect does not bring them back.
+            if (adapterRef.current === polled && polled.connected) recordReadFaults(names, []);
             throw err;
           });
           const newValues = new Map<string, LiveValue>();
