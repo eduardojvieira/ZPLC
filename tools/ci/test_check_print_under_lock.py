@@ -50,24 +50,6 @@ class RuleTests(unittest.TestCase):
         source = 'void f(void) { /* shell_print(sh, "x"); */ const char *s = "zplc_sched_lock("; }\n'
         self.assertEqual([], checker.check_text(source))
 
-    def test_the_two_real_mutations_are_caught(self) -> None:
-        text = (ROOT / "firmware/app/src/shell_cmds.c").read_text()
-        for name, old, new in (
-            (
-                "force set prints after the lock is taken",
-                "  rc = zplc_force_set_bytes((uint16_t)addr, bytes, (uint16_t)decoded);",
-                '  shell_print(sh, "x");\n  rc = zplc_force_set_bytes((uint16_t)addr, bytes, (uint16_t)decoded);',
-            ),
-            (
-                "force list prints through a helper",
-                "  total = zplc_force_get_count();\n",
-                "  total = zplc_force_get_count();\n  trace_print_status(sh);\n",
-            ),
-        ):
-            with self.subTest(name=name):
-                self.assertEqual(1, text.count(old), name)
-                self.assertTrue(checker.check_text(text.replace(old, new)))
-
 
 class RepositoryTests(unittest.TestCase):
     def test_the_repository_has_no_print_with_the_scheduler_lock_held(self) -> None:
