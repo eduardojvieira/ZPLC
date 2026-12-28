@@ -48,6 +48,7 @@ interface ToolApiLike {
 }
 
 export const STOP_NOT_CONFIRMED = 'THE PROGRAM MAY STILL BE RUNNING. TAKE THE POWER OFF THE OUTPUTS BEFORE TOUCHING THE MACHINE.';
+const STOPPING_PROGRAM = 'STOPPING THE PROGRAM: the stop and the release of the forces are in progress; wait for it to finish.';
 
 const USAGE =
   'usage: zplc-hil run --board <ide_id> --workspace <dir> --scenario <file> [--port PORT] [--link serial|host-runtime] [--tolerance-ms ' +
@@ -131,6 +132,12 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   let opened: DeviceLink | undefined;
   let release: ReleaseReport | undefined;
   let removeSignals: (() => void) | undefined;
+  let stopWarningShown = false;
+  const warnStopNotConfirmed = (): void => {
+    if (stopWarningShown) return;
+    stopWarningShown = true;
+    deps.stderr(STOP_NOT_CONFIRMED);
+  };
   try {
     const { engine: scenarios, tools } = await engine();
     const workspace = resolve(values.workspace);
@@ -199,6 +206,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         deps.stderr('STOP IS IN PROGRESS: the program is being stopped and its forces are being released; wait for it to finish.');
         return;
       }
+      deps.stderr(STOPPING_PROGRAM);
       controller.abort();
     };
     const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
@@ -207,10 +215,12 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     for (const signal of signals) process.on(signal, interrupt);
     const external = deps.signal;
     const onExternalAbort = (): void => {
-      if (!controller.signal.aborted) controller.abort();
+      if (controller.signal.aborted) return;
+      deps.stderr(STOPPING_PROGRAM);
+      controller.abort();
     };
     external?.addEventListener('abort', onExternalAbort, { once: true });
-    if (external?.aborted) controller.abort();
+    if (external?.aborted) onExternalAbort();
     removeSignals = () => {
       for (const signal of signals) process.off(signal, interrupt);
       external?.removeEventListener('abort', onExternalAbort);
@@ -220,7 +230,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     let failure: Error | undefined;
     let result: ScenarioRunResultLike | undefined;
     try {
-      const done = await withHardwarePort(opened, { toleranceMs, signal: controller.signal }, (p) => {
+      const done = await withHardwarePort(opened, { toleranceMs, signal: controller.signal, onStopFailed: warnStopNotConfirmed }, (p) => {
         port = p;
         return scenarios.runScenario(scenario, compiled.zplcFile!, p);
       });
@@ -319,9 +329,9 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     deps.stderr(`error: ${(error as Error).message}`);
     return 1;
   } finally {
-    removeSignals?.();
     await opened?.close().catch(() => undefined);
     if (release && !release.stopped) deps.stderr(STOP_NOT_CONFIRMED);
+    removeSignals?.();
   }
 }
 

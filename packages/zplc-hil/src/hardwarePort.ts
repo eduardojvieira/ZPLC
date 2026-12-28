@@ -31,6 +31,8 @@ export interface HardwarePortOptions {
   timeoutMs?: number;
   /** How often the forced inputs are set again to keep the session of the board alive (default 10 s). */
   refreshMs?: number;
+  /** Called once as soon as Stop is found not confirmed, before the forces are released. */
+  onStopFailed?: () => void;
   signal?: AbortSignal | undefined;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -90,6 +92,7 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
   private readonly pollMs: number;
   private readonly timeoutMs: number;
   private readonly refreshMs: number;
+  private readonly onStopFailed: (() => void) | undefined;
   private readonly signal: AbortSignal | undefined;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => number;
@@ -107,6 +110,7 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     this.pollMs = options.pollMs ?? 5;
     this.timeoutMs = options.timeoutMs ?? 10_000;
     this.refreshMs = options.refreshMs ?? 10_000;
+    this.onStopFailed = options.onStopFailed;
     this.signal = options.signal;
     this.sleep =
       options.sleep ??
@@ -264,6 +268,7 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     } catch (error) {
       report.errors.push(`stopping: ${(error as Error).message}`);
     }
+    if (!report.stopped) this.onStopFailed?.();
     try {
       await this.link.clearForces();
       report.forcesCleared = (await this.link.forces()).length === 0;

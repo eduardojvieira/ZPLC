@@ -284,6 +284,7 @@ describe('every way out stops the board', () => {
       const running = main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
       await started.promise;
       process.emit('SIGINT');
+      expect(context.errors.join('\n')).toMatch(/stopping/i);
       await stopEntered.promise;
       process.emit('SIGINT');
       expect(context.errors.join('\n')).toMatch(/stop is in progress/i);
@@ -335,4 +336,63 @@ describe('every way out stops the board', () => {
       }
     }, 120_000);
   }
+});
+
+
+describe('the stop warning and the signal handlers during the release', () => {
+  function deferred<T = void>(): { promise: Promise<T>; resolve: (value: T) => void } {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  test('the capitals appear as soon as Stop fails, before the release of the forces is tried', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    const gate = deferred();
+    try {
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      const entered = deferred();
+      link.clearForces = async () => {
+        entered.resolve();
+        await gate.promise;
+      };
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), { openLink: () => Promise.resolve(link) });
+      const running = main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      await entered.promise;
+      expect(context.errors.join('\n')).toContain('THE PROGRAM MAY STILL BE RUNNING');
+      gate.resolve();
+      await running;
+    } finally {
+      gate.resolve();
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test('the signal handlers stay until the last line, including the warning, is out', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'zplc-hil-cli-'));
+    try {
+      const before = process.listenerCount('SIGINT');
+      const link = new FakeLink();
+      link.tickPerStatus = 40;
+      link.fail.add('stop');
+      let listenersAtWarning = -1;
+      const errors: string[] = [];
+      const context = deps(person(['Ana', 'fake_board', 'fake_board']), {
+        openLink: () => Promise.resolve(link),
+        stderr: (text) => {
+          if (text.includes('THE PROGRAM MAY STILL BE RUNNING')) listenersAtWarning = process.listenerCount('SIGINT');
+          errors.push(text);
+        },
+      });
+      await main([...RUN, '--board', 'fake_board', '--record-dir', directory, '--tolerance-ms', '100000'], context);
+      expect(listenersAtWarning).toBe(before + 1);
+      expect(process.listenerCount('SIGINT')).toBe(before);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
 });
