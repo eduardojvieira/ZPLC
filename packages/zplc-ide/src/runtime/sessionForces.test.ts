@@ -19,6 +19,20 @@ interface FakeLink {
   closeSession: () => Promise<number>;
 }
 
+const entriesOf = (count: number) =>
+  new Uint8Array(Array.from({ length: count }, (_, index) => [index * 4, 0, 1, 0, 1]).flat());
+const statusOf = (forces: number) => ({
+  state: 1,
+  fault: 0,
+  program_loaded: 1,
+  forces,
+  cycles: 1,
+  overruns: 0,
+  program_size: 1,
+  program_generation: 1,
+  uptime_ms: 1,
+});
+
 function framed(overrides: Partial<FakeLink> = {}) {
   const requests: string[] = [];
   const link: FakeLink = {
@@ -31,8 +45,9 @@ function framed(overrides: Partial<FakeLink> = {}) {
     },
     request: async (name: string) => {
       requests.push(name);
-      if (name === 'STATUS') return { state: 1, fault: 0, program_loaded: 0, forces: 1, cycles: 0 };
+      if (name === 'STATUS') return statusOf(0);
       if (name === 'FORCE_LIST') return { count: 0, entries: new Uint8Array() };
+      if (name === 'KEEPALIVE') return { remaining_s: 30 };
       return { state: 0, forces: 1 };
     },
     abortPending: () => undefined,
@@ -96,12 +111,12 @@ describe('F2 the page is told to read the forces again', () => {
 });
 
 describe('F2 the framed session is kept alive while it is open, but no keepalive delays Stop', () => {
-  it('sends STATUS after the idle time with no request', async () => {
+  it('sends KEEPALIVE after the idle time with no request', async () => {
     const { adapter, link, requests } = framed();
     adapter.sessionKeepaliveMs = 60;
     await adapter.forceValue(0x2020, new Uint8Array([1]));
-    await waitFor(() => requests.includes('STATUS'));
-    expect(requests.indexOf('STATUS')).toBeGreaterThan(requests.indexOf('FORCE_SET'));
+    await waitFor(() => requests.includes('KEEPALIVE'));
+    expect(requests.indexOf('KEEPALIVE')).toBeGreaterThan(requests.indexOf('FORCE_SET'));
     link.session = null;
   });
 
@@ -123,41 +138,66 @@ describe('F2 the framed session is kept alive while it is open, but no keepalive
     const read = adapter.peek(0x2000, 1).catch(() => undefined);
     await waitFor(() => requests.includes('MEM_READ'));
     await Bun.sleep(160);
-    expect(requests).not.toContain('STATUS');
+    expect(requests).not.toContain('KEEPALIVE');
     releaseRead();
     await read;
-    await waitFor(() => requests.includes('STATUS'));
+    await waitFor(() => requests.includes('KEEPALIVE'));
     link.session = null;
   });
 
-  it('reads the forces again when the late answer says that the session ended', async () => {
-    const { adapter, requests } = framed({
+  it('reads the forces again and drops the session when the late answer says that it ended', async () => {
+    const { adapter, link, requests } = framed({
       request: async (name: string) => {
         requests.push(name);
-        if (name === 'STATUS') {
+        if (name === 'KEEPALIVE') {
           link.session = null;
-          throw new LinkError('STATUS was refused: NO_SESSION', 4, 'NO_SESSION', null, 'STATUS');
+          throw new LinkError('KEEPALIVE was refused: NO_SESSION', 4, 'NO_SESSION', null, 'KEEPALIVE');
         }
         return { forces: 1 };
       },
     });
-    const link = (adapter as unknown as { link: FakeLink }).link;
     let count = 0;
     adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
     adapter.sessionKeepaliveMs = 50;
     await adapter.forceValue(0x2020, new Uint8Array([1]));
-    await waitFor(() => requests.includes('STATUS'));
+    await waitFor(() => requests.includes('KEEPALIVE'));
     await waitFor(() => count > 0);
-    link.session = null;
+    expect(link.session).toBeNull();
+  });
+
+  it('on the framed link compares the force list at a pass and uses the count of STATUS', async () => {
+    let forces = 1;
+    let listed = 1;
+    const { adapter, internals } = framed({
+      request: async (name: string) => {
+        if (name === 'STATUS') return statusOf(forces);
+        if (name === 'FORCE_LIST') return { count: listed, entries: entriesOf(listed) };
+        if (name === 'KEEPALIVE') return { remaining_s: 30 };
+        return { state: 0, forces: forces };
+      },
+    });
+    internals.connection.writer = {
+      write: async (data: Uint8Array) => {
+        if (new TextDecoder().decode(data).includes('zplc status')) {
+          internals.connection._rxBuffer += '\r\n{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n';
+        }
+      },
+    } as unknown as SerialConnection['writer'];
+    let count = 0;
+    adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    await adapter.getRuntimeSnapshot();
+    expect(count).toBe(0);
+    forces = 0;
+    listed = 0;
+    await adapter.getRuntimeSnapshot();
+    expect(count).toBe(1);
+    forces = 1;
+    await adapter.getRuntimeSnapshot();
+    expect(count).toBe(2);
   });
 });
 
 describe('F3 the board still holds forces of the session before', () => {
-  const entriesOf = (count: number) =>
-    new Uint8Array(
-      Array.from({ length: count }, (_, index) => [index * 4, 0, 1, 0, 1]).flat(),
-    );
-
   it('refuses a request that is not one that empties them, and names what to do in both languages', async () => {
     const { adapter, link, requests } = framed({
       request: async (name: string) => {

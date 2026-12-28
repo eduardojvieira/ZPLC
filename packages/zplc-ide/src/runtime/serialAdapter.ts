@@ -399,26 +399,31 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     await this.changeForces('force clear_all');
   }
 
-  /** The signature of the list that the last status pass showed, or null before the first. */
-  private lastTextForces: string | null = null;
+  /** The signature and count of the list that the last status pass showed, or null before the first. */
+  private lastForces: string | null = null;
+  private lastForcesCount: number | null = null;
 
-  /** Only a firmware that answers the framed link pushes EVT_FORCE: the text shell is compared at each status pass. */
-  protected comparesForcesByText(): boolean {
-    return true;
-  }
-
-  private async readTextForces(): Promise<WatchForceEntry[]> {
+  protected async readForcedValues(): Promise<WatchForceEntry[]> {
     return parseForcedValues(await this.sendJsonCommand('zplc dbg force list'));
   }
 
-  private noteTextForces(entries: WatchForceEntry[], notify: boolean): void {
+  /** Returns whether the count of the answer differs from the last list this adapter knew. */
+  protected noteForceCount(count: number): boolean {
+    const changed = this.lastForcesCount !== null && count !== this.lastForcesCount;
+    this.lastForcesCount = count;
+    return changed;
+  }
+
+  protected noteForces(entries: WatchForceEntry[], notify: boolean): boolean {
     const signature = entries
       .map((entry) => `${entry.address.toString(16)}=${entry.bytesHex.toUpperCase()}`)
       .sort()
       .join(',');
-    const changed = this.lastTextForces !== null && signature !== this.lastTextForces;
-    this.lastTextForces = signature;
+    const changed = this.lastForces !== null && signature !== this.lastForces;
+    this.lastForces = signature;
+    this.lastForcesCount = entries.length;
     if (notify && changed) this.events.onForcesMayHaveChanged?.();
+    return changed;
   }
 
   async listForcedValues(): Promise<WatchForceEntry[]> {
@@ -426,8 +431,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    const entries = await this.readTextForces();
-    if (this.comparesForcesByText()) this.noteTextForces(entries, false);
+    const entries = await this.readForcedValues();
+    this.noteForces(entries, false);
     return entries;
   }
 
@@ -464,11 +469,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     }
 
     const status = await this.getStatus();
-    let forceEntries: WatchForceEntry[];
-    if (this.comparesForcesByText()) {
-      forceEntries = await this.readTextForces();
-      this.noteTextForces(forceEntries, true);
-    } else forceEntries = await this.listForcedValues();
+    const forceEntries = await this.readForcedValues();
+    this.noteForces(forceEntries, true);
     const snapshot = normalizeSerialRuntimeSnapshot(status, forceEntries);
     this.events.onRuntimeSnapshot?.(snapshot);
     return snapshot;

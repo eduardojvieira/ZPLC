@@ -31,6 +31,9 @@ import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS 
 import { TextStopSender } from './stopText';
 import { BoardStillForcesError } from './sharedByte';
 import { createBackgroundTimer } from './backgroundTimer';
+import type { StatusInfo } from './serialAdapterTypes';
+import { normalizeSerialRuntimeSnapshot } from './runtimeSnapshot';
+import type { RuntimeSnapshot } from './debugAdapter';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
@@ -70,9 +73,7 @@ export class FramedSerialAdapter extends SerialAdapter {
     return this.link !== null;
   }
 
-  protected override comparesForcesByText(): boolean {
-    return this.link === null;
-  }
+
 
   linkStatus(): RouterStatus {
     return this.linkEvents.status();
@@ -268,6 +269,7 @@ export class FramedSerialAdapter extends SerialAdapter {
         break;
       }
       case 'EVT_FORCE':
+        this.noteForceCount((event.values as { forces: number }).forces);
         this.events.onForcesMayHaveChanged?.();
         break;
       case 'EVT_SESSION_END':
@@ -325,10 +327,11 @@ export class FramedSerialAdapter extends SerialAdapter {
       return;
     }
     try {
-      await this.ask((current) => this.linkRequest(current, 'STATUS', {}));
+      await this.ask((current) => this.linkRequest(current, 'KEEPALIVE', {}));
     } catch (error) {
-      // A STATUS that says the session is gone means the board may have released its forces.
-      if (error instanceof LinkError && error.errorName === 'NO_SESSION') this.events.onForcesMayHaveChanged?.();
+      // The answer that says the session is gone has already cleared the session (DeviceLink.request).
+      if (error instanceof LinkError && (error.errorName === 'NO_SESSION' || error.errorName === 'AUTH_REQUIRED'))
+        this.events.onForcesMayHaveChanged?.();
     } finally {
       this.scheduleKeepalive();
     }
@@ -470,9 +473,9 @@ export class FramedSerialAdapter extends SerialAdapter {
     await this.changing((link) => this.linkRequest(link, 'FORCE_CLEAR_ALL', {}), { dangerous: true, emptiesForces: true });
   }
 
-  override async listForcedValues(): Promise<WatchForceEntry[]> {
-    if (!this.link) return super.listForcedValues();
-    const answer = await this.ask((link) => this.linkRequest(link, 'FORCE_LIST', {}));
+  protected override async readForcedValues(): Promise<WatchForceEntry[]> {
+    if (!this.link) return super.readForcedValues();
+    const answer = await this.ask((current) => this.linkRequest(current, 'FORCE_LIST', {}));
     const entries: WatchForceEntry[] = [];
     const view = new DataView(answer.entries.buffer, answer.entries.byteOffset, answer.entries.byteLength);
     let offset = 0;
@@ -494,6 +497,25 @@ export class FramedSerialAdapter extends SerialAdapter {
       offset += 4 + size;
     }
     return entries;
+  }
+
+  override async getRuntimeSnapshot(): Promise<RuntimeSnapshot> {
+    if (!this.link) return super.getRuntimeSnapshot();
+    if (!this._connected) throw new Error('Not connected');
+    const answer = await this.ask((link) => this.linkRequest(link, 'STATUS', {}));
+    const countChanged = this.noteForceCount(answer.forces);
+    const forceEntries = await this.readForcedValues();
+    const listChanged = this.noteForces(forceEntries, false);
+    if (countChanged || listChanged) this.events.onForcesMayHaveChanged?.();
+    const status: StatusInfo = {
+      state: vmStateOf(answer.state),
+      uptime_ms: answer.uptime_ms,
+      stats: { cycles: answer.cycles, overruns: answer.overruns, program_size: answer.program_size },
+      ...(answer.fault !== 0 ? { fault: { reason: 'unknown', task_id: null } } : {}),
+    };
+    const snapshot = normalizeSerialRuntimeSnapshot(status, forceEntries);
+    this.events.onRuntimeSnapshot?.(snapshot);
+    return snapshot;
   }
 
   override async setIPI(offset: number, value: number): Promise<void> {
