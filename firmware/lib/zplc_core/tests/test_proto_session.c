@@ -1311,6 +1311,31 @@ static void test_a_force_command_that_overtakes_the_watch_keeps_its_force(void) 
   CHECK(race_session_end_released(&c) == 1U, "SESSION_END says one console force was released");
 }
 
+/* ---- with no session, an owed release is still made when the port gets stuck ---- */
+static void test_the_watch_clears_an_owed_release_without_a_session(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  const uint8_t a[3] = {0x00U, 0x20U, 0x01U};
+  const uint8_t b[3] = {0x01U, 0x20U, 0x02U};
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, a, 3U) == ZPLC_PROTO_ERR_OK &&
+            ask(&c, ZPLC_PROTO_MSG_FORCE_SET, b, 3U) == ZPLC_PROTO_ERR_OK,
+        "a session sets two forces");
+  fake.force_clear_busy = 1U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK,
+        "the close releases one force and owes the other");
+  CHECK(!zplc_proto_session_is_open(&dev) && dev.pending_count == 1U && forces_in_use() == 1U, "one release is owed");
+  fake.force_clear_busy = 0U;
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U,
+        "the watch releases the owed force although no session is open");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(dev.pending_count == 0U && forces_in_use() == 0U, "the service removes the debt that is already gone");
+}
+
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
 static void test_a_force_set_takes_its_address_out_of_pending_for_any_path(void) {
   client_t c;
@@ -2344,6 +2369,7 @@ int main(void) {
   test_a_busy_pending_release_ends_the_tick_and_rotates();
   test_a_force_set_takes_its_address_out_of_pending_for_any_path();
   test_a_force_command_that_overtakes_the_watch_keeps_its_force();
+  test_the_watch_clears_an_owed_release_without_a_session();
   test_an_idle_watch_releases_forces_while_the_print_is_stuck();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();

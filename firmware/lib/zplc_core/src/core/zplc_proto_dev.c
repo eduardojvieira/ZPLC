@@ -661,10 +661,10 @@ void zplc_proto_session_force_changed(zplc_proto_link_t *link, uint8_t change, u
 int zplc_proto_session_is_open(const zplc_proto_dev_t *dev) { return dev->session_open != 0U; }
 
 int zplc_proto_dev_watch_idle(zplc_proto_dev_t *dev) {
-  if (dev == NULL || dev->session_open == 0U || dev->watch_expired != 0U) {
+  if (dev == NULL || dev->watch_expired != 0U || (dev->session_open == 0U && dev->pending_count == 0U)) {
     return 0;
   }
-  if (elapsed_ms(now_ms(dev), dev->last_activity_ms) < (uint32_t)dev->idle_timeout_s * 1000U) {
+  if (dev->session_open != 0U && elapsed_ms(now_ms(dev), dev->last_activity_ms) < (uint32_t)dev->idle_timeout_s * 1000U) {
     return 0;
   }
   if (dev->ops->force_clear_all != NULL && ops_error(dev->ops->force_clear_all(dev->ops->context)) != 0) {
