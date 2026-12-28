@@ -119,6 +119,20 @@ describe('deviceLink plant (LNK-012)', () => {
     expect((error as LinkError).errorName).toBe('BAD_REQUEST');
   });
 
+  it('a message that needs a session and gets NO_SESSION leaves link.session null', async () => {
+    const { link } = device((message) => {
+      const name = byName.get(message);
+      if (name === 'SESSION_OPEN') return encodeResponse('SESSION_OPEN', { session_id: 1, idle_timeout_s: 30, authenticated: 0 });
+      return encodeErrorResponse(ERROR.NO_SESSION);
+    });
+    await link.openSession({ name: 'test' });
+    expect(link.session).not.toBeNull();
+    const error = await link.request('KEEPALIVE', {}).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(LinkError);
+    expect((error as LinkError).errorName).toBe('NO_SESSION');
+    expect(link.session).toBeNull();
+  });
+
   it('EVT_PLANT_EXIT reaches the listener once with the reason', async () => {
     const { link, push } = device(() => new Uint8Array([0]));
     const seen: LinkEvent[] = [];

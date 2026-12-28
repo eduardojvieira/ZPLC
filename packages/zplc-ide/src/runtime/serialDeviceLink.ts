@@ -30,6 +30,27 @@ import { joinDeviceIo, parseDeviceSystemInfo } from './deviceHandshake';
 import { takeJsonReply } from './serialJson';
 import { SPOIL_LINE } from './shellText';
 
+const HIDDEN_STATUS_COMMAND = 'zplc status --json';
+// eslint-disable-next-line no-control-regex
+const ANSI_ESCAPES = /\x1B\[[0-9;]*[A-Za-z]/g;
+
+/** What arrived before the echo of the hidden status command, without the echo of the spoil line before it. */
+function beforeStatusEcho(raw: string): string {
+  const echoAt = raw.lastIndexOf(HIDDEN_STATUS_COMMAND);
+  let kept: string;
+  if (echoAt >= 0) kept = raw.slice(0, echoAt);
+  else {
+    const refusalAt = raw.lastIndexOf('not terminated: "');
+    const jsonAt = raw.indexOf('{"state"');
+    kept = raw.slice(0, refusalAt >= 0 ? refusalAt : jsonAt >= 0 ? jsonAt : raw.length);
+  }
+  const spoilAt = kept.lastIndexOf('zzz"');
+  // eslint-disable-next-line no-control-regex
+  if (spoilAt >= 0) return kept.slice(0, spoilAt).replace(/(?:\x1B\[[0-9;]*[A-Za-z])+$/, '');
+  const refusalAt = kept.lastIndexOf('not terminated: "');
+  return refusalAt >= 0 ? kept.slice(0, refusalAt) : kept;
+}
+
 import {
   COMMAND_TIMEOUT_MS,
   LINE_ENDING,
@@ -762,17 +783,38 @@ export abstract class SerialDeviceLink {
         const saved = connection._rxBuffer;
         connection._rxBuffer = '';
         let status: StatusInfo | null = null;
+        let restored = saved;
         try {
+          const encoder = new TextEncoder();
           await abortable(connection.writer.write(new TextEncoder().encode(SPOIL_LINE)), signal);
-          status = noteUnsupportedIo(
-            this,
-            parseStatusInfo(await this._sendJsonCommandRaw('zplc status', timeoutMs, signal)),
-            this.events.onSerialData,
-          );
+          await abortable(connection.writer.write(encoder.encode(`${HIDDEN_STATUS_COMMAND}\r\n`)), signal);
+          const started = Date.now();
+          let raw = '';
+          while (Date.now() - started < timeoutMs) {
+            if (signal?.aborted) throw new StopInterruptedError();
+            if (!connection.isConnected) throw new Error('Connection closed');
+            raw = connection._rxBuffer;
+            const echoAt = raw.lastIndexOf(HIDDEN_STATUS_COMMAND);
+            const reply = echoAt >= 0 ? raw.slice(echoAt + HIDDEN_STATUS_COMMAND.length) : raw;
+            const parsed = takeJsonReply(reply.replace(ANSI_ESCAPES, ''));
+            if (parsed !== undefined) {
+              const info = parseStatusInfo(parsed);
+              this.setState(deriveHardwareDebugState(info).vmState);
+              status = noteUnsupportedIo(this, info, this.events.onSerialData);
+              restored = saved + beforeStatusEcho(raw);
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+          if (status === null) {
+            giveUpOn(connection);
+            restored = saved + beforeStatusEcho(raw);
+          }
         } catch {
           status = null;
+          restored = saved + beforeStatusEcho(connection._rxBuffer);
         } finally {
-          connection._rxBuffer = saved;
+          connection._rxBuffer = restored;
         }
         return status;
       });

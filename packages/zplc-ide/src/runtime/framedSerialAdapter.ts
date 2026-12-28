@@ -30,6 +30,10 @@ import { abortable } from './abortable';
 import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
 import { TextStopSender } from './stopText';
 import { BoardStillForcesError } from './sharedByte';
+import { createBackgroundTimer } from './backgroundTimer';
+import type { StatusInfo } from './serialAdapterTypes';
+import { normalizeSerialRuntimeSnapshot } from './runtimeSnapshot';
+import type { RuntimeSnapshot } from './debugAdapter';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
@@ -67,10 +71,6 @@ export class FramedSerialAdapter extends SerialAdapter {
   /** True when the data plane is the framed link. */
   get framed(): boolean {
     return this.link !== null;
-  }
-
-  protected override comparesForcesByText(): boolean {
-    return this.link === null;
   }
 
   linkStatus(): RouterStatus {
@@ -122,7 +122,7 @@ export class FramedSerialAdapter extends SerialAdapter {
   }
 
   override async disconnect(): Promise<void> {
-    this.stopKeepalive();
+    this.disposeKeepalive();
     const link = this.link;
     this.link = null;
     if (link) {
@@ -153,7 +153,7 @@ export class FramedSerialAdapter extends SerialAdapter {
   // Negotiation (COM-029)
 
   private releaseTransport(): void {
-    this.stopKeepalive();
+    this.disposeKeepalive();
     const connection = this.connection;
     if (this.stripFrames && connection) removeDataListener(connection, this.stripFrames);
     this.stripFrames = null;
@@ -267,6 +267,7 @@ export class FramedSerialAdapter extends SerialAdapter {
         break;
       }
       case 'EVT_FORCE':
+        this.noteForceCount((event.values as { forces: number }).forces);
         this.events.onForcesMayHaveChanged?.();
         break;
       case 'EVT_SESSION_END':
@@ -291,35 +292,32 @@ export class FramedSerialAdapter extends SerialAdapter {
   /** How long the session of the device may go without a request of this link: less than its 30 s idle end. */
   sessionKeepaliveMs = 10_000;
   private lastRequestAt = 0;
-  private keepaliveTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly keepaliveTimer = createBackgroundTimer();
 
   private stopKeepalive(): void {
-    if (this.keepaliveTimer !== null) {
-      clearTimeout(this.keepaliveTimer);
-      this.keepaliveTimer = null;
-    }
+    this.keepaliveTimer.cancel();
+  }
+
+  private disposeKeepalive(): void {
+    this.keepaliveTimer.dispose();
   }
 
   private scheduleKeepalive(): void {
     this.stopKeepalive();
     if (!this.link || this.link.session === null) return;
     const wait = Math.max(0, this.sessionKeepaliveMs - (Date.now() - this.lastRequestAt));
-    this.keepaliveTimer = setTimeout(() => {
-      this.keepaliveTimer = null;
+    this.keepaliveTimer.schedule(wait, () => {
       void this.sendKeepalive();
-    }, wait);
-    this.keepaliveTimer.unref?.();
+    });
   }
 
   private async sendKeepalive(): Promise<void> {
     const link = this.link;
     if (!link || link.session === null) return;
     if (this.commandBusy()) {
-      this.keepaliveTimer = setTimeout(() => {
-        this.keepaliveTimer = null;
+      this.keepaliveTimer.schedule(200, () => {
         void this.sendKeepalive();
-      }, 200);
-      this.keepaliveTimer.unref?.();
+      });
       return;
     }
     if (Date.now() - this.lastRequestAt < this.sessionKeepaliveMs) {
@@ -327,10 +325,11 @@ export class FramedSerialAdapter extends SerialAdapter {
       return;
     }
     try {
-      await this.ask((current) => this.linkRequest(current, 'STATUS', {}));
+      await this.ask((current) => this.linkRequest(current, 'KEEPALIVE', {}));
     } catch (error) {
-      // A STATUS that says the session is gone means the board may have released its forces.
-      if (error instanceof LinkError && error.errorName === 'NO_SESSION') this.events.onForcesMayHaveChanged?.();
+      // The answer that says the session is gone has already cleared the session (DeviceLink.request).
+      if (error instanceof LinkError && (error.errorName === 'NO_SESSION' || error.errorName === 'AUTH_REQUIRED'))
+        this.events.onForcesMayHaveChanged?.();
     } finally {
       this.scheduleKeepalive();
     }
@@ -358,18 +357,14 @@ export class FramedSerialAdapter extends SerialAdapter {
     return this.withCommandMutex(() => run(link), options);
   }
 
-  private async ensureSession(
-    link: DeviceLink,
-    options: { skipForceLook?: boolean; emptiesForces?: boolean } = {},
-  ): Promise<void> {
+  private async ensureSession(link: DeviceLink, options: { skipForceLook?: boolean; emptiesForces?: boolean } = {}): Promise<void> {
     if (link.session !== null) return;
-    if (!options.skipForceLook) {
+    if (!options.skipForceLook && !options.emptiesForces) {
       const listed = await this.linkRequest(link, 'FORCE_LIST', {});
-      if (listed.count > 0 && !options.emptiesForces) {
-        const message = t(
-          listed.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other',
-          { count: listed.count },
-        );
+      if (listed.count > 0) {
+        const message = t(listed.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other', {
+          count: listed.count,
+        });
         throw new BoardStillForcesError(listed.count, message);
       }
     }
@@ -472,9 +467,9 @@ export class FramedSerialAdapter extends SerialAdapter {
     await this.changing((link) => this.linkRequest(link, 'FORCE_CLEAR_ALL', {}), { dangerous: true, emptiesForces: true });
   }
 
-  override async listForcedValues(): Promise<WatchForceEntry[]> {
-    if (!this.link) return super.listForcedValues();
-    const answer = await this.ask((link) => this.linkRequest(link, 'FORCE_LIST', {}));
+  protected override async readForcedValues(): Promise<WatchForceEntry[]> {
+    if (!this.link) return super.readForcedValues();
+    const answer = await this.ask((current) => this.linkRequest(current, 'FORCE_LIST', {}));
     const entries: WatchForceEntry[] = [];
     const view = new DataView(answer.entries.buffer, answer.entries.byteOffset, answer.entries.byteLength);
     let offset = 0;
@@ -496,6 +491,25 @@ export class FramedSerialAdapter extends SerialAdapter {
       offset += 4 + size;
     }
     return entries;
+  }
+
+  override async getRuntimeSnapshot(): Promise<RuntimeSnapshot> {
+    if (!this.link) return super.getRuntimeSnapshot();
+    if (!this._connected) throw new Error('Not connected');
+    const answer = await this.ask((link) => this.linkRequest(link, 'STATUS', {}));
+    const countChanged = this.noteForceCount(answer.forces);
+    const forceEntries = await this.readForcedValues();
+    const listChanged = this.noteForces(forceEntries, false);
+    if (countChanged || listChanged) this.events.onForcesMayHaveChanged?.();
+    const status: StatusInfo = {
+      state: vmStateOf(answer.state),
+      uptime_ms: answer.uptime_ms,
+      stats: { cycles: answer.cycles, overruns: answer.overruns, program_size: answer.program_size },
+      ...(answer.fault !== 0 ? { fault: { reason: 'unknown', task_id: null } } : {}),
+    };
+    const snapshot = normalizeSerialRuntimeSnapshot(status, forceEntries);
+    this.events.onRuntimeSnapshot?.(snapshot);
+    return snapshot;
   }
 
   override async setIPI(offset: number, value: number): Promise<void> {

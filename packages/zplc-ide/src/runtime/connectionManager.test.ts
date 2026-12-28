@@ -527,11 +527,17 @@ describe('ConnectionManager lifecycle', () => {
       _readerTask: null,
       port: { close: async () => undefined },
     } as unknown as SerialConnection;
+    let machine = 'idle';
     const type = shellLine(
       (text) => (connection._rxBuffer += text),
       (line, reply) => {
-        if (line === 'zplc start') reply('OK: Scheduler started\r\n');
-        else if (line === 'zplc status --json') reply('{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n');
+        if (line === 'zplc start') {
+          machine = 'running';
+          reply('OK: Scheduler started\r\n');
+        } else if (line === 'zplc stop') {
+          machine = 'idle';
+          reply('OK: Scheduler stopped\r\n');
+        } else if (line === 'zplc status --json') reply(`{"state":"${machine}","uptime_ms":1,"stats":{"cycles":1}}\r\n`);
       },
     );
     connection.writer = {
@@ -552,10 +558,99 @@ describe('ConnectionManager lifecycle', () => {
     const end = Date.now() + 2000;
     while (!states.includes('running') && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
     expect(states).toContain('running');
+    expect(adapter.state).toBe('running');
     expect(connection._rxBuffer).toContain('OK: Scheduler started');
     expect(connection._rxBuffer).not.toContain('zplc status --json');
     expect(connection._rxBuffer).not.toContain('"state"');
+    await manager.sendRaw('zplc stop\r\n');
+    const stopEnd = Date.now() + 2000;
+    while (!states.includes('idle') && Date.now() < stopEnd) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(states.at(-1)).toBe('idle');
+    expect(adapter.state).toBe('idle');
     await manager.disconnect();
+  });
+
+  it('sends the spoil line before the status read of the Terminal', async () => {
+    const writes: string[] = [];
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      _dataListeners: new Set(),
+      _reader: null,
+      _readerTask: null,
+      port: { close: async () => undefined },
+    } as unknown as SerialConnection;
+    const type = shellLine(
+      (text) => (connection._rxBuffer += text),
+      (line, reply) => {
+        if (line === 'zplc status --json') reply('{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n');
+      },
+    );
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        const text = new TextDecoder().decode(data);
+        writes.push(text);
+        type(text);
+      },
+      releaseLock: () => undefined,
+    } as unknown as SerialConnection['writer'];
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    const status = await adapter.readStatusAfterTerminalLine(2000);
+    expect(status?.state).toBe('running');
+    const spoil = writes.findIndex((text) => text.includes('\x15\x15zzz"'));
+    const statusWrite = writes.findIndex((text) => text.includes('zplc status --json'));
+    expect(spoil).toBeGreaterThanOrEqual(0);
+    expect(spoil).toBeLessThan(statusWrite);
+  });
+
+  it('puts back the answer of the person that came after the wait, before the echo of the status read', async () => {
+    const writes: string[] = [];
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          writes.push(text);
+          if (text.includes('zplc config save')) return;
+          if (text.includes('zplc status --json')) {
+            timer = setTimeout(() => {
+              connection._rxBuffer +=
+                'zplc config save\r\nOK: Config saved\r\n' +
+                '\x1b[J\x1b[Jzzz"\r\nnot terminated: "\r\n\x1b[1;32mzplc:~$ \x1b[m' +
+                'zplc status --json\r\n{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n' +
+                '\x1b[1;32mzplc:~$ \x1b[m';
+            }, 20);
+          }
+        },
+      },
+    } as unknown as SerialConnection;
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    try {
+      await adapter.sendRaw('zplc config save\r\n');
+      const status = await adapter.readStatusAfterTerminalLine(2000);
+      expect(status?.state).toBe('running');
+      expect(adapter.state).toBe('running');
+      expect(connection._rxBuffer).toContain('OK: Config saved');
+      expect(connection._rxBuffer).not.toContain('zplc status --json');
+      expect(connection._rxBuffer).not.toContain('"state"');
+      expect(connection._rxBuffer).not.toContain('not terminated');
+      const spoil = writes.findIndex((text) => text.includes('\x15\x15zzz"'));
+      const statusWrite = writes.findIndex((text) => text.includes('zplc status --json'));
+      expect(spoil).toBeGreaterThanOrEqual(0);
+      expect(spoil).toBeLessThan(statusWrite);
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
   });
 
   it('does not publish an in-flight poll after passthrough is enabled', async () => {

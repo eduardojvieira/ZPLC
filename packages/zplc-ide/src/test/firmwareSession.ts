@@ -120,6 +120,36 @@ describe('a session with the real firmware on native_sim, not a physical board',
     await adapter.disconnect();
   });
 
+  it('force: a deploy on a board that still holds old forces passes and clears them', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const first = new FramedSerialAdapter();
+    first.disableAutoPolling = true;
+    await first.connect();
+    expect(first.framed).toBe(true);
+    await first.loadProgram(
+      compiled('Lamp := TRUE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    await first.forceValue(0x1000, new Uint8Array([0]));
+    board.unplug();
+    await until('ZPLC sees the cable out', () => !first.connected);
+    plugIn(board.port);
+    const second = new FramedSerialAdapter();
+    second.disableAutoPolling = true;
+    await second.connect();
+    expect(second.framed).toBe(true);
+    await second.loadProgram(
+      compiled('Lamp := FALSE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    expect(await second.listForcedValues()).toEqual([]);
+    await second.disconnect();
+  });
+
   it('force: after a lost link the board still holds its forces, and a new force is refused until they are released', async () => {
     folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
     board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
