@@ -510,7 +510,7 @@ describe('PL-11 a manipulator in its scene', () => {
 
   // At x 1.7 the head hit it, and at 1.85 a box set down at the end of X stood on its foot. Each axis is straight, so what a piece sweeps
   // is the box round its places at the eight corners.
-  it('three-axis-palletizing: the stack light stands 50 mm or more out of the whole stroke of the head, and of a box that it holds', async () => {
+  it('three-axis-palletizing: the stack light stands 50 mm out of the whole stroke of the head and of a box it holds', async () => {
     const { others, stops, at, drawn } = await inScene('three-axis-palletizing');
     const swept = new Map<string, Box>();
     const sweep = (slot: string, box: Box) => {
