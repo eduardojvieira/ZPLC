@@ -18,7 +18,7 @@ import type { LessonMisfit } from '../../shared/lessonMisfit';
 import type { LocatedFault } from '../../shared/programFault';
 import { workspaceFailure, type WorkspaceRefusal } from '../../shared/workspaceRefusal';
 import type { LearnLessonGrade } from '../components/learnLesson';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from './lessonCatalog';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { runCommand } from '../commands/bus';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';

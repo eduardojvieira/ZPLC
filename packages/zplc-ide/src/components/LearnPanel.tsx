@@ -1,6 +1,6 @@
 import { BookOpen, Copy, FlaskConical, Info, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX, lessonHasReading } from '../learn/lessonCatalog';
 import { buildCourseView, trackSupport } from '../learn/course';
 import { useLearnUi } from '../learn/learnUi';
 import { useLearnProgress } from '../learn/progressState';
@@ -150,8 +150,25 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
         : '';
   // The manifest names the reference solution as `src/<file>`; the example loader keys files by their name under src.
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
-  const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
   const solutionShown = progress?.lessons[lesson.id]?.solutionShown === true || shownHere.has(lesson.id);
+  const solutionKey =
+    solutionShown && !hideSolutions && /\.(st|il)$/i.test(solutionFile) ? `${lesson.referenceExampleId}:${solutionFile}` : null;
+  const [solution, setSolution] = useState<{ key: string; text: string | null } | null>(null);
+  const solutionText = solution?.key === solutionKey ? solution.text : null;
+  useEffect(() => {
+    let cancelled = false;
+    if (!solutionKey) return undefined;
+    void getFileContent(lesson.referenceExampleId, solutionFile)
+      .then((text) => {
+        if (!cancelled) setSolution({ key: solutionKey, text });
+      })
+      .catch(() => {
+        if (!cancelled) setSolution({ key: solutionKey, text: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [solutionKey, lesson.referenceExampleId, solutionFile]);
   const testsLabel = t('learn.openTests');
   const masteryCopy = mastered.has(lesson.id) ? t('learn.completed') : t('learn.notCompleted');
   // A run on a board is labelled apart from the course pass, which is graded in simulation (LRN-024).
@@ -385,7 +402,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
                 {starting ? t('learn.workspacePreparing') : t('learn.openWorkspace')}
               </Button>
             )}
-            {lessonEntry?.reading && (
+            {lessonEntry && lessonHasReading(lessonEntry) && (
               <Button variant="secondary" size="sm" data-learn-read-again onClick={() => useLearnUi.getState().openReading(lesson.id)}>
                 <BookOpen size={14} aria-hidden="true" />
                 {t('learnReading.view.readAgain')}

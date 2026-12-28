@@ -4,7 +4,7 @@
  * opens the shell as it was, and the progress says which lesson to continue.
  */
 import { create } from 'zustand';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX, lessonHasReading } from './lessonCatalog';
 import { useIDEStore } from '../store/useIDEStore';
 import { useShellLayout } from '../store/useShellLayout';
 import { writeProjectConfig } from '../utils/fileSystem';
@@ -106,7 +106,7 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
         selected: id,
         stage: null,
         homeOpen: false,
-        reading: entry.reading ? id : null,
+        reading: lessonHasReading(entry) ? id : null,
         workspace: { lessonId: id, session: useIDEStore.getState().projectSession },
       });
       useShellLayout.getState().showActivity('learn');
@@ -118,18 +118,23 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
   workspace: null,
   async restoreLesson(id) {
     const entry = LESSON_INDEX.lessons.find((lesson) => lesson.id === id);
+    if (!entry) return false;
+    let loaded: Awaited<ReturnType<typeof loadProject>> = null;
+    let assets: Awaited<ReturnType<typeof loadProjectAssets>> = null;
+    try {
+      [loaded, assets] = await Promise.all([loadProject(entry.starter.project), loadProjectAssets(entry.starter.project)]);
+    } catch {
+      return false;
+    }
     const { workspace } = get();
     const store = useIDEStore.getState();
     const managed = managedWorkspaces();
     const recentId = memory.get(id);
-    const loaded = entry ? loadProject(entry.starter.project) : null;
-    const assets = entry ? loadProjectAssets(entry.starter.project) : null;
     // The starter's project file without its `$schema`, as the copy of a new workspace writes it.
     const portable: Record<string, unknown> | null = loaded ? { ...loaded.zplcConfig } : null;
     if (portable) delete portable.$schema;
     const parsed = portable ? parseAndMigrateProject(portable) : null;
     if (
-      !entry ||
       !workspace ||
       workspace.lessonId !== id ||
       workspace.session !== store.projectSession ||

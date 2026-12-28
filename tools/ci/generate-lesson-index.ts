@@ -1,6 +1,7 @@
 // Generates the one index of lessons (LRN-028) from the lesson packages (LRN-027).
 //
-//   bun tools/ci/generate-lesson-index.ts                  write packages/zplc-ide/src/generated/lessonIndex.ts and lessonIndex.json
+//   bun tools/ci/generate-lesson-index.ts                  write packages/zplc-ide/src/generated/lessonIndex.{ts,json} and the
+//                                                          start catalog, content and id files the application reads
 //   bun tools/ci/generate-lesson-index.ts --check          fail when those files are not what the packages produce
 //   bun tools/ci/generate-lesson-index.ts --update-hashes  after editing a package: pin the new hash of a changed
 //                                                          scenario, and raise by one the version of every lesson whose
@@ -19,6 +20,9 @@ import {
   loadLessonPackages,
   renderIndexData,
   renderIndexModule,
+  renderLessonCatalogData,
+  renderLessonContentData,
+  renderLessonIdsModule,
   scenarioHash,
   validateCourse,
 } from '../../packages/zplc-ide/src/learn/lessonPackageFiles';
@@ -26,6 +30,9 @@ import {
 const ROOT = resolve(import.meta.dir, '../..');
 export const INDEX_FILE = join(ROOT, 'packages/zplc-ide/src/generated/lessonIndex.ts');
 export const INDEX_DATA_FILE = join(ROOT, 'packages/zplc-ide/src/generated/lessonIndex.json');
+export const IDS_FILE = join(ROOT, 'packages/zplc-ide/src/generated/lessonIds.ts');
+export const CATALOG_FILE = join(ROOT, 'packages/zplc-ide/src/generated/lessonCatalog.json');
+export const CONTENT_FILE = join(ROOT, 'packages/zplc-ide/src/generated/lessonContent.json');
 
 /** An index entry without its version, the way two entries are compared for a change a learner can see. */
 const content = (entry: { version?: number; hardware?: unknown }): string =>
@@ -72,22 +79,36 @@ export function updateHashes(lessonsDirectory = LESSONS_DIRECTORY): string[] {
   return changed.sort();
 }
 
-/** The problems of the packages and the text the two index files must hold. */
-export function generate(lessonsDirectory = LESSONS_DIRECTORY): { problems: string[]; source: string; data: string } {
+/** The problems of the packages and the text the generated files must hold. */
+export function generate(lessonsDirectory = LESSONS_DIRECTORY): {
+  problems: string[];
+  source: string;
+  data: string;
+  ids: string;
+  catalog: string;
+  content: string;
+} {
   const loaded = loadLessonPackages(lessonsDirectory);
   const { course, problems: courseProblems } = loadCourse(lessonsDirectory);
   const problems = [...loaded.problems, ...courseProblems, ...validateCourse(loaded.packages, course)];
-  if (!course) return { problems, source: '', data: '' };
+  if (!course) return { problems, source: '', data: '', ids: '', catalog: '', content: '' };
   const built = buildIndex(loaded.packages, course);
   problems.push(...built.problems);
-  return { problems, source: renderIndexModule(built.index), data: renderIndexData(built.index) };
+  return {
+    problems,
+    source: renderIndexModule(built.index),
+    data: renderIndexData(built.index),
+    ids: renderLessonIdsModule(built.index),
+    catalog: renderLessonCatalogData(built.index),
+    content: renderLessonContentData(built.index),
+  };
 }
 
 function main(): number {
   const { values } = parseArgs({ options: { check: { type: 'boolean' }, 'update-hashes': { type: 'boolean' } }, strict: true });
   if (values['update-hashes'])
     for (const id of updateHashes()) console.log(`raised the version of ${id} (a new scenario hash or a changed content)`);
-  const { problems, source, data } = generate();
+  const { problems, source, data, ids, catalog, content } = generate();
   if (problems.length > 0) {
     for (const problem of problems) console.error(`lesson packages: ${problem}`);
     return 1;
@@ -95,6 +116,9 @@ function main(): number {
   const files = [
     [INDEX_FILE, source],
     [INDEX_DATA_FILE, data],
+    [IDS_FILE, ids],
+    [CATALOG_FILE, catalog],
+    [CONTENT_FILE, content],
   ] as const;
   const stale = files.filter(([path, text]) => !existsSync(path) || readFileSync(path, 'utf8') !== text);
   if (values.check) {

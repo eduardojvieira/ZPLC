@@ -4,7 +4,7 @@
  * index's, unchanged.
  */
 import { useEffect, useRef, useState } from 'react';
-import { LESSON_INDEX } from '../../generated/lessonIndex';
+import { LESSON_INDEX, lessonHasReading } from '../../learn/lessonCatalog';
 import { buildCourseView, trackSupport } from '../../learn/course';
 import { useLearnUi } from '../../learn/learnUi';
 import { useLearnProgress } from '../../learn/progressState';
@@ -168,8 +168,25 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     await useLearnUi.getState().startLesson(id);
   };
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
-  const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
   const solutionShown = progress?.lessons[lesson.id]?.solutionShown === true || shownHere.has(lesson.id);
+  const solutionKey =
+    solutionShown && !hideSolutions && /\.(st|il)$/i.test(solutionFile) ? `${lesson.referenceExampleId}:${solutionFile}` : null;
+  const [solution, setSolution] = useState<{ key: string; text: string | null } | null>(null);
+  const solutionText = solution?.key === solutionKey ? solution.text : null;
+  useEffect(() => {
+    let cancelled = false;
+    if (!solutionKey) return undefined;
+    void getFileContent(lesson.referenceExampleId, solutionFile)
+      .then((text) => {
+        if (!cancelled) setSolution({ key: solutionKey, text });
+      })
+      .catch(() => {
+        if (!cancelled) setSolution({ key: solutionKey, text: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [solutionKey, lesson.referenceExampleId, solutionFile]);
   const masteryCopy = mastered.has(lesson.id) ? t('learn.completed') : t('learn.notCompleted');
   const passedOnHardware = progress?.lessons[lesson.id]?.hardware != null;
   const hardwareCopy = passedOnHardware
@@ -406,7 +423,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
         onOpenTests={() => setActiveConsoleTab('tests')}
         resetRef={resetButton}
         reset={{ enabled: workspaceOpen, working: resetStatus === 'working', onReset: () => setConfirm('reset') }}
-        onReadAgain={lessonEntry?.reading ? () => useLearnUi.getState().openReading(lesson.id) : null}
+        onReadAgain={lessonEntry && lessonHasReading(lessonEntry) ? () => useLearnUi.getState().openReading(lesson.id) : null}
         next={
           nextLesson
             ? { title: nextLesson.title, disabled: nextLesson.state === 'locked' || starting, onNext: () => void startNext(nextLesson.id) }

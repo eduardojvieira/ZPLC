@@ -20,6 +20,7 @@ import { LearnHome } from './components/LearnHome';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { NewProjectDialog } from './components/NewProjectDialog';
 import { useLearnUi } from './learn/learnUi';
+import { loadLessonContent } from './learn/lessonCatalog';
 import { useProjectTitle } from './learn/useProjectTitle';
 import { CloseGuard } from './components/CloseGuard';
 import { SerialPortChooser } from './components/SerialPortChooser';
@@ -66,7 +67,12 @@ let workbenchParts: Promise<WorkbenchParts> | null = null;
  * settings. The three come together so that the resizable group mounts with all of its panels, as it always did.
  */
 function loadWorkbench(): Promise<WorkbenchParts> {
-  workbenchParts ??= Promise.all([import('./components/Toolbar'), import('./components/EditorArea'), import('./components/Console')])
+  workbenchParts ??= Promise.all([
+    import('./components/Toolbar'),
+    import('./components/EditorArea'),
+    import('./components/Console'),
+    loadLessonContent(),
+  ])
     .then(([toolbar, editor, panels]) => ({ Toolbar: toolbar.Toolbar, EditorArea: editor.EditorArea, Console: panels.Console }))
     .catch((error: unknown) => {
       workbenchParts = null;

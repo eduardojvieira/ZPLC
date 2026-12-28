@@ -7,7 +7,7 @@
  */
 import { BookOpen } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import { useT } from '../i18n';
 import { buildCourseView } from '../learn/course';
 import { useLearnUi } from '../learn/learnUi';

@@ -880,6 +880,8 @@ export interface LessonIndexEntry {
   text: Readonly<Record<LessonLocale, LessonTextExpanded>>;
   /** The reading page (LRN-039, LRN-042); absent for a lesson that has none. */
   reading?: LessonReading;
+  /** Set in the start catalog, where the reading page itself is in the chunk loaded on use. */
+  hasReading?: boolean;
 }
 
 /** The generated index: every lesson, and the course (tracks and modules in order) the lessons are placed in (LRN-005). */

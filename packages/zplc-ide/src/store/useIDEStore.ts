@@ -487,8 +487,15 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       get().reportProjectOpenProblem('error', t('store.open.noFolders'));
       return false;
     }
-    const loaded = loadProject(projectId);
-    const assets = loadProjectAssets(projectId);
+    let loaded: Awaited<ReturnType<typeof loadProject>> = null;
+    let assets: Awaited<ReturnType<typeof loadProjectAssets>> = null;
+    try {
+      [loaded, assets] = await Promise.all([loadProject(projectId), loadProjectAssets(projectId)]);
+    } catch {
+      loaded = null;
+      assets = null;
+    }
+    if (!isCurrent()) return false;
     if (!loaded || !assets) {
       get().reportProjectOpenProblem('error', t('store.open.exampleMissing', { project: projectId }));
       return false;

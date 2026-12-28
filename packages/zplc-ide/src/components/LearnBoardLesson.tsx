@@ -7,7 +7,7 @@ import { Suspense, lazy, useRef, type ReactNode } from 'react';
 import type { LearnerKit } from '../boards/wiring/kit';
 import { renderWiringSvg, wiringCard } from '../boards/wiring/render';
 import { channelOf, partsFor, type WiringBoard, type WiringFile, type WiringLocale } from '../boards/wiring/wiring';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import { useT } from '../i18n';
 import { useLearnBoard, type LearnerBoard } from '../learn/learnBoard';
 import { LEARNER_KIT, ideIdOf, learnerBoardOf } from '../learn/learnerBoards';

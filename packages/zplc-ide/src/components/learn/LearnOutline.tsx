@@ -9,7 +9,7 @@
  */
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, Lock, type LucideIcon } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { LESSON_INDEX } from '../../generated/lessonIndex';
+import { LESSON_INDEX, lessonHasReading } from '../../learn/lessonCatalog';
 import { buildCourseView, type LessonState } from '../../learn/course';
 import { useLearnUi } from '../../learn/learnUi';
 import type { LessonIndex } from '../../learn/lessonPackage';
@@ -69,7 +69,7 @@ export function LearnOutline({ index = LESSON_INDEX }: { index?: LessonIndex }) 
     }
     const id = row.lessonId!;
     const ui = useLearnUi.getState();
-    if (index.lessons.find((lesson) => lesson.id === id)?.reading) {
+    if (lessonHasReading(index.lessons.find((lesson) => lesson.id === id) ?? {})) {
       ui.select(id);
       ui.openReading(id);
     } else if (!ui.starting) void ui.startLesson(id);
