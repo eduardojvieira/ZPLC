@@ -76,6 +76,28 @@ describe('N6 the plant and a board that holds another program', () => {
     view.unmount();
   });
 
+  it('says the board holds another program after a build that was not deployed, when it answered other for that build', async () => {
+    const adapter = setup('current');
+    const buildB = compileSingleFileWithTask(
+      'PROGRAM Main\nVAR Start AT %I0.2 : BOOL; Lamp AT %Q0.0 : BOOL; END_VAR\nLamp := Start;\nEND_PROGRAM',
+      'ST',
+      { sourceRef: 'src/main.st', programName: 'Main' },
+    ).debugMap!;
+    useBoardProgram.getState().recordBuild({ compilerRunId: 2, debugMap: buildB });
+    useBoardProgram.getState().recordHeld(adapter, 2, buildB, 'other');
+    let offer: ReturnType<typeof useBoardPlantIo> | undefined;
+    function Probe() {
+      offer = useBoardPlantIo({ core, map: plantMap, ioMap, idle: true, visible: true }, deps());
+      return <PlantIoMode boardConnected={offer.available} {...(offer.blocked ? { blocked: offer.blocked } : {})} />;
+    }
+    const view = dom.render(<Probe />);
+    await dom.settle();
+    expect(offer?.available).toBe(false);
+    expect(offer?.blocked).toContain(dom.t('plant.ioMode.boardOther'));
+    expect(offer?.blocked).not.toContain(dom.t('plant.ioMode.boardUnknown'));
+    view.unmount();
+  });
+
   it('refuses the start when the build is no longer known to be on the board', async () => {
     setup('current');
     const create = mock(() => {

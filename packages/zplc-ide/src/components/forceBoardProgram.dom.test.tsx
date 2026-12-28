@@ -10,7 +10,7 @@ const dom = await setupDom();
 await stubProjectLoader();
 const { compileSingleFileWithTask } = await import('../compiler');
 const { useIDEStore } = await import('../store/useIDEStore');
-const { useBoardProgram } = await import('../store/boardProgram');
+const { boardMapProblem, useBoardProgram } = await import('../store/boardProgram');
 const { useDebugControllerForces } = await import('../hooks/useDebugControllerForces');
 const { BoardProgramMismatchError } = await import('../hooks/boardForceGuard');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
@@ -136,6 +136,26 @@ describe('S2 a force by name on a board that does not hold the build of the debu
     dom.screen.getByRole('cell', { name: 'Test' }).closest('tr');
     expect(es('panel.watch.forceHint.otherProgram')).toContain('Cargue');
     expect(es('panel.watch.forceHint.otherProgram')).not.toBe(dom.t('panel.watch.forceHint.otherProgram'));
+  });
+
+  it('says the board holds another program after a build that was not deployed, when it answered other for that build', async () => {
+    const buildA = DEBUG_MAP;
+    const buildB = compileSingleFileWithTask(
+      'PROGRAM Main\nVAR Test AT %Q0.1 : BOOL; END_VAR\nTest := FALSE;\nEND_PROGRAM',
+      'ST',
+      { sourceRef: 'src/main.st', programName: 'Main' },
+    ).debugMap;
+    useBoardProgram.setState({ buildEpoch: 0 });
+    useBoardProgram.getState().recordBuild({ compilerRunId: 7, debugMap: buildA });
+    const deploy = useBoardProgram.getState().beginDeploy(adapter);
+    useBoardProgram.getState().finishDeploy(deploy, adapter, buildA);
+    useBoardProgram.getState().recordBuild({ compilerRunId: 8, debugMap: buildB });
+    useBoardProgram.getState().recordHeld(adapter, 8, buildB, 'other');
+    expect(boardMapProblem(useBoardProgram.getState(), adapter, buildA)).toBe('other');
+    dom.render(<Bench />);
+    expect(box().disabled).toBe(true);
+    expect(document.body.textContent).toContain(dom.t('panel.watch.forceHint.otherProgram'));
+    expect(document.body.textContent).not.toContain(dom.t('panel.watch.forceHint.unknownProgram'));
   });
 
   it('refuses the call itself, for every caller, when the board is not known to hold the build of the map', async () => {

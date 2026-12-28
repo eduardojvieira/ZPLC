@@ -113,7 +113,7 @@ export function boardMapProblem(
   if (!adapter || adapter.type !== 'serial' || debugMap === null) return 'unknown';
   if (boardMapHeld(state, adapter, debugMap)) return null;
   const told = state.told;
-  if (told?.adapter === adapter && told.epoch === state.buildEpoch && sameDebugMap(told.debugMap, debugMap)) {
+  if (told?.adapter === adapter && told.epoch === state.buildEpoch) {
     if (told.held === 'other' || told.held === 'none') return 'other';
     if (told.held === 'untold') return told.silent ? 'silent' : 'unknown';
   }
