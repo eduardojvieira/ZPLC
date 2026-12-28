@@ -16,32 +16,32 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, siga una caja: recorre la cinta de entrada hasta el elevador A, A sube con su superficie detenida, pasa la caja a la cinta de transferencia del nivel 2 y baja; B hace lo mismo un nivel más arriba y entrega la caja a la cinta de salida.",
       "checkpoint": "La cinta de cada elevador está detenida mientras el elevador se mueve, la cinta de transferencia se detiene cuando EyeMid ve una caja, y Green se enciende cuando la quinta caja, soltada a los 50 s de la ejecución, llega a EyeTop."
     },
     {
       "key": "edit",
-      "title": "Editar",
-      "body": "Haga que el elevador B lleve las cajas desde la cinta de transferencia hasta el nivel 3 mientras el elevador A sigue trabajando, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial hace funcionar solo el elevador A, así que las cajas se acumulan en la cinta de transferencia y ninguna llega al depósito.",
+      "title": "Edite",
+      "body": "Haga que el elevador B lleve las cajas desde la cinta de transferencia hasta el nivel 3 mientras el elevador A sigue trabajando, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial hace funcionar solo el elevador A, así que las cajas se acumulan en la cinta de transferencia y ninguna llega al contenedor.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las cinco cajas entregadas en el contenedor del nivel superior, ninguna caída, y la luz verde encendida al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe ambos elevadores en la {{ui:plant.panel.view3d}}: a ratos se mueven a la vez, y la cinta de transferencia del nivel 2 es el único componente que usan los dos.",
       "checkpoint": "Se ve a ambos elevadores moverse a la vez durante un rato, las cajas llegan a la cinta de salida una tras otra, y no cae ninguna caja."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
-      "body": "La aserción AT prueba que exactamente cinco cajas llegaron al depósito superior y que Green está encendida al final y la aserción ALWAYS prueba que no cayó ninguna caja.",
+      "title": "Reflexione",
+      "body": "La aserción AT prueba que exactamente cinco cajas llegaron al contenedor superior y que Green está encendida al final y la aserción ALWAYS prueba que no cayó ninguna caja.",
       "checkpoint": "La calificación no puede ver el orden de los pasos de cada elevador ni si un elevador se movió con su superficie en marcha; solo ve qué llegó y qué cayó."
     }
   ],
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El proyecto inicial hace funcionar solo el elevador A, así que las cajas se acumulan en la cinta de transferencia y ninguna llega al depósito."
+    "El proyecto inicial hace funcionar solo el elevador A, así que las cajas se acumulan en la cinta de transferencia y ninguna llega al contenedor."
   ]
 }

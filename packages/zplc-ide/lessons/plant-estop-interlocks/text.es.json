@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, siga el paro: a los 15,5 s se pulsa el paro de emergencia mientras un elevador puede estar en movimiento; la línea debe detenerse, seguir detenida cuando se pulsa Start a los 16,2 s con el paro todavía pulsado, seguir detenida cuando se suelta el pulsador a los 17 s, y volver a funcionar solo tras la pulsación de Start a los 17,5 s. A los 28,1 s, con los dos elevadores en movimiento, el paro se pulsa otra vez, y Start llega a los 29,5 s.",
       "checkpoint": "Red encendida y todas las salidas apagadas a los 16 s, y también mientras se pulsa Start a los 16,2 s; todavía detenida a los 17,3 s; Red apagada y la línea en marcha otra vez tras Start."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial ignora el paro de emergencia: a los 16 s, con el paro pulsado, la línea sigue funcionando y Red sigue apagada. Mientras EStopOk sea FALSE, todas las salidas deben estar apagadas y Red encendida; tras soltar el pulsador la línea debe seguir detenida y volver a funcionar solo con una nueva pulsación de Start.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la luz roja y los movimientos desde cada uno de los dos paros hasta el Start que sigue, también mientras se pulsa Start durante el primero, la línea otra vez en marcha después de Start, una caja entregada al final y ninguna caja caída."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe cómo la luz de la torre se pone roja y las cintas y los elevadores se detienen cuando el escenario pulsa el paro de emergencia, y vuelven a funcionar tras Start.",
       "checkpoint": "Red sigue encendida después de soltar hasta Start, y las salidas caen en el mismo ciclo que EStopOk."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "Las aserciones AT fijan el paro a los 16 s, el paro mantenido a los 17,3 s y Red apagada a los 18 s, y dos aserciones FOR miran todas las salidas y Red desde cada paro hasta justo antes del Start siguiente; los enclavamientos que ya estaban en el programa siguen una sola idea: un movimiento que ahora sería peligroso se rechaza, lo pida quien lo pida.",
       "checkpoint": "Este paro es solo lo que el programa hace con la señal EStopOk: no es un circuito de paro de emergencia y no da tiempo de parada. La calificación no puede ver un elevador que sigue subiendo un poco después del paro."
     }

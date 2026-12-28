@@ -2,7 +2,7 @@
 
 Esta estación reúne piezas en un cajón. Un cajón vacío llega por una cinta, un elevador lo sube a la altura de un alimentador, las piezas se echan dentro de él una por una, y el cajón lleno se baja y sale por una segunda cinta. Las plantas reales llenan cajones y bandejas así antes de que la máquina siguiente se los lleve.
 
-![La escena del apilado con elevador vista de frente. Una cinta transportadora va desde la izquierda hasta el centro, donde un elevador se alza dentro de un bastidor; sobre el elevador una cinta alimentadora corre hacia el fondo de la escena; una segunda cinta sale del elevador hacia la derecha y termina en un depósito abierto para el cajón. Se señalan el pulsador de inicio, tres sensores, una torre de luces y los dos emisores de piezas. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena del apilado con elevador vista de frente. Una cinta transportadora va desde la izquierda hasta el centro, donde un elevador se alza dentro de un bastidor; sobre el elevador una cinta alimentadora corre hacia el fondo de la escena; una segunda cinta sale del elevador hacia la derecha y termina en un contenedor abierto para el cajón. Se señalan el pulsador de inicio, tres sensores, una torre de luces y los dos emisores de piezas. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
 La estación tiene doce componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
@@ -133,7 +133,7 @@ Esta máquina no tiene elevador ni cajón, y un tornillo se cuenta cuando llega 
 - No poner a cero un conteo cuando empieza un trabajo nuevo. Una variable conserva su valor entre ciclos de escaneo, así que un conteo pasa de una bolsa a la siguiente.
 
 > [!NOTE]
-> La calificación cuenta las piezas que reposan en el cajón, cinco al mismo tiempo, y ve que el cajón llegó a su depósito. El texto de hechos muestra ese mismo conteo mientras usted observa.
+> La calificación cuenta las piezas que reposan en el cajón, cinco al mismo tiempo, y ve que el cajón llegó a su contenedor. El texto de hechos muestra ese mismo conteo mientras usted observa.
 
 ## Compruébelo usted
 

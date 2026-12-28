@@ -247,6 +247,46 @@ const KIT_PAGES = {
   es: join(DOCS, 'i18n/es/docusaurus-plugin-content-docs/current/reference/learner-kits'),
 };
 
+describe('WS-13, WS-14, WS-16, WS-18 and CS-17 keep the Spanish words of the course', () => {
+  it('WS-16 every Spanish stage title is in the usted form, not an infinitive', () => {
+    const infinitive = packages.flatMap((lesson) =>
+      lesson.texts.es.stages
+        .filter((stage) => stage.key !== 'evidence' && /(?:ar|er|ir)$/i.test(stage.title.trim()))
+        .map((stage) => `${lesson.id} ${stage.key}: ${stage.title}`),
+    );
+    expect(infinitive).toEqual([]);
+  });
+
+  it('WS-13, WS-14, WS-18 and CS-17 the Spanish lesson texts use one word for each thing and a decimal comma', () => {
+    const wrong: string[] = [];
+    const check = (at: string, text: string, pattern: RegExp) => {
+      if (pattern.test(text)) wrong.push(`${at}: ${text.match(pattern)![0]}`);
+    };
+    for (const lesson of packages) {
+      const text = lesson.texts.es;
+      const strings = readable(text).join('\n') + (lesson.reading ? `\n${lesson.reading.es}` : '');
+      check(`${lesson.id} text`, strings, /\bpreselecci[oó]n\b/i);
+      check(`${lesson.id} text`, strings, /`INT` bruto|\bINT bruto\b/i);
+      check(`${lesson.id} text`, strings, /\bsentencias?\b/i);
+      if (/^plant-tank-(?:level-scaling|pid)/.test(lesson.id)) {
+        check(`${lesson.id} text`, strings, /\bvisualizador\b/i);
+        check(`${lesson.id} text`, strings, /\bpantalla\b/i);
+      }
+      if (/^plant-(?:three-level-lifts|lift-stacking|warehouse|production-line)$/.test(lesson.id))
+        check(`${lesson.id} text`, strings, /\bdepósitos?\b/i);
+      if (lesson.id === 'plant-warehouse') check(`${lesson.id} text`, strings, /\ben el estante\b/i);
+    }
+    const voltage = kit.voltageLimit.es.join('\n');
+    check('kit.voltageLimit.es', voltage, /3\.3 V/);
+    expect({ wrong, walk: labEs['plant.name.walk'], waiting: labEs['plant.crossing.waiting'] }).toEqual({
+      wrong: [],
+      walk: 'WALK',
+      waiting: expect.stringContaining('WALK'),
+    });
+    expect(Object.values(labEs).some((value) => /CAMINAR/.test(value))).toBe(false);
+  });
+});
+
 describe('LRN-029 the starter files do not repeat the task in English (WS-05)', () => {
   const PROJECTS = join(import.meta.dir, '../../projects');
   const TASK_TEXT = [

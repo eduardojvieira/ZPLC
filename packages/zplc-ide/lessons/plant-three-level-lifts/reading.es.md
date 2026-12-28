@@ -1,8 +1,8 @@
 ## La máquina
 
-Esta es una línea de mercancía que sube. Una caja entra en el nivel más bajo, el elevador A la sube al nivel 2, una cinta de transferencia la lleva al elevador B, el elevador B la sube al nivel 3 y una cinta de salida la entrega en un depósito. Los almacenes y las fábricas de varios pisos mueven la mercancía así, un elevador para cada subida.
+Esta es una línea de mercancía que sube. Una caja entra en el nivel más bajo, el elevador A la sube al nivel 2, una cinta de transferencia la lleva al elevador B, el elevador B la sube al nivel 3 y una cinta de salida la entrega en un contenedor. Los almacenes y las fábricas de varios pisos mueven la mercancía así, un elevador para cada subida.
 
-![La escena de los tres niveles con elevadores vista de frente, que asciende de izquierda a derecha: una cinta de entrada en el nivel más bajo, el elevador A, una cinta de transferencia en el segundo nivel, el elevador B y una cinta de salida en el tercer nivel que termina en un depósito. Se señalan el pulsador de inicio, el paro de emergencia, una torre de luces, el emisor de cajas y tres sensores. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de los tres niveles con elevadores vista de frente, que asciende de izquierda a derecha: una cinta de entrada en el nivel más bajo, el elevador A, una cinta de transferencia en el segundo nivel, el elevador B y una cinta de salida en el tercer nivel que termina en un contenedor. Se señalan el pulsador de inicio, el paro de emergencia, una torre de luces, el emisor de cajas y tres sensores. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
 La línea tiene trece componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
@@ -55,7 +55,7 @@ Datos de esta escena, de una ejecución de un programa terminado, en segundos de
 
 - El emisor de cajas `Source1` no está cableado al PLC. Pone una caja en la cinta de entrada cada 10 s haga lo que haga el programa, cinco cajas en total, la primera hacia los 10 s de la ejecución.
 - Una caja tarda unos 4,5 s en recorrer la cinta de entrada desde que se suelta hasta `EyeFoot`. Una plataforma tarda unos 1,4 s en ir de su parte baja a su parte alta, o a la inversa.
-- La primera caja llega al depósito hacia los 26,7 s de la ejecución, y la quinta hacia los 68,7 s. El escenario pulsa Start a los {{t:200}} ms, lo suelta a los {{t:400}} ms y termina a los {{t:80000}} ms.
+- La primera caja llega al contenedor hacia los 26,7 s de la ejecución, y la quinta hacia los 68,7 s. El escenario pulsa Start a los {{t:200}} ms, lo suelta a los {{t:400}} ms y termina a los {{t:80000}} ms.
 - El paro de emergencia y la lámpara roja están conectados, pero el escenario nunca pulsa el paro y el programa terminado no lo lee.
 
 ## Dos ciclos a la vez
@@ -103,7 +103,7 @@ Esta máquina tiene un montacargas. La línea de la práctica tiene dos elevador
 - Mover un elevador mientras su cinta está en marcha. {{ui:learn.check}} no lo ve: en una ejecución de prueba que mantuvo en marcha la cinta del elevador A mientras subía, {{ui:learn.check}} aprobó igualmente. Obsérvelo usted mismo en la {{ui:plant.panel.view3d}}.
 
 > [!NOTE]
-> La calificación prueba que una caja llegó al depósito y que Green está encendida al final. No ve el orden de los pasos de cada elevador, así que un diagrama puede aprobar y seguir mal de una manera que solo muestra la {{ui:plant.panel.view3d}}.
+> La calificación prueba que una caja llegó al contenedor y que Green está encendida al final. No ve el orden de los pasos de cada elevador, así que un diagrama puede aprobar y seguir mal de una manera que solo muestra la {{ui:plant.panel.view3d}}.
 
 ## Compruébelo usted
 
@@ -125,4 +125,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial ya contiene el ciclo del elevador A y acciona la cinta de transferencia, la cinta de salida y Green; no tiene nada para el elevador B. Usted hará que el elevador B lleve cada caja desde la cinta de transferencia hasta la cinta de salida mientras el elevador A sigue trabajando, de modo que las cinco cajas lleguen al depósito y Green esté encendida al final, a los {{t:80000}} ms de la ejecución. Después pulse {{ui:learn.check}}.
+El proyecto inicial ya contiene el ciclo del elevador A y acciona la cinta de transferencia, la cinta de salida y Green; no tiene nada para el elevador B. Usted hará que el elevador B lleve cada caja desde la cinta de transferencia hasta la cinta de salida mientras el elevador A sigue trabajando, de modo que las cinco cajas lleguen al contenedor y Green esté encendida al final, a los {{t:80000}} ms de la ejecución. Después pulse {{ui:learn.check}}.

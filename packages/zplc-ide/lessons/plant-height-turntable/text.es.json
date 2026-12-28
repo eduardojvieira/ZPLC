@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, diga qué lee HeightCm antes de una caja, mientras cruza la cortina y después, y qué valores dan cajas de 20, 30 y 40 cm. Si el programa mirara un solo ciclo de escaneo, ¿en cuáles podría saber la altura de una caja?",
       "checkpoint": "HeightCm lee 0 sin caja en la cortina y 20, 30 o 40 mientras la cruza una caja de esa altura, así que solo los ciclos durante el cruce dicen la altura."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no acciona ninguna salida, así que ninguna cinta se mueve y no se clasifica ninguna caja. Tras Start las cintas deben funcionar y cada caja debe salir por la cinta de su clase. Llega una caja cada 8,5 s haga lo que haga su programa, así que tiene menos de 8,5 s para cada una.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la máquina, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, las siete cajas en sus contenedores (una baja, cinco medias y una alta), ninguna en el equivocado ni caída, y la lámpara verde encendida al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe la {{ui:plant.panel.view3d}} y, en la pestaña {{ui:panel.watch}}, el valor de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
       "checkpoint": "Una caja baja nunca hace girar la mesa; una caja media la hace apuntar a OutRight y una alta a OutLeft."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "La calificación cuenta las cajas de cada contenedor; no mira los valores que midió su programa. Cualquier forma de distinguir las tres alturas que lleve cada caja a su propia cinta da la misma calificación.",
       "checkpoint": "Una caja en la cinta equivocada incumple la aserción ALWAYS."
     }

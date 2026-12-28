@@ -124,7 +124,7 @@ AtShelf  := Phase = 3;
 END_PROGRAM
 ```
 
-La guarda `IF Shelf >= 0 AND Shelf <= 3` mantiene el índice del arreglo dentro de límites en cada ciclo de escaneo. `INT_TO_TIME` convierte el entero en milisegundos en una preselección `TIME` para `MoveT`, y `RestT` espera a que el elevador termine de frenar antes de encender `AtShelf`.
+La guarda `IF Shelf >= 0 AND Shelf <= 3` mantiene el índice del arreglo dentro de límites en cada ciclo de escaneo. `INT_TO_TIME` convierte el entero en milisegundos en un valor preestablecido `TIME` para `MoveT`, y `RestT` espera a que el elevador termine de frenar antes de encender `AtShelf`.
 
 Este cargador suma tiempo en cada estante más bajo y mueve un solo eje. En el paletizador de la práctica, cada capa superior queda más cerca de `YMax`, la primera capa usa `YMin` en lugar de un temporizador, y el cabezal además carga pares, escuadra el bloque, sujeta, viaja en X y regresa.
 
