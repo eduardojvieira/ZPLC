@@ -110,7 +110,8 @@ export async function buildAndReport(): Promise<StartReport> {
           resolveId: (id) => (id === '\0plant-engine-fixture' ? id : null),
           load: (id) =>
             id === '\0plant-engine-fixture'
-              ? `import { loadPlantEngine } from ${JSON.stringify(join(packageRoot, 'src/plant/ui/loadPlantEngine.ts'))}; globalThis.plantEngineFixture = loadPlantEngine;`
+              ? `import { loadPlantEngine } from ${JSON.stringify(join(packageRoot, 'src/plant/ui/loadPlantEngine.ts'))}; ` +
+                'globalThis.plantEngineFixture = loadPlantEngine;'
               : null,
         },
         {
