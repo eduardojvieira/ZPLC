@@ -45,6 +45,7 @@ function beforeStatusEcho(raw: string): string {
     kept = raw.slice(0, refusalAt >= 0 ? refusalAt : jsonAt >= 0 ? jsonAt : raw.length);
   }
   const spoilAt = kept.lastIndexOf('zzz"');
+  // eslint-disable-next-line no-control-regex
   if (spoilAt >= 0) return kept.slice(0, spoilAt).replace(/(?:\x1B\[[0-9;]*[A-Za-z])+$/, '');
   const refusalAt = kept.lastIndexOf('not terminated: "');
   return refusalAt >= 0 ? kept.slice(0, refusalAt) : kept;

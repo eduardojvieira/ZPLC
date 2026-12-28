@@ -73,8 +73,6 @@ export class FramedSerialAdapter extends SerialAdapter {
     return this.link !== null;
   }
 
-
-
   linkStatus(): RouterStatus {
     return this.linkEvents.status();
   }
@@ -359,18 +357,14 @@ export class FramedSerialAdapter extends SerialAdapter {
     return this.withCommandMutex(() => run(link), options);
   }
 
-  private async ensureSession(
-    link: DeviceLink,
-    options: { skipForceLook?: boolean; emptiesForces?: boolean } = {},
-  ): Promise<void> {
+  private async ensureSession(link: DeviceLink, options: { skipForceLook?: boolean; emptiesForces?: boolean } = {}): Promise<void> {
     if (link.session !== null) return;
     if (!options.skipForceLook && !options.emptiesForces) {
       const listed = await this.linkRequest(link, 'FORCE_LIST', {});
       if (listed.count > 0) {
-        const message = t(
-          listed.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other',
-          { count: listed.count },
-        );
+        const message = t(listed.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other', {
+          count: listed.count,
+        });
         throw new BoardStillForcesError(listed.count, message);
       }
     }
