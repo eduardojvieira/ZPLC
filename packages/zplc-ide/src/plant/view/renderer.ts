@@ -1207,6 +1207,7 @@ export function createRenderer(
       ? { ...last.context, travel: travelled }
       : {
           ...contextOf(view, atRest, travelled),
+          now: snapshot.parts,
           scenePart: scene.parts.find((p) => p.id === view.id) ?? null,
           eye,
           stillMarks: !animate || palette.outline !== null,

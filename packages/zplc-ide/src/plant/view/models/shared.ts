@@ -64,6 +64,8 @@ export interface ModelContext {
    * strokes of what moves, in `layout.ts`, and comes in `layout` and `gate`.
    */
   parts?: readonly PartView[];
+  /** The part views of this moment, for a machine that publishes several and has to draw one where another is; else they are `parts`. */
+  now?: readonly PartView[];
   /** What a belt has because of what stands round it (`layout.ts`); without it a belt shows no motor. */
   layout?: BeltLayout;
   /** Where an emitter has the rails of its belt, when a gate has room over them (`layout.ts`). */

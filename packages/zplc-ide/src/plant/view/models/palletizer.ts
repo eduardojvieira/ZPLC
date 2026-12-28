@@ -44,9 +44,9 @@ export const fromView = (view: PartView, other: PartView): Vec3 => {
   const [p, o] = [view.pose.p, other.pose.p];
   return tidyPoint(rotate(conjugate(view.pose.q), [o[0] - p[0], o[1] - p[1], o[2] - p[2]]));
 };
-/** The view of kind `part` that the scene part of `view` publishes too: `crane-mast` belongs to `crane`. */
+/** The view of kind `part` that the scene part of `view` publishes too, as it is now: `crane-mast` belongs to `crane`. */
 export const sibling = (view: PartView, context: ModelContext, part: string): PartView | undefined =>
-  context.parts?.find((p) => p.part === part && (view.id === p.id || view.id.startsWith(`${p.id}-`)));
+  (context.now ?? context.parts)?.find((p) => p.part === part && (view.id === p.id || view.id.startsWith(`${p.id}-`)));
 export const shifted = (pieces: readonly Piece[], at: Vec3): Piece[] => placed(pieces, at, AIM['+z']);
 /** A cable or a hose whose points are free of noise, so its shape stays the same while its machine moves. */
 export const steadyCable = (slot: string, points: readonly Vec3[], radius: number, role: Role = 'cable'): Piece => {
