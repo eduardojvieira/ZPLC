@@ -53,7 +53,7 @@ import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
-import { heldProgramOf, type HeldProgram } from './heldProgram';
+import { compareHeldProgram, type HeldProgram } from './heldProgram';
 import { boardProgramView, useBoardProgram } from '../store/boardProgram';
 import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
@@ -949,9 +949,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const askHeldProgram = async (): Promise<HeldProgram> => {
     const result = currentCompileResult();
     if (!result || !isConnected || !adapter) return 'untold';
-    const held = await heldProgramOf(adapter, selectRuntimeArtifact(result));
+    const told = (await adapter.heldProgram?.()) ?? null;
+    const held = compareHeldProgram(told, selectRuntimeArtifact(result));
     if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
-    useBoardProgram.getState().recordHeld(adapter, result.compilerRunId, result.debugMap, held);
+    useBoardProgram.getState().recordHeld(adapter, result.compilerRunId, result.debugMap, held, told === null);
     if (held === 'current') {
       const { debug, setDebugMap } = useIDEStore.getState();
       if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
@@ -978,14 +979,33 @@ export function Toolbar({ debugController }: ToolbarProps) {
   };
 
   // The rail does not say "deploy needed" of a board that holds the current build already: after a new connection, or a build.
-  const recogniseHeldProgram = useEffectEvent(() => {
-    if (!connectionManager.passthroughMode) void askHeldProgram().catch(() => undefined);
+  const recogniseHeldProgram = useEffectEvent(async (): Promise<boolean> => {
+    if (!isConnected || !adapter) return true;
+    // The text shell cannot be asked inside the Terminal; the pass runs again after it closes.
+    if (connectionManager.passthroughMode && connectionManager.linkInfo.firmware?.protocol.kind !== 'framed') return false;
+    try {
+      await askHeldProgram();
+      return true;
+    } catch {
+      return false;
+    }
   });
   useEffect(() => {
     if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy) return;
     if (programLoaded) return;
-    const soon = setTimeout(() => recogniseHeldProgram(), 0);
-    return () => clearTimeout(soon);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const pass = async () => {
+      if (cancelled) return;
+      const answered = await recogniseHeldProgram();
+      if (cancelled || answered) return;
+      timer = setTimeout(() => void pass(), 150);
+    };
+    timer = setTimeout(() => void pass(), 0);
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) clearTimeout(timer);
+    };
   }, [executionMode, isConnected, adapter, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
 
   const runSituation = (): RunSituation => ({

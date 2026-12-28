@@ -2,16 +2,25 @@
  * Refuses a force by name on a board that ZPLC does not know holds the build of the debug map (S2). The check lives here so every
  * caller of `toggleForceValue` (Watch table, value cell, faceplate) goes through the one rule; a release never calls it.
  */
-import { t } from '../i18n';
+import { t, type MessageKey } from '../i18n';
 import type { IDebugAdapter } from '../runtime/debugAdapter';
-import { boardMapHeld, useBoardProgram } from '../store/boardProgram';
+import { boardMapHeld, boardMapProblem, useBoardProgram, type BoardMapProblem } from '../store/boardProgram';
 import { useIDEStore } from '../store/useIDEStore';
+
+export const BOARD_PROBLEM_KEY = {
+  other: 'panel.watch.forceHint.otherProgram',
+  unknown: 'panel.watch.forceHint.unknownProgram',
+  silent: 'panel.watch.forceHint.silentBoard',
+} as const satisfies Record<BoardMapProblem, MessageKey>;
 
 /** Nothing was sent: the board may hold another program than the one the debug map belongs to. */
 export class BoardProgramMismatchError extends Error {
-  constructor() {
-    super(t('panel.watch.forceHint.otherProgram'));
+  readonly problem: BoardMapProblem;
+
+  constructor(problem: BoardMapProblem = 'other') {
+    super(t(BOARD_PROBLEM_KEY[problem]));
     this.name = 'BoardProgramMismatchError';
+    this.problem = problem;
   }
 }
 
@@ -19,5 +28,6 @@ export class BoardProgramMismatchError extends Error {
 export function refuseForceUnlessBoardHolds(adapter: IDebugAdapter): void {
   if (adapter.type !== 'serial') return;
   const { debugMap } = useIDEStore.getState().debug;
-  if (!boardMapHeld(useBoardProgram.getState(), adapter, debugMap)) throw new BoardProgramMismatchError();
+  const problem = boardMapProblem(useBoardProgram.getState(), adapter, debugMap);
+  if (problem !== null) throw new BoardProgramMismatchError(problem);
 }

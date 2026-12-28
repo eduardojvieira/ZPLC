@@ -17,7 +17,15 @@ export interface BoardProgramState {
   /** The adapter of the current debug session, so a panel without the adapter reads the same knowledge. */
   session: IDebugAdapter | null;
   deployed: { adapter: IDebugAdapter; epoch: number; debugMap: DebugMap | null } | null;
-  told: { adapter: IDebugAdapter; epoch: number; compilerRunId: number; debugMap: DebugMap; held: HeldProgram } | null;
+  told: {
+    adapter: IDebugAdapter;
+    epoch: number;
+    compilerRunId: number;
+    debugMap: DebugMap;
+    held: HeldProgram;
+    /** The board answered neither its program nor a refusal: its firmware does not say which program it holds. */
+    silent: boolean;
+  } | null;
   /** A successful build: nothing deployed or said before it holds for the new build. */
   recordBuild: (build: { compilerRunId: number; debugMap: DebugMap }) => void;
   /** A deploy begins or fails for `adapter`: what ZPLC knew of it is no longer current. `null` clears every adapter. */
@@ -26,7 +34,7 @@ export interface BoardProgramState {
   beginDeploy: (adapter: IDebugAdapter) => { token: number; epoch: number };
   finishDeploy: (deploy: { token: number; epoch: number }, adapter: IDebugAdapter, debugMap: DebugMap | null) => void;
   /** What the board answered when asked which program it holds, for `adapter`. */
-  recordHeld: (adapter: IDebugAdapter, compilerRunId: number, debugMap: DebugMap, held: HeldProgram) => void;
+  recordHeld: (adapter: IDebugAdapter, compilerRunId: number, debugMap: DebugMap, held: HeldProgram, silent?: boolean) => void;
   setSession: (adapter: IDebugAdapter | null) => void;
 }
 
@@ -68,9 +76,9 @@ export const useBoardProgram = create<BoardProgramState>((set) => ({
       if (deploy.token !== deploySeq || deploy.epoch !== state.buildEpoch) return state;
       return { deployed: { adapter, epoch: state.buildEpoch, debugMap } };
     }),
-  recordHeld: (adapter, compilerRunId, debugMap, held) =>
+  recordHeld: (adapter, compilerRunId, debugMap, held, silent = false) =>
     set((state) => ({
-      told: { adapter, epoch: state.buildEpoch, compilerRunId, debugMap, held },
+      told: { adapter, epoch: state.buildEpoch, compilerRunId, debugMap, held, silent },
       deployed:
         (held === 'other' || held === 'none') && state.deployed?.adapter === adapter ? null : state.deployed,
     })),
@@ -98,6 +106,28 @@ export function boardMapHeld(state: BoardProgramState, adapter: IDebugAdapter | 
     told.held === 'current' &&
     sameDebugMap(told.debugMap, debugMap)
   );
+}
+
+export type BoardMapProblem = 'other' | 'unknown' | 'silent';
+
+/** Why a board cannot be known to hold the build of `debugMap`: another program, no answer yet, or firmware that never says. */
+export function boardMapProblem(
+  state: BoardProgramState,
+  adapter: IDebugAdapter | null,
+  debugMap: DebugMap | null,
+): BoardMapProblem | null {
+  if (!adapter || adapter.type !== 'serial' || debugMap === null) return 'unknown';
+  if (boardMapHeld(state, adapter, debugMap)) return null;
+  const told = state.told;
+  if (
+    told?.adapter === adapter &&
+    told.epoch === state.buildEpoch &&
+    sameDebugMap(told.debugMap, debugMap)
+  ) {
+    if (told.held === 'other' || told.held === 'none') return 'other';
+    if (told.held === 'untold') return told.silent ? 'silent' : 'unknown';
+  }
+  return 'unknown';
 }
 
 export interface BoardProgramView {
