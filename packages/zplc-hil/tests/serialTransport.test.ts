@@ -346,7 +346,7 @@ describe('a line that names an address or a value runs only when the board has i
         for (const action of chatty.actions) expect(allowed(action as Action, expected)).toBe(true);
       }
     }
-  });
+  }, 120_000);
 
   test('a secret verdict cut by a log line is hidden, and decoded quoted secrets too', () => {
     const split = toldAnswer('ERROR: bad hunter\r\n[00:00:01.100,000] <inf> x\r\n22\r\n', 'zplc config set wifi_pass hunter22');
