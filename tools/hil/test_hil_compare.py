@@ -4,12 +4,14 @@
 import io
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"
 
@@ -77,6 +79,20 @@ class TraceTests(unittest.TestCase):
         self.assertIn("interactive terminal", done.stderr)
 
 
+class SignalTests(unittest.TestCase):
+    def test_main_ends_like_ctrl_c_and_returns_130(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.addCleanup(signal.signal, number, signal.SIG_IGN)
+            with self.subTest(signal=number.name), mock.patch.object(sys, "stdout"), mock.patch.object(sys, "stderr"):
+
+                def kill(*_args, number=number, **_kwargs):
+                    os.kill(os.getpid(), number)
+                    return 0
+
+                with mock.patch.object(compare_sim, "run", kill):
+                    self.assertEqual(compare_sim.main(["rpi_pico"]), 130)
+
+
 @needs_runtime
 class CompareTests(unittest.TestCase):
     def compare(self, opener):
@@ -98,6 +114,30 @@ class CompareTests(unittest.TestCase):
         code, record = self.compare(lambda name: SlowOutputs())
         self.assertEqual((code, record["result"]), (1, "different"))
         self.assertTrue(all(p["differences"] for p in record["projects"]))
+
+    def test_a_closed_terminal_or_a_kill_stops_its_program_too(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.addCleanup(signal.signal, number, signal.SIG_IGN)
+            with self.subTest(signal=number.name), mock.patch.object(sys, "stdout"), mock.patch.object(sys, "stderr"):
+                class Signalling(hil_devices.HostRuntimeDevice):
+                    def __init__(self):
+                        super().__init__(RUNTIME)
+                        self.armed, self.commands = True, []
+
+                    def handle(self, line):
+                        self.commands.append(line)
+                        if self.armed and line == "zplc dbg peek 0x1000 1":
+                            self.armed = False
+                            os.kill(os.getpid(), number)
+                        return super().handle(line)
+
+                device, out = Signalling(), tempfile.TemporaryDirectory()
+                self.addCleanup(out.cleanup)
+                self.addCleanup(device.close)
+                code = compare_sim.main(["rpi_pico", "--device", "host", "--projects", "blinky", "--seconds", "1", "--out", out.name],
+                                        stdout=io.StringIO(), opener=lambda _name: device)
+                self.assertEqual(code, 130)
+                self.assertIn("zplc stop", device.commands, "the program was stopped before the tool ended")
 
 
 if __name__ == "__main__":

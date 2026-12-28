@@ -24,6 +24,9 @@ import threading
 from pathlib import Path
 
 PROMPT = "zplc:~$ "
+# Ctrl+U twice (the shell's ESC state can swallow one), an open-quote line the shell never runs, and Enter: the line
+# another program left typed is cleared before the first command, also with the echo off.
+SPOIL_LINE = b'\x15\x15zzz"\r\n'
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -49,7 +52,8 @@ class SerialTransport:
         except ImportError as error:
             raise DeviceError(f"pyserial is not installed for {sys.executable}: run this script with the Python of the firmware workspace (${{ZPLC_FW_WS:-~/zplc-zephyr-ws}}/.venv/bin/python3), which has it, or pip install pyserial") from error
         self.port = port
-        self._serial = serial.Serial(port, baud, timeout=timeout)
+        self._serial = serial.Serial(port, baud, timeout=timeout, exclusive=True, write_timeout=2)
+        self._serial.write(SPOIL_LINE)
 
     @property
     def in_waiting(self) -> int:
@@ -438,6 +442,8 @@ class NullDevice(ShellDevice):
             return self.dump(bytes(length), int(words[3], 0)) if len(words) > 3 else "ERROR: Usage\r\n"
         if "--json" in words and words[:3] == ["zplc", "sys", "info"]:
             return '{"board":"null","board_profile":"null","zplc_version":"0","zephyr_version":"0"}\r\n'
+        if "--json" in words and words[:2] == ["zplc", "status"]:
+            return '{"state":"idle"}\r\n'
         upload = [word for word in words if word != "sched"][1:]
         if len(upload) == 2 and upload[0] == "load":
             self._expected, self._received = int(upload[1]), 0

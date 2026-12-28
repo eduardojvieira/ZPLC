@@ -165,6 +165,21 @@ class StopError(DeviceError):
 MAY_BE_RUNNING = ("THE PROGRAM MAY BE RUNNING: the board did not confirm the stop. Look at its outputs and take its power away, "
                   "both power sources if it has two.")
 
+STOPPED_STATES = ("idle", "error", "uninit")
+
+
+def status_state(text: str) -> str | None:
+    """The top-level `state` of a status JSON answer, or None when it does not say (a nested object's state is not it)."""
+    match = re.search(r"\{.*\}", text or "", re.DOTALL)
+    if not match:
+        return None
+    try:
+        body = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    state = body.get("state") if isinstance(body, dict) else None
+    return state if isinstance(state, str) else None
+
 
 ENDS = [getattr(signal, name) for name in ("SIGHUP", "SIGTERM") if hasattr(signal, name)]
 
@@ -196,9 +211,8 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
             with suppress(Exception):  # whatever the port does, the program is still to be stopped
                 if tester is None:
                     tester = opened = again()
-                answer = tester.send("zplc stop", timeout=3.0)
-                state = re.search(r'"state"\s*:\s*"(\w+)"', tester.send("zplc status --json", timeout=3.0))
-                if state[1] not in ("running", "paused") if state else tester.kind != "serial" and "OK:" in answer:
+                tester.send("zplc stop", timeout=3.0)
+                if status_state(tester.send("zplc status --json", timeout=3.0)) in STOPPED_STATES:
                     return True
             if clock() >= end:
                 return False
@@ -568,7 +582,10 @@ class ZPLCTester:
 
     # compile ---------------------------------------------------------------------------------------------
     def compile_st(self, source):
-        """Compile a source file with the repository compiler into this tester's own directory; return the artifact bytes."""
+        """Compile a source file with the repository compiler into this tester's own directory; return the artifact bytes.
+
+        For a known board the source is compiled as a workspace whose target is that board, so its work memory is the
+        board's: a single-file compile assumes 8 KB and the ESP32-S3 has 2 KB."""
         bun = shutil.which("bun")
         if bun is None:
             raise CompileError("bun is not on PATH: the repository compiler runs on it")
@@ -577,13 +594,24 @@ class ZPLCTester:
         if self.workdir is None:
             self.workdir = tempfile.mkdtemp(prefix="zplc-hil-")
         out = Path(self.workdir) / (path.name.split(".")[0] + ".zplc")
+        if self.board:
+            import hil_steps  # noqa: PLC0415
+
+            try:
+                bytecode = hil_steps.compile_file(path, self.board)
+            except RuntimeError as error:
+                raise CompileError(f"compilation of {path.name} failed: {error}") from error
+            out.write_bytes(bytes(bytecode))
+            return bytecode
         done = subprocess.run([bun, str(CLI), "compile", str(path), "-o", str(out)], capture_output=True, text=True, cwd=ROOT)
         if done.returncode != 0:
             raise CompileError(f"compilation of {path.name} failed: {(done.stderr or done.stdout).strip()}")
         return list(out.read_bytes())
 
     def compile_project(self, directory):
-        """Compile a Studio workspace (a folder with zplc.json and src/) into this tester's directory; return the artifact bytes."""
+        """Compile a Studio workspace (a folder with zplc.json and src/) into this tester's directory; return the artifact bytes.
+
+        For a known board the copy's target is that board (what Project settings, Target does)."""
         bun = shutil.which("bun")
         if bun is None:
             raise CompileError("bun is not on PATH: the repository compiler runs on it")
@@ -592,7 +620,14 @@ class ZPLCTester:
         if self.workdir is None:
             self.workdir = tempfile.mkdtemp(prefix="zplc-hil-")
         out = Path(self.workdir) / (path.name + ".zplc")
-        done = subprocess.run([bun, str(CLI), "compile", str(path), "-o", str(out)], capture_output=True, text=True, cwd=ROOT)
+        target = path
+        if self.board:
+            target = Path(self.workdir) / f"src-{path.name}"
+            shutil.copytree(path, target, ignore=shutil.ignore_patterns("build", "tests"))
+            manifest = json.loads((target / "zplc.json").read_text())
+            manifest["target"] = {**manifest.get("target", {}), "board": self.board}
+            (target / "zplc.json").write_text(json.dumps(manifest))
+        done = subprocess.run([bun, str(CLI), "compile", str(target), "-o", str(out)], capture_output=True, text=True, cwd=ROOT)
         if done.returncode != 0:
             raise CompileError(f"compilation of project {path.name} failed: {(done.stderr or done.stdout).strip()}")
         return list(out.read_bytes())

@@ -468,6 +468,12 @@ class StepTests(Quiet):
         stuck, _ = self.step("stop-and-link-loss-safe", ("stop-keeps-forces",))
         self.assertIn("after STOP", stuck["detail"])
 
+    def test_the_idle_wait_is_on_the_boards_clock_not_the_hosts(self):
+        entry, _ = self.step("stop-and-link-loss-safe", ("no-line-state", "slow-clock"))
+        self.assertEqual(entry["result"], "pass", entry.get("detail"))
+        self.assertEqual(entry["measurements"]["released_by"], "idle time")
+        self.assertGreaterEqual(entry["measurements"]["released_within_ms"], 30000, "the board's own 30 s passed")
+
     def test_watchdog_reset_time_needs_the_hil_build(self):
         good, bad = self.passes_and_fails("watchdog-reset-time", "watchdog-late")
         self.assertAlmostEqual(good["measurements"]["measured_ms"], 1000, delta=5)

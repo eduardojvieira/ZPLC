@@ -28,13 +28,18 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"  # a tripwire: nothing in this test r
 
 import plant_io_bench as bench  # noqa: E402
 import validate_plant_io_evidence as validator  # noqa: E402
+import hil_record  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
 from hil_ports import DeviceRefused, PortError, require_board_serial_port  # noqa: E402
+from hil_record import IDENTITY_KEYS  # noqa: E402
 import inspect_zplc  # noqa: E402
 import zplc_contract as contract  # noqa: E402
 from zplc_tester import ZPLCTester  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BOARDS = {b["ide_id"]: b for b in json.loads((ROOT / "firmware/app/boards/boards.json").read_text())}
+COMMIT = hil_record.repository_state()["commit"]
 VECTORS = {v["name"]: v for v in json.loads((HERE.parents[0] / "contract" / "plant_vectors.json").read_text())["vectors"]}
 proto, DEF, MSG, ERR = bench.proto, bench.DEFINITION, bench.MSG, {v: k for k, v in bench.ERR.items()}
 
@@ -98,6 +103,9 @@ class FakeBoard(ShellDevice):
         self.capabilities = bench.CAP_PLANT | bench.CAP_PROGRAM_IDENTITY
         # the board's own clock (`uptime_ms` of `zplc sys info --json`); a board powered by the cable restarts when it comes back
         self.powered_by_usb, self.booted, self.mirror_at_pull = powered_by_usb, self.clock() - 120.0, None
+        self.echo_mismatch = False
+        self.identity = {**dict.fromkeys(IDENTITY_KEYS, 0), "version": "2.1.0-test", "commit": COMMIT, "dirty": False,
+                         "board": BOARDS["esp32s3_devkitc"]["zephyr_board"], "options": "none", "options_hash": "x"}
 
     # the person's hands ---------------------------------------------------------------------------
     def pull_cable(self):
@@ -153,6 +161,8 @@ class FakeBoard(ShellDevice):
             return "".join(f"ZF:{frame.hex()}\r\n" for frame in self.link(decoder.frames[0])) if not self.deaf else ""
         if line == "zplc version":
             return "ZPLC 2.1.0-test\r\n"
+        if line == "zplc sys build --json":
+            return json.dumps(self.identity) + "\r\n"
         if line == "zplc sys info --json":
             return '{"uptime_ms":%d}\r\n' % ((self.clock() - self.booted) * 1000)
         if line.startswith("zplc sys"):
@@ -211,7 +221,8 @@ class FakeBoard(ShellDevice):
             plant_id, seq = struct.unpack_from("<HI", payload, 0)
             self.frames, self.applied = self.frames + 1, seq
             self.image = bytes([payload[6] & 3, 0])  # the echo program: IPI 0.0 and 0.1 to OPI 0.0 and 0.1
-            out = [self.reply(frame, 0, struct.pack("<IIBHHB", seq, self.frames, self.mirror, 0, 0, self.image[0]))]
+            reported = self.image[0] ^ (1 if self.echo_mismatch else 0)
+            out = [self.reply(frame, 0, struct.pack("<IIBHHB", seq, self.frames, self.mirror, 0, 0, reported))]
             if self.exit_after is not None and self.frames >= self.exit_after:
                 self.active, self.running = False, False
                 self.event_sequence += 1
@@ -352,6 +363,33 @@ class StartRulesTests(BenchCase):
         self.assertEqual(self.run_bench()[0], 2)
         self.assertEqual(self.out.read_text(), "{}")
 
+    def test_the_folder_of_out_is_checked_at_the_start(self):
+        self.out = Path(self.dir.name) / "missing-folder" / "evidence.json"
+        with redirect_stderr(io.StringIO()) as errors:
+            code, opened, _ = self.run_bench()
+        self.assertEqual((code, opened, self.out.exists()), (2, [], False))
+        self.assertIn("folder", errors.getvalue().lower())
+
+    def test_refuses_another_board_a_dirty_image_or_another_commit_and_writes_no_file(self):
+        cases = (
+            ("board", {"board": "rp2040_zero/rp2040"}, ("firmware", "flash", "board")),
+            ("dirty", {"dirty": True}, ("dirty", "clean")),
+            ("commit", {"commit": "f" * 40}, ("commit", "build and flash")),
+            ("unknown", {"commit": None, "dirty": None, "board": None}, ("firmware", "flash", "target")),
+        )
+        for name, changes, words in cases:
+            with self.subTest(refusal=name):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard()
+                device.identity = {**device.identity, **changes}
+                with redirect_stderr(io.StringIO()) as errors:
+                    code, _, _ = self.run_bench(device)
+                self.assertEqual((code, self.out.exists()), (2, False))
+                self.assertFalse({"RUN", "PLANT_ENTER"} & set(device.asked))
+                text = errors.getvalue().lower()
+                for word in words:
+                    self.assertIn(word, text)
+
 
 class MeasureTests(QuietCase):
     def test_computes_percentiles_and_the_worst_gap_on_a_scripted_trace(self):
@@ -398,13 +436,58 @@ class RunTests(BenchCase):
         self.assertEqual(sorted(evidence), sorted({"schema", "level", "board", "transport", "date", "repository", "tools", "run", "device", "firmware",
                                                     "program", "measurements", "limits", "events", "physical"}))
 
+    def test_the_state_after_the_pull_is_asked_and_not_assumed(self):
+        class RunningAfterPull(FakeBoard):
+            def __init__(self):
+                super().__init__()
+                self.status_after_pull = 2  # reopen asks once, then the link-loss check asks
+
+            def handle(self, line):
+                if line == "zplc sched status --json" and self.mirror_at_pull is not None and self.status_after_pull:
+                    self.status_after_pull -= 1
+                    return '{"state":"running"}\r\n'
+                return super().handle(line)
+
+        code, _, _ = self.run_bench(RunningAfterPull())
+        self.assertEqual(code, 1)
+        check = self.evidence()["physical"][2]["device_check"]
+        self.assertEqual(check["state"], "running")
+        self.assertTrue(any("STOPPED" in problem for problem in validator.problems_of(self.evidence(), "hil")))
+
+    def test_the_output_image_after_the_pull_is_read_and_not_assumed_zero(self):
+        class ImageAfterPull(FakeBoard):
+            def __init__(self):
+                super().__init__()
+                self.peek_after_pull = True
+
+            def handle(self, line):
+                if line.startswith("zplc dbg peek") and self.mirror_at_pull is not None and self.peek_after_pull:
+                    self.peek_after_pull = False
+                    return self.dump(b"\x01\x00", 0x1000)
+                return super().handle(line)
+
+        code, _, _ = self.run_bench(ImageAfterPull())
+        self.assertEqual(code, 1)
+        check = self.evidence()["physical"][2]["device_check"]
+        self.assertEqual(check["output_image_hex"], "0100")
+        self.assertTrue(any("output image" in problem for problem in validator.problems_of(self.evidence(), "hil")))
+
+    def test_each_frame_echo_is_compared_with_the_inputs_it_latched(self):
+        device = FakeBoard()
+        device.echo_mismatch = True
+        code, _, _ = self.run_bench(device)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence()["measurements"]["echo_mismatches"], 30)
+        self.assertTrue(any("echo_mismatches is 30" in problem for problem in validator.problems_of(self.evidence(), "hil")))
+
     def test_mirroring_stays_on_into_the_cable_pull(self):
         device = FakeBoard()
         code, _, person = self.run_bench(device)
         self.assertEqual(code, 0)
         self.assertEqual(device.mirror_at_pull, 1)  # the LED followed the outputs when the cable went out
         self.assertEqual(self.evidence()["physical"][2]["device_check"]["mirror_flag"], 1)
-        self.assertTrue(any("LED" in prompt and "go off" in prompt for prompt in person.prompts))
+        self.assertTrue(any("LEDs" in prompt and "go off" in prompt for prompt in person.prompts))
+        self.assertTrue(any("Did the LEDs light and blink?" in prompt for prompt in person.prompts))
 
     def test_an_uptime_marker_spans_the_cable_pull(self):
         self.run_bench()
@@ -567,11 +650,26 @@ class RunTests(BenchCase):
                 self.assertIn("STATE", self.evidence()["run"]["stopped_by"])
                 self.assertFalse(any("Plug the cable" in prompt for prompt in person.prompts))
 
+    def test_a_state_hidden_in_the_wifi_object_is_not_the_program_state(self):
+        device = FakeBoard()
+        plain = device.handle
+
+        def handle(line):
+            if line in ("zplc sched status --json", "zplc status --json"):
+                return '{"wifi":{"state":"idle","ip":null}}\r\n'
+            return plain(line)
+
+        device.handle = handle
+        code, _, _ = self.run_bench(device)
+        self.assertEqual(code, 1)
+        self.assertIn("not stopped", self.evidence()["run"]["stopped_by"])
+        self.assertIn("does not say if a program runs", self.evidence()["run"]["left"])
+
     def test_the_frames_stop_when_the_person_interrupts_a_question(self):
         def interrupt(_board):
             raise KeyboardInterrupt
 
-        for words in ("stay off", "follow", "pull the cable", "Plug the cable", "go off when"):
+        for words in ("stay off", "light and blink", "pull the cable", "Plug the cable", "go off when"):
             for running in (False, True):
                 with self.subTest(question=words, running=running):
                     self.out.unlink(missing_ok=True)
@@ -608,6 +706,20 @@ class RunTests(BenchCase):
             bench.main(self.argv(), is_tty=True, ask=Person("esp32s3_devkitc", device), open_tester=lambda: ZPLCTester(transport=device), clock=device.clock,
                        sleep=device.clock.sleep, say=closed, check_device=lambda kind, path: None)
         self.assertIn("left", self.evidence()["run"])
+
+    def test_the_line_that_says_how_the_board_was_left_comes_before_writing_any_file(self):
+        folder = Path(self.dir.name) / "evidence-folder"
+        folder.mkdir()
+        self.out = folder / "evidence.json"
+        device = FakeBoard()
+
+        def remove(_board):
+            folder.rmdir()
+
+        person = Person("esp32s3_devkitc", device, meanwhile={"stay off": remove})
+        with self.assertRaises(FileNotFoundError):
+            self.run_bench(device, person)
+        self.assertTrue(any(line.startswith("The program is stopped. ") for line in self.said), self.said)
 
     def test_ctrl_c_at_the_board_id_starts_nothing(self):
         def interrupt(_board):
@@ -715,6 +827,21 @@ class RunTests(BenchCase):
 
 
 class ValidatorTests(BenchCase):
+    def test_a_hil_file_must_name_the_board_and_the_clean_checkout_firmware(self):
+        self.run_bench()
+        evidence = self.evidence()
+        self.assertEqual(evidence["firmware"]["board_target"], BOARDS["esp32s3_devkitc"]["zephyr_board"])
+        self.assertEqual((evidence["firmware"]["commit"], evidence["firmware"]["dirty"]), (COMMIT, False))
+        self.assertEqual(validator.problems_of(evidence, "hil"), [])
+        for key, value, words in (("board_target", "rp2040_zero/rp2040", "another board"),
+                                  ("commit", "f" * 40, "another firmware"),
+                                  ("dirty", True, "clean tree"), ("dirty", None, "clean tree")):
+            with self.subTest(field=key, value=value):
+                broken = json.loads(json.dumps(evidence))
+                broken["firmware"][key] = value
+                problems = validator.problems_of(broken, "hil")
+                self.assertTrue(any(words in problem for problem in problems), problems)
+
     def test_a_trace_with_a_gap_above_the_limit_makes_the_validator_exit_1(self):
         self.run_bench()
         evidence = self.evidence()
