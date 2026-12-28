@@ -71,6 +71,8 @@ zplc dbg force clear_all
 
 `zplc dbg force set` mantiene una dirección en los bytes que usted indica, en hexadecimal, y prevalece sobre las asignaciones del propio programa. `zplc stop` borra la tabla de forzados. Nunca deje un forzado en un controlador que nadie vigila.
 
+Si la placa tiene otro programa que la compilación abierta, o ZPLC todavía no sabe qué programa tiene, la casilla **Forzar** y la celda **Valor** se deshabilitan con el motivo y qué hacer; un forzado que la tabla ya muestra se puede liberar igualmente. En ese caso ZPLC tampoco lee valores de **Observación** ni del editor de la placa con el mapa de la compilación abierta. Cuando la placa libera un forzado, un aviso lo nombra y dice que el programa vuelve a controlarlo.
+
 Un forzado siempre pertenece a una sesión. Un forzado escrito en la consola abre la sesión del enlace de la consola, o se une a la que la aplicación ZPLC mantiene en él, y termina con esa sesión:
 
 - cuando la sesión se cierra o la toma otro enlace;
@@ -78,6 +80,8 @@ Un forzado siempre pertenece a una sesión. Un forzado escrito en la consola abr
 - de inmediato cuando se pierde el enlace y el controlador lo informa (en USB CDC ACM, cuando baja DTR).
 
 En una consola USB CDC ACM (la Raspberry Pi Pico), el dispositivo ve caer el enlace cuando baja DTR, lo que ocurre cuando la computadora cierra el puerto. Si usted desconecta el cable, el puerto también se cierra normalmente, pero con una segunda alimentación en la placa el controlador USB de la Pico informa la desconexión como una suspensión y mantiene DTR presente: el dispositivo no ve perder la línea y el forzado termina solo por el tiempo de inactividad (30 s por defecto). Una consola que no informa de la línea (el puerto USB-Serial/JTAG del ESP32-S3, una UART simple) se libera por el tiempo de inactividad. Mientras otro enlace mantenga la sesión, el forzado se rechaza.
+
+La placa suelta los forzados de una sesión tras 30 s sin actividad (`CONFIG_ZPLC_PROTO_SESSION_IDLE_S`, 30 s por omisión). Mientras ZPLC está conectado a un firmware que habla el enlace con tramas, mantiene viva la sesión, así que un forzado permanece hasta que usted lo libere o la sesión termine. Tirar del cable nunca es una forma de liberar un forzado: la placa puede mantenerlo hasta el tiempo de inactividad o hasta que el enlace termine de una forma que la placa vea. Si ZPLC vuelve a conectarse y la placa aún mantiene forzados de antes, ZPLC no abre una sesión nueva sobre ellos: se rechazan un forzado, una escritura o la liberación de un solo forzado, y el mensaje dice que libere todos los forzados o espere a que la placa los suelte. **Detener**, **Restablecer**, **Cargar** y **Liberar todos los forzados** siguen funcionando.
 
 ## Qué devuelve una liberación
 
