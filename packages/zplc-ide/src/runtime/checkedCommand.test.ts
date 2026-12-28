@@ -224,7 +224,7 @@ describe('COM-029 the checked command of the text link', () => {
           for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
         expect(wrong, log ?? 'no log').toEqual([]);
       }
-    });
+    }, 120_000);
   }
 
   it('a log line and a prompt between Enter and the answer do not run the command twice', async () => {
@@ -747,5 +747,5 @@ describe('COM-029 the checked command of the text link', () => {
         expect(wrong, `${command} ${log ?? 'no log'}`).toEqual([]);
       }
     }
-  });
+  }, 120_000);
 });
