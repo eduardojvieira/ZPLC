@@ -294,6 +294,22 @@ describe('S2 a force that the board no longer holds', () => {
     expect(forceNotices()[0]!.detail).toContain('Lamp');
   });
 
+  it('says a force from before the new connection is not held by this board', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held = new Map();
+    adapter = fakeAdapter();
+    adapterRef.current = adapter;
+    useIDEStore.getState().markForcedValuesUnconfirmed();
+    view.rerender(<Bench epoch={1} vmState="running" />);
+    await dom.settle();
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toBe(
+      'This board does not hold the force on Lamp that was set before the connection was lost. Look at the machine.',
+    );
+    expect(forceNotices()[0]!.title).not.toContain('released');
+  });
+
   it('adds the names of a second release to one notice, and a new force does not close it', async () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);

@@ -93,12 +93,15 @@ export function useDebugControllerForces({
   const releasesRequested = useRef(new Set<number>());
   /** A release seen while a command is in flight and the program runs: told when the command did not stop it. */
   const pendingRelease = useRef<WatchForceEntry[]>([]);
+  /** The rows that were held before this connection: if this board lacks them, it did not release them. */
+  const beforeConnection = useRef(new Set<string>());
   const vmStateRef = useRef(vmState);
   useEffect(() => {
     vmStateRef.current = vmState;
   }, [vmState]);
   useEffect(() => {
     pendingRelease.current = [];
+    beforeConnection.current = new Set(forceEntries().map((entry) => entry.path));
   }, [adapter]);
   const inTurn = useCallback(async (currentAdapter: IDebugAdapter, change: () => Promise<void>): Promise<void> => {
     const before = line.current.adapter === currentAdapter ? line.current.last : Promise.resolve();
@@ -172,6 +175,7 @@ export function useDebugControllerForces({
             refuseForceUnlessBoardHolds(currentAdapter);
             await currentAdapter.forceValue(address, bytes);
             releasesRequested.current.delete(address);
+            beforeConnection.current.delete(path);
             setForcedValue(buildForceEntry(path, address, type, bytes, maxLength, WATCH_FORCE_STATE.FORCED, bitOffset));
             return;
           }
@@ -277,6 +281,8 @@ export function useDebugControllerForces({
         const active = knownStates.length > 0 && knownStates.every((each) => each === 'running' || each === 'paused');
         const fromCommand = (lastCommandForcesEpochRef?.current ?? -1) >= forcesEpoch;
         const commandRunning = (commandActiveForcesRef?.current ?? 0) > 0;
+        for (const listed of entries)
+          for (const old of known) if (old.address === listed.address) beforeConnection.current.delete(old.path);
         const missing = known.filter((entry) => {
           if (entries.some((listed) => listed.address === entry.address)) {
             releasesRequested.current.delete(entry.address);
@@ -297,19 +303,31 @@ export function useDebugControllerForces({
           pendingRelease.current = [];
           const told = [...still, ...missing];
           if (told.length > 0) {
-            const previous = useNotifications.getState().items.find((item) => item.kind === 'force' && item.tag === 'board-release');
-            const names = [
-              ...new Set([...(previous?.tag === 'board-release' ? (previous.names ?? []) : []), ...told.map((entry) => entry.path)]),
-            ];
-            useNotifications.getState().report({
-              kind: 'force',
-              status: 'warning',
-              title: t('forceBoard.releasedTitle'),
-              detail: t('forceBoard.releasedDetail', { names: names.join(', ') }),
-              details: 'watch',
-              tag: 'board-release',
-              names,
-            });
+            const before = told.filter((entry) => beforeConnection.current.has(entry.path));
+            const released = told.filter((entry) => !beforeConnection.current.has(entry.path));
+            for (const entry of told) beforeConnection.current.delete(entry.path);
+            for (const [group, titleKey, detailKey] of [
+              [before, 'forceBoard.notHeldTitle', 'forceBoard.notHeldDetail'],
+              [released, 'forceBoard.releasedTitle', 'forceBoard.releasedDetail'],
+            ] as const) {
+              if (group.length === 0) continue;
+              const title = t(titleKey);
+              const previous = useNotifications
+                .getState()
+                .items.find((item) => item.kind === 'force' && item.tag === 'board-release' && item.title === title);
+              const names = [
+                ...new Set([...(previous?.names ?? []), ...group.map((entry) => entry.path)]),
+              ];
+              useNotifications.getState().report({
+                kind: 'force',
+                status: 'warning',
+                title,
+                detail: t(detailKey, { names: names.join(', ') }),
+                details: 'watch',
+                tag: 'board-release',
+                names,
+              });
+            }
           }
         }
         clearForcedValues();

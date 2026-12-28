@@ -23,6 +23,9 @@ export const forceByteEn = {
   'forceByte.inTheWay': 'ZPLC sent nothing: the force on {names} holds this byte. Release that force first.',
   'forceBoard.releasedTitle': 'The board released a force',
   'forceBoard.releasedDetail': 'Forces released by the board: {names}. The program drives them again. Look at the machine.',
+  'forceBoard.notHeldTitle': 'This board does not hold a force from before the connection was lost',
+  'forceBoard.notHeldDetail':
+    'This board does not hold the force on {names} that was set before the connection was lost. Look at the machine.',
 } as const;
 
 export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
@@ -50,4 +53,7 @@ export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
   'forceByte.inTheWay': 'ZPLC no envió nada: el forzado de {names} mantiene este byte. Libere primero ese forzado.',
   'forceBoard.releasedTitle': 'La placa liberó un forzado',
   'forceBoard.releasedDetail': 'Forzados liberados por la placa: {names}. El programa vuelve a controlarlos. Mire la máquina.',
+  'forceBoard.notHeldTitle': 'Esta placa no mantiene un forzado de antes de perder la conexión',
+  'forceBoard.notHeldDetail':
+    'Esta placa no mantiene el forzado de {names} que se puso antes de perder la conexión. Mire la máquina.',
 };
