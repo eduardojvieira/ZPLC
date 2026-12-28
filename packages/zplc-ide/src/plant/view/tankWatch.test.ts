@@ -120,6 +120,36 @@ describe('PL-23 the valves of an on/off tank', () => {
       }
     }, 30_000);
 
+  // Two guesses that follow quick commands may agree with the level for a while, and only one is right.
+  it('no valve is drawn in a wrong place with outputs that blink, with a fault or without one', async () => {
+    const random = stream(24);
+    const any = <T>(of: readonly T[]): T => of[Math.floor(random() * of.length)]!;
+    const wrong: unknown[] = [];
+    let told = 0;
+    for (let n = 0; n < 24; n++) {
+      const blink = any([50, 100, 200, 300, 400]);
+      const plan = Array.from({ length: Math.floor(12_000 / blink) }, (_, k) => ({
+        at: k * blink,
+        fill: random() < 0.6,
+        drain: random() < 0.5,
+      }));
+      const fault = any(['inletStuck', 'outletStuck', 'leak', undefined] as const);
+      const faults: Plan = fault ? [{ at: 5 * Math.floor(random() * 1600), fault }] : [];
+      for (const { ms, uIn, uOut, seen } of await run([...faults, ...plan], 12_000))
+        for (const [key, truth] of [
+          ['inletOpen', uIn],
+          ['outletOpen', uOut],
+        ] as const) {
+          const open = seen[key];
+          if (typeof open !== 'number') continue;
+          told++;
+          if (Math.abs(open - truth) > 0.2) wrong.push([n, blink, fault, ms, key, open, truth]);
+        }
+    }
+    expect(told).toBeGreaterThan(0);
+    expect({ wrong: wrong.length, first: wrong.slice(0, 3) }).toEqual({ wrong: 0, first: [] });
+  }, 60_000);
+
   it('a stuck inlet is seen to be stuck: the bar across the pipe and no water with the lamp lit, and the other way round', async () => {
     const at = async (plan: Plan, ms: number) => (await run(plan, ms)).at(-1)!;
     const shut = await at(RUNS['the inlet stuck shut']!, 4000);
@@ -157,7 +187,7 @@ describe('PL-23 the valves of an on/off tank', () => {
       core.advance(20);
       state();
     }
-    expect(state().inletOpen).toBe(1);
+    expect(state().inletOpen as number).toBeCloseTo(1, 2); // by the level: it is still settling
     expect(state().outletOpen).toBe(0);
   });
 });

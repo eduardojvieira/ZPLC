@@ -18,8 +18,8 @@ import { stepTank, type TankParams } from '../core/parts/process';
 const STEP_MS = 5;
 /** A gap longer than this is not worked out: the watch starts again, knowing nothing. */
 const LONGEST_STEPS = 400;
-/** How long the level must agree with a guess made out of nothing: at one moment another may agree by chance. */
-const PROOF_MS = 200;
+/** How long the level must agree with a guess: for a moment another may agree by chance. Commands that change faster start it again. */
+const PROOF_MS = 500;
 /** How far a guess may be from the published level: this part of what the inlet, full open, would have added. */
 const MATCH = 0.005;
 /** Two guesses nearer than this are one, and more than so many leave nothing known. */
@@ -48,6 +48,8 @@ interface Seen {
   guesses: Guess[];
   /** Since when the published level agrees with the guesses; the start of a run, where both valves are shut, needs no proof. */
   since: number;
+  /** When a command changed last. */
+  turned: number;
   /** Where each valve can be at all, by the last change of the level. */
   within: readonly [inlet: Range, outlet: Range];
 }
@@ -104,7 +106,10 @@ function next(seen: Seen, view: PartView, timeMs: number, told: readonly [number
   const spilling = view.state.spilling === true;
   const steps = Math.round((timeMs - seen.timeMs) / STEP_MS);
   const leaks = seen.guesses.every(({ leak }) => leak); // a leak does not mend itself
-  const lost: Seen = { timeMs, level, told, guesses: [{ uIn: told[0], uOut: told[1], leak: leaks }], since: timeMs, within: ANYWHERE };
+  const changed = told.some((command, i) => command !== seen.told[i]);
+  const turned = changed ? timeMs : seen.turned;
+  const guess = { uIn: told[0], uOut: told[1], leak: leaks };
+  const lost: Seen = { timeMs, level, told, guesses: [guess], since: timeMs, turned, within: ANYWHERE };
   if (steps > LONGEST_STEPS) return lost;
   const within = spilling ? ANYWHERE : rangesOf(seen.level, level, steps, leaks, p);
   const [inside, outside] = within;
@@ -134,7 +139,8 @@ function next(seen: Seen, view: PartView, timeMs: number, told: readonly [number
   if (kept.size === 0 || kept.size > MOST) return { ...lost, within };
   // Empty, or full to the rim, the level agrees with nearly anything: it proves nothing.
   const says = level > 0 && level < p.heightM;
-  return { timeMs, level, told, guesses: [...kept.values()], since: proven || says ? seen.since : timeMs, within };
+  const since = !(changed && timeMs - seen.turned < PROOF_MS) && (proven || says) ? seen.since : timeMs;
+  return { timeMs, level, told, guesses: [...kept.values()], since, turned, within };
 }
 
 /** Where each valve can be with the level going from `from` to `to`, whatever the other does and with a leak or without one. */
@@ -238,9 +244,17 @@ export function watchTanks(scene: PlantSceneFile): (snapshot: PlantSnapshot) => 
     let seen = watched.get(view.id);
     if (timeMs === 0) {
       // A run starts with both valves shut and nothing broken.
-      seen = { timeMs, level, told, guesses: [{ uIn: 0, uOut: 0, leak: false }], since: -PROOF_MS, within: ANYWHERE };
+      seen = { timeMs, level, told, guesses: [{ uIn: 0, uOut: 0, leak: false }], since: -PROOF_MS, turned: -PROOF_MS, within: ANYWHERE };
     } else if (!seen || timeMs < seen.timeMs) {
-      seen = { timeMs, level, told, guesses: [{ uIn: told[0], uOut: told[1], leak: false }], since: timeMs, within: ANYWHERE };
+      seen = {
+        timeMs,
+        level,
+        told,
+        guesses: [{ uIn: told[0], uOut: told[1], leak: false }],
+        since: timeMs,
+        turned: timeMs,
+        within: ANYWHERE,
+      };
     } else if (timeMs > seen.timeMs) seen = next(seen, view, timeMs, told, p);
     watched.set(view.id, seen);
     const { guesses, within } = seen;
