@@ -580,6 +580,7 @@ export const baseEn = {
   'panel.watch.error.noPath': 'No variable path provided',
   'panel.watch.error.noDebugMap': 'No debug map available',
   'panel.watch.error.notFound': 'Variable "{path}" not found',
+  'panel.watch.forceHint.otherProgram': 'The board holds another program. Deploy this build to force its variables.',
   'panel.watch.forceHint.forced': 'Forced until cleared',
   'panel.watch.forceHint.waiting': 'Waiting for the first value of this variable',
   'panel.watch.forceHint.force': 'Force current value',

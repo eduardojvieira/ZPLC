@@ -1,9 +1,9 @@
 import { ZPLC_CONSTANTS, readArtifact } from '@zplc/compiler';
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { crc32 } from '../runtime/link/frame';
+import type { HeldProgram } from '../store/boardProgram';
 
-/** What a board holds against the current build. `untold`: it cannot be known which program it holds. */
-export type HeldProgram = 'current' | 'other' | 'none' | 'untold';
+export type { HeldProgram } from '../store/boardProgram';
 
 /** What a board says of its program. */
 export type ToldProgram = { loaded: boolean; size: number; crc32: number };

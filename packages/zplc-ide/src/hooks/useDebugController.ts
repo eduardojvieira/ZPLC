@@ -67,6 +67,7 @@ import { useDeviceLogQueue } from './useDeviceLogQueue';
 import { useDebugControllerPolling } from './useDebugControllerPolling';
 import { useDebugControllerForces } from './useDebugControllerForces';
 import { t } from '../i18n';
+import { useBoardProgram } from '../store/boardProgram';
 
 // =============================================================================
 // Hook Implementation
@@ -98,6 +99,15 @@ export function useDebugController(): DebugController {
   // Every push of breakpoints to the runtime (load, sync effect, reset) goes through this one syncer.
   const [breakpointSyncer] = useState(createBreakpointSyncer);
   const [forcesEpoch, countForcesEpoch] = useReducer((count: number) => count + 1, 0);
+  // A Stop, Reset or deploy empties the force table; the list refresh after it must not take it for a board release.
+  const forcesEventRef = useRef({ epoch: 0, commandActive: 0 });
+  const lastCommandForcesEpochRef = useRef(-1);
+  const beginForcesCommand = useCallback(() => {
+    forcesEventRef.current.commandActive += 1;
+    return () => {
+      forcesEventRef.current.commandActive = Math.max(0, forcesEventRef.current.commandActive - 1);
+    };
+  }, []);
 
   // Store selectors
   const debugMode = useIDEStore((state) => state.debug.mode);
@@ -188,7 +198,11 @@ export function useDebugController(): DebugController {
           if (state === 'error' && owner.type === 'serial') connectionManager.refreshStatus();
         },
         onForcesMayHaveChanged: () => {
-          if (isCurrentOwner()) countForcesEpoch();
+          if (!isCurrentOwner()) return;
+          const event = forcesEventRef.current;
+          event.epoch += 1;
+          if (event.commandActive > 0) lastCommandForcesEpochRef.current = event.epoch;
+          countForcesEpoch();
         },
         onInfoUpdate: (info: VMInfo) => {
           if (!isCurrentOwner()) return;
@@ -389,6 +403,7 @@ export function useDebugController(): DebugController {
     setPolling(false);
     setCurrentExecution(null, null, null);
     setDebugMode('none');
+    useBoardProgram.getState().forgetBoard(null);
   }, [
     breakpointSyncer,
     clearLiveValues,
@@ -525,6 +540,7 @@ export function useDebugController(): DebugController {
       if (adapterRef.current) {
         await disconnect();
       }
+      useBoardProgram.getState().forgetBoard(null);
 
       invalidateNativeTrace();
       await connectionManager.connect();
@@ -582,9 +598,11 @@ export function useDebugController(): DebugController {
       if (isHardware) {
         connectionManager.pausePolling();
       }
+      const endForcesCommand = isHardware ? beginForcesCommand() : null;
 
       try {
         // Upload bytecode
+        const deploy = isHardware ? useBoardProgram.getState().beginDeploy(currentAdapter) : null;
         if (isHardware) {
           await connectionManager.deployProgram(bytecode, projectBoard, { ...options, trace: logUploadTrace });
         } else {
@@ -601,6 +619,11 @@ export function useDebugController(): DebugController {
 
         if (newDebugMap) {
           setDebugMap(newDebugMap);
+        }
+        if (deploy) {
+          useBoardProgram
+            .getState()
+            .finishDeploy(deploy, currentAdapter, newDebugMap ?? useIDEStore.getState().debug.debugMap);
         }
 
         bindAdapterEventHandlers(currentAdapter, true);
@@ -643,12 +666,14 @@ export function useDebugController(): DebugController {
         if (isHardware) {
           await new Promise((r) => setTimeout(r, 200));
           connectionManager.resumePolling();
+          endForcesCommand?.();
         }
       }
     },
     [
       bindAdapterEventHandlers,
       breakpointSyncer,
+      beginForcesCommand,
       invalidateNativeTrace,
       debugCapabilities,
       debugMode,
@@ -678,9 +703,16 @@ export function useDebugController(): DebugController {
   const stop = useCallback(async () => {
     const currentAdapter = adapterFor('stop');
     if (!currentAdapter) return;
-    await confirmedByBoard('stop', currentAdapter, () => askWithNotice(currentAdapter, 'stop'));
-    setCurrentExecution(null, null, null);
-  }, [adapterFor, setCurrentExecution]);
+    const endForcesCommand = beginForcesCommand();
+    try {
+      await askWithNotice(currentAdapter, 'stop', () =>
+        confirmedByBoard('stop', currentAdapter, () => currentAdapter.stop()),
+      );
+      setCurrentExecution(null, null, null);
+    } finally {
+      endForcesCommand();
+    }
+  }, [adapterFor, beginForcesCommand, setCurrentExecution]);
 
   const pause = useCallback(async () => {
     const currentAdapter = adapterFor('pause');
@@ -727,8 +759,11 @@ export function useDebugController(): DebugController {
     if (!currentAdapter) return;
     const reenableTrace = traceCaptureEnabledRef.current;
     invalidateNativeTrace();
+    const endForcesCommand = beginForcesCommand();
     try {
-      await confirmedByBoard('reset', currentAdapter, () => askWithNotice(currentAdapter, 'reset'));
+      await askWithNotice(currentAdapter, 'reset', () =>
+        confirmedByBoard('reset', currentAdapter, () => currentAdapter.reset()),
+      );
       clearLiveValues();
       setCurrentExecution(null, null, null);
       if (adapterRef.current === currentAdapter) {
@@ -746,9 +781,12 @@ export function useDebugController(): DebugController {
       clearLiveValues();
       setCurrentExecution(null, null, null);
       throw err;
+    } finally {
+      endForcesCommand();
     }
   }, [
     adapterFor,
+    beginForcesCommand,
     bindAdapterEventHandlers,
     breakpointSyncer,
     clearLiveValues,
@@ -770,6 +808,7 @@ export function useDebugController(): DebugController {
     watchVariables,
     debugMap,
     forcesEpoch,
+    lastCommandForcesEpochRef,
   });
 
   const setVirtualInput = useCallback(async (channel: number, value: number) => {
