@@ -49,7 +49,7 @@ import generate_protocol as proto  # noqa: E402
 import hil_record  # noqa: E402
 from hil_ports import DeviceRefused, require_board_serial_port, resolve_port  # noqa: E402
 from inspect_zplc import identity_of, proof_problem  # noqa: E402
-from validate_plant_io_evidence import problems_of  # noqa: E402
+from validate_plant_io_evidence import REAL_BOARD, problems_of  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, end_like_ctrl_c, leave_stopped, status_state  # noqa: E402
 
 DEFINITION = proto.load()
@@ -298,7 +298,7 @@ class Bench:
         tester = self.tester = self.open_tester()
         kind = getattr(tester, "kind", "fake")
         evidence["device"] = {"kind": kind}
-        if args.level == "hil":
+        if args.level in REAL_BOARD:
             try:
                 self.check_device(kind, getattr(getattr(tester, "ser", None), "port", None))
             except DeviceRefused:
@@ -310,7 +310,7 @@ class Bench:
         firmware = hil_record.firmware_identity(tester.build_identity())
         evidence["firmware"] = {**{k: v for k, v in firmware.items() if k in ("commit", "version", "dirty", "board_target")},
                                 "version_output": tester.send("zplc version").strip()}
-        if args.level == "hil":
+        if args.level in REAL_BOARD:
             try:
                 require_firmware_identity(firmware, args.board, evidence["repository"].get("commit"))
             except RefusedStart:
@@ -364,9 +364,20 @@ class Bench:
             self.physical_mirror(link, plant_id, phase, evidence)
             if all(step["confirmed"] for step in evidence["physical"]) and self.physical_loss(tester, link, plant_id, evidence):
                 return
-        else:
-            self.stream(link, plant_id, 2)  # the rehearsal: nobody to confirm anything
+        elif self.unattended(link, plant_id, evidence):
+            return
         self.exit_mode(link, evidence)
+
+    def unattended(self, link, plant_id, evidence) -> bool:
+        """What a run with nobody there does after its frames; True when it ended the mode itself. The rehearsal does nothing: nobody can confirm anything."""
+        self.stream(link, plant_id, 2)
+        return False
+
+    def measured(self) -> dict:
+        s = self.stats
+        return {"rtt_ms": percentiles(s["rtt"]), "gap_ms": percentiles(s["gap"]), "frames_sent": s["sent"], "frames_ok": s["ok"],
+                "late": self.late, "rejected": self.rejected, "timeouts": s["timeouts"], "refused": s["refused"],
+                "applied_seq": {"regressions": s["regressions"], "max_lag": s["max_lag"]}, "echo_mismatches": s["echo_mismatches"]}
 
     def exit_mode(self, link, evidence) -> None:
         """The person's exit: the program stops and the outputs go safe."""
@@ -544,10 +555,7 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
     except Exception as error:  # every end writes its evidence
         evidence["run"]["stopped_by"] = f"the port failed: {error}" if isinstance(error, OSError) else f"{type(error).__name__}: {error}"
     evidence["run"]["left"] = bench.leave()
-    s = bench.stats
-    evidence["measurements"] = {"rtt_ms": percentiles(s["rtt"]), "gap_ms": percentiles(s["gap"]), "frames_sent": s["sent"], "frames_ok": s["ok"],
-                                "late": bench.late, "rejected": bench.rejected, "timeouts": s["timeouts"], "refused": s["refused"],
-                                "applied_seq": {"regressions": s["regressions"], "max_lag": s["max_lag"]}, "echo_mismatches": s["echo_mismatches"]}
+    evidence["measurements"] = bench.measured()
     evidence["limits"] = {"max_gap_ms": args.max_gap_ms}
     evidence.setdefault("physical", [])
     try:

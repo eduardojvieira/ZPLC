@@ -25,6 +25,7 @@
         "native-sim",
         "qemu",
         "target-build",
+        "serial-hil",
         "hil"
       ]
     },
@@ -371,6 +372,135 @@
           },
           "confirmed_by": {
             "const": "person"
+          }
+        }
+      }
+    },
+    "pins": {
+      "type": "object",
+      "required": [
+        "mirror_off",
+        "mirror_on",
+        "link_closed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mirror_off": {
+          "type": "object",
+          "required": [
+            "mirror_flag",
+            "reads"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "mirror_flag": {
+              "enum": [
+                0,
+                1
+              ]
+            },
+            "reads": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "required": [
+                  "image",
+                  "pins"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "image": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pins": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "mirror_on": {
+          "type": "object",
+          "required": [
+            "mirror_flag",
+            "reads"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "mirror_flag": {
+              "enum": [
+                0,
+                1
+              ]
+            },
+            "reads": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "required": [
+                  "image",
+                  "pins"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "image": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pins": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "link_closed": {
+          "type": "object",
+          "required": [
+            "pins_before",
+            "state",
+            "image",
+            "pins",
+            "after_ms",
+            "uptime_before_ms",
+            "uptime_after_ms"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "pins_before": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "state": {
+              "type": "string"
+            },
+            "image": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pins": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "after_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uptime_before_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uptime_after_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         }
       }
