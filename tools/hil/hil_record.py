@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 import re
 import subprocess
@@ -115,6 +116,38 @@ def validate(value, schema: dict | None = None, path: str = "$") -> list[str]:
             for position, item in enumerate(value):
                 errors += validate(item, schema["items"], f"{path}[{position}]")
     return errors
+
+
+_PLACES = (
+    (re.compile(r"(?:/home|/Users|/root|[A-Za-z]:\\+Users)[/\\][^\s\"',;)]*|~[/\\][^\s\"',;)]*"), "[path]"),
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[address]"),
+    (re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "[address]"),
+    (re.compile(r"\b(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}\b|\bfe80:[0-9A-Fa-f:]+"), "[address]"),
+)
+GENERIC_NAMES = {"zplc", "pico", "bench", "board", "user", "root", "admin", "runner", "ubuntu", "debian", "localhost"}
+"""Names of a login or of a computer that name nobody, and that can be words of these tools."""
+
+
+def _names() -> list[str]:
+    """The login name and the name of this computer, when they can name somebody."""
+    found = {os.environ.get(name, "") for name in ("USER", "USERNAME", "LOGNAME")} | {Path.home().name, platform.node(), platform.node().split(".")[0]}
+    return sorted((name for name in found if len(name) >= 3 and name.lower() not in GENERIC_NAMES), key=len, reverse=True)
+
+
+def without_names(value):
+    """`value`, a text or a JSON value, without the paths of a home folder, the addresses, and the names of this computer and
+    its user. What the bench by serial port writes is published, and a board reports the address that its network gave it."""
+    if isinstance(value, dict):
+        return {key: without_names(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [without_names(item) for item in value]
+    if not isinstance(value, str):
+        return value
+    for pattern, word in _PLACES:
+        value = pattern.sub(word, value)
+    for name in _names():
+        value = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "[name]", value, flags=re.IGNORECASE)
+    return value
 
 
 def now() -> str:
