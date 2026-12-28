@@ -43,6 +43,46 @@ function Poll() {
 }
 
 describe('S2 polling a board that does not hold the build of the debug map', () => {
+  it('R6 reads nothing while hidden, and reads once as soon as the page is shown', async () => {
+    reads.length = 0;
+    useBoardProgram.setState({
+      buildEpoch: 1,
+      build: { compilerRunId: 1, debugMap: DEBUG_MAP },
+      session: adapter,
+      deployed: null,
+      told: null,
+    });
+    useBoardProgram.getState().recordHeld(adapter, 1, DEBUG_MAP, 'current');
+    dom.patchStore(useIDEStore, {
+      debug: {
+        ...useIDEStore.getState().debug,
+        mode: 'hardware',
+        debugMap: DEBUG_MAP,
+        watchVariables: ['Test'],
+        liveValues: new Map(),
+      },
+    } as never);
+    Object.defineProperty(document, 'hidden', { configurable: true, writable: true, value: true });
+    try {
+      const view = dom.render(<Poll />);
+      await dom.act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      expect(reads).toEqual([]);
+      (document as { hidden: boolean }).hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await dom.act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(reads).toContain('Test');
+      view.unmount();
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+      reads.length = 0;
+      useBoardProgram.setState({ buildEpoch: 0, build: null, session: null, deployed: null, told: null });
+    }
+  });
+
   it('reads nothing and clears the stale values until the board is known to hold the build', async () => {
     useBoardProgram.setState({
       buildEpoch: 1,

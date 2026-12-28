@@ -193,6 +193,47 @@ describe('S2 a force that the board no longer holds', () => {
     expect(rows.get('Motor')?.state).toBe(WATCH_FORCE_STATE.FORCED);
   });
 
+  it('R6 reads no list while hidden, and tells a release as soon as the page is shown', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held.clear();
+    Object.defineProperty(document, 'hidden', { configurable: true, writable: true, value: true });
+    try {
+      view.rerender(<Bench epoch={1} vmState="running" />);
+      await dom.settle();
+      expect(forceNotices()).toEqual([]);
+      (document as { hidden: boolean }).hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await dom.settle();
+      expect(forceNotices()).toHaveLength(1);
+      expect(forceNotices()[0]!.detail).toContain('Lamp');
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+    }
+  });
+
+  it('R6 asks for the held program only when the page is shown, not while it is hidden', async () => {
+    const { repeatUntilAnswered } = await import('../components/heldProgram');
+    Object.defineProperty(document, 'hidden', { configurable: true, writable: true, value: true });
+    let asks = 0;
+    let stop = () => {};
+    try {
+      stop = repeatUntilAnswered(async () => {
+        asks += 1;
+        return false;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(asks).toBe(0);
+      (document as { hidden: boolean }).hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(asks).toBeGreaterThan(0);
+    } finally {
+      stop();
+      delete (document as { hidden?: boolean }).hidden;
+    }
+  });
+
   it('says nothing for a release the person asked for', async () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);

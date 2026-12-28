@@ -58,15 +58,42 @@ export async function askBoardHeldProgram(
 export function repeatUntilAnswered(pass: () => Promise<boolean>): () => void {
   let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let waiting = false;
+  const hidden = () => typeof document !== 'undefined' && document.hidden;
+  const stopWaiting = () => {
+    if (!waiting || typeof document === 'undefined') return;
+    document.removeEventListener('visibilitychange', onVisible);
+    waiting = false;
+  };
+  const onVisible = () => {
+    if (cancelled || hidden()) return;
+    stopWaiting();
+    timer = setTimeout(() => void run(), 0);
+  };
+  const waitForVisible = () => {
+    if (waiting || typeof document === 'undefined') return;
+    waiting = true;
+    document.addEventListener('visibilitychange', onVisible);
+  };
   const run = async () => {
     if (cancelled) return;
+    if (hidden()) {
+      waitForVisible();
+      return;
+    }
     if (await pass()) return;
     if (cancelled) return;
+    if (hidden()) {
+      waitForVisible();
+      return;
+    }
     timer = setTimeout(() => void run(), 150);
   };
-  timer = setTimeout(() => void run(), 0);
+  if (hidden()) waitForVisible();
+  else timer = setTimeout(() => void run(), 0);
   return () => {
     cancelled = true;
     if (timer !== undefined) clearTimeout(timer);
+    stopWaiting();
   };
 }

@@ -66,6 +66,33 @@ export class ConnectionManager {
   private connectionPublished = false;
   private _passthroughMode = false;
   private pollInterval: ReturnType<typeof setInterval> | null = null;
+  private visibilityWatched = false;
+
+  constructor() {
+    this.watchVisibility();
+  }
+
+  private hidden(): boolean {
+    return typeof document !== 'undefined' && document.hidden;
+  }
+
+  private readonly onVisibilityChange = (): void => {
+    if (this.hidden() || !this.connected || this._passthroughMode) return;
+    this.refreshStatus();
+    this.startPolling();
+  };
+
+  private watchVisibility(): void {
+    if (this.visibilityWatched || typeof document === 'undefined') return;
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.visibilityWatched = true;
+  }
+
+  private unwatchVisibility(): void {
+    if (!this.visibilityWatched || typeof document === 'undefined') return;
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.visibilityWatched = false;
+  }
 
   // Callbacks
   private connectionCallbacks: Set<ConnectionCallback> = new Set();
@@ -175,6 +202,7 @@ export class ConnectionManager {
 
   private clearConnectionState(): void {
     this.stopPolling();
+    this.unwatchVisibility();
     this.linkUnsubscribe?.();
     this.linkUnsubscribe = null;
     this.publishLinkInfo(null);
@@ -232,6 +260,7 @@ export class ConnectionManager {
         }
 
         this.connectionPublished = true;
+        this.watchVisibility();
         this.notifyConnectionChange(true);
         // A firmware that pushes events is read when it says something changed; one that does not is polled.
         this.publishLinkInfo(adapter);
@@ -461,7 +490,7 @@ export class ConnectionManager {
   // =========================================================================
 
   private startPolling(generation = this.generation, adapter = this.adapter): void {
-    if (this.pollInterval !== null || this._passthroughMode || !adapter) {
+    if (this.pollInterval !== null || this._passthroughMode || !adapter || this.hidden()) {
       return;
     }
 
@@ -494,7 +523,7 @@ export class ConnectionManager {
   private stateMoved = false;
 
   private async poll(generation: number, adapter: SerialAdapter): Promise<void> {
-    if (!this.isCurrent(generation, adapter) || !this.connected || this._passthroughMode || this.pollInFlight) {
+    if (!this.isCurrent(generation, adapter) || !this.connected || this._passthroughMode || this.pollInFlight || this.hidden()) {
       return;
     }
 

@@ -293,8 +293,9 @@ export function useDebugControllerForces({
       return;
     }
     let cancelled = false;
-
-    void currentAdapter
+    const pageHidden = () => typeof document !== 'undefined' && document.hidden;
+    const read = () =>
+      void currentAdapter
       .listForcedValues()
       .then((entries) => {
         if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter) || !currentAdapter.connected) {
@@ -368,6 +369,19 @@ export function useDebugControllerForces({
         console.warn('[DebugController] failed to refresh forced values:', err);
         markForcedValuesUnconfirmed();
       });
+    if (typeof document !== 'undefined' && pageHidden()) {
+      const onVisible = () => {
+        if (pageHidden()) return;
+        document.removeEventListener('visibilitychange', onVisible);
+        read();
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      return () => {
+        cancelled = true;
+        document.removeEventListener('visibilitychange', onVisible);
+      };
+    }
+    read();
     return () => {
       cancelled = true;
     };

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, jest } from 'bun:test';
 
 import { ConnectionManager } from './connectionManager';
 import { DeviceAdmissionError, DEVICE_ADMISSION_CODE } from './deviceHandshake';
@@ -650,6 +650,51 @@ describe('ConnectionManager lifecycle', () => {
       expect(spoil).toBeLessThan(statusWrite);
     } finally {
       if (timer !== null) clearTimeout(timer);
+    }
+  });
+
+  it('R6 starts no automatic pass while the page is hidden and one pass as soon as it is shown', async () => {
+    jest.useFakeTimers();
+    const listeners = new Set<() => void>();
+    const fakeDocument = {
+      hidden: true,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.add(listener);
+      },
+      removeEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.delete(listener);
+      },
+    };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: fakeDocument });
+    let passes = 0;
+    const adapter = createAdapter({
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'idle', uptime_ms: 0, stats: { cycles: 0 } };
+      },
+    });
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    const internals = manager as unknown as { connectionPublished: boolean; _systemInfo: unknown; startPolling: () => void };
+    internals.connectionPublished = true;
+    internals._systemInfo = validSystemInfo();
+    adapter.connected = true;
+    try {
+      internals.startPolling();
+      jest.advanceTimersByTime(6000);
+      expect(passes).toBe(0);
+
+      fakeDocument.hidden = false;
+      listeners.forEach((listener) => listener());
+      expect(passes).toBe(1);
+      await Promise.resolve();
+      expect(passes).toBe(1);
+      await manager.disconnect();
+    } finally {
+      jest.useRealTimers();
+      if (previousDocument === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, 'document', previousDocument);
     }
   });
 

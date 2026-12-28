@@ -50,6 +50,9 @@ export function useDebugControllerPolling({
 
     // A program that faulted scans no more: its values are read once, and stay on screen as its last ones.
     const readLast = adapter?.connected && boardHoldsMap && vmState === 'error';
+    const serial = adapter?.type === 'serial';
+    const hidden = () => typeof document !== 'undefined' && document.hidden;
+    let stopVisible: (() => void) | undefined;
 
     if (adapter?.type === 'serial' && !boardHoldsMap) {
       if (pollingIntervalRef.current) {
@@ -120,11 +123,29 @@ export function useDebugControllerPolling({
           isPollingWatch = false;
         }
       };
-      if (readLast) void pollWatch();
-      else
+      if (readLast) {
+        if (serial && typeof document !== 'undefined' && hidden()) {
+          const onVisible = () => {
+            if (hidden()) return;
+            document.removeEventListener('visibilitychange', onVisible);
+            void pollWatch();
+          };
+          document.addEventListener('visibilitychange', onVisible);
+          stopVisible = () => document.removeEventListener('visibilitychange', onVisible);
+        } else void pollWatch();
+      } else {
         pollingIntervalRef.current = setInterval(() => {
+          if (serial && hidden()) return;
           void pollWatch();
         }, pollingInterval);
+        if (serial && typeof document !== 'undefined') {
+          const onVisible = () => {
+            if (!hidden()) void pollWatch();
+          };
+          document.addEventListener('visibilitychange', onVisible);
+          stopVisible = () => document.removeEventListener('visibilitychange', onVisible);
+        }
+      }
     } else if (pollingIntervalRef.current) {
       clearInterval(pollingIntervalRef.current);
       pollingIntervalRef.current = null;
@@ -132,6 +153,7 @@ export function useDebugControllerPolling({
     }
 
     return () => {
+      stopVisible?.();
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
         pollingIntervalRef.current = null;
