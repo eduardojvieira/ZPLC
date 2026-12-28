@@ -301,7 +301,7 @@ export function useDebugControllerForces({
           const known = forceEntries().filter(
             (entry) => entry.state === WATCH_FORCE_STATE.FORCED || entry.state === WATCH_FORCE_STATE.UNCONFIRMED,
           );
-          const knownStates = [currentAdapter.state ?? '', vmStateRef.current].filter((each) => each !== '');
+          const knownStates: string[] = [currentAdapter.state ?? '', vmStateRef.current].filter((each) => each !== '');
           const active = knownStates.length > 0 && knownStates.every((each) => each === 'running' || each === 'paused');
           const fromCommand = (lastCommandForcesEpochRef?.current ?? -1) >= forcesEpoch;
           const commandRunning = (commandActiveForcesRef?.current ?? 0) > 0;
