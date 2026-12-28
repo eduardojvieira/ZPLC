@@ -2,17 +2,18 @@
  * What is claimed of the valves of a tank is what they do, also when one sticks and when the tank leaks (PL-23): the lessons about faults
  * teach with this picture. The truth is worked out beside the plant core with its own equations and the same faults.
  */
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PlantCore, PlantSceneFile } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
+import * as tank from '../core/parts/process';
 import { stepTank, type TankParams } from '../core/parts/process';
 import { lastCommands } from '../ui/deviceCard';
 import { withCommands } from './commands';
 import { stream } from './hall';
 import { contextOf, partModel } from './models';
-import { watchTanks } from './tankWatch';
+import { MOST_STEPS, watchTanks } from './tankWatch';
 
 const scene = JSON.parse(readFileSync(join(import.meta.dir, '../../../plant-scenes/timed-tank/scene.json'), 'utf8')) as PlantSceneFile;
 const cores: PlantCore[] = [];
@@ -159,6 +160,45 @@ describe('PL-23 the valves of an on/off tank', () => {
     expect(state().inletOpen).toBe(1);
     expect(state().outletOpen).toBe(0);
   });
+});
+
+// It runs inside each exchange with a real board, whose outputs go safe 500 ms after the last one. Counted in steps of the tank: a time
+// would say more of the computer than of the watch.
+describe('LNK-008 the watch never holds up the exchange with a board', () => {
+  it('works out a bounded number of steps for a picture, with outputs that blink and a link that stalls', async () => {
+    const steps = spyOn(tank, 'stepTank');
+    let most = 0;
+    let claimed = 0;
+    try {
+      for (const blink of [50, 200, 350])
+        for (const stall of [150, 1000]) {
+          const core = await createPlantCore(scene);
+          cores.push(core);
+          const commands = lastCommands(core);
+          const watch = watchTanks(scene);
+          let ms = 0;
+          for (let picture = 0; ms < 28_000; picture++) {
+            const gap = picture % 25 === 24 ? stall : 20;
+            for (let t = 0; t < gap; t += 5) {
+              const on = Math.floor((ms + t) / blink) % 2 === 0;
+              core.apply({ 'Tank1.fill': on, 'Tank1.drain': on });
+              core.advance(5);
+            }
+            ms += gap;
+            const snapshot = withCommands(core.snapshot(), core.signals, commands());
+            const before = steps.mock.calls.length;
+            const { state } = watch(snapshot).parts.find(({ part }) => part === 'tank')!;
+            most = Math.max(most, steps.mock.calls.length - before);
+            if ('inletOpen' in state) claimed++;
+          }
+        }
+    } finally {
+      steps.mockRestore();
+    }
+    expect(claimed).toBeGreaterThan(0); // else it was bounded by saying nothing
+    expect(most).toBeGreaterThan(0);
+    expect(most).toBeLessThanOrEqual(MOST_STEPS);
+  }, 120_000);
 });
 
 describe('PL-23 the leak of a tank that measures its flows', () => {

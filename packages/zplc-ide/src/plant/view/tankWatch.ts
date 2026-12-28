@@ -24,6 +24,12 @@ const PROOF_MS = 200;
 const MATCH = 0.005;
 /** Two guesses nearer than this are one, and more than so many leave nothing known. */
 const [SAME, MOST] = [0.005, 450];
+/**
+ * The most steps of a tank that are worked out for one picture. The watch runs inside each exchange with a real board, whose outputs go
+ * safe 500 ms after the last one: where the answer costs more, nothing is claimed. A program that turns a valve now and then needs half
+ * of them at 20 ms a picture; outputs that blink while the link stalls asked for a hundred times as many, and took 0.4 s and more.
+ */
+export const MOST_STEPS = 20_000;
 /** A valve is known when the guesses agree this closely; under `SHUT` no water runs through it. */
 const [AGREED, SHUT] = [0.1, 0.02];
 
@@ -107,11 +113,19 @@ function next(seen: Seen, view: PartView, timeMs: number, told: readonly [number
     return { ...lost, guesses: [{ uIn: inside[0], uOut: outside[0], leak: leaks }], since: timeMs - PROOF_MS, within };
   const proven = seen.timeMs - seen.since >= PROOF_MS;
   const near = (MATCH * p.inletMaxLps * steps * STEP_MS) / 1000 / (1000 * p.areaM2) + 1e-9;
+  const tries = seen.guesses.map((guess) => ({
+    guess,
+    leaking: guess.leak || !proven ? [guess.leak] : [false, true],
+    inlets: coursesOf(guess.uIn, seen.told[0], told[0], steps),
+    outlets: coursesOf(guess.uOut, seen.told[1], told[1], steps),
+  }));
+  const runs = tries.reduce((sum, { leaking, inlets, outlets }) => sum + leaking.length * inlets.length * outlets.length, 0);
+  if (runs * steps > MOST_STEPS) return { ...lost, within };
   const kept = new Map<string, Guess>();
-  for (const guess of seen.guesses)
-    for (const leak of guess.leak || !proven ? [guess.leak] : [false, true])
-      for (const inlet of coursesOf(guess.uIn, seen.told[0], told[0], steps))
-        for (const outlet of coursesOf(guess.uOut, seen.told[1], told[1], steps)) {
+  for (const { guess, leaking, inlets, outlets } of tries)
+    for (const leak of leaking)
+      for (const inlet of inlets)
+        for (const outlet of outlets) {
           const s = follow(guess, seen.level, [inlet, outlet], leak, steps, p);
           if (Math.abs(s.h - level) > near || s.spilling !== spilling) continue;
           const key = [Math.round(s.uIn / SAME), Math.round(s.uOut / SAME), leak].join();
