@@ -570,6 +570,52 @@ describe('ConnectionManager lifecycle', () => {
     await manager.disconnect();
   });
 
+  it('puts back the answer of the person that came after the wait, before the echo of the status read', async () => {
+    const writes: string[] = [];
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          writes.push(text);
+          if (text.includes('zplc config save')) return;
+          if (text.includes('zplc status --json')) {
+            timer = setTimeout(() => {
+              connection._rxBuffer +=
+                'zplc config save\r\nOK: Config saved\r\n' +
+                '\x1b[J\x1b[Jzzz"\r\nnot terminated: "\r\n\x1b[1;32mzplc:~$ \x1b[m' +
+                'zplc status --json\r\n{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n' +
+                '\x1b[1;32mzplc:~$ \x1b[m';
+            }, 20);
+          }
+        },
+      },
+    } as unknown as SerialConnection;
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    try {
+      await adapter.sendRaw('zplc config save\r\n');
+      const status = await adapter.readStatusAfterTerminalLine(2000);
+      expect(status?.state).toBe('running');
+      expect(adapter.state).toBe('running');
+      expect(connection._rxBuffer).toContain('OK: Config saved');
+      expect(connection._rxBuffer).not.toContain('zplc status --json');
+      expect(connection._rxBuffer).not.toContain('"state"');
+      expect(connection._rxBuffer).not.toContain('not terminated');
+      const spoil = writes.findIndex((text) => text.includes('\x15\x15zzz"'));
+      const statusWrite = writes.findIndex((text) => text.includes('zplc status --json'));
+      expect(spoil).toBeGreaterThanOrEqual(0);
+      expect(spoil).toBeLessThan(statusWrite);
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  });
+
   it('does not publish an in-flight poll after passthrough is enabled', async () => {
     const status = deferred<{ state: string; uptime_ms: number; stats: { cycles: number }; opi: number[] }>();
     let snapshots = 0;
