@@ -119,7 +119,11 @@ export function PlantActivityView() {
           />
           {state.selection && !inspectorShown && (
             <div className="flex flex-col items-start gap-1">
-              <p>{t('plantEditor.settingsInInspector', { name: state.scene.parts.find((p) => p.id === state.selection)?.name ?? state.selection })}</p>
+              <p>
+                {t('plantEditor.settingsInInspector', {
+                  name: state.scene.parts.find((part) => part.id === state.selection)?.name ?? state.selection,
+                })}
+              </p>
               <Button size="sm" onClick={() => runCommand('view.showInspector')}>
                 {t('command.view.showInspector')}
               </Button>

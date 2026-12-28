@@ -350,8 +350,7 @@ function TreeNode({
 
 export function Sidebar() {
   const { t, tn } = useT();
-  const { projectMigrationPreview, fileTree, activeFileId, toggleDirectory, openFile, deleteFile, refreshFileTree } =
-    useSidebarState();
+  const { projectMigrationPreview, fileTree, activeFileId, toggleDirectory, openFile, deleteFile, refreshFileTree } = useSidebarState();
   const projectTitle = useProjectTitle();
 
   // The library folders and the files no build reads, marked in the tree (IDE-023).

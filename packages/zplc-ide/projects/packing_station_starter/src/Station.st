@@ -1,5 +1,6 @@
 PROGRAM Station
-(* Packing station. Belt carries parts past a sensor; three parts make a batch. *)
+(* Packing station. Belt carries parts past a sensor; three parts make a
+   batch. *)
 VAR_INPUT
   Start AT %I0.0 : BOOL;
   Stop AT %I0.1 : BOOL;

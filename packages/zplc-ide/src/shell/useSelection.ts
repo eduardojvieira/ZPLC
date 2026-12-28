@@ -74,7 +74,11 @@ export function useShownSecondaryView(): { shown: SecondaryView; available: Seco
   const assistant = useAssistantProvider((state) => state.available);
   const choice = useSecondaryView((state) => state.choice);
   const lesson = lessonSurface(view, workspace !== null && workspace.session === session) === 'secondary';
-  const available: SecondaryView[] = [...(lesson ? (['lesson'] as const) : []), 'inspector', ...(assistant ? (['assistant'] as const) : [])];
+  const available: SecondaryView[] = [
+    ...(lesson ? (['lesson'] as const) : []),
+    'inspector',
+    ...(assistant ? (['assistant'] as const) : []),
+  ];
   const chosen = choice && choice.lesson === workspace && available.includes(choice.view) ? choice.view : null;
   return { shown: chosen ?? (lesson ? 'lesson' : 'inspector'), available };
 }

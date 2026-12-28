@@ -77,8 +77,7 @@ export const compilerMessageEn = {
   'compiler.timeRange': 'Time literal {value} is out of range: TIME holds 0 to … ms',
   'compiler.unknownIdentifierNear':
     "Unknown identifier '{name}'. Declare it in a VAR block, or in a diagram in its declarations. Nearest valid names:",
-  'compiler.unknownIdentifier':
-    "Unknown identifier '{name}'. Declare it in a VAR block, or in a diagram in its declarations",
+  'compiler.unknownIdentifier': "Unknown identifier '{name}'. Declare it in a VAR block, or in a diagram in its declarations",
   'compiler.unknownType': "Unknown type '{type}' in the declaration of '{name}'",
   'compiler.noFunctionNear': "There is no function '{name}'. Nearest valid names:",
   'compiler.noFunction': "There is no function '{name}'",
@@ -407,8 +406,7 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.timeRange': '{value} está fuera de rango: un TIME va de 0 a 4294967295 ms',
   'compiler.unknownIdentifierNear':
     "El nombre '{name}' no está declarado. Declárelo en un bloque VAR o, en un diagrama, en sus declaraciones. Nombres parecidos:",
-  'compiler.unknownIdentifier':
-    "El nombre '{name}' no está declarado. Declárelo en un bloque VAR o, en un diagrama, en sus declaraciones",
+  'compiler.unknownIdentifier': "El nombre '{name}' no está declarado. Declárelo en un bloque VAR o, en un diagrama, en sus declaraciones",
   'compiler.unknownType': "El tipo '{type}' de la declaración de '{name}' no existe",
   'compiler.noFunctionNear': "No existe la función '{name}'. Nombres parecidos:",
   'compiler.noFunction': "No existe la función '{name}'",

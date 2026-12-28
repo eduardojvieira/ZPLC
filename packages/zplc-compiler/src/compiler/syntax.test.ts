@@ -817,7 +817,9 @@ describe('compile: every independent error, each positioned (CMP-006, CMP-007)',
         const source =
             'FUNCTION_BLOCK C\nVAR_OUTPUT o : INT; END_VAR\n  o := missing;\nEND_FUNCTION_BLOCK\nPROGRAM P\nVAR a : C; b : C; END_VAR\n ' +
             ' a(); b();\nEND_PROGRAM';
-        expect(compile(source)).toEqual(["src/P0.st codegen 3:8 Unknown identifier 'missing'. Declare it in a VAR block, or in a diagram in its declarations"]);
+        expect(compile(source)).toEqual([
+            "src/P0.st codegen 3:8 Unknown identifier 'missing'. Declare it in a VAR block, or in a diagram in its declarations",
+        ]);
     });
 
     it('never reports an error at line 0 of a source file', () => {
