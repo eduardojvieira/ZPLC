@@ -24,6 +24,7 @@ function defaultWorker(): WorkerLike | null {
 
 export function createBackgroundTimer(make: () => WorkerLike | null = defaultWorker): BackgroundTimer {
   let worker: WorkerLike | null | undefined;
+  let failed = false;
   let current = 0;
   let next = 0;
   let fallback: ReturnType<typeof setTimeout> | null = null;
@@ -52,6 +53,7 @@ export function createBackgroundTimer(make: () => WorkerLike | null = defaultWor
     }, wait);
   };
   const start = (): WorkerLike | null => {
+    if (failed) return null;
     if (worker !== undefined) return worker;
     try {
       const made = make();
@@ -69,12 +71,10 @@ export function createBackgroundTimer(make: () => WorkerLike | null = defaultWor
       };
       made.onerror = () => {
         if (worker !== made) return;
-        drop();
-        if (callback !== null) {
-          const waiting = start();
-          if (waiting !== null) waiting.postMessage([current, Math.max(0, dueAt - Date.now())]);
-          else armFallback();
-        }
+        made.terminate();
+        worker = null;
+        failed = true;
+        if (callback !== null) armFallback();
       };
       return made;
     } catch {
