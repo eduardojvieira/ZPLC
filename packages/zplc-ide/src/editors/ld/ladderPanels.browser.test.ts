@@ -45,7 +45,7 @@ const PROPERTY = `[data-ld-properties] input[aria-label="${t('a11y.ld.variable')
 /** Clicks a field and puts the text over what it holds, in one go: keys more than a second apart would be more than one undo step. */
 const writeOver = async (selector: string, text: string) => {
   await app.click(selector);
-  await app.press('Ctrl+a');
+  await app.pressMod('Ctrl+a');
   await app.cdp.command('Input.insertText', { text });
 };
 
@@ -79,7 +79,7 @@ describe('the ladder with its panels open together', () => {
     expect(await app.eval<string>(`document.querySelector('[data-ld-rung-faults]').getAttribute('data-ld-rung-faults')`)).toBe('crossed');
     await app.click('[data-ld-rung-faults] button');
     await app.until('the notice gone', `document.querySelector('[data-ld-rung-faults]') === null`);
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await app.until('the notice back', `document.querySelector('[data-ld-rung-faults]') !== null`);
     expect(await ladder()).toEqual(JSON.parse(CROSSED));
   });
@@ -98,7 +98,7 @@ describe('the ladder with its panels open together', () => {
     expect((await ladder()).variables.local).toEqual([{ name: 'Guard', type: 'BOOL' }]);
     expect(await app.eval<string>(`document.querySelector('${PROPERTY}')?.value ?? 'closed'`)).toBe('Guard');
     // one step: the name and its declaration go together
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     expect(await variableOf('e0_1_1')).toBe('StopButton');
     expect((await ladder()).variables.local).toEqual([]);
   });
@@ -146,13 +146,13 @@ describe('the ladder with its panels open together', () => {
     expect([await variableOf('e0_1_1'), await address()]).toEqual(['Guard', '%QX1.0']);
     // from the field of the properties, whose own typing is older than the change of the table
     await app.click(PROPERTY);
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     expect([await variableOf('e0_1_1'), await address()]).toEqual(['Guard', original]);
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     expect([await variableOf('e0_1_1'), await address()]).toEqual(['StopButton', original]);
     expect(await app.eval<string>(`document.querySelector('${PROPERTY}').value`)).toBe('StopButton');
-    await app.press('Ctrl+Shift+z');
-    await app.press('Ctrl+Shift+z');
+    await app.pressMod('Ctrl+Shift+z');
+    await app.pressMod('Ctrl+Shift+z');
     expect([await variableOf('e0_1_1'), await address()]).toEqual(['Guard', '%QX1.0']);
   });
 
@@ -170,7 +170,7 @@ describe('the ladder with its panels open together', () => {
     const added = (await elements()).find(({ id }) => !before.has(id))!.id;
     await pick(added);
     await app.click(PROPERTY);
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await app.until('the properties closed', `document.querySelector('[data-ld-properties]') === null`);
     expect((await elements()).some(({ id }) => id === added)).toBe(false);
     await app.until('the focus on the diagram', `document.activeElement?.matches('.zplc-visual-editor[role="region"]')`);

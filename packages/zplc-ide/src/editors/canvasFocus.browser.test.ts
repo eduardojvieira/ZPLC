@@ -125,7 +125,7 @@ for (const [language, element, change] of [
       test(`${language}, ${key}: a request for the focus that still waits does not take it from ${place}`, async () => {
         const app = await openLate(language, true, element);
         await app.eval(`window.__late = ${LATE_MS}`);
-        await app.press('Ctrl+c');
+        await app.pressMod('Ctrl+c');
         if (key === 'Ctrl+z') await app.press('Delete');
         await Bun.sleep(LATE_MS * 8);
         const before = await app.fileContent();
@@ -139,7 +139,7 @@ for (const [language, element, change] of [
             `document.addEventListener('focusin', (event) => window.__taken.push(event.target.outerHTML.slice(0, 80))); }; went(); }), ` +
             `{ once: true }); return true; })`,
         );
-        await app.press(key);
+        await (key.startsWith('Ctrl+') ? app.pressMod(key) : app.press(key));
         await app.until(`the focus on ${place}`, 'window.__moved !== null');
         await Bun.sleep(LATE_MS * 8);
         const after = await app.fileContent();
@@ -192,7 +192,7 @@ for (const [language, id] of [
       const from = await nodeCentre(app, id);
       await app.drag(from, { x: from.x + 40, y: from.y + 30 });
       expect(await placeOf()).not.toEqual(before);
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       await Bun.sleep(1_500);
       expect(await placeOf()).toEqual(before);
     });

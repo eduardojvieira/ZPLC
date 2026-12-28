@@ -264,12 +264,25 @@ describe('a rename that is refused says why, on the screen (SU-18, LNG-016)', ()
     `box.getBoundingClientRect().height > 5 && getComputedStyle(box).visibility !== 'hidden')` +
     `.map((box) => box.textContent).join(' ') || null`;
 
+  /** Puts the caret where the test needs it: Home and Ctrl+Home are bound differently on macOS. */
+  async function caretAt(app: BrowserApp, lineNumber: number, column: number): Promise<void> {
+    await app.until(
+      'the caret in the editor',
+      `import('/src/components/monacoRuntime.ts').then(({ monacoEditor }) => {
+        const editor = monacoEditor.getEditors()[0];
+        if (!editor) return false;
+        editor.setPosition({ lineNumber: ${lineNumber}, column: ${column} });
+        editor.focus();
+        const position = editor.getPosition();
+        return position?.lineNumber === ${lineNumber} && position.column === ${column};
+      })`,
+    );
+  }
+
   test('F2 on a name that cannot be renamed', async () => {
     const app = await browserApp();
     await app.open({ name: 'main.st', language: 'ST', content: ST });
-    await app.click('.monaco-editor .view-lines');
-    await app.press('Ctrl+Home');
-    await app.press('End');
+    await caretAt(app, 1, 10);
     await app.press('F2');
     expect(await app.until<string>('the reason', messageText)).toContain('Main is a program');
   });
@@ -277,11 +290,7 @@ describe('a rename that is refused says why, on the screen (SU-18, LNG-016)', ()
   test('a new name that is not valid', async () => {
     const app = await browserApp();
     await app.open({ name: 'main.st', language: 'ST', content: ST });
-    await app.click('.monaco-editor .view-lines');
-    await app.press('Ctrl+Home');
-    await app.press('ArrowDown');
-    await app.press('ArrowDown');
-    await app.press('Home');
+    await caretAt(app, 3, 3);
     await app.press('F2');
     await app.until('the rename field', `document.activeElement?.classList.contains('rename-input')`);
     await app.type('1x');

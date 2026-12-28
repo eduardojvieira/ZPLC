@@ -7,6 +7,7 @@ import productManifest from '../../../../package.json';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { itNative, nativeRuntimeBinary } from './nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compilerCompile } from './toolApi';
 
 // CMP-029: a RETAIN variable keeps what the retentive region holds. The runtime restores the region before the first
@@ -82,8 +83,8 @@ async function run(restore: boolean): Promise<{ count: number; total: number; ma
       await supervisor.stopSession().catch(() => undefined);
     }
   } finally {
+    await cleanUp(async () => undefined, persist);
     await rm(root, { recursive: true, force: true });
-    await rm(persist, { recursive: true, force: true });
   }
 }
 

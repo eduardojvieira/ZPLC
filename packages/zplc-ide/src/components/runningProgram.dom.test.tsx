@@ -1,7 +1,7 @@
 // What the window says of a program in motion, with the real controller, command bar and Watch table over the real zplc_runtime (R4-08,
 // R4-11).
 import { afterAll, afterEach, beforeEach, expect, it, spyOn } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { useEffect } from 'react';
@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import type { DebugAdapterEvents } from '../runtime/debugAdapter';
+import { cleanUp } from '../test/cleanUp';
 import { setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
@@ -33,6 +34,7 @@ afterAll(() => {
 let source = '';
 let persistRoot = '';
 let controller!: ReturnType<typeof useDebugController>;
+let supervisor!: NativeSimulationSupervisor;
 
 const build = () => {
   const built = compileSingleFileWithTask(source, 'ST', { sourceRef: 'src/main.st', programName: 'Main' });
@@ -66,7 +68,7 @@ function Workbench() {
 
 beforeEach(async () => {
   persistRoot = await mkdtemp(join(tmpdir(), 'zplc-running-'));
-  const supervisor = new NativeSimulationSupervisor({
+  supervisor = new NativeSimulationSupervisor({
     clientName: 'zplc-running-test',
     clientVersion: '0',
     environment: { ...process.env, ZPLC_NATIVE_SIM_BIN: nativeRuntimeBinary, ZPLC_PERSIST_ROOT: persistRoot },
@@ -95,7 +97,7 @@ afterEach(async () => {
   await dom.act(async () => controller.disconnect().catch(() => undefined));
   publishVmInfo(null);
   useNotifications.getState().clear();
-  await rm(persistRoot, { recursive: true, force: true });
+  await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
 });
 
 const press = (key: 'toolbar.run.label' | 'toolbar.step.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>
@@ -278,7 +280,8 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
 
 it('WE-07 a command that a board did not confirm, its cable pulled, says so until a new connection', async () => {
   const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean; publishDisconnected(): void };
-  const never = () => new Promise<void>(() => undefined);
+  const asked: Array<() => void> = [];
+  const never = () => new Promise<void>((resolve) => asked.push(resolve));
   const makeBoard = () => ({
     type: 'serial',
     connected: true,
@@ -318,12 +321,12 @@ it('WE-07 a command that a board did not confirm, its cable pulled, says so unti
     ] as const) {
       await dom.act(() => controller.connectHardware());
       expect(boardNotices()).toEqual([]);
-      const asked = command().then(
+      const result = command().then(
         () => 'done',
         (error: Error) => error.name,
       );
       await dom.act(async () => pull());
-      expect(await asked).toBe('LinkLostError');
+      expect(await result).toBe('LinkLostError');
       expect(boardNotices()).toMatchObject([{ status: 'error', title, detail: text }]);
       // no other result takes its place, and it does not go by itself
       dom.act(() => {
@@ -347,6 +350,8 @@ it('WE-07 a command that a board did not confirm, its cable pulled, says so unti
     await dom.act(async () => pull());
     expect(boardNotices()).toEqual([]); // nothing was asked of the board
   } finally {
+    // the notice that a board has not answered yet has a timer: without an answer it would come up in the next test
+    asked.forEach((answer) => answer());
     connect.mockRestore();
   }
 });

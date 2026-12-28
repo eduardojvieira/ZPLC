@@ -122,7 +122,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 102 | `plant-assembler` | 15 | SFC | 50 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 103 | `plant-assembler-numeric` | 15 | ST | 40 | yes | 94 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 104 | `plant-layer-palletizer` | 15 | ST | 50 | yes | 127 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 105 | `plant-xyz-palletizing` | 15 | ST | 50 | yes | 92 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 105 | `plant-xyz-palletizing` | 15 | ST | 50 | yes | 93 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 106 | `plant-colour-separation` | 16 | ST | 45 | yes | 45 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 107 | `plant-colour-separation-ladder` | 16 | LD | 45 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 108 | `plant-colour-separation-il` | 16 | IL | 50 | yes | 66 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

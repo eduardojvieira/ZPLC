@@ -33,6 +33,7 @@ VAR
 END_VAR
 
 (* Positions in raw counts. X: 625 counts per m. Y and Z: 833 counts per m.
+   Z 600 (0.72 m) puts the pad over the box at the blade.
    Y 500 puts the pad on the top of a box that stands on the belt (0.60 m).
    Y 917 carries a box above a full second layer. Y 372 and 622 rest a box
    on the pallet (pad at 0.446 m) and on the first layer (pad at 0.746 m). *)
@@ -51,14 +52,14 @@ CASE Step OF
             Step := 1;
         END_IF;
     1:
-        (* the pad starts on the floor: rise before anything moves across the
-           belt *)
+        (* the pad starts beside the belt: rise before Z moves over it *)
         IF Arrived THEN
+            ZCmd := 600;
             EmitNow := TRUE;
             Step := 2;
         END_IF;
     2:
-        IF Settled.Q THEN
+        IF Settled.Q AND Arrived THEN
             YCmd := 500;
             Step := 3;
         END_IF;
@@ -110,7 +111,7 @@ CASE Step OF
                 Step := 11;
             ELSE
                 XCmd := 0;
-                ZCmd := 0;
+                ZCmd := 600;
                 Step := 10;
             END_IF;
         END_IF;

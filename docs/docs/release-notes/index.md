@@ -71,15 +71,16 @@ repository.
 - Ladder shows the name of a contact or a coil whole, on two lines when it is long, and the properties of a function
   block say "Rung power" instead of `CONNECTED`; files do not change.
 - The Ladder editor and the Ladder figures of Learn draw the variable names and every text of a function box at the
-  11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip; in a function
-  box it keeps its start and its end (`Valve…ut1A`). A function box draws every operand, and in debug a block draws each
-  output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is written whole or
-  in E notation (`1.2E7`).
+  11 px text floor. A name or a value that a box, a contact or a coil cuts ends in an ellipsis and is whole in its
+  tooltip, which opens with the pointer or when you move the keyboard focus to it (Tab or the arrow keys); in a function
+  box a long name keeps its start and its end (`Valve…ut1A`). A function box draws every operand, and in debug a block
+  draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is written
+  whole or in E notation (`1.2E7`).
 - In the SFC and FBD editors, a key typed right after inserting a step (S) or moving the cursor is no longer lost: S then
   F2 names the new step at once.
 - Some diagrams that built in 2.0.1 stop building: a Ladder element that no wire reaches in a branch inside another branch,
-  and an FBD wire to an input that the block does not read. The message names the element or the wire, and
-  [Moving from 2.0](#moving-from-20) says what to do.
+  an FBD local variable with an address, and an FBD wire to an input that the block does not read. The message names the
+  element, the variable or the wire, and [Moving from 2.0](#moving-from-20) says what to do.
 
 ### Structured Text
 
@@ -215,6 +216,8 @@ repository.
   the **Tests** activity, which lists the tests and runs them; the review of a change and the plant are documents of the
   editor area; the Agent tab is the **Assistant**, in the right sidebar; and Terminal shows for a board, or once you
   open it.
+- **Output** keeps errors, warnings, successes and steps when the detailed lines are many. Before, after a failed deploy
+  the reason could be gone.
 - **Go back** and **Go forward** return to the places you visited (`Alt+Left` and `Alt+Right`; `Ctrl+-` and
   `Ctrl+Shift+-` on macOS), the editor area can be split in two groups or a document maximised, and the navigator creates
   programs, function blocks, functions, data types, global variables and tasks by name, and renames, moves, duplicates
@@ -340,13 +343,21 @@ A 2.0 project opens in 2.1 as it is: what changes is in the build and in `trace_
        one, with the contacts that lead to the outer branch and those before it on its row in front of it. For a function
        block, give the new one the same instance name and type its preset again: the build does not stop without them. 2.0.1
        ignored the output of a function block there for the output of the rung.
-     - A **contact** there was drawn on the wire, but 2.0.1 ignored it for the output of the rung. Delete it, and the output
-       is the one that 2.0.1 built. If the rung needs that contact, delete it there, insert a parallel branch around the
-       contact above it and put it on the new row. The output then changes: check the machine that it drives first.
+     - A **contact** or a **comparison** (a function box such as `GT`) there was drawn on the wire, but 2.0.1 ignored it for
+       the output of the rung: it worked the comparison out, and its result did not reach the rung. Delete it, and the
+       output is the one that 2.0.1 built. If the rung needs that contact or comparison, delete it there, insert a parallel
+       branch around the contact above it and put it on the new row. The output then changes: check the machine that it
+       drives first.
    - **FBD: "it does not read the input".** A wire goes to an input that the block does not have in the editor, such as `IN3`
      of a `MAX`, in a file written by hand or by another program. The wire did nothing: `MAX` of 1, 2 and 9, with the 9 on
      `IN3`, gave 2. Remove the wire to keep what 2.0.1 did, or chain two `MAX` blocks to compare three values. If it is a
      `NOT` with a second input, put a new `NOT` in its place.
+   - **FBD: "a local variable takes no address".** A local variable has an address, such as `Motor` with `%QX0.0`, `%IX0.0`
+     or `%MX0.0`. 2.0.1 built the program and ignored the address without a message: a local `Motor` at `%QX0.0` never
+     moved the output. The editor of 2.0.1 has no field for the address of a local variable, so this is a file written by
+     hand or by another program. Delete the address, and the program is the one that 2.0.1 built. If the variable had to
+     read an input or move an output, change its section to Input or Output; the program then reads or moves it, so check
+     the machine first.
 
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, it now gets
    the changes of the run. To get the whole trace as 2.0 answered it, call `trace_get` with `mode: "full"`. `mode: "full"`
@@ -400,6 +411,9 @@ manual.
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
   title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
   host (seen in screen captures, not measured).
+- **Feed the board from the plant** needs the serial link of the board. It does not work over the network: the firmware has
+  no network transport for the link with ZPLC. Left to a later release. Evidence: host (read in the code). The proof of the
+  serial link on a physical board is pending.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
   2.2. See [what you can see while it runs](../plant/io-mode.md#what-you-can-see-while-it-runs). Evidence: host (read in
   the code); no board was measured.

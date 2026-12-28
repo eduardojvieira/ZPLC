@@ -346,12 +346,11 @@ async function preflightNewProject(dirHandle: FileSystemDirectoryHandle, languag
   }
 
   const names = [`main${getExtensionForLanguage(language)}`, 'globals.st'];
-  for (const name of names) await assertProjectFileAbsent(srcHandle, name, `src/${name}`);
   // The build tells the files of src apart without case, and main.ld is main.ld.json: a folder with both does not build.
+  // List once so the refusal names the file as it is on disk, also where the filesystem ignores case (Windows).
   const keys = new Set(names.map(sourceNameKey));
   for await (const entry of srcHandle.values())
-    if (entry.kind === 'file' && keys.has(sourceNameKey(entry.name)))
-      throw new Error(`Cannot create project: src/${entry.name} already exists`);
+    if (keys.has(sourceNameKey(entry.name))) throw new Error(`Cannot create project: src/${entry.name} already exists`);
 }
 
 export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): Promise<ProjectConfigReadResult> {

@@ -46,14 +46,14 @@ Un retirador retira cada pieza cuyo centro entra en su volumen y la cuenta como 
 
 ## Sensores de clasificación
 
-Cada sensor de haz lanza un haz a lo largo de su +x, a `heightM` sobre el componente, durante `rangeM`. La vista 3D dibuja el haz con su alcance real.
+La zona de detección de cada sensor empieza a `heightM` sobre la posición del componente y corre a lo largo de su +x durante `rangeM`. Los sensores difuso, retrorreflectivo y de color usan un haz de luz; los sensores inductivo y capacitivo detectan una pieza que entra en el campo frente a su cara. La vista 3D dibuja la zona como una línea con su alcance real.
 
-| Sensor                   | Señales           | Regla                                                                                                  |
-| ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| Difuso, retrorreflectivo | `detect`          | Cualquier cuerpo que corte el haz.                                                                     |
-| Inductivo                | `detect`          | Solo piezas metálicas. Las de plástico, las cajas y las tarimas pasan sin ser vistas.                  |
-| Capacitivo               | `detect`          | Cualquier pieza o tarima, sea de metal o no. El piso y las cintas nunca cuentan.                       |
-| Color                    | `detect`, `match` | `detect` con cualquier pieza. `match` cuando la pieza tiene el color fijado en `target` (aprendizaje). |
+| Sensor                   | Señales           | Regla                                                                                                                     |
+| ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Difuso, retrorreflectivo | `detect`          | Cualquier cuerpo que corte el haz.                                                                                        |
+| Inductivo                | `detect`          | Solo piezas metálicas. Las de plástico, las cajas y las tarimas pasan sin ser vistas; el piso y las cintas nunca cuentan. |
+| Capacitivo               | `detect`          | Cualquier pieza o tarima, sea de metal o no. El piso y las cintas nunca cuentan.                                          |
+| Color                    | `detect`, `match` | `detect` con cualquier pieza. `match` cuando la pieza tiene el color fijado en `target` (aprendizaje).                    |
 
 Una pieza sin color nunca coincide con el sensor de color.
 
@@ -82,16 +82,16 @@ Cuatro componentes envían una pieza hacia un lado o a otra línea. En todas **l
 
 ## Fallas y lo que enseñan
 
-| Componente                 | Falla                       | Qué hace                                | Qué enseña                                          |
-| -------------------------- | --------------------------- | --------------------------------------- | --------------------------------------------------- |
-| Sensores de haz            | `stuckOn`, `stuckOff`       | `detect` queda en TRUE o en FALSE       | Contrastar una lectura con otra señal               |
-| Sensor de color            | `wrongColour`               | Invierte `match`                        | A un sensor se le puede enseñar el color equivocado |
-| Cortina de luz, báscula    | `readingStuck`              | La lectura se mantiene                  | Un valor congelado parece válido                    |
-| Cortina de luz, báscula    | `readingOffset`             | Suma un paso (cortina) o 2 kg (báscula) | Un error constante desplaza cada decisión           |
-| Sensor de visión           | `blind`, `misread`          | Lee 0, o lee otro código                | No confiar en una sola lectura para enrutar         |
-| Empujador, brazo desviador | `stuck`                     | El tope se detiene donde está           | Usar las señales de límite, no el tiempo            |
-| Transferencia de cadenas   | `liftStuck`, `stall`, `jam` | Se detiene la elevación o la superficie | Detectar una pieza que no llega                     |
-| Mesa giratoria             | `turnStuck`, `stall`, `jam` | Se detiene el giro o la superficie      | Detectar una pieza que no llega                     |
+| Componente                   | Falla                       | Qué hace                                | Qué enseña                                          |
+| ---------------------------- | --------------------------- | --------------------------------------- | --------------------------------------------------- |
+| Los cinco sensores de arriba | `stuckOn`, `stuckOff`       | `detect` queda en TRUE o en FALSE       | Contrastar una lectura con otra señal               |
+| Sensor de color              | `wrongColour`               | Invierte `match`                        | A un sensor se le puede enseñar el color equivocado |
+| Cortina de luz, báscula      | `readingStuck`              | La lectura se mantiene                  | Un valor congelado parece válido                    |
+| Cortina de luz, báscula      | `readingOffset`             | Suma un paso (cortina) o 2 kg (báscula) | Un error constante desplaza cada decisión           |
+| Sensor de visión             | `blind`, `misread`          | Lee 0, o lee otro código                | No confiar en una sola lectura para enrutar         |
+| Empujador, brazo desviador   | `stuck`                     | El tope se detiene donde está           | Usar las señales de límite, no el tiempo            |
+| Transferencia de cadenas     | `liftStuck`, `stall`, `jam` | Se detiene la elevación o la superficie | Detectar una pieza que no llega                     |
+| Mesa giratoria               | `turnStuck`, `stall`, `jam` | Se detiene el giro o la superficie      | Detectar una pieza que no llega                     |
 
 Una báscula vacía que no es estable, con la falla `readingOffset` activa, lee 2 kg: el desfase se suma al 0 de una báscula inestable.
 

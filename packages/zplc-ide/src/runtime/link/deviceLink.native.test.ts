@@ -3,13 +3,14 @@
 // fail in CI when it is missing (VF-023) and are skipped, with a message, on a machine that has none.
 import { afterEach, describe, expect } from 'bun:test';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ZPLC_CONSTANTS, compileToBinary } from '@zplc/compiler';
 
 import { itNative as itNativeRuntime, nativeRuntimeBinary } from '../../cli/nativeRuntimeGuard';
+import { cleanUp } from '../../test/cleanUp';
 import { DeviceLink, LinkError, type LinkEvent, type LinkTransport } from './deviceLink';
 import { beginFrame, crc32, encodeFrame, finishFrame } from './frame';
 import { programSignerOf, publicKeyOf, signProgram } from './signing';
@@ -94,7 +95,7 @@ async function start(args: string[], environment: Record<string, string> = {}): 
 
 afterEach(async () => {
   for (const transport of transports.splice(0)) await transport.close();
-  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) await cleanUp(async () => undefined, root);
 });
 
 const program = (): Uint8Array =>

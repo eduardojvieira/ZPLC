@@ -206,6 +206,19 @@ describe('the workflow lint', () => {
     });
   });
 
+  describe('where Bun comes from', () => {
+    const withBun = (input: string) =>
+      lintWith('release.yml', '- run: make', `- name: Setup Bun\n        uses: oven-sh/setup-bun@0\n        with:\n          ${input}`);
+
+    it('names a step that asks for a version, which goes through bun.sh, and passes the file on GitHub', () => {
+      expect(withBun('bun-version: 1.3.14')).toEqual([
+        'release.yml job build step "Setup Bun": must take Bun 1.3.14 from GitHub, with bun-download-url and no bun-version',
+      ]);
+      const file = 'https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip';
+      expect(withBun(`bun-download-url: ${file}`)).toEqual([]);
+    });
+  });
+
   describe('Homebrew on the Intel macOS runner', () => {
     const jobOn = (runner: string, include: string, command = 'brew install llvm lld') =>
       lintWith(

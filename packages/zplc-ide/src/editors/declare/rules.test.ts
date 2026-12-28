@@ -12,6 +12,7 @@ import {
 import type { SFCModel } from '../../models/sfc';
 import { createEmptyFileContent } from '../../types';
 import type { ProjectSourceFile } from '../../models/projectBlocks';
+import { compileMultiTaskProject } from '../../compiler';
 
 const empty = (language: VisualLanguage): VisualDocument =>
   ({ language, model: JSON.parse(createEmptyFileContent(language)) }) as VisualDocument;
@@ -36,6 +37,40 @@ describe('LNG-031 the rules of a declaration are those of the build', () => {
     expect(refusal('LD', 'inputs', { name: 'Start', type: 'BOOL', address: '%Q0.0' })?.reason).toBe(
       "inputs variable 'Start' address must use %I",
     );
+  });
+
+  it.each(LANGUAGES)('%s accepts or refuses a local address exactly as the table of variables does', (language) => {
+    const project = {
+      name: 'P',
+      version: '1.0.0',
+      tasks: [{ name: 'T', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main'] }],
+    };
+    for (const address of ['%IX0.0', '%QX0.0', '%MX0.0']) {
+      const variable = { name: 'Motor', type: 'BOOL', address };
+      const model = { ...JSON.parse(createEmptyFileContent(language)), variables: { inputs: [], outputs: [], local: [variable] } };
+      let built = true;
+      try {
+        compileMultiTaskProject(
+          project as never,
+          [{ name: 'Main', content: JSON.stringify(model), language, sourceRef: `src/main.${language.toLowerCase()}.json` }] as never,
+        );
+      } catch {
+        built = false;
+      }
+      expect([address, refusal(language, 'local', variable) === undefined]).toEqual([address, built]);
+    }
+  });
+
+  it('a local variable with %QX0.0 is refused by Ladder and FBD, and taken by SFC where any section has an address', () => {
+    expect(refusal('LD', 'local', { name: 'Motor', type: 'BOOL', address: '%QX0.0' })).toEqual({
+      field: 'address',
+      reason: "local variable 'Motor' address must use %M",
+    });
+    expect(refusal('FBD', 'local', { name: 'Motor', type: 'BOOL', address: '%QX0.0' })).toEqual({
+      field: 'address',
+      reason: "FBD local variable 'Motor': a local variable takes no address",
+    });
+    expect(refusal('SFC', 'local', { name: 'Motor', type: 'BOOL', address: '%QX0.0' })).toBeUndefined();
   });
 
   it.each(LANGUAGES)('%s refuses a second variable of the same name, whatever its case', (language) => {
@@ -75,7 +110,10 @@ describe('LNG-031 the rules of a declaration are those of the build', () => {
     expect(sampleOf('LD', 'inputs', 'initialValue')).toBeUndefined();
     expect(sampleOf('FBD', 'local', 'address')).toBeUndefined();
     expect(sampleOf('SFC', 'outputs', 'initialValue')).toBe(true);
-    expect(refusal('FBD', 'local', { name: 'Start', type: 'BOOL', address: '%MX0.0' })).toEqual({ field: 'address' });
+    expect(refusal('FBD', 'local', { name: 'Start', type: 'BOOL', address: '%MX0.0' })).toEqual({
+      field: 'address',
+      reason: "FBD local variable 'Start': a local variable takes no address",
+    });
   });
 
   it.each(['FBD', 'SFC'] as const)(

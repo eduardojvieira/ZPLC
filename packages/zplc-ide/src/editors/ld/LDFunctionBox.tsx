@@ -14,6 +14,7 @@
 import { ldFunctionLabel, ldFunctionPins, ldFunctionSpec } from '../../models/ldSupport';
 import type { LDElement as LDElementModel } from '../../models/ld';
 import type { Reading } from '../../monitoring/elementStates';
+import { Tooltip } from '../../ui';
 import { BOX_TOP, CELL_HEIGHT, CELL_WIDTH, COLORS, WIRE_Y } from './LDElement';
 import { wireOf } from './powerFlow';
 import { BOX_TEXT_GAP, BOX_TEXT_ROOM, charactersIn, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
@@ -100,9 +101,20 @@ export default function LDFunctionBox({
     outputShares && sharedWith === row ? Math.min(room, ROW_PAIR - shownOutput.length) : room;
   const outputY = !outputShares ? rowY(rowsUsed) : sharedWith === 0 ? BOX_Y + 11 : rowY(sharedWith - 1);
   const shownName = fitLabel(name, partnerRoom(0, MAX_LABEL));
+  const wholeOperand = (index: number) => {
+    const full = operandText(index);
+    return isLive(index) ? `${operands[index]} = ${full}` : full;
+  };
+  const outputWhole = element.output ? (live && 'OUT' in live ? `${element.output} = ${outputText}` : element.output) : '';
+  const showsLive = Boolean(live && (operands.some((_, index) => isLive(index)) || (Boolean(element.output) && 'OUT' in live)));
+  const liveTip = `${name}(${operands.map((_, index) => wholeOperand(index)).join(', ')})${element.output ? ` -> ${outputWhole}` : ''}`;
+  const tip = showsLive ? liveTip : label;
   return (
-    <g transform={`translate(${x * CELL_WIDTH}, ${y * CELL_HEIGHT})`} data-ld-function={element.functionName}>
-      <title>{label}</title>
+    <g
+      transform={`translate(${x * CELL_WIDTH}, ${y * CELL_HEIGHT})`}
+      data-ld-function={element.functionName}
+      {...(selectable ? {} : { role: 'img', 'aria-label': label })}
+    >
       <rect
         x={0}
         y={0}
@@ -140,7 +152,7 @@ export default function LDFunctionBox({
       {operands.map((operand, index) => {
         const full = operandText(index);
         const shown = operand === '' ? full : (isLive(index) ? fitValue : fitLabel)(full, partnerRoom(index + 1, operandRoom));
-        const whole = isLive(index) ? `${operand} = ${full}` : full;
+        const whole = wholeOperand(index);
         return (
           <text
             key={pin(index)}
@@ -170,53 +182,55 @@ export default function LDFunctionBox({
             ? {}
             : { 'aria-label': live && 'OUT' in live ? `${element.output} = ${outputText}` : outputText })}
         >
-          <title>{live && 'OUT' in live ? `${element.output} = ${outputText}` : element.output}</title>
+          <title>{outputWhole}</title>
           {shownOutput}
         </text>
       ) : null}
       {/* foreignObject overlay for selection, keyboard and drag, as the other elements have */}
       <foreignObject x={0} y={0} width={CELL_WIDTH} height={CELL_HEIGHT}>
-        <div
-          data-ld-element-id={element.id}
-          className={selectable ? 'focus-ring' : undefined}
-          draggable={draggable}
-          onDragStart={(event) => {
-            if (!draggable) return;
-            event.dataTransfer.setData(
-              'application/zplc-ld-element',
-              JSON.stringify({ type: element.type, isMove: true, fromRung: rungId, fromRow: element.row, fromCol: element.col }),
-            );
-            event.dataTransfer.effectAllowed = 'move';
-            event.dataTransfer.setDragImage(event.currentTarget, CELL_WIDTH / 2, CELL_HEIGHT / 2);
-            onDragStart?.(element);
-          }}
-          onClick={onClick}
-          onKeyDown={(event) => {
-            if (
-              !onClick ||
-              event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              (event.key !== 'Enter' && event.key !== ' ')
-            )
-              return;
-            event.preventDefault();
-            onClick();
-          }}
-          tabIndex={selectable ? 0 : undefined}
-          role={selectable ? 'button' : undefined}
-          aria-pressed={selectable ? selected : undefined}
-          aria-label={selectable ? label : undefined}
-          style={{
-            width: '100%',
-            height: '100%',
-            cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
-            background: 'transparent',
-          }}
-          // @ts-expect-error xmlns required for foreignObject children
-          xmlns="http://www.w3.org/1999/xhtml"
-        />
+        <Tooltip content={tip} describes={showsLive}>
+          <div
+            data-ld-element-id={element.id}
+            className={selectable ? 'focus-ring' : undefined}
+            draggable={draggable}
+            onDragStart={(event) => {
+              if (!draggable) return;
+              event.dataTransfer.setData(
+                'application/zplc-ld-element',
+                JSON.stringify({ type: element.type, isMove: true, fromRung: rungId, fromRow: element.row, fromCol: element.col }),
+              );
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setDragImage(event.currentTarget, CELL_WIDTH / 2, CELL_HEIGHT / 2);
+              onDragStart?.(element);
+            }}
+            onClick={onClick}
+            onKeyDown={(event) => {
+              if (
+                !onClick ||
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                (event.key !== 'Enter' && event.key !== ' ')
+              )
+                return;
+              event.preventDefault();
+              onClick();
+            }}
+            tabIndex={selectable ? 0 : undefined}
+            role={selectable ? 'button' : undefined}
+            aria-pressed={selectable ? selected : undefined}
+            aria-label={selectable ? label : undefined}
+            style={{
+              width: '100%',
+              height: '100%',
+              cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
+              background: 'transparent',
+            }}
+            // @ts-expect-error xmlns required for foreignObject children
+            xmlns="http://www.w3.org/1999/xhtml"
+          />
+        </Tooltip>
       </foreignObject>
     </g>
   );

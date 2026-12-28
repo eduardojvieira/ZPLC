@@ -75,16 +75,17 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Escalera muestra completo el nombre de un contacto o de una bobina, en dos líneas cuando es largo, y las propiedades de
   un bloque de función dicen "Energía del peldaño" en lugar de `CONNECTED`; los archivos no cambian.
 - El editor de escalera y las figuras de escalera de Aprender dibujan los nombres de las variables y cada texto de un
-  bloque de función con el mínimo de texto de 11 px. Un nombre demasiado largo para su celda termina en puntos
-  suspensivos y se puede leer completo en su información emergente; en un bloque de función conserva su inicio y su final
-  (`Valve…ut1A`). Un bloque de función dibuja cada operando, y en depuración un bloque dibuja el nombre y el valor de cada
-  salida uno al lado del otro, con su instancia y su tipo (`C1:CTUD`) arriba. Un número en vivo se escribe completo o en
-  notación E (`1.2E7`).
+  bloque de función con el mínimo de texto de 11 px. Un nombre o un valor que un bloque, un contacto o una bobina corta
+  termina en puntos suspensivos y se puede leer completo en su información emergente, que se abre cuando usted pasa el
+  puntero por él o mueve el foco del teclado hasta él (Tab o las flechas); en un bloque de función un nombre largo
+  conserva su inicio y su final (`Valve…ut1A`). Un bloque de función dibuja cada operando, y en depuración un bloque
+  dibuja el nombre y el valor de cada salida uno al lado del otro, con su instancia y su tipo (`C1:CTUD`) arriba. Un
+  número en vivo se escribe completo o en notación E (`1.2E7`).
 - En los editores SFC y FBD, una tecla pulsada justo después de insertar un paso (S) o de mover el cursor ya no se
   pierde: S y luego F2 nombra el paso nuevo de inmediato.
 - Algunos diagramas que compilaban en 2.0.1 dejan de compilar: un elemento de escalera al que no llega ningún cable en una
-  rama dentro de otra rama, y un cable de FBD a una entrada que el bloque no lee. El mensaje nombra el elemento o el cable, y
-  [Pasar desde 2.0](#pasar-desde-20) indica qué hacer.
+  rama dentro de otra rama, una variable local de FBD con una dirección, y un cable de FBD a una entrada que el bloque no
+  lee. El mensaje nombra el elemento, la variable o el cable, y [Pasar desde 2.0](#pasar-desde-20) indica qué hacer.
 
 ### Texto estructurado
 
@@ -233,6 +234,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   Los enclavamientos están en la actividad **Pruebas**, que enumera las pruebas y las ejecuta; la revisión de un cambio y
   la planta son documentos del área del editor; la pestaña del agente es el **Asistente**, en la barra lateral derecha; y
   Terminal aparece para una placa, o cuando usted la abre.
+- **Salida** conserva los errores, las advertencias, los éxitos y los pasos cuando las líneas de detalle son muchas.
+  Antes, después de una carga fallida el motivo podía desaparecer.
 - **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
   `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos o maximizar un documento, y el navegador
   crea programas, bloques de función, funciones, tipos de datos, variables globales y tareas por su nombre, y los
@@ -372,14 +375,21 @@ archivos del proyecto.
        los que tenía delante en su fila. Si es un bloque de función, dé al nuevo el mismo nombre de instancia y escriba otra
        vez su preselección: la compilación no se detiene si faltan. 2.0.1 ignoraba la salida de un bloque de función en ese
        lugar para la salida del peldaño.
-     - Un **contacto** en ese lugar se dibujaba sobre el cable, pero 2.0.1 lo ignoraba para la salida del peldaño. Elimínelo,
-       y la salida es la que compilaba 2.0.1. Si el peldaño necesita ese contacto, elimínelo de allí, inserte una rama paralela
-       alrededor del contacto que está encima y póngalo en la fila nueva. La salida entonces cambia: revise antes la máquina
-       que acciona.
+     - Un **contacto** o una **comparación** (un bloque de función como `GT`) en ese lugar se dibujaba sobre el cable, pero
+       2.0.1 lo ignoraba para la salida del peldaño: calculaba la comparación, y su resultado no llegaba al peldaño. Elimínelo,
+       y la salida es la que compilaba 2.0.1. Si el peldaño necesita ese contacto o esa comparación, elimínelo de allí,
+       inserte una rama paralela alrededor del contacto que está encima y póngalo en la fila nueva. La salida entonces
+       cambia: revise antes la máquina que acciona.
    - **FBD: "no lee la entrada".** Un cable va a una entrada que el bloque no tiene en el editor, como `IN3` de un `MAX`, en
      un archivo escrito a mano o por otro programa. El cable no hacía nada: `MAX` de 1, 2 y 9, con el 9 en `IN3`, daba 2.
      Quite el cable para conservar lo que hacía 2.0.1, o encadene dos bloques `MAX` para comparar tres valores. Si es un
      `NOT` con una segunda entrada, ponga un `NOT` nuevo en su lugar.
+   - **FBD: "una variable local no lleva dirección".** Una variable local tiene una dirección, como `Motor` con `%QX0.0`,
+     `%IX0.0` o `%MX0.0`. 2.0.1 compilaba el programa e ignoraba la dirección sin un mensaje: un `Motor` local en `%QX0.0`
+     nunca movía la salida. El editor de 2.0.1 no tiene un campo para la dirección de una variable local, así que esto es un
+     archivo escrito a mano o por otro programa. Quite la dirección, y el programa es el que compilaba 2.0.1. Si la variable
+     tenía que leer una entrada o mover una salida, cambie su sección a Entrada o Salida; el programa entonces la lee o la
+     mueve, así que revise antes la máquina.
 
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
@@ -435,6 +445,9 @@ lazo) o manual.
 - En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
   suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
   pantalla, no medido).
+- **Alimentar la placa desde la planta** necesita el enlace serie de la placa. No funciona por la red: el firmware no tiene un transporte
+  de red para el enlace con ZPLC. Queda para una versión posterior. Evidencia: host (leído en el código). La prueba del enlace
+  serie en una placa física está pendiente.
 - En el modo de E/S de planta ZPLC lee los conteos de tardíos y rechazados de la placa y no los muestra; mostrarlos
   queda para 2.2. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Evidencia:
   host (leído en el código); no se midió ninguna placa.

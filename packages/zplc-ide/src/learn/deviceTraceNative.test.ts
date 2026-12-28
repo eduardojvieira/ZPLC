@@ -3,7 +3,7 @@
 // answers to `zplc dbg trace`), the recorder reads it from the first scan of the run, and the hardware check grades it at the
 // device-trace tolerance. The test plays the learner: it starts the virtual clock and holds the button. Host evidence only:
 // no board ran this.
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,7 @@ import { describe, expect } from 'bun:test';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { compilerCompile } from '../cli/toolApi';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { nativeDeviceTrace } from '../runtime/deviceTrace';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { createNativeRequest } from '../runtime/nativeProtocol';
@@ -77,8 +78,7 @@ describe('the device trace of the native runtime (LRN-024)', () => {
         expect((await trace.status()).armed).toBe(false); // the recorder clears the trace when it ends
       } finally {
         await adapter.disconnect().catch(() => undefined);
-        await supervisor.stopSession().catch(() => undefined);
-        await rm(persist, { recursive: true, force: true });
+        await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
       }
     },
     120_000,

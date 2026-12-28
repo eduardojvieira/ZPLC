@@ -61,10 +61,10 @@
       "id": "eye",
       "part": "sensor-diffuse",
       "name": "EyeStop",
-      "position": [-0.38, 0.5, -0.5],
-      "rotationYDeg": 270,
+      "position": [-0.01, 0.5, 0.35],
+      "rotationYDeg": 146,
       "config": {
-        "rangeM": 0.6,
+        "rangeM": 0.45,
         "heightM": 0.05
       }
     },
@@ -72,10 +72,10 @@
       "id": "colour",
       "part": "sensor-colour",
       "name": "Colour1",
-      "position": [-0.47, 0.5, -0.5],
-      "rotationYDeg": 270,
+      "position": [-0.62, 0.5, -0.33],
+      "rotationYDeg": -57,
       "config": {
-        "rangeM": 0.6,
+        "rangeM": 0.5,
         "heightM": 0.05,
         "target": "red"
       }

@@ -1,13 +1,14 @@
 // The uptime of the trace over the real zplc_runtime, whose clock is the one of the computer (hours or days since it was started): each
 // run counts from its own first scan.
 import { expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import { compileSingleFileWithTask } from '../compiler';
+import { cleanUp } from '../test/cleanUp';
 import { NativeAdapter } from './nativeAdapter';
 
 const SOURCE = 'PROGRAM Main\nVAR X : INT; END_VAR\nX := X + 1;\nEND_PROGRAM';
@@ -56,7 +57,7 @@ itNative(
       }
     } finally {
       await adapter.disconnect().catch(() => undefined);
-      await rm(persistRoot, { recursive: true, force: true });
+      await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
     }
   },
   30_000,
