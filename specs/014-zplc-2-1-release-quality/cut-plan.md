@@ -31,23 +31,24 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
 1. The scope list of FRZ-001 shows nothing open but the rows of the cut (`scope.md`).
 2. **Done.** Every marked picture has a capture command in `tools/docs/capture-screenshots.ts` (`captureCommandOf`; `--check` fails for a marker without one, even
    with `--allow-pending`): the 20 `editors/*` with `--editors`, the
-   4 `learn/lesson-checked-*` with `--learn`, and the 8 `screens/*`, 12 `whats-new/*` and 4 `landing/plant-*` with
+   4 `learn/lesson-checked-*` with `--learn`, and the 8 `screens/*` and 12 `whats-new/*` with
    `--site`. `--site` runs journey 73 (`packages/zplc-ide/scripts/journeys/siteCaptures.ts`, the first lesson of the
-   Structured Text plant path) and journey 72 (the board picture) once per language; the plant in motion is an
-   animated WebP made from the frames Chromium writes (`tools/docs/webp.ts`). `ZPLC_DOC_SHOTS_OUT=<folder>` runs the
-   mode into a scratch folder and leaves the manifest alone. The 21 `plant/scenes/*`, one picture for both languages, with
+   Structured Text plant path) and journey 72 (the board picture) once per language. The run of the landing page and of the page of
+   what is new, `landing/run/*`, with `--landing` (`tools/docs/landing-run.ts`): for each look a video (WebM and MP4) and its first
+   frame, 12 pictures of the program, and `run.json`. It needs `ffmpeg` on the computer that captures, and its four runs take about
+   half an hour. `ZPLC_DOC_SHOTS_OUT=<folder>` runs a mode of these two or `--scenes` into a scratch folder and leaves the manifest
+   alone. The 21 `plant/scenes/*`, one picture for both languages, with
    `--scenes`: `packages/zplc-ide/scripts/plant/capture.ts` draws them, and the mode then runs the generator of the scene pages,
    which swaps their 42 markers (SR-18). It runs after the default run, which must see a clean checkout.
-3. **Done.** Each source that shows a picture shows it from one line, so D only swaps each marker for at most one line
+3. **Done.** Each Markdown page that shows a picture shows it from one line, so D only swaps each marker for at most one line
    in one of the three forms `check-cut.ts` accepts, with nothing else on the line:
    `![<alt>](/img/<picture>)` in a Markdown page, `<img src={useBaseUrl('/img/<picture>')} alt="<alt>" />` in JSX, or
-   a data entry `<key>: '<picture>',`. The 28 pictures of the landing page wait in
-   `docs/src/components/LandingPage/captures.js`, one marker each, where D writes their entries (`stEn:
-   'editors/st-en.png',`). The render code removed by 0fa55dbf4 and 3002f7e42 is back in `Hero.js`, `Languages.js`,
-   `Learn.js` and `Debug.js`: a section shows a capture once `captures.js` lists it (a light and dark pair once both
-   are listed) and no picture while it is pending, as today (`docs/src/components/LandingPage/landing.test.js`;
-   `tools/docs/check-site-pages.ts` refuses a pending picture on the built page). The Markdown pages
-   take the Markdown image form.
+   a data entry `<key>: '<picture>',`. The Markdown pages take the Markdown image form.
+   The landing page takes none of them: it finds its captures by their file when the site is built (`docs/site-captures.js`), and
+   shows none that a marker still waits for. Its 5 markers are in `docs/src/components/LandingPage/`: one for each
+   `learn/lesson-checked-*` in `Steps.js`, and one for the whole run, `landing/run/run.json`, in `recordedRun.js`. D only removes
+   those lines (`docs/src/components/LandingPage/landing.test.js`; `tools/docs/check-site-pages.ts` refuses a pending picture on
+   the built page).
 4. **Open: the owner's statement S-24 of 2026-12-06 (logbook L1366).** C waits for each of these:
    - **The journey walk** (JRN-001, JRN-003, JRN-008): journeys 1, 3, 4 and 5 walked again against the documentation and
      the packaged Linux app of the day, and journey 2 marked on its documentation (it is walked at the bench); each
@@ -140,6 +141,8 @@ whole set runs packaged.
   `git diff --name-status --no-renames C D`, from the root of the repository whatever the working folder, and refuses,
   naming each path, anything that is not:
   - a picture under `docs/static/img/` (`.png`, `.webp`, `.jpg`, `.jpeg`) whose bytes are a PNG, WebP or JPEG;
+  - the four videos of the run in `docs/static/img/landing/run/`, whose bytes are WebM or MP4, and its `run.json`, as the manifest
+    records them;
   - the capture manifest;
   - a modified text file under `docs/` whose every hunk removes only whole `capture-pending:` marker lines and blank
     lines (ASCII spaces and tabs only), and adds blank lines and, per removed marker, at most one line in a form of

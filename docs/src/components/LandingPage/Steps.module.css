@@ -1,0 +1,387 @@
+/* The sequential function chart (IEC 61131-3): square steps with their number, the initial one with a double border; a bar across the
+   link for each transition, with its condition beside it; one horizontal line where the branches divide and one where they join. */
+.section,
+.path,
+.jump {
+  --box: 2.75rem;
+  --link: 2px;
+}
+
+.section {
+  padding-block: var(--zplc-section) 0;
+}
+
+.withPicture,
+.withoutPicture {
+  display: grid;
+  gap: 0 var(--zplc-space-8);
+}
+
+.withPicture {
+  grid-template-columns: minmax(0, 29rem) minmax(0, 1fr);
+}
+
+.withPicture .head {
+  grid-column: 1 / -1;
+}
+
+.withoutPicture {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: var(--zplc-text-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.head p {
+  margin: var(--zplc-space-2) 0 var(--zplc-space-5);
+  color: var(--zplc-ink-2);
+  font-size: var(--zplc-text-lg);
+}
+
+/* ------------------------------------------------------------------------------------------------- the steps */
+/* the links stretch as far as the picture beside them is high, so that step 3 always reaches the line of the branches */
+.path {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path li {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  margin: 0;
+}
+
+.path .transition {
+  flex: 1;
+}
+
+/* the link from a step to the next, and from the last one to the line where the chart divides */
+.path li::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--box) / 2 - var(--link) / 2);
+  width: var(--link);
+  background: var(--zplc-ink);
+  content: "";
+}
+
+.section .path li:last-child {
+  padding-bottom: 1.5rem;
+}
+
+.step,
+.initial {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--box) minmax(0, 1fr);
+  gap: var(--zplc-space-4);
+  align-items: start;
+}
+
+.number {
+  display: inline-grid;
+  place-items: center;
+  width: var(--box);
+  height: var(--box);
+  border: var(--link) solid var(--zplc-ink);
+  background: var(--zplc-panel);
+  color: var(--zplc-ink);
+  font-family: var(--zplc-font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+}
+
+.name strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.name > span {
+  color: var(--zplc-ink-2);
+  font-size: 0.9375rem;
+}
+
+/* the initial step: a double border, and the action of the page */
+.initial {
+  padding: 3px;
+  border: var(--link) solid var(--zplc-cobalt);
+  background: var(--zplc-cobalt);
+  color: var(--zplc-on-cobalt);
+  grid-template-columns: calc(var(--box) - 6px - var(--link)) minmax(0, 1fr);
+}
+
+.initial .number {
+  width: auto;
+  height: 100%;
+  min-height: calc(var(--box) - 6px);
+  border-color: var(--zplc-on-cobalt);
+  background: transparent;
+  color: var(--zplc-on-cobalt);
+}
+
+.initial .name {
+  padding-block: 0.1875rem;
+}
+
+.initial .name > span {
+  color: var(--zplc-on-cobalt);
+}
+
+.initial:hover {
+  border-color: var(--zplc-cobalt-strong);
+  background: var(--zplc-cobalt-strong);
+  color: var(--zplc-on-cobalt);
+  text-decoration: none;
+}
+
+.transition {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.25rem 0 0.25rem calc(var(--box) + var(--zplc-space-4));
+  color: var(--zplc-ink-2);
+  font-family: var(--zplc-font-mono);
+  font-size: var(--zplc-text-xs);
+  line-height: 1.35;
+}
+
+.transition::before {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: calc(var(--box) / 2 - 0.875rem);
+  width: 1.75rem;
+  height: 3px;
+  background: var(--zplc-ink);
+  content: "";
+}
+
+/* ------------------------------------------------------------------------------------------------- the picture of step 3 */
+.window {
+  margin: 0;
+  padding-bottom: var(--zplc-space-5);
+}
+
+.window img {
+  vertical-align: top;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--zplc-rule-strong);
+  border-radius: var(--zplc-radius-figure);
+}
+
+.window figcaption {
+  margin-top: var(--zplc-space-2);
+  color: var(--zplc-ink-2);
+  font-size: var(--zplc-text-sm);
+}
+
+/* ------------------------------------------------------------------------------------------------- the two branches */
+.line {
+  height: var(--link);
+  background: var(--zplc-ink);
+}
+
+.branches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--zplc-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.branch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.branch::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--box) / 2 - var(--link) / 2);
+  width: var(--link);
+  background: var(--zplc-ink);
+  content: "";
+}
+
+.branch > .transition {
+  min-height: 3rem;
+}
+
+.box {
+  position: relative;
+  flex: 1;
+  border: var(--link) solid var(--zplc-ink);
+  background: var(--zplc-panel);
+}
+
+.box h3 {
+  display: flex;
+  gap: var(--zplc-space-4);
+  align-items: stretch;
+  margin: 0;
+  padding-right: var(--zplc-space-4);
+  border-bottom: 1px solid var(--zplc-rule);
+  font-size: var(--zplc-text-xl);
+  line-height: 1.25;
+}
+
+.box h3 .number {
+  flex: none;
+  width: calc(var(--box) - var(--link));
+  height: auto;
+  min-height: calc(var(--box) - var(--link));
+  border-width: 0 var(--link) 0 0;
+}
+
+.box h3 span:last-child {
+  align-self: center;
+  padding-block: 0.375rem;
+}
+
+.box p {
+  max-width: 60ch;
+  margin: 0;
+  padding: var(--zplc-space-3) var(--zplc-space-4) 0;
+  color: var(--zplc-ink-2);
+  line-height: 1.5;
+}
+
+.box .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zplc-space-2) var(--zplc-space-5);
+  padding-bottom: var(--zplc-space-4);
+}
+
+.links a,
+.jump a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.end {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--zplc-space-4) var(--zplc-space-6);
+}
+
+/* a jump: the link goes down from the line that joins the branches and ends in an arrow, with the step it goes to */
+.jump {
+  position: relative;
+  margin: 0;
+  padding: 2.375rem 0 0 0.6875rem;
+}
+
+.jump::before,
+.jump::after {
+  position: absolute;
+  top: 0;
+  left: calc(var(--box) / 2 - var(--link) / 2);
+  width: var(--link);
+  height: 1.5rem;
+  background: var(--zplc-ink);
+  content: "";
+}
+
+.jump::after {
+  top: 1.375rem;
+  left: calc(var(--box) / 2 - 0.4375rem);
+  width: 0.875rem;
+  height: 0.75rem;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.boards {
+  margin: 0;
+  padding-top: var(--zplc-space-4);
+  color: var(--zplc-ink-2);
+  font-size: var(--zplc-text-sm);
+  line-height: 1.6;
+}
+
+.boards strong {
+  font-weight: 500;
+  color: var(--zplc-ink);
+}
+
+@media (max-width: 996px) {
+  .withPicture,
+  .withoutPicture,
+  .end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* the picture goes above the steps, so that nothing cuts the link from step 3 to the branches */
+  .window {
+    grid-row: 2;
+  }
+}
+
+/* A phone keeps both branches side by side: one under the other they would read as one step after another. */
+@media (max-width: 640px) {
+  /* a whole window of the application cannot be read at this width */
+  .window {
+    display: none;
+  }
+
+  .branches {
+    gap: 0 var(--zplc-space-3);
+  }
+
+  .branch > .transition {
+    min-height: 3.75rem;
+    padding-left: calc(var(--box) - 0.125rem);
+    font-size: 0.75rem;
+  }
+
+  .box h3 {
+    flex-direction: column;
+    gap: 0;
+    padding-right: 0;
+    font-size: var(--zplc-text-md);
+  }
+
+  .box h3 .number {
+    border-width: 0 var(--link) var(--link) 0;
+  }
+
+  .box h3 span:last-child {
+    align-self: start;
+    padding: 0.5rem 0.625rem;
+  }
+
+  .box p {
+    padding: 0.625rem 0.625rem 0;
+    font-size: var(--zplc-text-sm);
+    hyphens: auto;
+  }
+
+  .box .links {
+    flex-direction: column;
+    padding-bottom: 0.75rem;
+  }
+}

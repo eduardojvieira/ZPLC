@@ -1,0 +1,102 @@
+/* Two data sheets side by side, one row for each parameter, and the last word of the page. */
+.sheets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--zplc-space-7) var(--zplc-space-6);
+  padding-block: var(--zplc-section);
+}
+
+.sheets h2 {
+  margin: 0 0 var(--zplc-space-4);
+  font-size: var(--zplc-text-xl);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--zplc-ink);
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+  gap: 0 var(--zplc-space-4);
+  margin: 0;
+  padding-block: var(--zplc-space-3);
+  border-bottom: 1px solid var(--zplc-rule);
+  line-height: 1.5;
+}
+
+.rows a,
+.more a,
+.links a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.rows span {
+  color: var(--zplc-ink-2);
+}
+
+.more {
+  margin: var(--zplc-space-4) 0 0;
+}
+
+.close {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--zplc-space-5) var(--zplc-space-7);
+  align-items: center;
+  margin-bottom: var(--zplc-section);
+  padding: var(--zplc-space-6);
+  border: 1px solid var(--zplc-rule-strong);
+  border-radius: var(--zplc-radius-figure);
+  background: var(--zplc-band);
+}
+
+.close h2 {
+  margin: 0 0 var(--zplc-space-2);
+  font-size: var(--zplc-text-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.close p {
+  margin: 0;
+  color: var(--zplc-ink-2);
+}
+
+.close .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zplc-space-3);
+  margin-bottom: var(--zplc-space-4);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zplc-space-2) var(--zplc-space-5);
+}
+
+@media (max-width: 996px) {
+  .sheets,
+  .close {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .rows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .close {
+    padding: var(--zplc-space-5) var(--zplc-space-4);
+  }
+}

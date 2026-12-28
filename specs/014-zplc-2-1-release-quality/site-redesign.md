@@ -76,8 +76,9 @@ Everything else is open: composition, order and number of sections, type, scale,
 
 - **SR-01 The first screen.** At 1366x768, 1440x900 and 390x844, in both languages: what ZPLC is, the download, the way to learn, and the
   product itself in a picture. Nothing cut, nothing under the fold that a person needs to decide.
-- **SR-02 The product is the image.** The face of the page is the real application: a program and the plant it moves. The capture in
-  motion (`landing/plant-in-motion-*`, already planned) has a still for `prefers-reduced-motion`, and a control to stop it.
+- **SR-02 The product is the image.** The face of the page is the real application: a program and the plant it moves. The plant in
+  motion is a video of the recorded run at its real speed (`landing/run/plant-<look>.webm` and `.mp4`; owner, 2026-12-23), on the first
+  screen and on the page of what is new. It has a still for `prefers-reduced-motion`, and a control to stop it.
 - **SR-03 Half the length.** At most 7 screens at 1440x900 and 900 words. A section stays if it changes what the visitor does. What
   leaves goes to the documentation, with a link.
 - **SR-04 The page invites, and claims nothing it cannot back.**

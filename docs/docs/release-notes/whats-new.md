@@ -28,6 +28,10 @@ unsaved work, as a program does.
 
 {/* capture-pending: whats-new/plant-3d-en.png (PUB-003) */}
 
+import PlantMotion from '@site/src/components/PlantMotion';
+
+<PlantMotion />
+
 Read more in [The plant](../plant/index.md), the [shipped scenes](../plant/scenes.md) and the [parts reference](../plant/parts.md).
 
 ## The course
