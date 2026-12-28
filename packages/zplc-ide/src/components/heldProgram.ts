@@ -1,7 +1,10 @@
 import { ZPLC_CONSTANTS, readArtifact } from '@zplc/compiler';
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { crc32 } from '../runtime/link/frame';
-import type { HeldProgram } from '../store/boardProgram';
+import { useBoardProgram, type HeldProgram } from '../store/boardProgram';
+import { useIDEStore } from '../store/useIDEStore';
+import type { LastCompileResult } from './debugSessionState';
+import { selectRuntimeArtifact } from './runtimeArtifactSelection';
 
 export type { HeldProgram } from '../store/boardProgram';
 
@@ -30,4 +33,40 @@ export function compareHeldProgram(held: ToldProgram | null, artifact: Uint8Arra
   if (!held.loaded) return 'none';
   if (held.size !== artifact.length || held.crc32 !== crc32(artifact)) return 'other';
   return crcNamesTheProgram(artifact) ? 'current' : 'untold';
+}
+
+/** Asks the board which program it holds: one that is the current build is as good as deployed, whoever sent it (FLW-003). */
+export async function askBoardHeldProgram(
+  adapter: IDebugAdapter | null,
+  connected: boolean,
+  result: LastCompileResult | null,
+  currentResult: () => LastCompileResult | null,
+): Promise<HeldProgram> {
+  if (!result || !connected || !adapter) return 'untold';
+  const told = (await adapter.heldProgram?.()) ?? null;
+  const held = compareHeldProgram(told, selectRuntimeArtifact(result));
+  if (currentResult() !== result) return 'other'; // it was built again meanwhile
+  useBoardProgram.getState().recordHeld(adapter, result.compilerRunId, result.debugMap, held, told === null);
+  if (held === 'current') {
+    const { debug, setDebugMap } = useIDEStore.getState();
+    if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
+  }
+  return held;
+}
+
+/** Runs `pass` once now, and again every 150 ms until it says the answer is in; returns a stop function. */
+export function repeatUntilAnswered(pass: () => Promise<boolean>): () => void {
+  let cancelled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const run = async () => {
+    if (cancelled) return;
+    if (await pass()) return;
+    if (cancelled) return;
+    timer = setTimeout(() => void run(), 150);
+  };
+  timer = setTimeout(() => void run(), 0);
+  return () => {
+    cancelled = true;
+    if (timer !== undefined) clearTimeout(timer);
+  };
 }

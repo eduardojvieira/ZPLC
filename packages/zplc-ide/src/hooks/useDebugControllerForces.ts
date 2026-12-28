@@ -298,15 +298,11 @@ export function useDebugControllerForces({
         } else if (fromCommand && commandRunning) {
           if (missing.length > 0) pendingRelease.current = [...pendingRelease.current, ...missing];
         } else {
-          const still = pendingRelease.current.filter(
-            (pending) => !entries.some((listed) => listed.address === pending.address),
-          );
+          const still = pendingRelease.current.filter((pending) => !entries.some((listed) => listed.address === pending.address));
           pendingRelease.current = [];
           const told = [...still, ...missing];
           if (told.length > 0) {
-            const previous = useNotifications
-              .getState()
-              .items.find((item) => item.kind === 'force' && item.tag === 'board-release');
+            const previous = useNotifications.getState().items.find((item) => item.kind === 'force' && item.tag === 'board-release');
             const names = [
               ...new Set([...(previous?.tag === 'board-release' ? (previous.names ?? []) : []), ...told.map((entry) => entry.path)]),
             ];

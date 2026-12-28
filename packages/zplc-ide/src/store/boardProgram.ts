@@ -79,8 +79,7 @@ export const useBoardProgram = create<BoardProgramState>((set) => ({
   recordHeld: (adapter, compilerRunId, debugMap, held, silent = false) =>
     set((state) => ({
       told: { adapter, epoch: state.buildEpoch, compilerRunId, debugMap, held, silent },
-      deployed:
-        (held === 'other' || held === 'none') && state.deployed?.adapter === adapter ? null : state.deployed,
+      deployed: (held === 'other' || held === 'none') && state.deployed?.adapter === adapter ? null : state.deployed,
     })),
   setSession: (adapter) => set((state) => (state.session === adapter ? state : { session: adapter })),
 }));
@@ -100,12 +99,7 @@ export function boardMapHeld(state: BoardProgramState, adapter: IDebugAdapter | 
   const deployed = state.deployed;
   if (deployed?.adapter === adapter && deployed.epoch === state.buildEpoch && sameDebugMap(deployed.debugMap, debugMap)) return true;
   const told = state.told;
-  return (
-    told?.adapter === adapter &&
-    told.epoch === state.buildEpoch &&
-    told.held === 'current' &&
-    sameDebugMap(told.debugMap, debugMap)
-  );
+  return told?.adapter === adapter && told.epoch === state.buildEpoch && told.held === 'current' && sameDebugMap(told.debugMap, debugMap);
 }
 
 export type BoardMapProblem = 'other' | 'unknown' | 'silent';
@@ -119,11 +113,7 @@ export function boardMapProblem(
   if (!adapter || adapter.type !== 'serial' || debugMap === null) return 'unknown';
   if (boardMapHeld(state, adapter, debugMap)) return null;
   const told = state.told;
-  if (
-    told?.adapter === adapter &&
-    told.epoch === state.buildEpoch &&
-    sameDebugMap(told.debugMap, debugMap)
-  ) {
+  if (told?.adapter === adapter && told.epoch === state.buildEpoch && sameDebugMap(told.debugMap, debugMap)) {
     if (told.held === 'other' || told.held === 'none') return 'other';
     if (told.held === 'untold') return told.silent ? 'silent' : 'unknown';
   }
@@ -147,10 +137,7 @@ export function boardProgramView(
 ): BoardProgramView {
   const isBoard = adapter?.type === 'serial';
   const buildCurrent = state.build !== null && state.build.compilerRunId === snapshot.compilerRunId;
-  const deployedHere =
-    isBoard === true &&
-    state.deployed?.adapter === adapter &&
-    state.deployed.epoch === state.buildEpoch;
+  const deployedHere = isBoard === true && state.deployed?.adapter === adapter && state.deployed.epoch === state.buildEpoch;
   const told = state.told;
   const held: HeldProgram =
     isBoard === true &&

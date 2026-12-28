@@ -16,11 +16,10 @@ const { useNotifications } = await import('../store/notifications');
 const { useDebugController } = await import('./useDebugController');
 const { useDebugControllerForces } = await import('./useDebugControllerForces');
 const { compileSingleFileWithTask } = await import('../compiler');
-const debugMap = compileSingleFileWithTask(
-  'PROGRAM Main\nVAR Lamp AT %Q0.0 : BOOL; END_VAR\nLamp := FALSE;\nEND_PROGRAM',
-  'ST',
-  { sourceRef: 'src/main.st', programName: 'Main' },
-).debugMap!;
+const debugMap = compileSingleFileWithTask('PROGRAM Main\nVAR Lamp AT %Q0.0 : BOOL; END_VAR\nLamp := FALSE;\nEND_PROGRAM', 'ST', {
+  sourceRef: 'src/main.st',
+  programName: 'Main',
+}).debugMap!;
 
 const released = () => useNotifications.getState().items.filter((item) => item.tag === 'board-release');
 
@@ -55,7 +54,7 @@ it('a Stop marks its own release while it is in flight and the program is still 
     stop: async () => {
       handlers.onForcesMayHaveChanged?.();
       await gate.promise;
-      adapter.state = 'idle';
+      (adapter as unknown as { state: 'idle' }).state = 'idle';
     },
     reset: async () => undefined,
     clearBreakpoints: async () => undefined,

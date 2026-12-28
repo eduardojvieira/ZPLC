@@ -31,7 +31,7 @@ type Api = ReturnType<typeof useDebugControllerForces>;
 let api!: Api;
 let lastCommandEpoch = { current: -1 };
 let commandActive = { current: 0 };
-let delayList: { promise: Promise<WatchForceEntry[]>; resolve: (entries: WatchForceEntry[]) => void } | null = null;
+let delayList: { promise: Promise<[number, string][]>; resolve: (entries: [number, string][]) => void } | null = null;
 
 const fakeAdapter = () =>
   ({
@@ -198,11 +198,11 @@ describe('S2 a force that the board no longer holds', () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);
     held.clear();
-    adapter.state = 'running';
-    delayList = Promise.withResolvers<WatchForceEntry[]>();
+    (adapter as unknown as { state: VMState }).state = 'running';
+    delayList = Promise.withResolvers<[number, string][]>();
     delayList.resolve([]);
     view.rerender(<Bench epoch={1} />);
-    adapter.state = 'idle';
+    (adapter as unknown as { state: VMState }).state = 'idle';
     await dom.act(async () => {
       delayList?.resolve([]);
       await Promise.resolve();

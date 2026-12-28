@@ -15,11 +15,10 @@ const { useDebugControllerForces } = await import('../hooks/useDebugControllerFo
 const { BoardProgramMismatchError } = await import('../hooks/boardForceGuard');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
 
-const built = compileSingleFileWithTask(
-  'PROGRAM Main\nVAR Test AT %Q0.0 : BOOL; END_VAR\nTest := FALSE;\nEND_PROGRAM',
-  'ST',
-  { sourceRef: 'src/main.st', programName: 'Main' },
-);
+const built = compileSingleFileWithTask('PROGRAM Main\nVAR Test AT %Q0.0 : BOOL; END_VAR\nTest := FALSE;\nEND_PROGRAM', 'ST', {
+  sourceRef: 'src/main.st',
+  programName: 'Main',
+});
 const DEBUG_MAP = built.debugMap;
 
 const blankBoard = () => {

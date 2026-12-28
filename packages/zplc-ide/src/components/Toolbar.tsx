@@ -53,7 +53,7 @@ import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
-import { compareHeldProgram, type HeldProgram } from './heldProgram';
+import { askBoardHeldProgram, repeatUntilAnswered, type HeldProgram } from './heldProgram';
 import { boardProgramView, useBoardProgram } from '../store/boardProgram';
 import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
@@ -191,8 +191,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const boardState = useBoardProgram();
   const board = boardProgramView(boardState, adapter, { compilerRunId: compilerRunIdNow, debugMap: debugMapNow });
   const { deployedHere, held } = board;
-  const programLoaded =
-    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : board.programLoaded;
+  const programLoaded = executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : board.programLoaded;
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
   const currentCompileResult = () => {
     const result = lastCompileRef.current;
@@ -946,19 +945,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // ==========================================================================
 
   /** Asks the board which program it holds: one that is the current build is as good as deployed, whoever sent it (FLW-003). */
-  const askHeldProgram = async (): Promise<HeldProgram> => {
-    const result = currentCompileResult();
-    if (!result || !isConnected || !adapter) return 'untold';
-    const told = (await adapter.heldProgram?.()) ?? null;
-    const held = compareHeldProgram(told, selectRuntimeArtifact(result));
-    if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
-    useBoardProgram.getState().recordHeld(adapter, result.compilerRunId, result.debugMap, held, told === null);
-    if (held === 'current') {
-      const { debug, setDebugMap } = useIDEStore.getState();
-      if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
-    }
-    return held;
-  };
+  const askHeldProgram = () => askBoardHeldProgram(adapter, isConnected, currentCompileResult(), currentCompileResult);
 
   /** The same before Run, Resume or Step: whether the program may go on, or null when the board could not be asked, which is said. */
   const heldForRun = async (command: 'run' | 'resume' | 'step'): Promise<{ held: HeldProgram; loaded: boolean } | null> => {
@@ -991,21 +978,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
     }
   });
   useEffect(() => {
-    if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy) return;
-    if (programLoaded) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const pass = async () => {
-      if (cancelled) return;
-      const answered = await recogniseHeldProgram();
-      if (cancelled || answered) return;
-      timer = setTimeout(() => void pass(), 150);
-    };
-    timer = setTimeout(() => void pass(), 0);
-    return () => {
-      cancelled = true;
-      if (timer !== undefined) clearTimeout(timer);
-    };
+    if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy || programLoaded) return;
+    return repeatUntilAnswered(recogniseHeldProgram);
   }, [executionMode, isConnected, adapter, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
 
   const runSituation = (): RunSituation => ({
