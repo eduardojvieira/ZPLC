@@ -701,6 +701,51 @@ describe('ConnectionManager lifecycle', () => {
     }
   });
 
+  it('P4 stops the automatic passes of a page hidden while they already run', async () => {
+    jest.useFakeTimers();
+    const listeners = new Set<() => void>();
+    const fakeDocument = {
+      hidden: false,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.add(listener);
+      },
+      removeEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.delete(listener);
+      },
+    };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: fakeDocument });
+    let passes = 0;
+    const adapter = createAdapter({
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'idle', uptime_ms: 0, stats: { cycles: 0 } };
+      },
+    });
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    const internals = manager as unknown as { connectionPublished: boolean; _systemInfo: unknown; startPolling: () => void };
+    internals.connectionPublished = true;
+    internals._systemInfo = validSystemInfo();
+    adapter.connected = true;
+    try {
+      internals.startPolling();
+      jest.advanceTimersByTime(1000);
+      for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
+      expect(passes).toBe(1);
+
+      fakeDocument.hidden = true;
+      listeners.forEach((listener) => listener());
+      jest.advanceTimersByTime(5000);
+      expect(passes).toBe(1);
+      await manager.disconnect();
+    } finally {
+      jest.useRealTimers();
+      if (previousDocument === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, 'document', previousDocument);
+    }
+  });
+
   it('P3 a page shown briefly 12 times starts no pass, and one shown for 600 ms starts one', async () => {
     jest.useFakeTimers();
     const listeners = new Set<() => void>();
