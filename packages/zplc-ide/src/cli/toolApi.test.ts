@@ -126,7 +126,7 @@ async function toolchainRepository() {
   await writeFile(join(root, 'firmware', 'app', 'CMakeLists.txt'), 'cmake_minimum_required(VERSION 3.20.0)');
   await writeFile(
     join(root, 'west.yml'),
-    'manifest:\n  projects:\n    - name: zephyr\n      revision: dccb09599635bdff17633fa7e9dab014b91dce90\n',
+    'manifest:\n  projects:\n    - name: zephyr\n      revision: 4e66dbffab0d56bca34990519c5d1cdcc98dcf36\n',
   );
   const boards = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'].map((ide_id) => ({
     board_id: ide_id,
@@ -156,7 +156,7 @@ async function filesBelow(root: string, prefix = ''): Promise<string[]> {
 }
 async function toolchainHost(
   root: string,
-  head = 'dccb09599635bdff17633fa7e9dab014b91dce90',
+  head = '4e66dbffab0d56bca34990519c5d1cdcc98dcf36',
   westScript: string | null | undefined = undefined,
   westBuildScript?: string,
 ) {
@@ -854,7 +854,7 @@ END_PROGRAM`,
         expect.arrayContaining([
           { id: 'repository-manifest', status: 'ready' },
           { id: 'west', status: expect.any(String) },
-          { id: 'zephyr-base', status: 'invalid', requiredRevision: 'dccb09599635bdff17633fa7e9dab014b91dce90' },
+          { id: 'zephyr-base', status: 'invalid', requiredRevision: '4e66dbffab0d56bca34990519c5d1cdcc98dcf36' },
           { id: 'zephyr-sdk', status: 'invalid' },
           { id: 'arm-toolchain', status: 'missing' },
           { id: 'xtensa-toolchain', status: 'missing' },
@@ -1023,8 +1023,8 @@ END_PROGRAM`,
             {
               id: 'zephyr-base',
               status: 'ready',
-              requiredRevision: 'dccb09599635bdff17633fa7e9dab014b91dce90',
-              observedRevision: 'dccb09599635bdff17633fa7e9dab014b91dce90',
+              requiredRevision: '4e66dbffab0d56bca34990519c5d1cdcc98dcf36',
+              observedRevision: '4e66dbffab0d56bca34990519c5d1cdcc98dcf36',
             },
           ]),
         );
@@ -1056,7 +1056,7 @@ END_PROGRAM`,
             {
               id: 'zephyr-base',
               status: 'invalid',
-              requiredRevision: 'dccb09599635bdff17633fa7e9dab014b91dce90',
+              requiredRevision: '4e66dbffab0d56bca34990519c5d1cdcc98dcf36',
               observedRevision: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
             },
           ]),
@@ -1071,7 +1071,7 @@ END_PROGRAM`,
     try {
       await writeFile(
         join(root, 'west.yml'),
-        'manifest:\n  projects:\n    - name: not-zephyr\n      revision: dccb09599635bdff17633fa7e9dab014b91dce90\n',
+        'manifest:\n  projects:\n    - name: not-zephyr\n      revision: 4e66dbffab0d56bca34990519c5d1cdcc98dcf36\n',
       );
       const result = await toolchainInspect(root);
       expect(result.ok).toBe(false);
@@ -1097,7 +1097,7 @@ END_PROGRAM`,
       ];
       for (const [script, status] of cases) {
         const root = await toolchainRepository();
-        const restore = await toolchainHost(root, 'dccb09599635bdff17633fa7e9dab014b91dce90', script);
+        const restore = await toolchainHost(root, '4e66dbffab0d56bca34990519c5d1cdcc98dcf36', script);
         try {
           expect((await toolchainInspect(root)).summary.checks).toEqual(expect.arrayContaining([{ id: 'west', status }]));
         } finally {

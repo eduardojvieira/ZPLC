@@ -28,7 +28,7 @@ die() { printf 'setup: %s\n' "$*" >&2; exit 1; }
 # ---------------------------------------------------------------- host tools
 need() { command -v "$1" > /dev/null 2>&1 || die "missing host tool: $1 ($2)"; }
 need git "install git"
-need cmake "Zephyr needs cmake 3.20 or newer"
+need cmake "Zephyr 4.5 needs cmake 3.28 or newer"
 need ninja "install ninja"
 need dtc "install the device tree compiler"
 need gperf "install gperf"

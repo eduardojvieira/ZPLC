@@ -47,6 +47,7 @@
 &flash0 {
     partitions {
         zplc_nvs_partition: partition@400000 {
+            compatible = "zephyr,mapped-partition";
             label = "zplc-nvs";
             reg = <0x400000 DT_SIZE_K(192)>;
         };

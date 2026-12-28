@@ -29,7 +29,6 @@
 };
 
 /delete-node/ &boot_partition;
-/delete-node/ &storage_partition;
 /delete-node/ &slot0_partition;
 /delete-node/ &slot1_partition;
 /delete-node/ &scratch_partition;
@@ -37,16 +36,19 @@
 &flash0 {
 	partitions {
 		slot0_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
 			label = "image-0";
 			reg = <0x00000000 DT_SIZE_K(512)>;
 		};
 
 		storage_partition: partition@80000 {
+			compatible = "zephyr,mapped-partition";
 			label = "storage";
 			reg = <0x00080000 DT_SIZE_K(1152)>;
 		};
 
 		zplc_nvs_partition: partition@1a0000 {
+			compatible = "zephyr,mapped-partition";
 			label = "zplc-nvs";
 			reg = <0x001a0000 DT_SIZE_K(384)>;
 		};
