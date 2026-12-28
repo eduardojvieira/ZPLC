@@ -115,9 +115,10 @@ The text marks every time and value it quotes, so CI can check it against the sc
 | `{{ui:learn.check}}`      | `Check`                  | The key exists in the catalog of that language: a control is named as the application names it.   |
 
 ```bash
-bun tools/ci/generate-lesson-index.ts                  # writes packages/zplc-ide/src/generated/lessonIndex.ts
+bun tools/ci/generate-lesson-index.ts                  # writes lessonIndex.ts, lessonIndex.json, lessonIds.ts,
+                                                       # lessonCatalog.json and lessonContent.json
 bun tools/ci/generate-lesson-index.ts --update-hashes  # after editing a scenario: pin its hash, raise the version
-bun tools/ci/generate-lesson-index.ts --check          # what CI runs: the file is what the packages produce
+bun tools/ci/generate-lesson-index.ts --check          # what CI runs: the files are what the packages produce
 bun run --cwd packages/zplc-ide test src/learn         # lesson CI; set ZPLC_NATIVE_SIM_BIN for the runtime proofs
 ```
 
