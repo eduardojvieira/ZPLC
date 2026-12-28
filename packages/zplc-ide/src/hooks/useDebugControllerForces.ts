@@ -28,6 +28,31 @@ import { useBoardProgram, type BoardProgramState } from '../store/boardProgram';
 
 const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
 
+/** A variable forced again is no longer one of the released forces in the notice. */
+function removeReleasedName(path: string): void {
+  const notifications = useNotifications.getState();
+  const notice = notifications.items.find(
+    (item) => item.kind === 'force' && item.tag === 'board-release' && item.names?.includes(path),
+  );
+  if (!notice) return;
+  const names = (notice.names ?? []).filter((name) => name !== path);
+  if (names.length === 0) {
+    notifications.dismiss(notice.id);
+    return;
+  }
+  const detailKey =
+    notice.title === t('forceBoard.notHeldTitle') ? 'forceBoard.notHeldDetail' : 'forceBoard.releasedDetail';
+  notifications.report({
+    kind: 'force',
+    status: 'warning',
+    title: notice.title,
+    detail: t(detailKey, { names: names.join(', ') }),
+    details: notice.details,
+    tag: 'board-release',
+    names,
+  });
+}
+
 export function useDebugControllerForces({
   adapter,
   adapterRef,
@@ -177,6 +202,7 @@ export function useDebugControllerForces({
             releasesRequested.current.delete(address);
             beforeConnection.current.delete(path);
             setForcedValue(buildForceEntry(path, address, type, bytes, maxLength, WATCH_FORCE_STATE.FORCED, bitOffset));
+            removeReleasedName(path);
             return;
           }
 

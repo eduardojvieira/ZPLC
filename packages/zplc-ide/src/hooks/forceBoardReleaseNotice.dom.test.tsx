@@ -155,7 +155,9 @@ describe('S2 a force that the board no longer holds', () => {
         tag: 'board-release',
       },
     ]);
-    expect(forceNotices()[0]!.detail).toContain('The program drives them again. Look at the machine.');
+    expect(forceNotices()[0]!.detail).toBe(
+      'The board released the force on Lamp, Motor. From then on the program drove them. Look at the machine.',
+    );
     await dom.settle();
     expect(forceNotices()).toHaveLength(1);
   });
@@ -310,7 +312,7 @@ describe('S2 a force that the board no longer holds', () => {
     expect(forceNotices()[0]!.title).not.toContain('released');
   });
 
-  it('adds the names of a second release to one notice, and a new force does not close it', async () => {
+  it('adds the names of a second release to one notice, and takes out a name forced again', async () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);
     await force('Motor', 0x1001, MOTOR.bitOffset, true);
@@ -323,11 +325,29 @@ describe('S2 a force that the board no longer holds', () => {
     view.rerender(<Bench epoch={2} />);
     await dom.settle();
     expect(forceNotices()).toHaveLength(1);
-    expect(forceNotices()[0]!.detail).toContain('Lamp, Motor');
+    expect(forceNotices()[0]!.detail).toBe(
+      'The board released the force on Lamp, Motor. From then on the program drove them. Look at the machine.',
+    );
     await force('Lamp', 0x1000, LAMP.bitOffset, true);
     expect(forceNotices()).toHaveLength(1);
-    expect(forceNotices()[0]!.detail).toContain('Lamp, Motor');
+    expect(forceNotices()[0]!.detail).toBe(
+      'The board released the force on Motor. From then on the program drove them. Look at the machine.',
+    );
     useNotifications.getState().dismiss(forceNotices()[0]!.id);
+    expect(forceNotices()).toEqual([]);
+  });
+
+  it('closes the notice when the only name left is forced again, in both languages', async () => {
+    expect(dom.tFor('es')('forceBoard.releasedDetail', { names: 'Lamp' })).toBe(
+      'La placa soltó el forzado de Lamp. Desde ese momento los manejó el programa. Mire la máquina.',
+    );
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held.clear();
+    view.rerender(<Bench epoch={1} />);
+    await dom.settle();
+    expect(forceNotices()).toHaveLength(1);
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
     expect(forceNotices()).toEqual([]);
   });
 
