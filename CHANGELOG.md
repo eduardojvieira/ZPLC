@@ -179,6 +179,10 @@ and version when the release is cut (see `RELEASING.md`).
   the provider or a network that does not reach it. A provider on your own computer needs no key.
 - In a lesson, the Assistant is told to give a hint first and a solution only when you ask for it plainly, and never while
   the classroom setting hides solutions.
+- **Your lesson remembers the stage you had open.** The lesson guide saves the last stage you had open in a small private
+  file (the lesson id and stage key only), so the assistant and `zplc://lesson/current` can read it. It stays while the
+  lesson is open, also after you close ZPLC, and is removed when the lesson closes or another project opens. Hidden
+  solutions are unchanged.
 - The MCP server also answers clients of the 2025 revisions of the protocol, which open with `initialize`. 2.0 refused every
   revision but 2026-07-28, so those clients could not connect.
 - Releasing a forced variable no longer leaves a stale force. Editing in the Watch table a value forced from the Live I/O
@@ -191,6 +195,25 @@ and version when the release is cut (see `RELEASING.md`).
   written removed it.
 - In Spanish, the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes and its
   force errors read in Spanish.
+- **A force cannot land on another program.** In 2.0.1, forcing a variable on a connected board used the address from
+  the build open in ZPLC even when the board ran another program, so the force could change another variable, and
+  **Watch** and the editor could show values read by that build's map. ZPLC now refuses a force by name unless it knows
+  the board holds the build of the debug map, disables the Force box and the Value cell with the reason and what to do,
+  and reads no value through that map from the wrong program; a force the table already shows can still be released.
+  When the board itself releases a force, a notice names it and says that the program drives the variable again; in
+  2.0.1 a force the board released could stay in the table without a notice.
+- **Forces belong to a session with the board.** If the link is lost while the board holds forces, ZPLC does not open a
+  new session over them: a force, a write or the release of one force is refused, and the message says to release all
+  forces or wait until the board lets go of them; **Stop**, **Reset**, **Deploy** and **Release all forces** still go
+  through. With firmware that speaks the device link, ZPLC keeps its session alive while it is connected, also with the
+  Terminal open. The board lets go of a session's forces after 30 s without activity; pulling a cable is never a way to
+  release a force, and on a Raspberry Pi Pico with a second supply the board can wait for that 30 s. In 2.0.1 ZPLC
+  opened a new session over forces the board still held, and a session could end under a force when the Terminal stayed
+  open.
+- **Stop notices follow the link and the Terminal.** A Stop replaced by another no longer shows an error, a Stop that
+  the board confirms clears an earlier Stop failure, and the notice that ZPLC waits for Stop or Reset ends when the
+  link ends. After each line in the Terminal, ZPLC reads the board status once without showing it in the Terminal, so
+  the toolbar and Stop follow what the line changed.
 - Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. That could
   happen when the Explorer was reading the project at the same moment, or could not read it, and it also happened in 2.0.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it, and with a configuration editor
@@ -246,6 +269,8 @@ and version when the release is cut (see `RELEASING.md`).
   selected element is shown whole if any part of it was in view.
 - After a new connection, **Run** starts the program that the board already holds when it is the current build, with no new
   deploy. If it is not, ZPLC says why and offers Deploy. With firmware older than 2.1.0, deploy once after each connection.
+  ZPLC tries the exchange with a firmware that offers the device link three times before it falls back to the text shell,
+  so one damaged line does not cost the device link.
 - **Stop goes first.** On a board connected by the serial port, Stop does not wait behind another command: it goes out at
   once, and ZPLC sends it again until the board confirms it, for up to 30 s. After 2 s without a confirmation, ZPLC says
   that the program may still be running. In 2.0.1 a damaged Stop was sent once and waited behind the other commands.
@@ -255,7 +280,14 @@ and version when the release is cut (see `RELEASING.md`).
 - On the text shell link, a force, a release, a write, a breakpoint or a Modbus address reaches the board only after the
   board shows the whole line as it was typed. In 2.0.1 one damaged character of the cable could act on another address or
   with another value, and ZPLC said OK. A line that did not arrive whole is typed again; if it still does not, ZPLC says
-  that nothing changed and asks you to check the cable and try again.
+  that nothing changed and asks you to check the cable and try again. When ZPLC connects or begins an upload, it clears a
+  line another program left typed on the shell before typing its own; in 2.0.1 it sent bare newlines that could run that line.
+- **A busy scan or a stalled console no longer holds a force or the program.** On a board, a force release or
+  leaving Plant I/O mode that meets a busy scan is retried until it goes, and a force is reported released only when it has
+  gone; a force set again at the same address is not cleared by an old release. A console whose output is not read no
+  longer holds the program's scan or blocks the board from releasing its forces after 30 s. In 2.0.1 a force release that
+  met a busy scan could be lost, and a stuck console print could hold the scan or that idle release. The ESP32-S3 shell can
+  now receive a whole device-link line; in 2.0.1 its receive ring was smaller than the line of a large frame.
 - An upload counts as good only when the board says that it has every byte; in 2.0.1 an upload that lost bytes could
   still end as done. On a board whose firmware reports it, the deploy dialog shows the size and CRC-32 of the program the
   board holds, and whether that is the build you are deploying or a program that will be replaced; a firmware older than
@@ -266,6 +298,22 @@ and version when the release is cut (see `RELEASING.md`).
 - **Problems** shows the warnings of a build, in English and Spanish, and a click opens their place. Before, only the
   command line showed them. The live check of Structured Text obeys the `warnings` option of the project.
 - The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
+- **`zplc-hil` stops the board or says it could not.** It repeats Stop and force release on a clean line until the board
+  confirms them, warns in capitals when the program may still be running, and stops the board on SIGINT (Ctrl+C),
+  SIGTERM and SIGHUP (not on Windows); a second Ctrl+C says Stop is in progress and does not cut it. It handles the
+  first Ctrl+C at a terminal and clears a line another program left typed before its first command.
+- `zplc-hil` keeps a scenario's input forces during long runs, compares them before it forces them again and before Stop,
+  and voids the run if the board no longer holds what the run set. It refuses firmware built for another board, a dirty
+  image or another commit, and a scenario with ticks of 100 ms or less and more than 12 s on a board. On Linux with Bun
+  it says before opening a port that it cannot open one. In 2.0.1 it sent Stop once, could lose forced inputs after 30 s,
+  accepted a record for another board, and did not handle the first Ctrl+C.
+- **The HIL bench tools are safer.** The Python bench tools compile each program for the board's memory, confirm a stop
+  only on a known stopped state, keep the serial port to themselves and limit writes, bind plant evidence to the board
+  and a clean firmware commit, check the output folder before the run starts, count only accepted store answers and say
+  when a run proves nothing, stop a compared program when the terminal closes or is killed, and wait for link loss on the
+  board's clock. The bench sheet describes the echo LEDs as lighting and blinking. In 2.0.1 the tools could compile a
+  program for another memory size, take a paused or unknown state for stopped, and share the port without a write limit;
+  the plant I/O bench tool is new in 2.1, so its faults never shipped.
 
 ### Breaking changes
 
@@ -390,6 +438,9 @@ loop) or manual.
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
   physical board is pending, and on Windows and macOS it is not measured. Evidence: host and `cross-build`; HIL pending.
+- `zplc-hil` cannot open a serial port on Linux with Bun 1.3.13 or 1.3.14: the `serialport` package crashes before the
+  port opens, so the tool refuses before opening it and drives no board there. Left to 2.2. Evidence: host (read in the
+  code; no board was used).
 - Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
   application on a computer (`native_sim`); no board has proven them yet. Evidence: host.
 - **Feed the board from the plant** needs the serial link of the board. It does not work over the network: the firmware has no
@@ -466,6 +517,62 @@ loop) or manual.
   `LanguageTester`, and `HardwareRuntimePort.release` stops before `clearForces`. Tests: `checkedCommand.test.ts`,
   `serialTransport.test.ts`, `tools/hil/test_hil_shell_line.py`, `test_hil_tester.py`, `test_comm_security.py`;
   evidence: host with the firmware application on `native_sim`, no board yet.
+- COM-020, COM-029: the device link and the text shell keep forces safe on a board. `framedSerialAdapter.ts` reads
+  `FORCE_LIST` before opening a session and refuses with `BoardStillForcesError` unless the request empties the forces
+  (`Stop`, `Reset`, `Deploy`, `Release all forces`); it reads the force list again on `EVT_FORCE`, `EVT_SESSION_END`,
+  `NO_SESSION` and each text-link status change, keeps a framed session alive with a `STATUS` request every 10 s when
+  no command is pending, and tries the framed hello three times with `SPOIL_LINE` between them. `store/boardProgram.ts`
+  holds the one build and deploy knowledge; `hooks/boardForceGuard.ts`, `useDebugControllerForces.ts` and
+  `useDebugControllerPolling.ts` refuse a force by name and stop polling through a board map that is not known to be
+  held, and `DebugWatchPanel.tsx` disables the Force box and Value cell while a release stays possible.
+  `hooks/askWithNotice.ts` ends the waiting notice when the link ends, a Stop replaced by another is silent and a
+  confirmed Stop clears an earlier failure; `connectionManager.ts` reads the status once after a Terminal line through
+  `serialDeviceLink.ts`, and `uploader/webserial.ts` sends `SPOIL_LINE` on connect and before an upload. Tests:
+  `sessionForces.test.ts`, `forceBoardProgram.dom.test.tsx`, `forceBoardPolling.dom.test.tsx`,
+  `forceBoardReleaseNotice.dom.test.tsx`, `stopNoticeOnLinkLoss.dom.test.tsx`, `stopCommand.test.ts`, `framedStop.test.ts`,
+  `webserial.test.ts`, `connectionManager.test.ts`, and `test/firmwareSession.ts` with the firmware program on this
+  computer; no board.
+- COM-020, firmware: `zplc_proto_dev.c` keeps a force release or plant exit that the scheduler lock refused (BUSY) owed
+  and retries it from the service tick; a `FORCE_CHANGE_SET` cancels a pending release of its address; a session end
+  reports only forces actually cleared and a new plant entry retires the old exit debt; the idle watch rechecks the idle
+  time, releases owned forces and clears an owed release with no session, runs on its own work queue and acts after 50
+  busy ticks (1 s). `shell_cmds.c` copies the force table under the scheduler lock and prints after it, extends the
+  ESP32-S3 shell receive ring to 2048 bytes with build asserts for the ring, and gives the link service its own queue
+  and a 2560-byte stack; `main.c` copies the cycle number under the legacy scan lock. `tools/ci/check_print_under_lock.py`
+  (with `test_check_print_under_lock.py`) follows calls and lock shapes in a file and fails a print while the scheduler
+  lock is held. Tests: `test_proto_session.c`, `test_proto_plant.c`, `tools/ci/test_check_print_under_lock.py`; evidence:
+  host C tests, the firmware program on this computer; no Zephyr build and no board.
+- HIL-001, HIL-002, HIL-003: `packages/zplc-hil` repeats Stop through `stopText.ts` and `clear_all` until the board
+  confirms them, checks only `idle`, `error` and `uninit` as stopped, warns in capitals (`STOP_NOT_CONFIRMED`) when Stop
+  is not confirmed, and handles SIGINT, SIGTERM and SIGHUP (not on Windows) with a second Ctrl+C saying Stop is in
+  progress. `serialTransport.ts` forwards the terminal's Ctrl+C, listens to port errors, clears a typed line with
+  `SPOIL_LINE`, refuses Linux with Bun before opening a port and limits a write; `hardwarePort.ts` re-reads and compares
+  the force list before a refresh and before Stop, refreshes every 10 s of device time, voids the run on a mismatch, and
+  keeps the stop before the force clear; `cli.ts` refuses a scenario over 12 s with ticks of 100 ms or less on a board;
+  `firmwareCheck.ts` refuses another board, a dirty image or another commit. Tests: `packages/zplc-hil/tests/cli.test.ts`,
+  `hardwarePort.test.ts`, `firmwareCheck.test.ts`, `serialTransport.test.ts`, `shellLink.test.ts`, `terminal.test.ts`;
+  evidence: host, with the firmware program on this computer for the link cases; no board.
+- `tools/hil`: `zplc_tester.py` compiles single files and projects for the board's memory and confirms a stop only on a
+  top-level `idle`, `error` or `uninit` state; `hil_devices.SerialTransport` opens with `exclusive=True` and
+  `write_timeout=2`; `plant_io_bench.py` binds a `hil` record to the board target and clean commit
+  (`validate_plant_io_evidence.py` checks the same fields), checks the output folder before starting and says how the
+  board was left before writing the record, and describes the echo LEDs as lighting and blinking; `store_times.py`
+  counts only accepted answers and says when a run ended early proves nothing; `compare_sim.py` refuses another board or
+  firmware and stops the compared program on close or kill; `hil_steps.py` waits for link loss on the board clock and
+  closes the previous port before reconnecting. Tests: `tools/hil/test_hil_bench.py`, `test_hil_chain.py`,
+  `test_hil_compare.py`, `test_hil_store_times.py`, `test_plant_io_bench.py`; evidence: host with fake devices and the
+  firmware program on this computer; no board.
+- AIX-002: the lesson guide saves the last stage open in `<userData>` as a private file holding the lesson id and the
+  stage key (`packages/zplc-ide/shared/lessonStageModel.ts`, `packages/zplc-ide/electron/lessonStage.ts`,
+  `packages/zplc-ide/electron/lessonStageIpc.ts`, `packages/zplc-ide/src/learn/lessonStageMirror.ts`); it stays while
+  the lesson is open and is removed when the lesson closes or another project opens (`WorkbenchShell.tsx`). The assistant
+  and `zplc://lesson/current` read it from there, match it against the open lesson and its stages, and ask the person
+  when it is missing, damaged, another lesson's or not a stage of the lesson (`electron/aiProvider.ts`,
+  `src/mcp/resources.ts`); the solution is never sent while solutions are hidden. Journey 1 moves to stage 2 and reads
+  `zplc://lesson/current` over the real `zplc-mcp` (`jrn001Learner.ts`). Tests:
+  `packages/zplc-ide/shared/lessonStageModel.test.ts`, `electron/lessonStage.test.ts`, `electron/lessonStageIpc.test.ts`,
+  `src/mcp/lessonPrivacy.test.ts`, `electron/aiProvider.test.ts`, `src/ai/projectContext.test.ts`,
+  `src/components/guide/Guide.test.tsx`, `src/shell/WorkbenchShell.dom.test.tsx`; evidence: host.
 - FIX-004: what the known limits above do not say. F-036: no code draws the short message
   (toast) after an action, so it left `screens.md`; the notifications say the result. F-072: a development run carries no
   `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview.
