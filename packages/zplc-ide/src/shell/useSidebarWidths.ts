@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { Layout, usePanelCallbackRef } from 'react-resizable-panels';
-import { onLayoutSizesReset, readSidebarWidths, SIDEBAR_MIN_WIDTH, writeSidebarWidths, type SidebarWidths } from '../utils/layoutStorage';
+import {
+  layoutSizesRevision,
+  onLayoutSizesReset,
+  readSidebarWidths,
+  SIDEBAR_MIN_WIDTH,
+  writeSidebarWidths,
+  type SidebarWidths,
+} from '../utils/layoutStorage';
 import { COMPACT_MAX_WIDTH } from './shellDensity';
 
 type Sidebar = keyof SidebarWidths;
@@ -112,13 +119,15 @@ export function useSidebarWidths(
   }, [restore]);
 
   const moved = useCallback((sidebar: Sidebar) => {
+    const revision = layoutSizesRevision();
     // after the panel has its new width on screen
     window.setTimeout(() => {
+      if (revision !== layoutSizesRevision()) return; // a reset in between cleared the widths to remember
       const panel = panels.current[sidebar];
       const width = panel && !panel.isCollapsed() ? Math.round(panel.getSize().inPixels) : 0;
       if (width === 0) return; // closed with its separator: the width to come back to is the one before
       chosen.current = { ...chosen.current, [sidebar]: width };
-      writeSidebarWidths(chosen.current);
+      writeSidebarWidths(chosen.current, undefined, revision);
     }, 0);
   }, []);
 
