@@ -399,12 +399,36 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     await this.changeForces('force clear_all');
   }
 
+  /** The signature of the list that the last status pass showed, or null before the first. */
+  private lastTextForces: string | null = null;
+
+  /** Only a firmware that answers the framed link pushes EVT_FORCE: the text shell is compared at each status pass. */
+  protected comparesForcesByText(): boolean {
+    return true;
+  }
+
+  private async readTextForces(): Promise<WatchForceEntry[]> {
+    return parseForcedValues(await this.sendJsonCommand('zplc dbg force list'));
+  }
+
+  private noteTextForces(entries: WatchForceEntry[], notify: boolean): void {
+    const signature = entries
+      .map((entry) => `${entry.address.toString(16)}=${entry.bytesHex.toUpperCase()}`)
+      .sort()
+      .join(',');
+    const changed = this.lastTextForces !== null && signature !== this.lastTextForces;
+    this.lastTextForces = signature;
+    if (notify && changed) this.events.onForcesMayHaveChanged?.();
+  }
+
   async listForcedValues(): Promise<WatchForceEntry[]> {
     if (!this._connected) {
       throw new Error('Not connected');
     }
 
-    return parseForcedValues(await this.sendJsonCommand('zplc dbg force list'));
+    const entries = await this.readTextForces();
+    if (this.comparesForcesByText()) this.noteTextForces(entries, false);
+    return entries;
   }
 
   async getOPI(offset: number): Promise<number> {
@@ -440,7 +464,11 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     }
 
     const status = await this.getStatus();
-    const forceEntries = await this.listForcedValues();
+    let forceEntries: WatchForceEntry[];
+    if (this.comparesForcesByText()) {
+      forceEntries = await this.readTextForces();
+      this.noteTextForces(forceEntries, true);
+    } else forceEntries = await this.listForcedValues();
     const snapshot = normalizeSerialRuntimeSnapshot(status, forceEntries);
     this.events.onRuntimeSnapshot?.(snapshot);
     return snapshot;

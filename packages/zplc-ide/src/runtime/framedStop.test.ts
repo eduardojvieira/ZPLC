@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import { LinkError } from './link/deviceLink';
 import { ENUMS } from './link/protocol.generated';
+import { StopCancelledError } from './stopErrors';
 import type { SerialConnection } from '../uploader/webserial';
 
 interface FakeLink {
@@ -103,5 +104,52 @@ describe('Framed Stop confirms only what is not running from this Stop', () => {
     };
     await made.adapter.stop();
     expect(opens).toBe(1);
+  });
+
+  for (const [name, message] of [
+    ['RUN', 'RUN'],
+    ['RESUME', 'RESUME'],
+    ['STEP', 'STEP'],
+  ] as const)
+    it(`cancels a framed ${name} that waits for another command when Stop is pressed`, async () => {
+      const made = framed(() => undefined);
+      const requests: string[] = [];
+      let rejectRead: ((error: Error) => void) | null = null;
+      let readStarted = () => {};
+      const started = new Promise<void>((resolve) => (readStarted = resolve));
+      made.link.request = (requestName: string) => {
+        requests.push(requestName);
+        if (requestName === 'MEM_READ')
+          return new Promise((_resolve, reject) => {
+            rejectRead = reject;
+            readStarted();
+          });
+        return Promise.resolve({ state: ENUMS.RUN_STATE.STOPPED });
+      };
+      made.link.abortPending = () => rejectRead?.(new Error('interrupted'));
+      const internals = made.adapter as unknown as { peek: (address: number, length: number) => Promise<Uint8Array> };
+      const read = internals.peek(0x2000, 1).catch(() => undefined);
+      await started;
+      const queued = made.adapter[name === 'RUN' ? 'start' : name === 'RESUME' ? 'resume' : 'step']().then(
+        () => 'done',
+        (error: Error) => error,
+      );
+      await Promise.resolve();
+      await made.adapter.stop();
+      const outcome = await queued;
+      expect(outcome).toBeInstanceOf(StopCancelledError);
+      expect(requests).not.toContain(message);
+      await read;
+    });
+
+  it('still reads error after a framed Stop of a faulted board', async () => {
+    const made = framed(() => undefined);
+    made.link.request = async () => ({ state: ENUMS.RUN_STATE.FAULT });
+    const states: string[] = [];
+    made.adapter.setEventHandlers({ onStateChange: (state) => states.push(state) });
+    (made.adapter as unknown as { _state: string })._state = 'error';
+    await made.adapter.stop();
+    expect(made.adapter.state).toBe('error');
+    expect(states).not.toContain('idle');
   });
 });

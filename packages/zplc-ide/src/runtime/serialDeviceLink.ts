@@ -28,6 +28,7 @@ import { deriveHardwareDebugState } from './debugStatus';
 import { InvalidStatusError, noteUnsupportedIo, parseStatusInfo } from './serialResponses';
 import { joinDeviceIo, parseDeviceSystemInfo } from './deviceHandshake';
 import { takeJsonReply } from './serialJson';
+import { SPOIL_LINE } from './shellText';
 
 import {
   COMMAND_TIMEOUT_MS,
@@ -579,6 +580,11 @@ export abstract class SerialDeviceLink {
     return this.commandRunning?.priority === true || this.commandQueue.some((job) => job.priority);
   }
 
+  /** A command is in flight or waits in the queue: nothing else may be written beside it. */
+  protected commandBusy(): boolean {
+    return this.commandRunning !== null || this.commandQueue.length > 0;
+  }
+
   private interruptForStop(): void {
     const keep: CommandJob[] = [];
     for (const job of this.commandQueue) {
@@ -719,6 +725,60 @@ export abstract class SerialDeviceLink {
    */
   async getStatus(timeoutMs = COMMAND_TIMEOUT_MS): Promise<StatusInfo> {
     return noteUnsupportedIo(this, parseStatusInfo(await this.sendJsonCommand('zplc status', timeoutMs)), this.events.onSerialData);
+  }
+
+  /** Lets the person's last line settle: its answer (the prompt) came, or a short quiet time passed. */
+  private async waitForTerminalAnswer(connection: SerialConnection): Promise<void> {
+    const started = Date.now();
+    const before = connection._rxBuffer;
+    let last = before;
+    let changedAt = started;
+    while (Date.now() - started < 600 && connection.isConnected) {
+      const raw = connection._rxBuffer;
+      if (raw !== last) {
+        last = raw;
+        changedAt = Date.now();
+      }
+      // eslint-disable-next-line no-control-regex
+      const clean = raw.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '');
+      if (raw !== before && /(?:zplc|uart):~\$\s*$/.test(clean)) return;
+      if (raw !== before && Date.now() - changedAt >= 150) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  }
+
+  /**
+   * Reads the status once after a line of the Terminal, without showing its own command or answer there. It waits for that line to be
+   * answered (or a short wait), holds the command slot so nothing is typed beside it, and puts back what the Terminal had received.
+   */
+  async readStatusAfterTerminalLine(timeoutMs = COMMAND_TIMEOUT_MS): Promise<StatusInfo | null> {
+    const connection = this.connection;
+    if (!connection || !connection.isConnected) return null;
+    await this.waitForTerminalAnswer(connection);
+    if (this.connection !== connection || !connection.isConnected) return null;
+    try {
+      return await this.withCommandMutex(async (signal) => {
+        if (this.connection !== connection || !connection.isConnected || connection.lineUnknown) return null;
+        const saved = connection._rxBuffer;
+        connection._rxBuffer = '';
+        let status: StatusInfo | null = null;
+        try {
+          await abortable(connection.writer.write(new TextEncoder().encode(SPOIL_LINE)), signal);
+          status = noteUnsupportedIo(
+            this,
+            parseStatusInfo(await this._sendJsonCommandRaw('zplc status', timeoutMs, signal)),
+            this.events.onSerialData,
+          );
+        } catch {
+          status = null;
+        } finally {
+          connection._rxBuffer = saved;
+        }
+        return status;
+      });
+    } catch {
+      return null;
+    }
   }
 
   async getCommunicationMap(): Promise<CommunicationMapEntry[]> {

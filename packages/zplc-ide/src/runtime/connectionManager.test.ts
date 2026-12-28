@@ -4,9 +4,12 @@ import { ConnectionManager } from './connectionManager';
 import { DeviceAdmissionError, DEVICE_ADMISSION_CODE } from './deviceHandshake';
 import { DeployInterruptedError } from './stopErrors';
 import { deployRefusalText, deployRefusalTitle } from './refusalText';
+import { SerialAdapter } from './serialAdapter';
+import { shellLine } from '../test/shellLine';
 import { translatorFor } from '../i18n';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
+import type { SerialConnection } from '../uploader/webserial';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -511,6 +514,47 @@ describe('ConnectionManager lifecycle', () => {
     manager.disablePassthrough();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(passes).toBe(1);
+    await manager.disconnect();
+  });
+
+  it('reads the status once after a line of the Terminal, without showing its command or answer there', async () => {
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      _dataListeners: new Set(),
+      _reader: null,
+      _readerTask: null,
+      port: { close: async () => undefined },
+    } as unknown as SerialConnection;
+    const type = shellLine(
+      (text) => (connection._rxBuffer += text),
+      (line, reply) => {
+        if (line === 'zplc start') reply('OK: Scheduler started\r\n');
+        else if (line === 'zplc status --json') reply('{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n');
+      },
+    );
+    connection.writer = {
+      write: async (data: Uint8Array) => type(new TextDecoder().decode(data)),
+      releaseLock: () => undefined,
+    } as unknown as SerialConnection['writer'];
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    (manager as unknown as { connectionPublished: boolean }).connectionPublished = true;
+    const states: string[] = [];
+    manager.onStatusUpdate((status) => states.push(status.state));
+    manager.enablePassthrough();
+    await manager.sendRaw('zplc start\r\n');
+    const end = Date.now() + 2000;
+    while (!states.includes('running') && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(states).toContain('running');
+    expect(connection._rxBuffer).toContain('OK: Scheduler started');
+    expect(connection._rxBuffer).not.toContain('zplc status --json');
+    expect(connection._rxBuffer).not.toContain('"state"');
     await manager.disconnect();
   });
 
