@@ -363,9 +363,9 @@ export class FramedSerialAdapter extends SerialAdapter {
     options: { skipForceLook?: boolean; emptiesForces?: boolean } = {},
   ): Promise<void> {
     if (link.session !== null) return;
-    if (!options.skipForceLook) {
+    if (!options.skipForceLook && !options.emptiesForces) {
       const listed = await this.linkRequest(link, 'FORCE_LIST', {});
-      if (listed.count > 0 && !options.emptiesForces) {
+      if (listed.count > 0) {
         const message = t(
           listed.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other',
           { count: listed.count },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import { LinkError } from './link/deviceLink';
+import { crc32 } from './link/frame';
 import { refusalText } from './refusalText';
 import { BoardStillForcesError } from './sharedByte';
 import { translatorFor } from '../i18n';
@@ -200,12 +201,12 @@ describe('F3 the board still holds forces of the session before', () => {
     expect(count).toBeGreaterThan(0);
   });
 
-  it('releases all the forces of before without refusing, and Reset too', async () => {
+  it('releases all the forces of before without refusing, and Reset too, without reading the list', async () => {
     for (const releaseAll of [true, false]) {
       const { adapter, link, requests } = framed({
         request: async (name: string) => {
           requests.push(name);
-          if (name === 'FORCE_LIST') return { count: 1, entries: entriesOf(1) };
+          if (name === 'FORCE_LIST') throw new Error('FORCE_LIST must not be asked');
           return { state: 0 };
         },
       });
@@ -213,7 +214,26 @@ describe('F3 the board still holds forces of the session before', () => {
       else await adapter.reset();
       expect(link.session).not.toBeNull();
       expect(requests).toContain(releaseAll ? 'FORCE_CLEAR_ALL' : 'RESET');
+      expect(requests).not.toContain('FORCE_LIST');
     }
+  });
+
+  it('a deploy with old forces on the board does not read the list and passes', async () => {
+    const program = new Uint8Array([1, 2, 3, 4]);
+    const { adapter, link, requests } = framed({
+      request: async (name: string) => {
+        requests.push(name);
+        if (name === 'FORCE_LIST') throw new Error('FORCE_LIST must not be asked');
+        if (name === 'PROGRAM_BEGIN') return { chunk_max: 256 };
+        if (name === 'PROGRAM_CHUNK') return { received: program.length };
+        if (name === 'PROGRAM_COMMIT') return { size: program.length, crc32: crc32(program), generation: 1 };
+        return { state: 0 };
+      },
+    });
+    await adapter.loadProgram(program);
+    expect(link.session).not.toBeNull();
+    expect(requests).toContain('PROGRAM_COMMIT');
+    expect(requests).not.toContain('FORCE_LIST');
   });
 
   it('refuses releasing one force of several held from before with the same text', async () => {
