@@ -33,6 +33,7 @@ import { assert, MONACO_MODULE, packageRoot } from './run-desktop-smoke';
 import {
   BLOCKED_LOADS,
   button,
+  closingClick,
   css,
   launchPackagedApp,
   menuItem,
@@ -3235,7 +3236,7 @@ export const JOURNEYS: Journey[] = [
         'the prompt before the window closes',
         async () => (await dialogTitle(current)) === 'Unsaved changes before you close' || undefined,
       );
-      await current.click(dialogChoice('Discard and close'));
+      await closingClick(current.click(dialogChoice('Discard and close')));
       await current.until(
         'the recovery store to be empty after a clean exit',
         () => recoveryEntries(root).length === 0 || undefined,

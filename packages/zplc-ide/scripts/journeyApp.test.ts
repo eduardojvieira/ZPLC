@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
   BLOCKED_LOADS,
   cleanUp,
+  closingClick,
   drawWindow,
   journeyExecutable,
   launchApp,
@@ -409,5 +410,18 @@ describe('the clean-up after a journey', () => {
       'still running',
     );
     expect(removed).toEqual([]);
+  });
+});
+
+describe('the click that closes the window', () => {
+  test('the window may be gone before its answer: that is not a failure', async () => {
+    await closingClick(Promise.reject(new Error('CDP WebSocket closed')));
+    await closingClick(Promise.reject(new Error('CDP Input.dispatchMouseEvent: the WebSocket is closed')));
+    await closingClick(Promise.resolve());
+  });
+
+  test('a button that cannot be clicked still is one', async () => {
+    const never = Promise.reject(new Error('Stop feeding the board to be clickable did not happen in 20 s'));
+    await expect(closingClick(never)).rejects.toThrow('to be clickable');
   });
 });
