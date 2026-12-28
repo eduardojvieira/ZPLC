@@ -192,6 +192,63 @@ class EmulatedRehearsalTests(QuietCase):
         self.assertEqual(list(Path(directory).glob("*.json")), [])
 
 
+class ReconnectTests(QuietCase):
+    def test_reconnect_closes_each_try_before_it_opens_the_port_again(self):
+        import fcntl  # noqa: PLC0415
+        import types  # noqa: PLC0415
+        import hil_steps  # noqa: PLC0415
+        from hil_devices import SerialTransport  # noqa: PLC0415
+
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        port = os.ttyname(slave)
+        opened = []
+
+        class LockedSerial:
+            def __init__(self, path, baud, timeout=1.0, exclusive=False, write_timeout=None):
+                self.fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                try:
+                    if exclusive:
+                        fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    os.close(self.fd)
+                    raise
+                opened.append(self)
+
+            def write(self, data):
+                return len(data)
+
+            def close(self):
+                if self.fd is not None:
+                    os.close(self.fd)
+                    self.fd = None
+
+            @property
+            def in_waiting(self):
+                return 0
+
+            def read(self, size=1):
+                return b""
+
+            def reset_input_buffer(self):
+                pass
+
+        asked = []
+        steps = types.SimpleNamespace(tester=types.SimpleNamespace(ser=None), bench=types.SimpleNamespace(port=lambda: port))
+        steps.status = lambda: (asked.append(1), {} if len(asked) == 1 else {"state": "idle"})[1]
+        module = types.SimpleNamespace(Serial=LockedSerial, SerialTimeoutException=OSError)
+        with mock.patch.dict(os.environ), mock.patch.dict(sys.modules, {"serial": module}):
+            os.environ.pop("ZPLC_HIL_FORBID_SERIAL", None)
+            steps.tester.ser = SerialTransport(port)
+            self.addCleanup(steps.tester.ser.close)
+            with mock.patch.object(hil_steps.time, "sleep"):
+                hil_steps.BenchSteps.reconnect(steps, 0.2)
+        self.assertEqual(len(asked), 2)
+        self.assertEqual(len(opened), 3)
+        self.assertEqual([serial.fd is None for serial in opened], [True, True, False], "each try closed before the next opened")
+
+
 class LeftStoppedTests(QuietCase):
     """The chain leaves the board stopped whatever ends it, and says when it could not."""
 
