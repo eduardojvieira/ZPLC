@@ -9,6 +9,7 @@ raises bench.Unsupported and is recorded as not run, never as passed.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -128,6 +129,23 @@ q1 := TRUE; q3 := TRUE;
 FOR i := 0 TO 31 DO pad[i] := pad[i] + i; END_FOR;
 END_PROGRAM
 """),
+    # the echo program of the plant bench (tools/hil/README.md)
+    "echo": (10, """
+PROGRAM Main
+VAR in0 AT %IX0.0 : BOOL; in1 AT %IX0.1 : BOOL; out0 AT %QX0.0 : BOOL; out1 AT %QX0.1 : BOOL; END_VAR
+out0 := in0; out1 := in1;
+END_PROGRAM
+"""),
+    # close to the largest program of a board, for the times of its store: `body` is what makes it large
+    "big": (10, """
+PROGRAM Main
+VAR RETAIN kept : DINT; END_VAR
+VAR x : DINT; END_VAR
+kept := kept + 1;
+IF x > 0 THEN
+{body}END_IF;
+END_PROGRAM
+"""),
     "atomic": (10, """
 PROGRAM Main
 VAR x AT %MD480 : DINT; torn AT %MD481 : DINT; END_VAR
@@ -187,8 +205,26 @@ def _build(project: Path, board: str, file_name: str, interval: int, what: str, 
     return list(out.read_bytes())
 
 
+PREBUILT: dict | None = None
+"""The programs of a bench folder, where there is no compiler (serial_bench.py): {board: {key: (bytes, symbols)}}."""
+
+
+def program_key(name: str, values: dict | None = None) -> str:
+    """The name of a compiled program: a step program and the values that were put in its source, or a fixture's source file."""
+    return name + (f"-{hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()[:12]}" if values else "")
+
+
+def _prebuilt(board: str, key: str) -> tuple[list[int], dict[str, int]]:
+    try:
+        return PREBUILT[board][key]
+    except KeyError as error:
+        raise RuntimeError(f"the bench folder has no program {key!r} for {board}: make the folder again") from error
+
+
 def compile_program(name: str, board: str, values: dict | None = None) -> tuple[list[int], dict[str, int]]:
     """A step program compiled for `board` (its IDE id) as a workspace, and the address of each of its symbols."""
+    if PREBUILT is not None:
+        return _prebuilt(board, program_key(name, values))
     interval, source = PROGRAMS[name]
     with tempfile.TemporaryDirectory(prefix="zplc-hil-step-") as directory:
         project = Path(directory)
@@ -212,6 +248,8 @@ def compile_file(source: str | Path, board: str) -> list[int]:
     fixtures leave their results in output words the board has no channel for: the addresses the compiler names are
     declared virtual (no pin), as a project does in io.virtual, and the fixture is compiled again."""
     path = Path(source)
+    if PREBUILT is not None:
+        return _prebuilt(board, program_key(path.name))[0]
     with tempfile.TemporaryDirectory(prefix="zplc-hil-fixture-") as directory:
         project = Path(directory)
         (project / "src").mkdir()
@@ -571,6 +609,16 @@ class BenchSteps:
     def forces_on(self) -> bool:
         return '"count":0' not in self.tester.send("zplc dbg force list --json").replace(" ", "")
 
+    def lose_link(self, idle: int) -> tuple[str, int, bool]:
+        """Lose the link and wait for the forces of its session to go: (what ended them, after how long in ms, whether they are still on)."""
+        lost_at = self.now()
+        self.drop_link()
+        released_by, forces_left = "line", self.forces_on()
+        if forces_left:  # a console that reports no line (the ESP32-S3 USB-Serial/JTAG): the idle time is the backstop
+            self.wait_board(idle + 3)
+            released_by, forces_left = "idle time", self.forces_on()
+        return released_by, round(self.now() - lost_at), forces_left
+
     def stop_and_link_loss(self):
         """Outputs safe after a commanded STOP with forces active, and after the link is lost with forces active: the
         console's force belongs to a session (COM-020), which ends when the line falls or, on a console that reports no
@@ -592,13 +640,7 @@ class BenchSteps:
             self.wait(0.1)
             forced_link = self.outputs()
             uptime_before = self.status().get("uptime_ms", 0)
-            lost_at = self.now()
-            self.drop_link()
-            released_by, forces_left = "line", self.forces_on()
-            if forces_left:  # a console that reports no line (the ESP32-S3 USB-Serial/JTAG): the idle time is the backstop
-                self.wait_board(idle + 3)
-                released_by, forces_left = "idle time", self.forces_on()
-            released_ms = round(self.now() - lost_at)
+            released_by, released_ms, forces_left = self.lose_link(idle)
             after_loss = self.outputs()
             uptime_after = self.status().get("uptime_ms", uptime_before)
             if uptime_after < uptime_before:

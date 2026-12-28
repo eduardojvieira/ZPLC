@@ -149,6 +149,12 @@ def find_board(name: str) -> dict:
     raise KeyError(f"{name}: not a board of the manifest ({', '.join(b['ide_id'] for b in boards)})")
 
 
+def evidence_of(bench) -> str:
+    """What a run through a serial link on this bench is evidence of. The bench by serial port and an emulator say it themselves."""
+    level = getattr(bench, "level", None)
+    return level if level in ("emulated", hil_record.SERIAL_LEVEL) else "hardware"
+
+
 class Chain(hil_steps.BenchSteps):
     def __init__(self, args, io, board, opener=open_fake, bench=None, check_serial=require_board_serial_port):
         self.args, self.io, self.board, self.opener = args, io, board, opener
@@ -159,9 +165,10 @@ class Chain(hil_steps.BenchSteps):
         self.description = board_io(board)
         emulated = getattr(self.bench, "level", None) == "emulated"
         self.record = hil_record.new_record(
-            "chain", "emulated" if emulated else "hardware",
+            "chain", evidence_of(self.bench),
             {"id": board["ide_id"], "zephyr_board": board.get("zephyr_board"), "board_id": board.get("board_id"), "io": self.description},
             args.operator or "unknown", emulator=getattr(self.bench, "emulator", None) if emulated else None,
+            exception=getattr(self.bench, "exception", None),
         )
         self.tester: LanguageTester | None = None
         self.compiled: dict[str, list[int]] = {}
@@ -280,11 +287,12 @@ class Chain(hil_steps.BenchSteps):
 
             time.sleep(1)  # the board resets when the port opens
         link = transport.kind if transport.kind in ("serial", "host-runtime") else "fake"
-        emulated = getattr(self.bench, "level", None) == "emulated"
-        self.record["evidence"] = ("emulated" if emulated else "hardware") if link == "serial" else link
+        self.record["evidence"] = evidence_of(self.bench) if link == "serial" else link
         self.record["evidence_level"] = self.record["evidence"] if link == "serial" else None
         if self.record["evidence_level"] != "emulated":
             self.record.pop("emulator", None)
+        if self.record["evidence_level"] != hil_record.SERIAL_LEVEL:
+            self.record.pop("exception", None)
         self.record["device"]["link"] = link
 
     def handshake(self):
@@ -493,6 +501,8 @@ def evidence_hint(record: dict, board_id: str) -> str:
     """What a person may do with the evidence record: only a hardware record is ever added to evidence_refs (HIL-009)."""
     if record.get("evidence_level") == "hardware":
         return f"a person adds it to evidence_refs of {board_id} in boards.json after reading the run record"
+    if record.get("evidence_level") == hil_record.SERIAL_LEVEL:
+        return f"after somebody read the run record it goes in evidence_refs of {board_id} in boards.json, and gives the board serial-hil, never human-hil"
     return f"{record.get('evidence_level') or record.get('evidence')} evidence: never added to evidence_refs, it never raises a support level"
 
 

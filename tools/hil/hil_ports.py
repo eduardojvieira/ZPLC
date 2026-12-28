@@ -84,6 +84,14 @@ def _describe(ports: Iterable[PortInfo]) -> str:
     return ", ".join(seen) if seen else "no serial port at all"
 
 
+def matching_ports(board: str | None, lister: Callable[[], list[PortInfo]] | None = None) -> tuple[list[str], list[PortInfo]]:
+    """(the ports with the USB identifiers of the board, every port that was seen)."""
+    ids = board_usb_ids(board)
+    # looked up at the call, so that a test can stand in for the port list with hil_ports.list_serial_ports
+    ports = (lister or list_serial_ports)()
+    return sorted({_same_device(device) for device, vid, pid, _ in ports if (vid, pid) in ids}), ports
+
+
 def resolve_port(
     port: str | None = None,
     board: str | None = None,
@@ -96,17 +104,11 @@ def resolve_port(
     named = environment.get(ENV_PORT) or environment.get(LEGACY_ENV_PORT)
     if named:
         return named
-    ids = board_usb_ids(board)
-    if not ids:
+    if not board_usb_ids(board):
         raise PortError(f"no USB identifiers are known for board {board!r}: pass --port or set {ENV_PORT}")
-    # looked up at the call, so that a test can stand in for the port list with hil_ports.list_serial_ports
-    ports = (lister or list_serial_ports)()
-    found: dict[str, str] = {}
-    for device, vid, pid, _ in ports:
-        if (vid, pid) in ids:
-            found.setdefault(_same_device(device), device)
+    found, ports = matching_ports(board, lister)
     if len(found) == 1:
-        return next(iter(found))
+        return found[0]
     if not found:
         raise PortError(f"no port matches board {board!r}; seen: {_describe(ports)}. Pass --port or set {ENV_PORT}")
-    raise PortError(f"more than one port matches board {board!r}: {', '.join(sorted(found))}. Pass --port to say which")
+    raise PortError(f"more than one port matches board {board!r}: {', '.join(found)}. Pass --port to say which")
