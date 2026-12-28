@@ -56,12 +56,26 @@ function is(value: unknown, name: string): boolean {
 /** The evidence levels a run of each kind may carry (HIL contract): only a hardware run is hardware evidence. */
 export const LEVELS_OF_EVIDENCE: Readonly<Record<RunRecord['evidence'], ReadonlyArray<RunRecord['evidence_level']>>> = {
   hardware: ['hardware', 'community-reported'],
+  'serial-hil': ['serial-hil'],
   emulated: ['emulated'],
   'host-runtime': [null],
   fake: [null],
 };
 
-/** What the schema cannot say: the level must follow what ran, and only an emulated record names its emulator. */
+/** Where a value says that somebody confirmed something: the fields `confirmed*`, at any depth. */
+function confirmations(value: unknown, path = '$'): string[] {
+  if (Array.isArray(value)) return value.flatMap((item, position) => confirmations(item, `${path}[${position}]`));
+  if (!is(value, 'object')) return [];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, item]) => [
+    ...(key.startsWith('confirmed') ? [`${path}.${key}`] : []),
+    ...confirmations(item, `${path}.${key}`),
+  ]);
+}
+
+/**
+ * What the schema cannot say: the level must follow what ran, only an emulated record names its emulator, and only a
+ * serial-hil one its exception; nobody watched that run, so nothing in it is confirmed.
+ */
 export function evidenceLevelProblems(value: unknown): string[] {
   if (!is(value, 'object')) return [];
   const record = value as Record<string, unknown>;
@@ -74,6 +88,12 @@ export function evidenceLevelProblems(value: unknown): string[] {
   if (level === 'emulated' && !('emulator' in record))
     problems.push('$: an emulated record names its emulator (name, version, patch_sha256)');
   if (level !== 'emulated' && 'emulator' in record) problems.push('$.emulator: only an emulated record names an emulator');
+  if (level === 'serial-hil') {
+    if (!('exception' in record)) problems.push('$: a serial-hil record says who ran it, by which order and when (exception)');
+    if ((record.device as { link?: unknown } | undefined)?.link !== 'serial')
+      problems.push('$.device.link: a serial-hil record comes through a serial link');
+    for (const path of confirmations(record)) problems.push(`${path}: nobody watched a serial-hil run, so nobody confirmed it`);
+  } else if ('exception' in record) problems.push('$.exception: only a serial-hil record is made under an exception');
   return problems;
 }
 
@@ -138,9 +158,14 @@ export interface RunRecord {
   schema: 'zplc.hil.run-record/1';
   run_id: string;
   kind: 'chain' | 'scenario' | 'script';
-  evidence: 'hardware' | 'emulated' | 'host-runtime' | 'fake';
-  /** The HIL contract's level: only `hardware` feeds a board's support level; null for a run on the host runtime or a fake. */
-  evidence_level: 'hardware' | 'emulated' | 'community-reported' | null;
+  evidence: 'hardware' | 'serial-hil' | 'emulated' | 'host-runtime' | 'fake';
+  /**
+   * The HIL contract's level: only `hardware` raises a board to human-hil, and `serial-hil` to serial-hil; null for a run
+   * on the host runtime or a fake.
+   */
+  evidence_level: 'hardware' | 'serial-hil' | 'emulated' | 'community-reported' | null;
+  /** Who ran a serial-hil run, by which order and when: a program made it, and nobody watched. */
+  exception?: { by: string; order: string; date: string };
   emulator?: { name: string; version: string; patch_sha256: string | null };
   result: 'pass' | 'fail' | 'incomplete';
   started_at: string;
