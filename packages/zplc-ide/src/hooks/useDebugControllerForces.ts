@@ -25,7 +25,6 @@ import { confirmedByBoard } from './boardCommand';
 import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from './forceReconciliation';
 import { BoardProgramMismatchError, refuseForceUnlessBoardHolds } from './boardForceGuard';
 import { useBoardProgram, type BoardProgramState } from '../store/boardProgram';
-import { connectionManager } from '../runtime/connectionManager';
 
 const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
 
@@ -274,11 +273,7 @@ export function useDebugControllerForces({
         const known = forceEntries().filter(
           (entry) => entry.state === WATCH_FORCE_STATE.FORCED || entry.state === WATCH_FORCE_STATE.UNCONFIRMED,
         );
-        const states: string[] = [currentAdapter.state ?? '', vmStateRef.current];
-        if (connectionManager.serialAdapter === currentAdapter && connectionManager.status) {
-          states.push(connectionManager.status.state);
-        }
-        const knownStates = states.filter((each) => each !== '');
+        const knownStates = [currentAdapter.state ?? '', vmStateRef.current].filter((each) => each !== '');
         const active = knownStates.length > 0 && knownStates.every((each) => each === 'running' || each === 'paused');
         const fromCommand = (lastCommandForcesEpochRef?.current ?? -1) >= forcesEpoch;
         const commandRunning = (commandActiveForcesRef?.current ?? 0) > 0;

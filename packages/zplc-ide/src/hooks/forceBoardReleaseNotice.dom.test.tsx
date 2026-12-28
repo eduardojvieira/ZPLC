@@ -13,6 +13,7 @@ const { useIDEStore } = await import('../store/useIDEStore');
 const { useBoardProgram } = await import('../store/boardProgram');
 const { useNotifications } = await import('../store/notifications');
 const { useDebugControllerForces } = await import('./useDebugControllerForces');
+const { connectionManager } = await import('../runtime/connectionManager');
 
 const built = compileSingleFileWithTask(
   'PROGRAM Main\nVAR Lamp AT %Q0.0 : BOOL; Motor AT %Q1.0 : BOOL; END_VAR\nLamp := FALSE; Motor := FALSE;\nEND_PROGRAM',
@@ -157,6 +158,24 @@ describe('S2 a force that the board no longer holds', () => {
     expect(forceNotices()[0]!.detail).toContain('The program drives them again. Look at the machine.');
     await dom.settle();
     expect(forceNotices()).toHaveLength(1);
+  });
+
+  it('says it when the Terminal leaves the manager status idle while the adapter and the page run', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    held.clear();
+    (adapter as unknown as { state: VMState }).state = 'running';
+    Object.defineProperty(connectionManager, 'status', { configurable: true, get: () => ({ state: 'idle' }) });
+    Object.defineProperty(connectionManager, 'serialAdapter', { configurable: true, get: () => adapter });
+    try {
+      view.rerender(<Bench epoch={1} vmState="running" />);
+      await dom.settle();
+      expect(forceNotices()).toHaveLength(1);
+      expect(forceNotices()[0]!.detail).toContain('Lamp');
+    } finally {
+      delete (connectionManager as unknown as { status?: unknown }).status;
+      delete (connectionManager as unknown as { serialAdapter?: unknown }).serialAdapter;
+    }
   });
 
   it('says nothing for a release the person asked for', async () => {
