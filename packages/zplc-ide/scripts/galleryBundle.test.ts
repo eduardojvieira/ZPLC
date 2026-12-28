@@ -8,32 +8,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build } from 'vite';
 
-const packageRoot = join(import.meta.dir, '..');
+import { buildPage } from './buildPage';
+
 const MARKER = 'ZPLC component gallery';
 const folders: string[] = [];
 let production = '';
 let development = '';
 
-/** `vite build` sets NODE_ENV itself; the test runner leaves it at "test", under which DEV would be true in both builds. */
 async function buildTo(mode: 'production' | 'development'): Promise<string> {
   const outDir = mkdtempSync(join(tmpdir(), `zplc-gallery-${mode}-`));
   folders.push(outDir);
-  const before = process.env.NODE_ENV;
-  process.env.NODE_ENV = mode;
-  try {
-    await build({
-      root: packageRoot,
-      configFile: join(packageRoot, 'vite.config.ts'),
-      mode,
-      logLevel: 'silent',
-      build: { outDir, emptyOutDir: true, sourcemap: true, reportCompressedSize: false },
-    });
-  } finally {
-    if (before === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = before;
-  }
+  await buildPage(mode, outDir);
   return outDir;
 }
 
@@ -68,6 +54,7 @@ afterAll(() => {
 
 describe('the component gallery is a development-build page (UX-004)', () => {
   it('is in no file of the production build: no chunk, no text, no stylesheet, no source map entry', () => {
+    expect(filesOf(production)).toContain('index.html');
     expect(galleryTraces(production)).toEqual([]);
   });
 
