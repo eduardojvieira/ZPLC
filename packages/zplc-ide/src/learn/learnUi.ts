@@ -49,6 +49,8 @@ export interface LearnUiState {
   restoreLesson(id: string): Promise<boolean>;
 }
 
+let startLessonRequest = 0;
+
 const memory = createWorkspaceMemory(
   typeof window === 'undefined'
     ? undefined
@@ -97,10 +99,11 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
   async startLesson(id) {
     const entry = LESSON_INDEX.lessons.find((lesson) => lesson.id === id);
     if (!entry) return false;
+    const request = ++startLessonRequest;
     set({ starting: true });
     try {
       const outcome = await openLessonWorkspace(workspaceDeps(), id, entry.starter.project);
-      if (outcome === 'cancelled') return false;
+      if (request !== startLessonRequest || outcome === 'cancelled') return false;
       void useLearnProgress.getState().note({ lessonId: id, started: true, last: true });
       set({
         selected: id,
@@ -112,7 +115,7 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
       useShellLayout.getState().showActivity('learn');
       return true;
     } finally {
-      set({ starting: false });
+      if (request === startLessonRequest) set({ starting: false });
     }
   },
   workspace: null,
