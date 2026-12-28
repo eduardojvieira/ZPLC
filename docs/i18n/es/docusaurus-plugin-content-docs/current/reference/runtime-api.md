@@ -3945,6 +3945,22 @@ int zplc_proto_session_is_open(const zplc_proto_dev_t *dev);
 | --- | --- | --- |
 | `dev` | `const zplc_proto_dev_t *` | — |
 
+#### `zplc_proto_dev_watch_idle`
+
+```c
+int zplc_proto_dev_watch_idle(zplc_proto_dev_t *dev);
+```
+
+**Resumen fuente:** The port could not take its lock and checks whether the session is idle.
+
+Reading the session's last activity needs no port lock. When the idle time has passed, every force is cleared through ops->force_clear_all (under the scheduler lock of the port) and the session is marked; the engine ends it, with nothing owned, on its next call under the port lock. Returns 1 when the forces were released and the session marked, 0 otherwise (no idle session, or force_clear_all busy).
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción fuente |
+| --- | --- | --- |
+| `dev` | `zplc_proto_dev_t *` | — |
+
 #### `zplc_proto_session_end`
 
 ```c

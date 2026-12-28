@@ -47,6 +47,11 @@
     },
     { "pattern": "tools/ci/test_check_hal_contract.py", "job": "docs-and-truth", "command": "python3 tools/ci/test_check_hal_contract.py" },
     {
+      "pattern": "tools/ci/test_check_print_under_lock.py",
+      "job": "docs-and-truth",
+      "command": "python3 tools/ci/test_check_print_under_lock.py"
+    },
+    {
       "pattern": "tools/docs/test_generate_known_limits.py",
       "job": "docs-and-truth",
       "command": "python3 tools/docs/test_generate_known_limits.py"

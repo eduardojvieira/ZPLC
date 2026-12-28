@@ -1578,9 +1578,19 @@ static int cmd_dbg_force_clear_all(const struct shell *sh, size_t argc, char **a
   return 0;
 }
 
+typedef struct {
+  uint16_t addr;
+  uint16_t size;
+  uint8_t bytes[ZPLC_FORCE_MAX_BYTES];
+} force_snapshot_row_t;
+
+/* One shell command runs at a time; the table is copied here under the scheduler lock and printed after it is free. */
+static force_snapshot_row_t force_snapshot[ZPLC_FORCE_MAX_ENTRIES];
+
 static int cmd_dbg_force_list(const struct shell *sh, size_t argc, char **argv) {
   bool json = (argc > 1 && strcmp(argv[1], "--json") == 0);
-  uint8_t count;
+  uint8_t count = 0U;
+  uint8_t total;
 
 #ifdef CONFIG_ZPLC_SCHEDULER
   if (zplc_sched_lock(5) != 0) {
@@ -1588,8 +1598,25 @@ static int cmd_dbg_force_list(const struct shell *sh, size_t argc, char **argv) 
     return -EBUSY;
   }
 #endif
+  total = zplc_force_get_count();
+  if (total > ZPLC_FORCE_MAX_ENTRIES) {
+    total = ZPLC_FORCE_MAX_ENTRIES;
+  }
+  for (uint8_t i = 0; i < total; i++) {
+    uint16_t addr = 0;
+    uint16_t size = 0;
 
-  count = zplc_force_get_count();
+    if (zplc_force_get(i, &addr, &size, force_snapshot[count].bytes, sizeof(force_snapshot[count].bytes)) != 0 ||
+        size > sizeof(force_snapshot[count].bytes)) {
+      continue;
+    }
+    force_snapshot[count].addr = addr;
+    force_snapshot[count].size = size;
+    count++;
+  }
+#ifdef CONFIG_ZPLC_SCHEDULER
+  sched_unlock_reported(sh);
+#endif
 
   if (json) {
     JSON_OBJ_START(sh);
@@ -1597,26 +1624,19 @@ static int cmd_dbg_force_list(const struct shell *sh, size_t argc, char **argv) 
     shell_fprintf(sh, SHELL_NORMAL, "\"items\":[");
 
     for (uint8_t i = 0; i < count; i++) {
-      uint16_t addr = 0;
-      uint16_t size = 0;
-      uint8_t bytes[ZPLC_FORCE_MAX_BYTES];
-      int rc = zplc_force_get(i, &addr, &size, bytes, sizeof(bytes));
-
-      if (rc != 0) {
-        continue;
-      }
+      const force_snapshot_row_t *row = &force_snapshot[i];
 
       if (i > 0U) {
         shell_fprintf(sh, SHELL_NORMAL, ",");
       }
 
       JSON_OBJ_START(sh);
-      JSON_UINT(sh, "addr", addr, true);
-      JSON_UINT(sh, "size", size, true);
+      JSON_UINT(sh, "addr", row->addr, true);
+      JSON_UINT(sh, "size", row->size, true);
       JSON_KEY(sh, "bytes");
       shell_fprintf(sh, SHELL_NORMAL, "\"");
-      for (uint16_t j = 0; j < size; j++) {
-        shell_fprintf(sh, SHELL_NORMAL, "%02X", bytes[j]);
+      for (uint16_t j = 0; j < row->size; j++) {
+        shell_fprintf(sh, SHELL_NORMAL, "%02X", row->bytes[j]);
       }
       shell_fprintf(sh, SHELL_NORMAL, "\"");
       JSON_OBJ_END(sh);
@@ -1625,42 +1645,24 @@ static int cmd_dbg_force_list(const struct shell *sh, size_t argc, char **argv) 
     shell_fprintf(sh, SHELL_NORMAL, "]");
     JSON_OBJ_END(sh);
     JSON_NEWLINE(sh);
-
-#ifdef CONFIG_ZPLC_SCHEDULER
-    sched_unlock_reported(sh);
-#endif
     return 0;
   }
 
   if (count == 0U) {
-#ifdef CONFIG_ZPLC_SCHEDULER
-    sched_unlock_reported(sh);
-#endif
     shell_print(sh, "No active force entries");
     return 0;
   }
 
   shell_print(sh, "Active force entries: %u", count);
   for (uint8_t i = 0; i < count; i++) {
-    uint16_t addr = 0;
-    uint16_t size = 0;
-    uint8_t bytes[ZPLC_FORCE_MAX_BYTES];
-    int rc = zplc_force_get(i, &addr, &size, bytes, sizeof(bytes));
+    const force_snapshot_row_t *row = &force_snapshot[i];
 
-    if (rc != 0) {
-      continue;
-    }
-
-    shell_fprintf(sh, SHELL_NORMAL, "  [%u] 0x%04X (%u byte%s): ", i, addr, size, (size == 1U) ? "" : "s");
-    for (uint16_t j = 0; j < size; j++) {
-      shell_fprintf(sh, SHELL_NORMAL, "%02X", bytes[j]);
+    shell_fprintf(sh, SHELL_NORMAL, "  [%u] 0x%04X (%u byte%s): ", i, row->addr, row->size, (row->size == 1U) ? "" : "s");
+    for (uint16_t j = 0; j < row->size; j++) {
+      shell_fprintf(sh, SHELL_NORMAL, "%02X", row->bytes[j]);
     }
     shell_fprintf(sh, SHELL_NORMAL, "\n");
   }
-
-#ifdef CONFIG_ZPLC_SCHEDULER
-  sched_unlock_reported(sh);
-#endif
 
   return 0;
 }
@@ -3919,6 +3921,15 @@ static const struct shell *link_sh;
 static uint32_t link_generation;
 static char link_line[ZPLC_PROTO_FRAME_MAX * 2U + 4U];
 
+/* RT-030: a release of the scheduler lock that fails is reported in the log of the link, as the text shell reports it. */
+static void lk_sched_unlock_reported(void) {
+  const int rc = zplc_sched_unlock();
+
+  if (rc != 0 && link_started) {
+    zplc_proto_log(&link_dev, ZPLC_PROTO_LOG_LEVEL_ERROR, "scheduler lock release failed");
+  }
+}
+
 /* A frame arrives as one line of the shell, `zplc link ` and the frame in hexadecimal. The shell drops the
  * characters of a line that does not fit its command buffer (data_insert() in shell_ops.c: a line takes at most
  * CONFIG_SHELL_CMD_BUFF_SIZE - 1 of them) and then runs what is left, so a frame longer than that is never seen
@@ -3927,8 +3938,26 @@ static char link_line[ZPLC_PROTO_FRAME_MAX * 2U + 4U];
 BUILD_ASSERT(CONFIG_SHELL_CMD_BUFF_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
              "CONFIG_SHELL_CMD_BUFF_SIZE cannot hold a frame of the device link in hexadecimal: raise it or lower "
              "CONFIG_ZPLC_PROTO_PAYLOAD_MAX (2 * (payload + 47) + 11 characters)");
+/* The receive ring holds the same whole line: a late shell thread drops bytes when it is full, and a frame that lost
+ * its end is not a frame. The default, the Pico and the RP2040-Zero have 4096 bytes; the ESP32-S3 has 2048. */
+BUILD_ASSERT(CONFIG_SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
+             "CONFIG_SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE cannot hold one line of the device link in hexadecimal: "
+             "raise it to at least 2 * (payload + 47) + 11 characters");
+#if defined(CONFIG_USB_CDC_ACM)
+BUILD_ASSERT(CONFIG_USB_CDC_ACM_RINGBUF_SIZE >= sizeof("zplc link ") - 1U + 2U * ZPLC_PROTO_FRAME_MAX + 1U,
+             "CONFIG_USB_CDC_ACM_RINGBUF_SIZE cannot hold one line of the device link in hexadecimal: raise it or "
+             "lower CONFIG_ZPLC_PROTO_PAYLOAD_MAX");
+#endif
 static struct k_work_delayable link_service_work;
 static K_MUTEX_DEFINE(link_mutex);
+
+/* The link service runs on its own queue, so a print stuck in link_write cannot block the system work queue (the
+ * idle watch below and the plant stop work stay free); the idle watch itself needs no port lock. */
+#define LINK_SERVICE_STACK_SIZE 1536U
+static K_THREAD_STACK_DEFINE(link_service_stack, LINK_SERVICE_STACK_SIZE);
+static struct k_work_q link_service_workq;
+static struct k_work_delayable link_idle_watch_work;
+static void link_idle_watch_handler(struct k_work *work);
 
 static uint32_t lk_now(void *context) {
   ARG_UNUSED(context);
@@ -4109,7 +4138,7 @@ static int lk_force_set(void *context, uint16_t address, const uint8_t *data, ui
   }
   rc = zplc_force_set_bytes(address, data, length);
   zplc_exchange_publish();
-  (void)zplc_sched_unlock();
+  lk_sched_unlock_reported();
   switch (rc) {
   case 0:
     return 0;
@@ -4131,7 +4160,7 @@ static int lk_force_clear(void *context, uint16_t address) {
   }
   rc = zplc_force_clear(address);
   zplc_exchange_publish();
-  (void)zplc_sched_unlock();
+  lk_sched_unlock_reported();
   return rc == 0 ? 0 : (int)ZPLC_PROTO_ERR_RANGE;
 }
 
@@ -4142,7 +4171,7 @@ static int lk_force_clear_all(void *context) {
   }
   zplc_force_clear_all();
   zplc_exchange_publish();
-  (void)zplc_sched_unlock();
+  lk_sched_unlock_reported();
   return 0;
 }
 
@@ -4552,9 +4581,10 @@ static int link_write(void *context, const uint8_t *frame, size_t length) {
 }
 
 /* COM-020: the line under the shell's link, where its driver reports one. On a USB CDC ACM console (the Raspberry Pi
- * Pico) DTR falls when the host closes the port and when the cable goes (the driver clears the line state on a USB
- * reset or disconnect): the session ends at once and its forces are released. A console that reports no line (a
- * plain UART, the ESP32-S3 USB-Serial/JTAG controller, native_sim) keeps the idle time as its one end. */
+ * Pico) DTR falls when the host closes the port: the session ends at once and its forces are released. With a second
+ * supply on the board a disconnected cable can be reported as a USB suspend with DTR still present, so no fall is
+ * seen and the idle time releases the forces instead. A console that reports no line (a plain UART, the ESP32-S3
+ * USB-Serial/JTAG controller, native_sim) keeps the idle time as its one end. */
 static void link_watch_line(void) {
 #if defined(CONFIG_UART_LINE_CTRL) && DT_HAS_CHOSEN(zephyr_shell_uart)
   uint32_t dtr = 0U;
@@ -4563,6 +4593,20 @@ static void link_watch_line(void) {
     zplc_proto_link_line(&link_shell_link, dtr != 0U ? 1 : 0);
   }
 #endif
+}
+
+static void link_idle_watch_handler(struct k_work *work) {
+  ARG_UNUSED(work);
+  if (link_started) {
+    if (k_mutex_lock(&link_mutex, K_NO_WAIT) == 0) {
+      k_mutex_unlock(&link_mutex);
+    } else {
+      /* A print stuck on a cable that went out holds link_mutex: the watch needs no lock of the port, releases
+       * every force under the scheduler lock and marks the session; the engine ends it when it gets its lock. */
+      (void)zplc_proto_dev_watch_idle(&link_dev);
+    }
+  }
+  (void)k_work_reschedule(&link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
 }
 
 static void link_service(struct k_work *work) {
@@ -4577,7 +4621,7 @@ static void link_service(struct k_work *work) {
 #endif
     k_mutex_unlock(&link_mutex);
   }
-  (void)k_work_reschedule(&link_service_work, K_MSEC(LINK_SERVICE_MS));
+  (void)k_work_reschedule_for_queue(&link_service_workq, &link_service_work, K_MSEC(LINK_SERVICE_MS));
 }
 
 static void link_start(void) {
@@ -4638,7 +4682,12 @@ static void link_start(void) {
   (void)zplc_proto_dev_init(&link_dev, &link_ops, CONFIG_ZPLC_PROTO_SESSION_IDLE_S);
   zplc_proto_link_init(&link_shell_link, &link_dev, ZPLC_PROTO_TRANSPORT_SERIAL, link_write, NULL);
   k_work_init_delayable(&link_service_work, link_service);
-  (void)k_work_reschedule(&link_service_work, K_MSEC(LINK_SERVICE_MS));
+  k_work_queue_init(&link_service_workq);
+  k_work_queue_start(&link_service_workq, link_service_stack, K_THREAD_STACK_SIZEOF(link_service_stack),
+                     K_PRIO_PREEMPT(CONFIG_SYSTEM_WORKQUEUE_PRIORITY), NULL);
+  k_work_init_delayable(&link_idle_watch_work, link_idle_watch_handler);
+  (void)k_work_reschedule_for_queue(&link_service_workq, &link_service_work, K_MSEC(LINK_SERVICE_MS));
+  (void)k_work_reschedule(&link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
   link_started = true;
 }
 

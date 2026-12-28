@@ -761,6 +761,8 @@ jobs:
           python3 tools/hil/test_plant_io_bench.py
           python3 tools/ci/test_check_hal_contract.py
           python3 tools/ci/check_hal_contract.py
+          python3 tools/ci/test_check_print_under_lock.py
+          python3 tools/ci/check_print_under_lock.py
           python3 tools/hil/test_validate_release_evidence.py
           python3 tools/docs/test_validate_docs_pages.py
           python3 tools/docs/validate_docs_pages.py

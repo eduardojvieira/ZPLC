@@ -75,9 +75,9 @@ Un forzado siempre pertenece a una sesión. Un forzado escrito en la consola abr
 
 - cuando la sesión se cierra o la toma otro enlace;
 - tras el tiempo de inactividad (`CONFIG_ZPLC_PROTO_SESSION_IDLE_S`, 30 s por defecto; otro comando de forzado cuenta como actividad);
-- de inmediato cuando se pierde el enlace.
+- de inmediato cuando se pierde el enlace y el controlador lo informa (en USB CDC ACM, cuando baja DTR).
 
-En una consola USB CDC ACM (la Raspberry Pi Pico), el dispositivo ve caer el enlace cuando baja DTR, lo que ocurre cuando la computadora cierra el puerto o se desconecta el cable. Una consola que no informa de la línea (el puerto USB-Serial/JTAG del ESP32-S3, una UART simple) se libera por el tiempo de inactividad. Mientras otro enlace mantenga la sesión, el forzado se rechaza.
+En una consola USB CDC ACM (la Raspberry Pi Pico), el dispositivo ve caer el enlace cuando baja DTR, lo que ocurre cuando la computadora cierra el puerto. Si usted desconecta el cable, el puerto también se cierra normalmente, pero con una segunda alimentación en la placa el controlador USB de la Pico informa la desconexión como una suspensión y mantiene DTR presente: el dispositivo no ve perder la línea y el forzado termina solo por el tiempo de inactividad (30 s por defecto). Una consola que no informa de la línea (el puerto USB-Serial/JTAG del ESP32-S3, una UART simple) se libera por el tiempo de inactividad. Mientras otro enlace mantenga la sesión, el forzado se rechaza.
 
 ## Qué devuelve una liberación
 
@@ -99,15 +99,15 @@ La simulación de ZPLC 2.0.0 y 2.0.1 hace lo mismo en los dos casos.
 
 ## Qué está verificado y qué no
 
-| Parte                                                                                                                      | Verificado                                                                                                                                  | Nivel                     |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Un forzado mantiene un valor frente al programa y frente a una escritura externa                                           | Pruebas de C y de Zephyr, y un recorrido en la aplicación real                                                                              | Host y `native_sim`       |
-| La pausa y el paso conservan los forzados, y la detención y una falla los borran                                           | Pruebas del planificador                                                                                                                    | Host, `native_sim` y QEMU |
-| Un forzado de consola termina con su sesión: cierre, toma, tiempo de inactividad, línea caída; la salida sigue al programa | Pruebas del motor y del núcleo; la prueba del enlace del dispositivo con la imagen real (allí no se puede bajar DTR)                        | Host y `native_sim`       |
-| Tras una liberación, ningún bit conserva el valor forzado salvo que el programa haya calculado con él                      | Pruebas del núcleo con programas y forzados al azar, y cada forma de escribir un bit en los cinco lenguajes, también con los bytes de 2.0.1 | Host                      |
-| DTR en el puerto USB de la Pico termina la sesión                                                                          | No se ejecutó en una placa                                                                                                                  | Ninguno                   |
-| Una entrada de un programa se puede fijar o forzar por su propio nombre                                                    | Recorrido 37 en la aplicación real                                                                                                          | Host                      |
-| El efecto de un forzado en un pin físico                                                                                   | Sin probar                                                                                                                                  | Ninguno                   |
+| Parte                                                                                                                                    | Verificado                                                                                                                                  | Nivel                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Un forzado mantiene un valor frente al programa y frente a una escritura externa                                                         | Pruebas de C y de Zephyr, y un recorrido en la aplicación real                                                                              | Host y `native_sim`       |
+| La pausa y el paso conservan los forzados, y la detención y una falla los borran                                                         | Pruebas del planificador                                                                                                                    | Host, `native_sim` y QEMU |
+| Un forzado de consola termina con su sesión: cierre, toma, tiempo de inactividad, línea caída; la salida sigue al programa               | Pruebas del motor y del núcleo; la prueba del enlace del dispositivo con la imagen real (allí no se puede bajar DTR)                        | Host y `native_sim`       |
+| Tras una liberación, ningún bit conserva el valor forzado salvo que el programa haya calculado con él                                    | Pruebas del núcleo con programas y forzados al azar, y cada forma de escribir un bit en los cinco lenguajes, también con los bytes de 2.0.1 | Host                      |
+| Que DTR baje en el puerto USB de la Pico termina la sesión; una suspensión con segunda alimentación mantiene DTR y espera la inactividad | No se ejecutó en una placa                                                                                                                  | Ninguno                   |
+| Una entrada de un programa se puede fijar o forzar por su propio nombre                                                                  | Recorrido 37 en la aplicación real                                                                                                          | Host                      |
+| El efecto de un forzado en un pin físico                                                                                                 | Sin probar                                                                                                                                  | Ninguno                   |
 
 ## Vea también
 
