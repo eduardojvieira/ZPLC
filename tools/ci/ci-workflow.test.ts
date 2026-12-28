@@ -152,7 +152,7 @@ describe('ci.yml documentation tooling (DOC-009)', () => {
   it('builds the native simulator before the typescript job tests the documentation tooling, and names it', () => {
     const steps = workflow.jobs.typescript!.steps;
     const build = steps.findIndex((step) => /zplc-native-sim-build/.test(step.run ?? '') && /--target zplc_runtime/.test(step.run ?? ''));
-    const docs = steps.findIndex((step) => /bun test \.\/tools\/docs/.test(step.run ?? ''));
+    const docs = steps.findIndex((step) => /bun test .*\.\/tools\/docs/.test(step.run ?? ''));
     expect(build).toBeGreaterThanOrEqual(0);
     expect(docs).toBeGreaterThan(build);
     expect(String(steps[docs]!.env?.ZPLC_NATIVE_SIM_BIN)).toContain('zplc-native-sim-build/zplc_runtime');
