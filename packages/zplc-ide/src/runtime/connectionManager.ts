@@ -87,6 +87,7 @@ export class ConnectionManager {
 
   private readonly onVisibilityChange = (): void => {
     this.cancelVisibilityPass();
+    if (this.hidden()) this.stopPolling(); // its slowed tick would be overdue, and come as soon as the page is shown
     if (this.hidden() || !this.connected || this._passthroughMode) return;
     this.visibilityTimer = setTimeout(() => {
       this.visibilityTimer = null;

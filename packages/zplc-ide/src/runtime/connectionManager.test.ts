@@ -788,6 +788,17 @@ describe('ConnectionManager lifecycle', () => {
       show(true);
       jest.advanceTimersByTime(600);
       expect(passes).toBe(1);
+      // the passes run now: covered for long and shown for 60 ms, their next tick must not come as soon as the page is shown
+      for (let round = 0; round < 100; round += 1) {
+        for (let turn = 0; turn < 20; turn += 1) await Promise.resolve(); // the pass before ends
+        show(false);
+        jest.advanceTimersByTime(2000 + round * 55);
+        show(true);
+        jest.advanceTimersByTime(60);
+      }
+      expect(passes).toBe(1);
+      jest.advanceTimersByTime(600);
+      expect(passes).toBe(2);
       await manager.disconnect();
     } finally {
       jest.useRealTimers();
