@@ -477,6 +477,7 @@ class HostRuntimeDevice(ShellDevice):
             stderr=subprocess.DEVNULL,
             text=True,
             env={**os.environ, "ZPLC_PERSIST_ROOT": self._persist},
+            start_new_session=True,  # a Ctrl+C at the terminal is for the tool, which then stops the program itself
         )
         self._lines: queue.Queue = queue.Queue()
         threading.Thread(target=self._pump, daemon=True).start()

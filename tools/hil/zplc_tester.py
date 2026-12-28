@@ -230,12 +230,12 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
     except KeyboardInterrupt:
         return False
     finally:
-        _STOPPING = was_stopping
         if opened is not None:
             with suppress(Exception):
                 opened.close()
         for number, handler in before.items():
             signal.signal(number, handler)
+        _STOPPING = was_stopping  # last: a Ctrl+C while the port closes would lose the line that says how the board was left
 
 
 def note_cleanup_errors(error: BaseException, errors: list[BaseException]) -> None:

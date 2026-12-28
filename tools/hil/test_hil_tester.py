@@ -406,6 +406,25 @@ class SecondCtrlC(unittest.TestCase):
         self.assertIn("Stop is in progress", errors.getvalue())
 
 
+    def test_a_ctrl_c_while_the_port_closes_does_not_lose_the_answer(self):
+        before = {number: signal.getsignal(number) for number in [*zplc_tester.ENDS, signal.SIGINT]}
+        for number, handler in before.items():
+            self.addCleanup(signal.signal, number, handler)
+        zplc_tester.end_like_ctrl_c()
+
+        class Closing(ZPLCTester):
+            def close(self):
+                os.kill(os.getpid(), signal.SIGINT)
+                time.sleep(0.01)
+                super().close()
+
+        board, ticks = RunningBoard(), iter(range(100))
+        board.running = True
+        with mock.patch.object(sys, "stderr", io.StringIO()):
+            stopped = zplc_tester.leave_stopped(None, lambda: Closing(transport=board), 3, lambda: next(ticks), lambda _: None)
+        self.assertTrue(stopped)
+
+
 class RawSerialToolsClearLine(unittest.TestCase):
     def test_each_raw_serial_script_clears_the_line_before_its_first_newline(self):
         import test_comm_security as security  # noqa: PLC0415
