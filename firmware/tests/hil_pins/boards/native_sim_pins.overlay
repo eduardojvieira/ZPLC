@@ -1,0 +1,37 @@
+/*
+ * The default alias profile (firmware/zephyr/io-default.json) on gpio_emul, with one channel of each kind the pin
+ * probe has to read right: an output of each polarity, an input with each resistor, and one with none.
+ */
+/ {
+  leds {
+    led1: led_1 {
+      gpios = <&gpio0 1 GPIO_ACTIVE_LOW>;
+    };
+  };
+
+  zplc_inputs {
+    compatible = "gpio-keys";
+
+    input0: input_0 {
+      gpios = <&gpio0 8 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+      zephyr,code = <0>;
+    };
+
+    input1: input_1 {
+      gpios = <&gpio0 9 (GPIO_PULL_DOWN | GPIO_ACTIVE_HIGH)>;
+      zephyr,code = <1>;
+    };
+
+    input2: input_2 {
+      gpios = <&gpio0 10 GPIO_ACTIVE_HIGH>;
+      zephyr,code = <2>;
+    };
+  };
+
+  aliases {
+    led1 = &led1;
+    sw0 = &input0;
+    sw1 = &input1;
+    sw2 = &input2;
+  };
+};

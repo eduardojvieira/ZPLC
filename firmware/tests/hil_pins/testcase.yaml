@@ -1,0 +1,24 @@
+common:
+  tags:
+    - zplc
+    - hal
+    - gpio
+    - hil
+  platform_allow:
+    - native_sim/native/64
+    - native_sim/native
+  integration_platforms:
+    - native_sim/native/64
+  harness: ztest
+  timeout: 20
+  extra_args:
+    - DTC_OVERLAY_FILE=boards/native_sim_pins.overlay
+tests:
+  # The pin probe of the HIL image: the level of the pin itself and the resistor of an input.
+  zplc.hil_pins.probe:
+    extra_configs:
+      - CONFIG_ZPLC_HIL_PINS=y
+  # A shipped image: an output is an output only, as it always was.
+  zplc.hil_pins.shipped:
+    extra_configs:
+      - CONFIG_ZPLC_HIL_PINS=n
