@@ -24,7 +24,10 @@ SYSTEM_REGISTER_OFFSET = 0x0FF0
 
 RECORD_SCHEMA = "zplc.hil-record/1"
 HARDWARE_LEVEL = "hardware"
-"""The only evidence level that raises a support level; `emulated` and `community-reported` never do (HIL contract)."""
+"""The only evidence level that raises a board to `human-hil`; `emulated` and `community-reported` raise nothing (HIL contract)."""
+SERIAL_LEVEL = "serial-hil"
+"""The evidence level of a run on the real board that a program made and nobody watched, and the support level it gives: above
+`cross-build` and below `human-hil`. Its record names the exception it was made under."""
 COMMUNITY_SCHEMA = "zplc.community-report/1"
 COMMUNITY_LEVEL = "community-reported"
 """A report from a user (HIL-011): listed beside the hardware records of a board, and never one of them."""
@@ -636,11 +639,26 @@ def _evidence_level(record: dict[str, Any]) -> Any:
     return record.get("evidence_level", record.get("evidence"))
 
 
+def _level_of_record(record: dict[str, Any]) -> str | None:
+    """The support level that a passing record gives, or None: an emulated or reported run gives none. What the record says that ran
+    has to agree with its level, so that a level that was edited gives nothing."""
+    level, evidence = _evidence_level(record), record.get("evidence")
+    if level == HARDWARE_LEVEL and evidence in (None, HARDWARE_LEVEL) and "exception" not in record:
+        return "human-hil"
+    exception = record.get("exception")
+    if (
+        level == SERIAL_LEVEL and record.get("evidence_level") == SERIAL_LEVEL and evidence == SERIAL_LEVEL and "emulator" not in record
+        and isinstance(exception, dict) and all(_is_text(exception.get(key)) for key in ("by", "order", "date"))
+    ):
+        return SERIAL_LEVEL
+    return None
+
+
 def _record_applies(board_id: str, record: Any) -> bool:
     return (
         isinstance(record, dict)
         and record.get("schema") == RECORD_SCHEMA
-        and _evidence_level(record) == HARDWARE_LEVEL  # an emulated or reported run never raises the level
+        and _level_of_record(record) is not None
         and record.get("board_id") == board_id
         and _is_text(record.get("firmware_version"))
         and isinstance(record.get("commit"), str)
@@ -655,15 +673,16 @@ def support_level_from_records(board_id: str, records: Iterable[tuple[str, Any]]
     """The support level of a board, derived from its evidence records (IO-015).
 
     A board with no record that names it, the firmware version, the commit and the image hash, and passes, stays at
-    `cross-build`. Every applicable record is listed with the firmware version it was made on.
+    `cross-build`. A passing record that a program made by serial port gives `serial-hil`, and only one that a person made gives
+    `human-hil`. Every applicable record is listed with the firmware version it was made on.
     """
     applicable = [
-        {"ref": ref, "firmware_version": record["firmware_version"], "commit": record["commit"], "result": record["result"]}
+        {"ref": ref, "level": _level_of_record(record), "firmware_version": record["firmware_version"], "commit": record["commit"], "result": record["result"]}
         for ref, record in records
         if _record_applies(board_id, record)
     ]
-    passed = any(item["result"] == "pass" for item in applicable)
-    return {"level": "human-hil" if passed else "cross-build", "records": applicable}
+    passed = {item["level"] for item in applicable if item["result"] == "pass"}
+    return {"level": next((level for level in ("human-hil", SERIAL_LEVEL) if level in passed), "cross-build"), "records": applicable}
 
 
 def community_reports_from_records(board_id: str, records: Iterable[tuple[str, Any]]) -> list[dict[str, Any]]:

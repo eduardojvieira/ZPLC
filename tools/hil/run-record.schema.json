@@ -32,12 +32,32 @@
       "enum": ["chain", "scenario", "script"]
     },
     "evidence": {
-      "enum": ["hardware", "emulated", "host-runtime", "fake"],
-      "$comment": "What ran: hardware only for a run through a serial link to a board a person handles (the human bench); emulated for a run on an emulator bench. A run on the host runtime or a fake is a test of the harness and is never evidence for a board."
+      "enum": ["hardware", "serial-hil", "emulated", "host-runtime", "fake"],
+      "$comment": "What ran: hardware only for a run through a serial link to a board a person handles (the human bench); serial-hil for a run on a real board that a program made and nobody watched (the bench by serial port), with the levels read by the chip itself; emulated for a run on an emulator bench. A run on the host runtime or a fake is a test of the harness and is never evidence for a board."
     },
     "evidence_level": {
-      "enum": ["hardware", "emulated", "community-reported", null],
-      "$comment": "The evidence level of the HIL contract. Only hardware feeds a board's support level; emulated never does. It follows `evidence` (hil_record.py and record.ts check the pairing): a hardware run is hardware (or community-reported), an emulated run is emulated, and a run on the host runtime or a fake has no level (null)."
+      "enum": ["hardware", "serial-hil", "emulated", "community-reported", null],
+      "$comment": "The evidence level of the HIL contract. Only hardware raises a board to human-hil; serial-hil raises it to serial-hil and no further; emulated raises nothing. It follows `evidence` (hil_record.py and record.ts check the pairing): a hardware run is hardware (or community-reported), a serial-hil run is serial-hil, an emulated run is emulated, and a run on the host runtime or a fake has no level (null)."
+    },
+    "exception": {
+      "type": "object",
+      "required": ["by", "order", "date"],
+      "additionalProperties": false,
+      "$comment": "Required on a serial-hil record and absent on any other: who ran the bench, by which order of the owner, and its date. The rule is that a person runs a board (AGENTS.md rule 8); a run that a program made says why it could.",
+      "properties": {
+        "by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "order": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
     },
     "emulator": {
       "type": "object",
