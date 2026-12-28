@@ -1,6 +1,5 @@
 {
   "name": "ThreeLevelLifts",
-  "description": "Two lifts carry five boxes up three levels; an emergency stop and interlocks keep every move safe to start.",
   "version": "1.0.0",
   "variables": {
     "local": [
@@ -177,7 +176,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start runs the line; nothing stops it yet.",
+      "comment": "Start runs the line.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

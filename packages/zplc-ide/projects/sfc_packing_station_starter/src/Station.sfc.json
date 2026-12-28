@@ -1,6 +1,5 @@
 {
   "name": "Station",
-  "description": "A packing station as a chart: run, count three parts, stop on a full batch or a blocked sensor.",
   "version": "1.0.0",
   "variables": {
     "local": [],

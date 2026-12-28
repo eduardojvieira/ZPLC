@@ -1,6 +1,5 @@
 {
   "name": "CoilEcho",
-  "description": "Starter: Rd is placed and wired to the same coil, but nothing enables it, so the coil is never read back.",
   "version": "1.0.0",
   "variables": {
     "local": [],

@@ -1,6 +1,5 @@
 {
   "name": "Valves",
-  "description": "Starter: the instance Fill is wired; the instance Drain is placed, but nothing is wired to it and nothing writes DrainValve.",
   "version": "1.0.0",
   "variables": {
     "local": [],

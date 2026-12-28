@@ -1,6 +1,5 @@
 {
   "name": "ManualAuto",
-  "description": "Two-axis assembly: the automatic cycle, with no mode yet.",
   "version": "1.0.0",
   "variables": {
     "local": [

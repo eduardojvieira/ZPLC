@@ -1,6 +1,5 @@
 {
   "name": "MixCell",
-  "description": "A mix cell: fill and heat run together, and the mix starts when both are done.",
   "version": "1.0.0",
   "variables": {
     "local": [],

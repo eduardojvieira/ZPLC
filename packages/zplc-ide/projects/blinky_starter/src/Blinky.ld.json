@@ -1,6 +1,5 @@
 {
   "name": "Blinky",
-  "description": "Blinky starter - Ladder Diagram: the two timer rungs are drawn; add the SET and RESET coil rungs.",
   "version": "1.0.0",
   "variables": {
     "local": [

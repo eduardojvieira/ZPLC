@@ -1,6 +1,5 @@
 {
   "name": "EdgeCounterLd",
-  "description": "Count three rising edges of a pulse input with a CTU in a rung; Reset clears the count.",
   "version": "1.0.0",
   "variables": {
     "local": [
@@ -37,7 +36,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "CountReached copies the pulse. Goal: ON at the third pulse, until Reset.",
+      "comment": "CountReached copies the pulse.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

@@ -1,6 +1,5 @@
 {
   "name": "SprayBoothLd",
-  "description": "A paint spray booth: an RS latch runs it, a TON purges it before the gun may spray and a TOF keeps the fan running after a stop.",
   "version": "1.0.0",
   "variables": {
     "local": [

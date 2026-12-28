@@ -16,11 +16,4 @@ VAR_OUTPUT
     Red   AT %Q0.4 : BOOL;  (* StackLight1.red: emergency stop *)
 END_VAR
 
-(* Goal: a press of Start, while the emergency stop is released and the
-   tank is idle, runs one cycle: amber on, open Fill for a time set by a
-   timer (the tank has no sensor for this level, the timer is the lesson),
-   wait two seconds, open Drain until LevelLow or twenty seconds, then
-   green on. An emergency stop at any time closes both valves and lights
-   red. *)
-
 END_PROGRAM

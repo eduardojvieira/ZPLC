@@ -1,6 +1,5 @@
 PROGRAM Station
-(* Packing station. Read the requirements in the lesson, then complete this
-   program. Belt carries parts past a sensor; three parts make a batch. *)
+(* Packing station. Belt carries parts past a sensor; three parts make a batch. *)
 VAR_INPUT
   Start AT %I0.0 : BOOL;
   Stop AT %I0.1 : BOOL;

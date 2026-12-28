@@ -15,8 +15,4 @@ VAR_OUTPUT
     CartonFull AT %QX0.2 : BOOL;
 END_VAR
 VAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR
-(* Exercise: write the body of BottleCounter and the program. Packed is the
-   number of bottles that arrived at the two sensors, added together, since the
-   last clear; AnyBottle is ON while Packed is 1 or more, HalfFull while it is
-   3 or more and CartonFull while it is 6 or more. *)
 END_PROGRAM

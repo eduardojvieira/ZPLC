@@ -1,6 +1,5 @@
 {
   "name": "SeriesParallel",
-  "description": "Starter: the series rung is done; the horn rung reads DoorOpen only.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -115,7 +114,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Horn rung. Goal: sound for DoorOpen, for Overheat, or for both.",
+      "comment": "Horn rung.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

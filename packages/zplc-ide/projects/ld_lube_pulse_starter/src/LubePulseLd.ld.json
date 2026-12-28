@@ -1,6 +1,5 @@
 {
   "name": "LubePulseLd",
-  "description": "A press starts a pump pulse of fixed length, and only while the guard is closed.",
   "version": "1.0.0",
   "variables": {
     "local": [
@@ -92,7 +91,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "Pump follows Press. Goal: one pulse of 500 ms per press, if the guard is closed."
+      "comment": "Pump follows Press."
     }
   ],
   "metadata": {

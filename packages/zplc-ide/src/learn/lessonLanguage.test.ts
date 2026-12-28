@@ -247,6 +247,53 @@ const KIT_PAGES = {
   es: join(DOCS, 'i18n/es/docusaurus-plugin-content-docs/current/reference/learner-kits'),
 };
 
+describe('LRN-029 the starter files do not repeat the task in English (WS-05)', () => {
+  const PROJECTS = join(import.meta.dir, '../../projects');
+  const TASK_TEXT = [
+    /\b(?:Exercise|Goal|Starter):/i,
+    /\bcomplete this program\b/i,
+    /\bwrite the program\b/i,
+    /\bwrite the body\b/i,
+    /\bThe lesson says what to add\b/i,
+    /\bRead the requirements\b/i,
+    /\bThe gate must hold\b/i,
+  ];
+  const commentsOf = (file: string, text: string): string[] => {
+    if (file.endsWith('.json')) {
+      const found: string[] = [];
+      const walk = (value: unknown, key = ''): void => {
+        if (Array.isArray(value)) {
+          for (const item of value) walk(item, key);
+          return;
+        }
+        if (value !== null && typeof value === 'object') {
+          for (const [name, child] of Object.entries(value)) {
+            if (name === 'comment' && typeof child === 'string') found.push(child);
+            else if (name === 'description' && key === '') found.push(child as string);
+            walk(child, name);
+          }
+        }
+      };
+      walk(JSON.parse(text) as unknown);
+      return found;
+    }
+    return [...text.matchAll(/\(\*([\s\S]*?)\*\)/g)].map((match) => match[1]!);
+  };
+
+  it('LRN-029 no starter program or manifest comment states the task or the goal', () => {
+    const found: string[] = [];
+    for (const lesson of packages) {
+      const root = join(PROJECTS, lesson.manifest.starter.project);
+      const manifest = JSON.parse(readFileSync(join(root, 'zplc.json'), 'utf8')) as { description?: string };
+      if (manifest.description !== undefined) found.push(`${lesson.id} zplc.json: ${manifest.description}`);
+      for (const file of readdirSync(join(root, 'src')))
+        for (const comment of commentsOf(file, readFileSync(join(root, 'src', file), 'utf8')))
+          for (const pattern of TASK_TEXT) if (pattern.test(comment)) found.push(`${lesson.id} ${file}: ${comment.trim()}`);
+    }
+    expect(found).toEqual([]);
+  });
+});
+
 describe('LRN-029 every wiring phrase, kit text and wiring page exists in English and Spanish with the same structure', () => {
   it('LRN-029 every wiring phrase has a Spanish text with the same placeholders, in the register and the terms of the glossary', () => {
     expect(Object.keys(phrases.es).sort()).toEqual(Object.keys(phrases.en).sort());

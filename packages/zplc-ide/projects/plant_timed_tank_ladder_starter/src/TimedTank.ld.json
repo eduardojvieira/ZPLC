@@ -1,6 +1,5 @@
 {
   "name": "TimedTank",
-  "description": "One fill, hold and drain cycle with a timer for each step and an emergency stop.",
   "version": "1.0.0",
   "variables": {
     "local": [

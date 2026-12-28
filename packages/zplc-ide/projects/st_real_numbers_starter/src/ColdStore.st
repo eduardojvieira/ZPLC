@@ -16,8 +16,6 @@ ELSIF Case4 THEN ProbeA := -16; ProbeB := -15; ProbeC := -16;
 ELSIF Case5 THEN ProbeA := -15; ProbeB := -16; ProbeC := 850;
 ELSIF Case6 THEN ProbeA := 37; ProbeB := 39; ProbeC := 44;
 END_IF;
-(* Exercise: Mean is the average of the readings of the probes that work, in
-   tenths of a degree, rounded to the nearest tenth. *)
 Mean := (ProbeA + ProbeB + ProbeC) / 3;
 TooWarm := Mean > 40;
 TooCold := Mean < -15;

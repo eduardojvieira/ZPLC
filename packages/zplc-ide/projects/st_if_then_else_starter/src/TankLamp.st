@@ -5,9 +5,6 @@ VAR_OUTPUT
     LampOk AT %QX0.1 : BOOL;
     LampHigh AT %QX0.2 : BOOL;
 END_VAR
-(* Exercise: exactly one of the three lamps is ON: LampLow while the level is
-   below the low mark, LampHigh while it is above the high mark, LampOk between
-   the two marks. *)
 IF NOT AboveLow THEN
     LampLow := TRUE;
 END_IF;

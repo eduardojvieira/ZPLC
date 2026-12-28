@@ -13,7 +13,5 @@ VAR_OUTPUT
     DiverterCommand AT %Q0.1 : BOOL;
     FaultLamp AT %Q0.2 : BOOL;
 END_VAR
-(* Exercise: hold the belt request after Start, latch metal at the classifier
-   and clear it at the diverter. *)
 BeltCommand := Start; DiverterCommand := FALSE; FaultLamp := JamDetected;
 END_PROGRAM

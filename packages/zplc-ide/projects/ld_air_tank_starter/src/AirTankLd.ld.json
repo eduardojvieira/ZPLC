@@ -1,6 +1,5 @@
 {
   "name": "AirTankLd",
-  "description": "An air tank: scale the pressure transmitter to tenths of a bar, run the compressor between two limits and light a low-air lamp.",
   "version": "1.0.0",
   "variables": {
     "local": [

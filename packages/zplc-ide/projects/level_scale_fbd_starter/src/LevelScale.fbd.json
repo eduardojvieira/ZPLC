@@ -1,6 +1,5 @@
 {
   "name": "LevelScale",
-  "description": "Starter: the product Raw times 100 is never divided by 4095, so the level is wrong.",
   "version": "1.0.0",
   "variables": {
     "local": [
