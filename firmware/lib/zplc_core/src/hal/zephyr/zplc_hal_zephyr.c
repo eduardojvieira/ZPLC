@@ -137,6 +137,10 @@ static int gpio_channel_configure(uint16_t idx) {
   /* Configure pin direction; an output starts at its safe level */
   if (binding->is_output != 0U) {
     flags = binding->safe != 0U ? GPIO_OUTPUT_ACTIVE : GPIO_OUTPUT_INACTIVE;
+#ifdef CONFIG_ZPLC_HIL_PINS
+    /* The HIL image reads the level of its own output pins (zplc_hil_pins.h): the input buffer of the pin is on too. */
+    flags |= GPIO_INPUT;
+#endif
   } else {
     flags = GPIO_INPUT;
   }

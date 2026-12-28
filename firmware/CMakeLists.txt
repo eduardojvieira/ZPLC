@@ -125,6 +125,11 @@ if(CONFIG_ZPLC)
     ${CMAKE_CURRENT_LIST_DIR}/lib/zplc_core/src/hal/zephyr/zplc_hil_debug_zephyr.c
   )
 
+  # The pin probe of the HIL image (CONFIG_ZPLC_HIL_PINS): never in a shipped image
+  zephyr_library_sources_ifdef(CONFIG_ZPLC_HIL_PINS
+    ${CMAKE_CURRENT_LIST_DIR}/lib/zplc_core/src/hal/zephyr/zplc_hil_pins_zephyr.c
+  )
+
   # RETAIN persistence (optional - enabled via CONFIG_ZPLC_RETAIN_PERSIST)
   zephyr_library_sources_ifdef(CONFIG_ZPLC_RETAIN_PERSIST
     ${CMAKE_CURRENT_LIST_DIR}/lib/zplc_core/src/core/zplc_retain.c
