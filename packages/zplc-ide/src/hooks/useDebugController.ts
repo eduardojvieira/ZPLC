@@ -541,6 +541,9 @@ export function useDebugController(): DebugController {
     try {
       externalDisconnectReportedRef.current = false;
       explicitHardwareDisconnectRef.current = false;
+      // A notice of a released force belongs to the board it came from; another connection starts without it.
+      const { items, dismiss } = useNotifications.getState();
+      for (const item of items) if (item.tag === 'board-release') dismiss(item.id);
       if (adapterRef.current) {
         await disconnect();
       }

@@ -150,7 +150,11 @@ export function useDebugControllerForces({
 
       await inTurn(currentAdapter, async () => {
         const point = { address, size: getTypeSize(type, maxLength), bitOffset };
-        useNotifications.getState().dismissKind('force'); // what it said of the forces before this change
+        // What it said of the forces before this change; a release by the board stays until the person closes it.
+        {
+          const { items, dismiss } = useNotifications.getState();
+          for (const item of items) if (item.kind === 'force' && item.tag !== 'board-release') dismiss(item.id);
+        }
         try {
           if (force) {
             refuseOverlap(point, forceEntries());
@@ -298,14 +302,20 @@ export function useDebugControllerForces({
           pendingRelease.current = [];
           const told = [...still, ...missing];
           if (told.length > 0) {
-            const names = [...new Set(told.map((entry) => entry.path))].join(', ');
+            const previous = useNotifications
+              .getState()
+              .items.find((item) => item.kind === 'force' && item.tag === 'board-release');
+            const names = [
+              ...new Set([...(previous?.tag === 'board-release' ? (previous.names ?? []) : []), ...told.map((entry) => entry.path)]),
+            ];
             useNotifications.getState().report({
               kind: 'force',
               status: 'warning',
               title: t('forceBoard.releasedTitle'),
-              detail: t('forceBoard.releasedDetail', { names }),
+              detail: t('forceBoard.releasedDetail', { names: names.join(', ') }),
               details: 'watch',
               tag: 'board-release',
+              names,
             });
           }
         }

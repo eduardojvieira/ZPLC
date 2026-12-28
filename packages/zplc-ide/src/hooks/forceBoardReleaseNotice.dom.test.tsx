@@ -250,7 +250,40 @@ describe('S2 a force that the board no longer holds', () => {
     expect(forceNotices()).toEqual([]);
   });
 
-  it('dismisses the notice when a new change of the forces starts', async () => {
+  it('counts a force whose row became unconfirmed by a lost link, when the board no longer holds it after connecting', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    useIDEStore.getState().markForcedValuesUnconfirmed();
+    held.clear();
+    view.rerender(<Bench epoch={1} vmState="running" />);
+    await dom.settle();
+    expect(forced()).toEqual([]);
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp');
+  });
+
+  it('adds the names of a second release to one notice, and a new force does not close it', async () => {
+    const view = await open();
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    await force('Motor', 0x1001, MOTOR.bitOffset, true);
+    held.delete(0x1000);
+    view.rerender(<Bench epoch={1} />);
+    await dom.settle();
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp');
+    held.delete(0x1001);
+    view.rerender(<Bench epoch={2} />);
+    await dom.settle();
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp, Motor');
+    await force('Lamp', 0x1000, LAMP.bitOffset, true);
+    expect(forceNotices()).toHaveLength(1);
+    expect(forceNotices()[0]!.detail).toContain('Lamp, Motor');
+    useNotifications.getState().dismiss(forceNotices()[0]!.id);
+    expect(forceNotices()).toEqual([]);
+  });
+
+  it('does not let the next change of the forces close the notice of the board', async () => {
     const view = await open();
     await force('Lamp', 0x1000, LAMP.bitOffset, true);
     held.clear();
@@ -258,6 +291,6 @@ describe('S2 a force that the board no longer holds', () => {
     await dom.settle();
     expect(forceNotices()).toHaveLength(1);
     await force('Motor', 0x1001, MOTOR.bitOffset, true);
-    expect(forceNotices()).toEqual([]);
+    expect(forceNotices()).toHaveLength(1);
   });
 });
