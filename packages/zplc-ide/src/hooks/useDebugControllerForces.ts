@@ -25,6 +25,7 @@ import { confirmedByBoard } from './boardCommand';
 import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from './forceReconciliation';
 import { BoardProgramMismatchError, refuseForceUnlessBoardHolds } from './boardForceGuard';
 import { useBoardProgram, type BoardProgramState } from '../store/boardProgram';
+import { connectionManager } from '../runtime/connectionManager';
 
 const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
 
@@ -37,6 +38,7 @@ export function useDebugControllerForces({
   debugMap,
   forcesEpoch,
   lastCommandForcesEpochRef,
+  commandActiveForcesRef,
 }: {
   adapter: IDebugAdapter | null;
   adapterRef: RefObject<IDebugAdapter | null>;
@@ -48,6 +50,8 @@ export function useDebugControllerForces({
   forcesEpoch: number;
   /** The event epoch of a Stop, Reset or deploy of the controller: its empty list is not a release by the board. */
   lastCommandForcesEpochRef?: RefObject<number> | undefined;
+  /** How many Stop, Reset or deploy commands are in flight in the controller. */
+  commandActiveForcesRef?: RefObject<number> | undefined;
 }) {
   const setForcedValue = useIDEStore((state) => state.setForcedValue);
   const clearForcedValue = useIDEStore((state) => state.clearForcedValue);
@@ -88,6 +92,13 @@ export function useDebugControllerForces({
   const line = useRef<{ adapter: IDebugAdapter | null; last: Promise<void> }>({ adapter: null, last: Promise.resolve() });
   /** Addresses whose release the person asked for: the list of the board no longer holding them is no news. */
   const releasesRequested = useRef(new Set<number>());
+  /** A release seen while a command is in flight and the program runs: told when the command did not stop it. */
+  const pendingRelease = useRef<WatchForceEntry[]>([]);
+  const vmStateRef = useRef(vmState);
+  vmStateRef.current = vmState;
+  useEffect(() => {
+    pendingRelease.current = [];
+  }, [adapter]);
   const inTurn = useCallback(async (currentAdapter: IDebugAdapter, change: () => Promise<void>): Promise<void> => {
     const before = line.current.adapter === currentAdapter ? line.current.last : Promise.resolve();
     const mine = before.then(change);
@@ -254,8 +265,17 @@ export function useDebugControllerForces({
         if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter) || !currentAdapter.connected) {
           return;
         }
-        const known = forceEntries().filter((entry) => entry.state === WATCH_FORCE_STATE.FORCED);
+        const known = forceEntries().filter(
+          (entry) => entry.state === WATCH_FORCE_STATE.FORCED || entry.state === WATCH_FORCE_STATE.UNCONFIRMED,
+        );
+        const states: string[] = [currentAdapter.state ?? '', vmStateRef.current];
+        if (connectionManager.serialAdapter === currentAdapter && connectionManager.status) {
+          states.push(connectionManager.status.state);
+        }
+        const knownStates = states.filter((each) => each !== '');
+        const active = knownStates.length > 0 && knownStates.every((each) => each === 'running' || each === 'paused');
         const fromCommand = (lastCommandForcesEpochRef?.current ?? -1) >= forcesEpoch;
+        const commandRunning = (commandActiveForcesRef?.current ?? 0) > 0;
         const missing = known.filter((entry) => {
           if (entries.some((listed) => listed.address === entry.address)) {
             releasesRequested.current.delete(entry.address);
@@ -265,18 +285,29 @@ export function useDebugControllerForces({
             releasesRequested.current.delete(entry.address);
             return false;
           }
-          return !fromCommand && vmState !== 'error';
+          return active;
         });
-        if (missing.length > 0) {
-          const names = [...new Set(missing.map((entry) => entry.path))].join(', ');
-          useNotifications.getState().report({
-            kind: 'force',
-            status: 'warning',
-            title: t('forceBoard.releasedTitle'),
-            detail: t('forceBoard.releasedDetail', { names }),
-            details: 'watch',
-            tag: 'board-release',
-          });
+        if (!active) {
+          pendingRelease.current = [];
+        } else if (fromCommand && commandRunning) {
+          if (missing.length > 0) pendingRelease.current = [...pendingRelease.current, ...missing];
+        } else {
+          const still = pendingRelease.current.filter(
+            (pending) => !entries.some((listed) => listed.address === pending.address),
+          );
+          pendingRelease.current = [];
+          const told = [...still, ...missing];
+          if (told.length > 0) {
+            const names = [...new Set(told.map((entry) => entry.path))].join(', ');
+            useNotifications.getState().report({
+              kind: 'force',
+              status: 'warning',
+              title: t('forceBoard.releasedTitle'),
+              detail: t('forceBoard.releasedDetail', { names }),
+              details: 'watch',
+              tag: 'board-release',
+            });
+          }
         }
         clearForcedValues();
         for (const entry of entries) for (const force of forcesOfListed(entry, known, debugMap, watchVariables)) setForcedValue(force);
@@ -295,6 +326,7 @@ export function useDebugControllerForces({
     adapter,
     adapterRef,
     clearForcedValues,
+    commandActiveForcesRef,
     debugMap,
     forcesEpoch,
     lastCommandForcesEpochRef,

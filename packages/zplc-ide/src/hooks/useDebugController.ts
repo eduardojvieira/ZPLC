@@ -101,13 +101,17 @@ export function useDebugController(): DebugController {
   const [forcesEpoch, countForcesEpoch] = useReducer((count: number) => count + 1, 0);
   // A Stop, Reset or deploy empties the force table; the list refresh after it must not take it for a board release.
   const forcesEventRef = useRef({ epoch: 0, commandActive: 0 });
+  const commandActiveForcesRef = useRef(0);
   const lastCommandForcesEpochRef = useRef(-1);
   const beginForcesCommand = useCallback(() => {
     forcesEventRef.current.commandActive += 1;
+    commandActiveForcesRef.current = forcesEventRef.current.commandActive;
     return () => {
       forcesEventRef.current.commandActive = Math.max(0, forcesEventRef.current.commandActive - 1);
+      commandActiveForcesRef.current = forcesEventRef.current.commandActive;
+      if (forcesEventRef.current.commandActive === 0) countForcesEpoch();
     };
-  }, []);
+  }, [countForcesEpoch]);
 
   // Store selectors
   const debugMode = useIDEStore((state) => state.debug.mode);
@@ -809,6 +813,7 @@ export function useDebugController(): DebugController {
     debugMap,
     forcesEpoch,
     lastCommandForcesEpochRef,
+    commandActiveForcesRef,
   });
 
   const setVirtualInput = useCallback(async (channel: number, value: number) => {
