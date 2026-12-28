@@ -24,7 +24,7 @@ export { Device, listDevices, connect } from './device';
 import { selectPort } from './ports';
 import { TestRunner } from './runner';
 import type { HILTestCase, RunnerOptions, TestResult } from './runner';
-import { listSerialPorts, SerialRuntimeError, serialRuntimeProblem, SerialShellTransport } from './serialTransport';
+import { listSerialPorts, SerialShellTransport } from './serialTransport';
 import { ShellLink } from './shellLink';
 import type { DeviceLink } from './link';
 
@@ -35,8 +35,6 @@ export interface TestSuite {
 
 /** Open the serial link of a board: the port is a parameter, ZPLC_SERIAL_PORT, or found from the USB identifiers of the board. */
 export async function openSerialLink(options: { port?: string; board?: string; baudRate?: number }): Promise<DeviceLink> {
-  const unsupported = serialRuntimeProblem();
-  if (unsupported) throw new SerialRuntimeError(unsupported);
   const listed = await listSerialPorts();
   const path = selectPort({ port: options.port, board: options.board, env: process.env, listed: () => listed });
   return new ShellLink(await SerialShellTransport.open(path, options.baudRate), 'serial');

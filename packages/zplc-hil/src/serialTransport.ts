@@ -13,6 +13,7 @@ import {
 import type { LineTimes, ShellLine } from './checkedLine';
 import { runStop } from '../../zplc-ide/src/runtime/stopText';
 import { SPOIL_LINE } from '../../zplc-ide/src/runtime/shellText';
+import { NodePort, portNeedsNode } from './nodePort';
 import { assertRealSerialPort } from './ports';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
@@ -26,25 +27,6 @@ const CONFIRMED_BUDGET_MS = 30_000;
 const CONFIRMED_WRITE_MS = 2_000;
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1B\[[0-9;]*[A-Za-z]/g;
-
-export const SERIAL_RUNTIME_LIMIT =
-  'zplc-hil cannot open a serial port on Linux with Bun: the serialport package crashes before it opens the port, so no board can be ' +
-  'driven from this runtime until 2.2.';
-
-/** Why this runtime cannot open a board port at all, or undefined when it can. Bun on Linux crashes inside serialport. */
-export function serialRuntimeProblem(
-  platform: NodeJS.Platform = process.platform,
-  bun: string | undefined = process.versions.bun,
-): string | undefined {
-  return platform === 'linux' && bun ? SERIAL_RUNTIME_LIMIT : undefined;
-}
-
-export class SerialRuntimeError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'SerialRuntimeError';
-  }
-}
 
 /** What this uses of a port of `serialport`. */
 interface OpenPort {
@@ -128,18 +110,20 @@ export class SerialShellTransport implements ShellTransport {
     assertRealSerialPort(path);
     if (process.env.ZPLC_HIL_FORBID_SERIAL)
       throw new Error('a serial port may not be opened here (ZPLC_HIL_FORBID_SERIAL is set: this is a test run)');
-    const unsupported = serialRuntimeProblem();
-    if (unsupported) throw new SerialRuntimeError(unsupported);
-    const { SerialPort } = await import('serialport');
-    const port = new SerialPort({ path, baudRate, autoOpen: false, dsrdtr: false, rtscts: false });
     // Listen from the moment the port opens: a port error must end every wait in progress, not kill the process.
-    const transport = SerialShellTransport.on(port);
-    await new Promise<void>((resolve, reject) => {
-      port.open((error) => (error ? reject(error) : resolve()));
-    });
-    await new Promise<void>((resolve) => {
-      port.set({ dtr: false, rts: false }, () => resolve());
-    });
+    let transport: SerialShellTransport;
+    if (portNeedsNode()) transport = SerialShellTransport.on(await NodePort.open(path, baudRate));
+    else {
+      const { SerialPort } = await import('serialport');
+      const port = new SerialPort({ path, baudRate, autoOpen: false, dsrdtr: false, rtscts: false });
+      transport = SerialShellTransport.on(port);
+      await new Promise<void>((resolve, reject) => {
+        port.open((error) => (error ? reject(error) : resolve()));
+      });
+      await new Promise<void>((resolve) => {
+        port.set({ dtr: false, rts: false }, () => resolve());
+      });
+    }
     // Opening sends no newline: a line another program left typed runs only with an Enter. The first line this
     // transport sends clears it with SPOIL_LINE (see send), even with the shell echo off.
     await new Promise((resolve) => setTimeout(resolve, 1000)); // the board resets when the port opens

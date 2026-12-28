@@ -26,7 +26,8 @@ import { confirmPhysicalStep, IdentityMismatchError, NotInteractiveError, requir
 import type { HumanIo } from './guard';
 import { HostRuntimeLink } from './hostLink';
 import type { DeviceIdentity, DeviceLink } from './link';
-import { listSerialPorts, SerialRuntimeError, serialRuntimeProblem, SerialShellTransport } from './serialTransport';
+import { SerialRuntimeError } from './nodePort';
+import { listSerialPorts, SerialShellTransport } from './serialTransport';
 import { selectPort } from './ports';
 import { ShellLink } from './shellLink';
 import { firmwareIdentity, sha256, summarize, validate, VERSION_OF_HARNESS } from './record';
@@ -361,8 +362,6 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
 }
 
 async function openSerial(port: string | undefined, board: string, env: Record<string, string | undefined>): Promise<DeviceLink> {
-  const unsupported = serialRuntimeProblem();
-  if (unsupported) throw new SerialRuntimeError(unsupported);
   const listed = await listSerialPorts();
   const path = selectPort({ port, board, env, listed: () => listed });
   return new ShellLink(await SerialShellTransport.open(path), 'serial');
