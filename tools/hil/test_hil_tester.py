@@ -8,6 +8,7 @@ one command late: the flaky fixtures, force results and restart verdicts of the 
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
@@ -361,6 +362,31 @@ class StopConfirmation(unittest.TestCase):
                 stopped, running, stops = self.attempt(answer)
                 self.assertEqual((stopped, running), (False, True))
                 self.assertGreater(stops, 1, "Stop is sent again while the state is not known")
+
+
+class SecondCtrlC(unittest.TestCase):
+    def test_a_second_ctrl_c_during_stop_says_it_is_in_progress_and_does_not_cut_it(self):
+        original = signal.getsignal(signal.SIGINT)
+        self.addCleanup(signal.signal, signal.SIGINT, original)
+        zplc_tester.end_like_ctrl_c()
+
+        class Board(RunningBoard):
+            def __init__(self):
+                super().__init__()
+                self.running, self.signalled = True, False
+
+            def handle(self, line):
+                if line == "zplc stop" and not self.signalled:
+                    self.signalled = True
+                    os.kill(os.getpid(), signal.SIGINT)
+                return super().handle(line)
+
+        board, ticks = Board(), iter(range(100))
+        with mock.patch.object(sys, "stderr", io.StringIO()) as errors:
+            stopped = zplc_tester.leave_stopped(ZPLCTester(transport=board), None, 3, lambda: next(ticks), lambda _: None)
+        self.assertTrue(stopped)
+        self.assertFalse(board.running)
+        self.assertIn("Stop is in progress", errors.getvalue())
 
 
 class RawSerialToolsClearLine(unittest.TestCase):

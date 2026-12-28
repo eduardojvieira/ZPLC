@@ -182,17 +182,21 @@ def status_state(text: str) -> str | None:
 
 
 ENDS = [getattr(signal, name) for name in ("SIGHUP", "SIGTERM") if hasattr(signal, name)]
+_STOPPING = False
 
 
 def end_like_ctrl_c() -> None:
     """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first."""
 
     def ended(number, _frame):
+        if number == signal.SIGINT and _STOPPING:
+            print("Stop is in progress: waiting for the board to confirm it.", file=sys.stderr, flush=True)
+            return
         if number != signal.SIGTERM:  # the terminal is gone: a print to it would be one more error on the way to the stop
             sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
         raise KeyboardInterrupt
 
-    for number in ENDS:
+    for number in [*ENDS, signal.SIGINT]:
         signal.signal(number, ended)
 
 
@@ -203,7 +207,9 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
     end a line that was cut half way, so one refusal is not the end. A second Ctrl+C gives up, and that is a stop that nobody confirmed;
     a terminal that closes meanwhile does not.
     """
+    global _STOPPING
     before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
+    was_stopping, _STOPPING = _STOPPING, True
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     end, opened = clock() + seconds, None
     try:
@@ -224,6 +230,7 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
     except KeyboardInterrupt:
         return False
     finally:
+        _STOPPING = was_stopping
         if opened is not None:
             with suppress(Exception):
                 opened.close()
