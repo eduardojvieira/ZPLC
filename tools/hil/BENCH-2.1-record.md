@@ -39,6 +39,7 @@ something was not, and **not done** for a step that you left out. After a **no**
 | B7 must   |                     | The text of the notice, and whether DO0 stayed on                               |       |      |
 | B8 can    |                     |                                                                                 |       |      |
 | B9 must   |                     | From the pull to DO1 off, and whether DO0 stayed on                             |       |      |
+| B10 once  |                     | How long DO1 stayed on with the window minimised, and which board it was        |       |      |
 | R1 must   |                     | `Kept` and `Lost`                                                               |       |      |
 | R2 must   |                     | `Kept`, `Lost` and the reason                                                   |       |      |
 | R3 can    |                     | `Kept`, `Lost` and the reason                                                   |       |      |

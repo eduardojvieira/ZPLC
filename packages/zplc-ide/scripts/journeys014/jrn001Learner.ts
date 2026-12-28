@@ -25,6 +25,8 @@ import { RUN_ASSERTIONS } from '../journeys/courseText';
 import { holdPushButton, plantFacts } from '../journeys/plantSupport';
 import { pressCheckOnce } from '../journeys/pressCheck';
 import { persona, type Persona, type Ui } from './persona';
+import { connectMcp } from './mcpClient';
+import { assertInstalledServerReady, journeyMcp } from './mcpServer';
 import { stepShot } from './stepCapture';
 import { editorText, text } from './support';
 
@@ -168,7 +170,7 @@ async function pressRun(app: App): Promise<void> {
     });
 }
 
-export async function followLearner(app: App, { root }: Pick<JourneyContext, 'root'>): Promise<void> {
+export async function followLearner(app: App, { root, runtime }: Pick<JourneyContext, 'root' | 'runtime'>): Promise<void> {
   you = persona(app, root);
   const started = Date.now();
   const order = courseOrder(LESSON_INDEX);
@@ -222,6 +224,38 @@ export async function followLearner(app: App, { root }: Pick<JourneyContext, 'ro
     check(6, guide.includes(stageBody(first, 'objective')), `the Guide does not show the objective:\n${guide}`);
     check(6, reading.length > 0, 'the reading page was empty.');
     check(6, (await editorText(app)).match(half)?.[1] === 'T#2000ms', 'the starter does not set HalfPeriod to T#2000ms.');
+    const second = lessonText(first).stages[1]!;
+    await app.click(css(`${GUIDE} button[aria-label=${JSON.stringify(say('u3Guide.jump', { n: 2 }))}]`), 'Go to stage 2 in the Guide');
+    await app.until(
+      `the Guide to open ${second.title}`,
+      async () => (await text(app, `${GUIDE} [data-guide-stage]`)).includes(second.title) || undefined,
+      15_000,
+    );
+    const profile = join(root, 'profile');
+    const lessonFolder = join(profile, 'learn-workspaces', first.id);
+    const launch = journeyMcp(runtime);
+    if (launch.command) assertInstalledServerReady(launch.command, lessonFolder);
+    const client = await connectMcp('2025-11-25', { workspace: lessonFolder, userData: profile, ...launch });
+    try {
+      const current = await app.until(
+        'zplc://lesson/current to name the stage on screen',
+        async () => {
+          const body = JSON.parse((await client.readResource('zplc://lesson/current')).text) as {
+            ok?: boolean;
+            lesson?: { lessonId?: string; stage?: { key?: string; title?: string } };
+          };
+          return body.ok === true && body.lesson?.lessonId === first.id && body.lesson.stage?.key === second.key ? body : undefined;
+        },
+        30_000,
+      );
+      check(
+        6,
+        current.lesson?.stage?.key === second.key,
+        `zplc://lesson/current gives stage ${current.lesson?.stage?.key}, not ${second.key}.`,
+      );
+    } finally {
+      client.close();
+    }
   });
 
   await step(app, 7, 'Build options, then Compile', async () => {

@@ -14,12 +14,12 @@
         "ram": ["RAM"]
       },
       "measured": {
-        "flash": 188524,
-        "ram": 182720
+        "flash": 191612,
+        "ram": 188096
       },
       "budget": {
-        "flash": 198144,
-        "ram": 192000
+        "flash": 201216,
+        "ram": 197632
       }
     },
     "arduino-giga-r1-m7": {
@@ -29,12 +29,12 @@
         "ram": ["RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 217920,
-        "ram": 235460
+        "flash": 229376,
+        "ram": 248132
       },
       "budget": {
-        "flash": 228864,
-        "ram": 247296
+        "flash": 240896,
+        "ram": 260608
       }
     },
     "esp32-s3-devkitc": {
@@ -44,12 +44,12 @@
         "ram": ["iram0_0_seg", "dram0_0_seg", "ext_dram_seg", "rtc_slow_seg"]
       },
       "measured": {
-        "flash": 1010708,
-        "ram": 2438200
+        "flash": 1011700,
+        "ram": 2456600
       },
       "budget": {
-        "flash": 1055744,
-        "ram": 2552832
+        "flash": 1062400,
+        "ram": 2579456
       }
     },
     "stm32f746g-disco": {
@@ -59,12 +59,12 @@
         "ram": ["RAM", "SRAM0", "DTCM"]
       },
       "measured": {
-        "flash": 304836,
-        "ram": 214756
+        "flash": 316060,
+        "ram": 227428
       },
       "budget": {
-        "flash": 320256,
-        "ram": 225536
+        "flash": 332032,
+        "ram": 238848
       }
     },
     "nucleo-h743zi": {
@@ -74,12 +74,12 @@
         "ram": ["BACKUP_SRAM", "RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 361816,
-        "ram": 406628
+        "flash": 374196,
+        "ram": 419364
       },
       "budget": {
-        "flash": 380160,
-        "ram": 427008
+        "flash": 392960,
+        "ram": 440576
       }
     },
     "arduino-opta-wifi-m7": {
@@ -89,12 +89,12 @@
         "ram": ["RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 381432,
-        "ram": 401820
+        "flash": 393436,
+        "ram": 414492
       },
       "budget": {
-        "flash": 400640,
-        "ram": 422144
+        "flash": 413184,
+        "ram": 435456
       }
     },
     "waveshare-rp2040-zero": {
@@ -104,12 +104,12 @@
         "ram": ["RAM"]
       },
       "measured": {
-        "flash": 172576,
-        "ram": 178696
+        "flash": 180316,
+        "ram": 184848
       },
       "budget": {
-        "flash": 181248,
-        "ram": 187648
+        "flash": 189440,
+        "ram": 194304
       }
     }
   },

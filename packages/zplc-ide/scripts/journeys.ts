@@ -6095,6 +6095,11 @@ export const JOURNEYS: Journey[] = [
         [1920, 1080],
       ]) {
         await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await app.until(
+          `the window to be ${width} by ${height}`,
+          async () => (await app.eval<boolean>(`innerWidth === ${width} && innerHeight === ${height}`)) || undefined,
+        );
+        await pause(400); // the layout that follows a resize: the action bar moves with the height of the window
         await app.eval(`(document.querySelector('[data-learn-grade]').parentElement.scrollTop = 0)`);
         const again = await pressCheckOnce(app);
         assert(again.grade === 'failed', `The starter is not graded as failed again: ${JSON.stringify(again)}`);

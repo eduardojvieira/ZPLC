@@ -146,14 +146,14 @@ export function failureIntent(failure: FailureLike): AssistantIntent {
   };
 }
 
-export function lessonIntent(lessonId: string, title: string, stage?: string): AssistantIntent {
+export function lessonIntent(lessonId: string, title: string): AssistantIntent {
   return {
     mode: 'ask',
     prompt: t('assistant.prompt.hint'),
     context: {
       kind: 'lesson',
       label: t('assistant.chip.lesson', { title }),
-      fields: { lessonContext: { lessonId, ...(stage ? { stage } : {}) } },
+      fields: { lessonContext: { lessonId } },
     },
   };
 }

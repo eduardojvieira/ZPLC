@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { runChecked } from '../runtime/checkedCommand';
+import { SPOIL_LINE } from '../runtime/shellText';
 import { shellLine } from '../test/shellLine';
 import { uploadAnswers } from '../test/uploadAnswers';
 import type { SerialConnection } from './webserial';
@@ -30,8 +31,9 @@ describe('uploadBytecode', () => {
       progress.push(`${stage}:${message}`);
     });
 
-    expect(transcript[0]).toBe('\x15\x15zzz"\r\nshell echo on\r\nzz1"\r\nzplc stop');
-    expect(transcript.slice(1)).toEqual(['zplc load 2', 'zplc data 0102']);
+    expect(transcript[0]).toBe(SPOIL_LINE.trim());
+    expect(transcript[1]).toBe('\x15\x15zzz"\r\nshell echo on\r\nzz1"\r\nzplc stop');
+    expect(transcript.slice(2)).toEqual(['zplc load 2', 'zplc data 0102']);
     expect(transcript).not.toContain('zplc start');
     expect(progress.at(-1)).toBe('complete:Program deployed; execution remains stopped.');
   });
@@ -128,6 +130,24 @@ describe('connect', () => {
 
     await expect(connect(port)).rejects.toThrow('Port is not readable/writable');
     expect(closeCalls).toBe(1);
+  });
+
+  it('wakes the shell with SPOIL_LINE and not with bare newlines, so a line left before its Enter cannot run', async () => {
+    const writes: string[] = [];
+    const port = {
+      readable: new ReadableStream<Uint8Array>(),
+      writable: new WritableStream<Uint8Array>({
+        write: (chunk) => {
+          writes.push(new TextDecoder().decode(chunk));
+        },
+      }),
+      open: async () => undefined,
+      close: async () => undefined,
+      setSignals: async () => undefined,
+    } as unknown as SerialPort;
+    const connection = await connect(port);
+    expect(writes).toEqual([SPOIL_LINE]);
+    await disconnect(connection);
   });
 
   it('reports an unexpected reader completion once and marks the connection closed', async () => {

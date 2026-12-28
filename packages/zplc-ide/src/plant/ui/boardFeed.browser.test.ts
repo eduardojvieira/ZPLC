@@ -62,11 +62,18 @@ async function open(app: BrowserApp): Promise<void> {
     window.__outputs = false; // what the program of the board writes, in every output
     window.__board = createFakeBoard({ program: () => window.__board.state.outputs.map(() => window.__outputs) });
     connectionManager.plantBoardPort = () => window.__board.port;
+    const { useBoardProgram } = await import('/src/store/boardProgram.ts');
     const s = useIDEStore.getState();
     const json = (name, content) => ({ id: name, name, path: name, language: 'JSON', content, isModified: false, parentPath: null });
     const loadedFiles = new Map(s.loadedFiles).set('scene.json', json('scene.json', seed.scene));
     loadedFiles.set('plant-map.json', json('plant-map.json', seed.map));
-    useIDEStore.setState({ projectConfig: config, loadedFiles, debug: { ...s.debug, debugMap: window.__compile() } });
+    const debugMap = window.__compile();
+    useIDEStore.setState({ projectConfig: config, loadedFiles, debug: { ...s.debug, debugMap } });
+    const boardProgram = useBoardProgram.getState();
+    const adapter = { type: 'serial', connected: true };
+    boardProgram.recordBuild({ compilerRunId: 0, debugMap });
+    boardProgram.setSession(adapter);
+    boardProgram.recordHeld(adapter, 0, debugMap, 'current', false);
     window.__online = () => bus.publishCommandState({ mode: 'hardware', connected: true });
   })()`);
 }

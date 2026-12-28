@@ -291,6 +291,25 @@ describe('Stop goes first on the text link', () => {
     expect(Date.now() - started).toBeLessThan(2300);
   });
 
+  it('counts the 2 s write limit from the start of the write in progress, not from the start of Stop', async () => {
+    const began = Date.now();
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          await Bun.sleep(20);
+          const mark = /zz\d+"/.exec(text)?.[0];
+          if (!text.includes('zplc stop') || !mark) return;
+          setTimeout(() => (connection._rxBuffer += `${mark}\r\nOK: Scheduler stopped\r\n`), Math.max(0, began + 5000 - Date.now()));
+        },
+      },
+    } as unknown as SerialConnection;
+    await expect(runStop(connection)).resolves.toBe('OK: Scheduler stopped');
+  }, 40_000);
+
   it('ends with the timeout that says the program may still run when the port is closed while it writes', async () => {
     const connection = {
       _rxBuffer: '',

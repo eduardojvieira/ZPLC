@@ -3474,6 +3474,7 @@
     {"kind":"unit","ref":"packages/zplc-hil/tests/runner.test.ts","test":"the runner compiles, deploys, starts and observes (HIL-001)","partial":true,"note":"the deploy goes through the shell grammar of the firmware, which is the control path of the boards today; the framed protocol of COM-019 is one more DeviceLink when it is on the device, and a board run is made by a person"},
     {"kind":"unit","ref":"packages/zplc-hil/tests/shellLink.test.ts","test":"a chunk that arrives short fails the deploy, although the device answers OK (HIL-001.05)"},
     {"kind":"unit","ref":"packages/zplc-hil/tests/shellLink.test.ts","test":"a chunk the device refuses fails the deploy at once, with the text of the device (HIL-001.05)"},
+    {"kind":"unit","ref":"packages/zplc-hil/tests/shellLink.test.ts","test":"no command takes an error or no answer as done (HIL-001)"},
     {"kind":"unit","ref":"packages/zplc-hil/tests/shellLink.test.ts","test":"the shell link speaks the firmware grammar (HIL-001)","partial":true,"note":"the deploy goes through the shell grammar of the firmware, which is the control path of the boards today; the framed protocol of COM-019 is one more DeviceLink when it is on the device, and a board run is made by a person"},
     {"kind":"unit","ref":"tools/ci/hil-emulator.test.ts","test":"emulated HIL bench (HIL-001, HIL-012)"},
     {"kind":"unit","ref":"tools/ci/hw-software-review.test.ts","test":"the software review of the hardware requirements (HIL-001, HIL-002, HIL-010, RT-025, COM-016, IO-006, DOC-004)"},

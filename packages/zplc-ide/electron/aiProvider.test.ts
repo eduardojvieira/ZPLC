@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { LESSON_INDEX } from '../src/generated/lessonIndex';
+import { LESSON_STAGE_FILENAME } from '../shared/lessonStageModel';
 import { diagnosticIntent, failureIntent, lessonIntent, selectionIntent } from '../src/store/useAssistantEntry';
 import { hiddenLost } from '../src/ai/hiddenFields';
 import { createAiProvider, SYSTEM_POLICY, type AiMode } from './aiProvider';
@@ -1157,7 +1158,10 @@ const lessonText = {
   summary: 'Stop the motor when the wire breaks.',
   scope: 'LD',
   objectives: ['Use an NC contact for Stop'],
-  stages: [{ key: 'edit', title: 'Change the rung', body: SENTINEL_BODY, checkpoint: 'c' }],
+  stages: [
+    { key: 'objective', title: 'Goal', body: 'b', checkpoint: 'c' },
+    { key: 'edit', title: 'Change the rung', body: SENTINEL_BODY, checkpoint: 'c' },
+  ],
   hints: [
     { level: 1, text: 'Which contact opens when the wire breaks?' },
     { level: 2, text: SENTINEL_LAST_HINT },
@@ -1198,12 +1202,21 @@ describe('the assistant gets the context of the project, the plant and the lesso
     return { directory, root };
   }
   async function ask(
-    options: { solutionsHidden?: () => Promise<boolean>; lessonOf?: boolean },
+    options: {
+      solutionsHidden?: () => Promise<boolean>;
+      lessonOf?: boolean;
+      lessonStageFile?: string | { lessonId: string; stage: string };
+    },
     extra: Record<string, unknown>,
     prepare?: (root: string) => Promise<void>,
   ) {
     const { directory, root } = await workspace();
     await prepare?.(root);
+    if (options.lessonStageFile !== undefined)
+      await writeFile(
+        join(directory, LESSON_STAGE_FILENAME),
+        typeof options.lessonStageFile === 'string' ? options.lessonStageFile : JSON.stringify(options.lessonStageFile),
+      );
     let seen: RequestInit | undefined;
     const provider = createAiProvider({
       userDataPath: directory,
@@ -1233,13 +1246,13 @@ describe('the assistant gets the context of the project, the plant and the lesso
 
   it('sends the plant, the scenarios, the failed checks, the facts, the diagnostics with their message and the lesson goal', async () => {
     const { result, context } = await ask(
-      { solutionsHidden: async () => false },
+      { solutionsHidden: async () => false, lessonStageFile: { lessonId: 'ld-no-nc-contacts', stage: 'edit' } },
       {
         failedScenarios: failed,
         facts: { 'fact:itemsDropped': 2 },
         diagnostics: [{ code: 'E_TYPE', message: 'Type mismatch on the coil', path: 'src/Main.st', line: 3, element: 'rung:r1' }],
         selection: { startLine: 2, endLine: 3, text: 'Run := TRUE;' },
-        lessonContext: { lessonId: 'ld-no-nc-contacts', stage: 'edit' },
+        lessonContext: { lessonId: 'ld-no-nc-contacts', stage: 'objective' },
         locale: 'es',
       },
     );
@@ -1263,6 +1276,27 @@ describe('the assistant gets the context of the project, the plant and the lesso
     });
     expect(JSON.stringify(context)).not.toContain('S3CRET');
   });
+
+  it(
+    'reads the open stage from the file in <userData>, never from a stage the request names; another lesson or a broken file gives ' +
+      'none',
+    async () => {
+      const fromFile = await ask(
+        { lessonStageFile: { lessonId: 'ld-no-nc-contacts', stage: 'objective' } },
+        { lessonContext: { lessonId: 'ld-no-nc-contacts', stage: 'edit' } },
+      );
+      expect(fromFile.context!.context.lesson.stage).toEqual({ key: 'objective', title: 'Goal' });
+      const fromRequestOnly = await ask(
+        { lessonStageFile: { lessonId: 'first-blink-simulation', stage: 'edit' } },
+        { lessonContext: { lessonId: 'ld-no-nc-contacts', stage: 'edit' } },
+      );
+      expect(fromRequestOnly.context!.context.lesson.stage).toBeUndefined();
+      const noFile = await ask({}, { lessonContext: { lessonId: 'ld-no-nc-contacts', stage: 'edit' } });
+      expect(noFile.context!.context.lesson.stage).toBeUndefined();
+      const broken = await ask({ lessonStageFile: '{' }, { lessonContext: { lessonId: 'ld-no-nc-contacts', stage: 'edit' } });
+      expect(broken.context!.context.lesson.stage).toBeUndefined();
+    },
+  );
 
   it('bounds what it sends: four failed scenarios, 256 characters of a message, sixty-four list items', async () => {
     const many = Array.from({ length: 4 }, (_, i) => ({ id: `F${i}`, assertions: failed[0]!.assertions }));
@@ -1303,6 +1337,7 @@ describe('the assistant gets the context of the project, the plant and the lesso
       const { body, context } = await ask(hidden, { lessonContext: { lessonId: 'ld-no-nc-contacts', stage: 'edit' } });
       const text = JSON.stringify(body);
       expect(context!.context.lesson.solutionsHidden).toBe(true);
+      expect(context!.context.lesson.stage).toBeUndefined();
       expect(text).not.toContain(SENTINEL_BODY);
       expect(text).not.toContain(SENTINEL_LAST_HINT);
       expect(text).not.toContain(LESSON.solution.project);
@@ -1611,6 +1646,7 @@ describe('the system policy (AIX-005, AI-21, rule 8)', () => {
     expect(SYSTEM_POLICY).toContain('give a solution only when the person asks for it plainly and lesson.solutionsHidden is false');
     expect(SYSTEM_POLICY).toContain('never give a solution when lesson.solutionsHidden is true');
     expect(SYSTEM_POLICY).toContain('never say that a lesson is passed; only the Check control marks it');
+    expect(SYSTEM_POLICY).toContain('When a lesson has no stage, ask the person which stage they have open');
   });
 
   it('asks for a change set in edit mode only (R4-30)', () => {

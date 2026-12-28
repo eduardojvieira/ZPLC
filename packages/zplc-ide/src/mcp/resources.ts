@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { readSolutionsHidden } from '../../shared/learnPolicyModel';
+import { readLessonStage } from '../../shared/lessonStageModel';
 import { manifestView } from '../ai/manifestPrivacy';
 import { fileVersion } from './fileVersion';
 import { validNames } from './refusals';
@@ -63,7 +64,8 @@ export const MCP_INSTRUCTIONS = [
   '',
   'How to work:',
   '1. Read first: call project_inspect, then plant_inspect when the project has a scene or a plant map, and scenarios_list. Read a ' +
-    'program with zplc://project/source/{name}; in a lesson, read zplc://lesson/current.',
+    'program with zplc://project/source/{name}; in a lesson, read zplc://lesson/current, which names the last stage the person had ' +
+    'open when ZPLC saved it; when it gives no stage, ask the person which one it is.',
   '2. Read the format before you write a JSON file: zplc://formats/ld, zplc://formats/fbd, zplc://formats/sfc, zplc://formats/scene, ' +
     'zplc://formats/plant-map and zplc://formats/scenario give the schema, the accepted values and a worked example.',
   '3. Write a file of src, tests, zplc.json, scene.json or plant-map.json with workspace_write; workspace_check_write runs the same ' +
@@ -473,11 +475,39 @@ export async function scenarioResource(workspace: McpWorkspace, scenarioId: stri
  */
 export async function workspaceLesson(
   workspace: McpWorkspace,
-): Promise<{ lessonId: string; solutionsHidden: boolean } | undefined | 'changed'> {
+): Promise<{ lessonId: string; solutionsHidden: boolean; own: boolean } | undefined | 'changed'> {
   const userData = workspace.userData;
   if (userData && !sameDirectoryIdentity(userData.identity, await directoryIdentity(userData.root))) return 'changed';
   const lesson = lessonOfFolder(workspace.root, userData && join(userData.root, 'learn-workspaces'));
-  return lesson && { lessonId: lesson.lessonId, solutionsHidden: lesson.own ? await readSolutionsHidden(userData!.root) : true };
+  return (
+    lesson && {
+      lessonId: lesson.lessonId,
+      solutionsHidden: lesson.own ? await readSolutionsHidden(userData!.root) : true,
+      own: lesson.own,
+    }
+  );
+}
+
+/**
+ * The stage saved in `<userData>` when its lesson is the open one and its key one of that lesson's stages (AIX-002); else
+ * one plain sentence, without a path, telling the agent to ask the person why there is none.
+ */
+async function openStageOf(
+  workspace: McpWorkspace,
+  lessonId: string,
+  own: boolean,
+  stages: readonly { key: string; title: string }[],
+): Promise<{ stage?: { key: string; title: string }; note?: string }> {
+  if (!workspace.userData || !own)
+    return { note: 'ZPLC cannot read the lesson stage without the user-data folder that holds this lesson: ask them which one it is.' };
+  const saved = await readLessonStage(workspace.userData.root);
+  if (saved.status === 'missing') return { note: 'ZPLC has not saved a stage for the lesson guide: ask them which one it is.' };
+  if (saved.status === 'unreadable') return { note: 'The saved stage of the lesson guide cannot be read: ask them which one it is.' };
+  if (saved.stage.lessonId !== lessonId) return { note: 'The saved stage belongs to another lesson: ask them which one it is.' };
+  const found = stages.find(({ key }) => key === saved.stage.stage);
+  return found
+    ? { stage: { key: found.key, title: found.title } }
+    : { note: "The saved stage is not one of this lesson's stages: ask them which one it is." };
 }
 
 /**
@@ -504,13 +534,12 @@ export async function lessonCurrentResource(workspace: McpWorkspace): Promise<Bo
       nextStep:
         'To work on a lesson, the person has to open the lesson in ZPLC and start zplc-mcp on its folder. Go on without it otherwise.',
     };
-  const { solutionsHidden } = lessonOf;
+  const { solutionsHidden, own } = lessonOf;
   const { lesson } = buildProjectContext({ lesson: { manifest: entry, text: entry.text.en } }, { solutionsHidden });
-  // the Guide shows one stage at a time and saves nothing of it, so the stages are answered and which one is open is not (AJ-17)
   const stages = entry.text.en.stages.map(({ key, title }) => ({ key, title }));
-  const stageNote = 'ZPLC does not save the stage that the person has open: ask them which one it is.';
+  const stage = await openStageOf(workspace, entry.id, own, stages);
   return lesson
-    ? okBody({ lesson: { ...lesson, stages, stageNote } })
+    ? okBody({ lesson: { ...lesson, stages, ...(stage.stage ? { stage: stage.stage } : { stageNote: stage.note }) } })
     : { ok: false, error: 'MCP_NOT_FOUND', cause: 'The lesson has no text in this ZPLC.' };
 }
 

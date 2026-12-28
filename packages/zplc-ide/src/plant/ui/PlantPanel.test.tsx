@@ -959,6 +959,7 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
       const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
       const { stopIoMode } = await import('../../store/ioModeStatus');
       const { createFakeBoard } = await import('../board/fakeBoard');
+      const { useBoardProgram } = await import('../../store/boardProgram');
       const { isFeeding } = await import('./boardFeed');
       const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene', path), 'utf8');
       const { debugMap } = compileMultiTaskProject(JSON.parse(shipped('zplc.json')), [
@@ -975,6 +976,10 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
         await click('[data-plant-edit-done]');
         await ready();
         dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, debugMap: debugMap as never } });
+        const boardAdapter = { type: 'serial', connected: true } as never;
+        useBoardProgram.getState().recordBuild({ compilerRunId: 0, debugMap: debugMap as never });
+        useBoardProgram.getState().setSession(boardAdapter);
+        useBoardProgram.getState().recordHeld(boardAdapter, 0, debugMap as never, 'current', false);
         await dom.act(async () => publishCommandState({ mode: 'hardware', connected: true }));
         await dom.waitFor(() => expect(document.querySelector('button[data-command="plant.feedBoard"]:not(:disabled)')).toBeTruthy());
         await click('button[data-command="plant.feedBoard"]');
@@ -1636,6 +1641,7 @@ describe('Plant I/O mode in the plant panel (LNK-008)', () => {
   it('LNK-008 the question names the unbound inputs and the network of the project that is open', async () => {
     const { compileMultiTaskProject } = await import('../../compiler');
     const { connectionManager } = await import('../../runtime/connectionManager');
+    const { useBoardProgram } = await import('../../store/boardProgram');
     const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
     const { createFakeBoard } = await import('../board/fakeBoard');
     const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene_starter', path), 'utf8');
@@ -1652,6 +1658,10 @@ describe('Plant I/O mode in the plant panel (LNK-008)', () => {
     const port = connectionManager.plantBoardPort;
     connectionManager.plantBoardPort = () => createFakeBoard().port;
     try {
+      const boardAdapter = { type: 'serial', connected: true } as never;
+      useBoardProgram.getState().recordBuild({ compilerRunId: 0, debugMap: debugMap as never });
+      useBoardProgram.getState().setSession(boardAdapter);
+      useBoardProgram.getState().recordHeld(boardAdapter, 0, debugMap as never, 'current', false);
       publishCommandState({ mode: 'hardware', connected: true });
       const r = rig('ok', 'stopped');
       const { user } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);

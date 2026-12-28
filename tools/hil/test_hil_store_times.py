@@ -147,6 +147,20 @@ class StoreTimesTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("36000", said.split("longest:")[0])
         self.assertIn("NOT enough for: first command", said)
+        self.assertIn("nothing was proven", said.lower(), "a run that ended early proves nothing")
+
+    def test_a_refused_store_is_not_counted_and_the_verdict_says_nothing_was_proven(self):
+        class Refuses(Board):
+            def answer(self, name, payload):
+                return (STATUS["PROGRAM_INVALID"], b"") if name == "PROGRAM_COMMIT" else super().answer(name, payload)
+
+        code, said = self.run_on(Refuses())
+        self.assertEqual(code, 1)
+        self.assertIn("The run ended early", said)
+        longest = said.split("longest:")[1].splitlines()[0] if "longest:" in said else ""
+        self.assertNotIn("store", longest)
+        self.assertNotIn("enough for all that was measured", said)
+        self.assertIn("nothing was proven", said.lower())
 
     def test_no_answer_at_all_is_a_time_too(self):
         code, said = self.run_on(Board(slow={"PROGRAM_COMMIT": [store_times.WAIT_S + 5.0]}))

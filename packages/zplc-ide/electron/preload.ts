@@ -19,6 +19,7 @@ import {
   FIRMWARE_BUILD_CHANNEL,
   LEARN_PROGRESS_CHANNEL,
   LEARN_WORKSPACE_CHANNEL,
+  LESSON_STAGE_CHANNEL,
   MCP_CONNECTION_CHANNEL,
   MENU_CHANNEL,
   NATIVE_SIMULATION_CHANNEL,
@@ -215,6 +216,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   learnWorkspace: {
     open: (lessonId: string) => ipcRenderer.invoke(LEARN_WORKSPACE_CHANNEL.OPEN, lessonId) as Promise<unknown>,
   },
+  // The lesson and stage the Guide has open (AIX-002): two short names in; the main process checks them against the lesson index.
+  lessonStage: {
+    report: (stage: { lessonId: string; stage: string }) => ipcRenderer.invoke(LESSON_STAGE_CHANNEL.REPORT, stage) as Promise<null>,
+    clear: () => ipcRenderer.invoke(LESSON_STAGE_CHANNEL.CLEAR) as Promise<null>,
+  },
 
   // The MCP connection panel (AIX-007): a client name, or the client with the previewed text; the main process picks every path.
   mcpConnection: {
@@ -325,6 +331,10 @@ declare global {
       };
       learnWorkspace: {
         open: (lessonId: string) => Promise<unknown>;
+      };
+      lessonStage?: {
+        report: (stage: { lessonId: string; stage: string }) => Promise<unknown>;
+        clear: () => Promise<unknown>;
       };
       mcpConnection: {
         preview: (client: string) => Promise<unknown>;

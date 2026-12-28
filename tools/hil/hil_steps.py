@@ -21,7 +21,7 @@ from pathlib import Path
 
 import hil_endpoints
 from bench import Unsupported
-from zplc_tester import PIECE, note_cleanup_errors
+from zplc_tester import PIECE, STOPPED_STATES, note_cleanup_errors
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "packages/zplc-ide/src/cli/index.ts"
@@ -288,6 +288,19 @@ class BenchSteps:
     def wait(self, seconds: float) -> None:
         getattr(self.bench, "sleep", time.sleep)(seconds)
 
+    def wait_board(self, seconds: float) -> None:
+        """Wait `seconds` on the board's own uptime when it reports it: an emulator's clock can run behind the host's."""
+        start = self.status().get("uptime_ms")
+        if not isinstance(start, int):
+            self.wait(seconds)
+            return
+        target = start + seconds * 1000
+        while True:
+            current = self.status().get("uptime_ms")
+            if not isinstance(current, int) or current >= target or current < start:
+                return
+            self.wait(0.5)
+
     def measure(self, **values) -> None:
         self.record["steps"][-1].setdefault("measurements", {}).update(values)
 
@@ -334,12 +347,12 @@ class BenchSteps:
         from hil_devices import DeviceError, SerialTransport  # noqa: PLC0415
         from hil_ports import PortError  # noqa: PLC0415
 
-        try:
-            self.tester.ser.close()
-        except Exception:  # the port is already gone
-            pass
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
+            try:
+                self.tester.ser.close()  # the previous try still holds the exclusive lock
+            except Exception:  # the port is already gone
+                pass
             try:
                 self.tester.ser = SerialTransport(self.bench.port())
                 time.sleep(1)
@@ -583,7 +596,7 @@ class BenchSteps:
             self.drop_link()
             released_by, forces_left = "line", self.forces_on()
             if forces_left:  # a console that reports no line (the ESP32-S3 USB-Serial/JTAG): the idle time is the backstop
-                self.wait(idle + 3)
+                self.wait_board(idle + 3)
                 released_by, forces_left = "idle time", self.forces_on()
             released_ms = round(self.now() - lost_at)
             after_loss = self.outputs()
@@ -632,7 +645,7 @@ class BenchSteps:
             problems.append(f"the reset cause is {status.get('reset_cause')!r}, not watchdog")
         if not timeout * 0.9 <= measured <= timeout + 500:
             problems.append(f"the reset came {measured:.0f} ms after RUN; the watchdog timeout is {timeout} ms")
-        if status.get("state") == "running" or after:
+        if status.get("state") not in STOPPED_STATES or after:
             problems.append(f"after the reset the board is {status.get('state')!r} with outputs 0x{after:02x}")
         if problems:
             raise AssertionError("; ".join(problems))
@@ -669,8 +682,8 @@ class BenchSteps:
         problems = []
         if status.get("uptime_ms", before) >= before:
             problems.append(f"the device did not restart: its uptime went on from {before} ms to {status.get('uptime_ms')} ms")
-        if status.get("state") == "running":
-            problems.append("the board came back running: RUN needs a person's command (RT-022)")
+        if status.get("state") not in STOPPED_STATES:
+            problems.append(f"the board came back in {status.get('state')!r}, not stopped: RUN needs a person's command (RT-022)")
         if kept <= 0 or restored != kept:
             problems.append(f"RETAIN was {kept} before the power cycle and {restored} after")
         if runs <= restored:
@@ -709,7 +722,7 @@ class BenchSteps:
                 self.stop_and_clear()
             found = whole.get(outputs)
             outcomes.append({"cut": cut, "bytes_sent": sent, "of": len(program_b), "restarted": restarted, "state_after": state, "outputs": outputs, "program": found})
-            if found is None or state == "running":
+            if found is None or state not in STOPPED_STATES:
                 problems.append(f"cut {cut}: state {state!r}, outputs 0x{outputs:02x}: neither program A nor program B whole")
             if not restarted:
                 problems.append(f"cut {cut}: the device did not restart, so the power was not cut")
