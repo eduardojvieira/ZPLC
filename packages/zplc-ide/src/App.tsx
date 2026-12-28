@@ -67,12 +67,7 @@ let workbenchParts: Promise<WorkbenchParts> | null = null;
  * settings. The three come together so that the resizable group mounts with all of its panels, as it always did.
  */
 function loadWorkbench(): Promise<WorkbenchParts> {
-  workbenchParts ??= Promise.all([
-    import('./components/Toolbar'),
-    import('./components/EditorArea'),
-    import('./components/Console'),
-    loadLessonContent(),
-  ])
+  workbenchParts ??= Promise.all([import('./components/Toolbar'), import('./components/EditorArea'), import('./components/Console')])
     .then(([toolbar, editor, panels]) => ({ Toolbar: toolbar.Toolbar, EditorArea: editor.EditorArea, Console: panels.Console }))
     .catch((error: unknown) => {
       workbenchParts = null;
@@ -158,6 +153,12 @@ function App() {
 
   // A file that is not UTF-8 is said when it is opened: a save changes its encoding (RB-15).
   useEffect(startEncodingNotice, []);
+
+  // The lesson texts load after the project opens; a failure stops only the lessons, never the workbench.
+  useEffect(() => {
+    if (!isProjectOpen) return;
+    void loadLessonContent().catch(() => undefined);
+  }, [isProjectOpen]);
 
   // The workbench code is fetched when a project opens; a failure to fetch it is shown with a way to try again.
   useEffect(() => {

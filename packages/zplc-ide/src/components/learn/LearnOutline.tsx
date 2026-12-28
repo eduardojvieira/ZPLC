@@ -10,6 +10,7 @@
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, Lock, type LucideIcon } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { LESSON_INDEX, lessonHasReading } from '../../learn/lessonCatalog';
+import { LessonContentNotice } from '../LessonContentNotice';
 import { buildCourseView, type LessonState } from '../../learn/course';
 import { useLearnUi } from '../../learn/learnUi';
 import type { LessonIndex } from '../../learn/lessonPackage';
@@ -162,6 +163,7 @@ export function LearnOutline({ index = LESSON_INDEX }: { index?: LessonIndex }) 
         autoComplete="off"
         spellCheck={false}
       />
+      <LessonContentNotice />
       {filter.trim() !== '' && rows.length === 0 && (
         <p role="status" className="text-xs text-[var(--color-surface-400)]">
           {t('u3Learn.outline.filterEmpty', { query: filter.trim() })}
