@@ -58,6 +58,21 @@ describe('AIX-002 the main process checks the stage the Guide reports', () => {
     await expect(missingStore[LESSON_STAGE_CHANNEL.CLEAR]!.run({}, [])).rejects.toThrow();
   });
 
+  it('removes the stage of a lesson that closed while its report was still being checked', async () => {
+    const order: string[] = [];
+    let checked: (stages: string[]) => void = () => {};
+    const handlers = createLessonStageHandlers({
+      store: () => ({ save: async () => void order.push('save'), clear: async () => void order.push('clear') }),
+      stagesOf: () => new Promise((resolve) => (checked = resolve)),
+    });
+    const report = handlers[LESSON_STAGE_CHANNEL.REPORT]!.run({}, [{ lessonId: LESSON, stage: 'edit' }]);
+    const clear = handlers[LESSON_STAGE_CHANNEL.CLEAR]!.run({}, []);
+    await Bun.sleep(1);
+    checked(STAGES);
+    await Promise.all([report, clear]);
+    expect(order).toEqual(['save', 'clear']);
+  });
+
   it('is part of the invoke contract and names no physical operation', () => {
     expect(IPC_INVOKE_CHANNELS).toContain(LESSON_STAGE_CHANNEL.REPORT);
     expect(IPC_INVOKE_CHANNELS).toContain(LESSON_STAGE_CHANNEL.CLEAR);

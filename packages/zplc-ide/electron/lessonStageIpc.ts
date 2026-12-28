@@ -1,7 +1,7 @@
 /**
  * The handlers of the lesson stage channels (AIX-002), as entries of the table in `ipcHandlers.ts`.
  *
- * The Guide reports the lesson and stage it has open, and clears them when it closes. The main process accepts only a lesson
+ * The Guide reports the lesson and stage it has open; the window clears them when the lesson closes. The main process accepts only a lesson
  * of the generated index and one of that lesson's stage keys; anything else is refused with the fixed denial. Clearing takes
  * no argument. Pure TypeScript over the store and index reader handed in.
  */
@@ -21,6 +21,13 @@ export interface LessonStageDeps {
 }
 
 export function createLessonStageHandlers<Owner>(deps: LessonStageDeps): Record<string, IpcHandler<Owner>> {
+  // One after the other, in the order they came: a report still being checked must not write after the lesson closed.
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const job = last.then(work);
+    last = job.catch(() => undefined);
+    return job;
+  };
   return {
     [LESSON_STAGE_CHANNEL.REPORT]: {
       accepts: (args) => args.length === 1 && parseLessonStage(args[0]) !== null,
@@ -28,9 +35,11 @@ export function createLessonStageHandlers<Owner>(deps: LessonStageDeps): Record<
         const store = deps.store();
         if (!store) throw new Error(IPC_DENIED);
         const next = parseLessonStage(value)!;
-        const stages = await deps.stagesOf(next.lessonId);
-        if (!stages || !stages.includes(next.stage)) throw new Error(IPC_DENIED);
-        await store.save(next);
+        await inTurn(async () => {
+          const stages = await deps.stagesOf(next.lessonId);
+          if (!stages || !stages.includes(next.stage)) throw new Error(IPC_DENIED);
+          await store.save(next);
+        });
         return null;
       },
     },
@@ -39,7 +48,7 @@ export function createLessonStageHandlers<Owner>(deps: LessonStageDeps): Record<
       run: async () => {
         const store = deps.store();
         if (!store) throw new Error(IPC_DENIED);
-        await store.clear();
+        await inTurn(() => store.clear());
         return null;
       },
     },

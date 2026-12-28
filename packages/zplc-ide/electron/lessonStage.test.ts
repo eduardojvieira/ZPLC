@@ -80,7 +80,7 @@ describe('AIX-002 the store of the open stage in <userData>', () => {
     expect(await reading).toEqual({ status: 'ok', stage: { lessonId: LESSON, stage: 'observe' } });
   });
 
-  it('removes the file when the Guide or the lesson closes, and removing it when absent succeeds', async () => {
+  it('removes the file when the lesson closes, and removing it when absent succeeds', async () => {
     const userData = await scratch();
     const store = createLessonStageStore(userData);
     await store.save({ lessonId: LESSON, stage: 'observe' });
