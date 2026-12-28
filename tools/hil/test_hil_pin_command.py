@@ -31,7 +31,7 @@ for path in (HERE, HERE / "emulator", REPO / "tools/contract", REPO / "firmware/
 
 import generate_protocol as proto  # noqa: E402
 import zplc_boards  # noqa: E402
-from native_sim import NativeSim  # noqa: E402
+from native_sim import PROMPT, NativeSim  # noqa: E402
 from test_app_serial_answers import HALT, PUSH8, STORE8, artifact  # noqa: E402
 
 HIL_SIM = os.environ.get("ZPLC_FIRMWARE_HIL_SIM")
@@ -46,9 +46,12 @@ DO0_ON = bytes([PUSH8, 1, STORE8, 0x00, 0x10, HALT])
 
 class Firmware(NativeSim):
     def line(self, command: str) -> str:
-        """The answer without the echo, the colours and the prompt."""
-        text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", self.command(command)).replace("\r", "")
-        return "\n".join(part for part in text.split("\n") if part.strip() and part.strip() != command and not part.startswith("zplc:~$")).strip()
+        """The answer without the echo, the colours and the prompt. A prompt before the echo belongs to an earlier command."""
+        text, end = self.command(command), time.monotonic() + 5
+        while PROMPT not in text.partition(command)[2] and time.monotonic() < end:
+            text += self.read_until(PROMPT, 0.2)
+        text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", text.partition(command)[2]).replace("\r", "")
+        return "\n".join(part for part in text.split("\n") if part.strip() and not part.startswith(PROMPT)).strip()
 
     def levels(self) -> dict:
         found = json.loads(self.line("zplc pin levels --json"))
@@ -135,10 +138,9 @@ class PinCommand(Simulated):
             self.fw.line("zplc dbg force clear_all")
 
     def test_a_pin_that_does_not_follow_is_told(self) -> None:
-        self.run_program()
-        self.fw.line("emu pin 1 1")  # DO1 held high from outside: the program has it off
-        self.assertEqual(self.fw.on("image"), {"DO0"})
-        self.assertEqual(self.fw.on("level"), {"DO0", "DO1"})
+        self.fw.line("emu pin 1 1")  # DO1 held high from outside, with the program stopped: its image and its register say 0
+        self.assertEqual((self.fw.on("image"), self.fw.outputs()), (set(), 0))
+        self.assertEqual(self.fw.on("level"), {"DO1"})
         self.fw.line("emu pin 1 0")
 
     def test_a_person_can_read_it(self) -> None:
