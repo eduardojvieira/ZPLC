@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import {
   applyAllowlist,
+  boardEvidence,
   checkSentence,
   checkSurface,
   publicLessonCount,
@@ -162,6 +163,45 @@ describe('capability claims: what the public text says ZPLC can do is backed by 
     expect(real.hilBoards).toEqual([]);
     // the browser runtime ships, with a capability profile that has features that are not unavailable (IDE-025)
     expect(real.wasmAvailable).toBe(true);
+  });
+
+  it('takes a serial-hil board for no human-hil one, and its record only in a sentence that says the level', () => {
+    const root = mkdtempSync(join(tmpdir(), 'zplc-claims-'));
+    try {
+      const record = (level: string) => ({
+        schema: 'zplc.hil-record/1',
+        firmware_version: '2.1.0',
+        commit: '0'.repeat(40),
+        image_sha256: 'a'.repeat(64),
+        result: 'pass',
+        evidence: level,
+        evidence_level: level,
+        ...(level === 'serial-hil' ? { exception: { by: 'a', order: 'b', date: '2026-12-28' } } : {}),
+      });
+      const place = (file: string, text: string) => {
+        mkdirSync(dirname(join(root, file)), { recursive: true });
+        writeFileSync(join(root, file), text);
+      };
+      const board = (id: string, ref: string) => ({ board_id: id, ide_id: id, evidence_refs: [ref] });
+      place('firmware/app/boards/boards.json', JSON.stringify([board('serial', 'records/s.json'), board('person', 'records/p.json')]));
+      place('records/s.json', JSON.stringify({ ...record('serial-hil'), board_id: 'serial' }));
+      place('records/p.json', JSON.stringify({ ...record('hardware'), board_id: 'person' }));
+      const library = 'firmware/zephyr/scripts/zplc_boards.py';
+      place(library, readFileSync(new URL(`../../${library}`, import.meta.url), 'utf8'));
+      expect(boardEvidence(root)).toEqual({ hilBoards: ['person'], recordRefs: ['records/p.json'], serialRefs: ['records/s.json'] });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    const using = truth({ hilBoards: [], recordRefs: [], serialRefs: ['records/s.json'] });
+    const cited = (markdown: string) =>
+      sentencesOf(markdown).flatMap((found) =>
+        checkSentence('p.md', 1, found.sentence, registry, using, found.cites).map((one) => one.rule),
+      );
+    expect(cited('The Raspberry Pi Pico runs your program.')).toEqual(['board-capability']);
+    expect(cited('ZPLC is tested on real hardware.')).toEqual(['hardware-tested']);
+    expect(cited('The round trip took 9 ms at worst ([record](../records/s.json)).')).toEqual(['timing-figure']);
+    expect(cited('Evidence level `serial-hil`: the round trip took 9 ms at worst ([record](../records/s.json)).')).toEqual([]);
+    expect(cited('Evidence level `serial-hil`: the round trip took 9 ms at worst.')).toEqual(['timing-figure']);
   });
 
   it('holds a number that counts a thing to what the repository has, and a sentence about a release to nothing', () => {

@@ -17,6 +17,7 @@ import {
   loadAddress,
   hilTraceProblems,
   imageName,
+  manifestLevel,
   manifestName,
   parseConfig,
   parseIdentityHeader,
@@ -454,5 +455,11 @@ describe('the evidence level of a board (REL-022)', () => {
     const levels = evidenceLevels(root);
     expect(Object.keys(levels).sort()).toEqual(boards.map((entry) => entry.ide_id).sort());
     expect(new Set(Object.values(levels))).toEqual(new Set(['cross-build']));
+  });
+
+  test('a board at serial-hil goes in the manifest at cross-build: the ZPLC that reads it refuses a level it does not know', () => {
+    expect(manifestLevel('human-hil')).toBe('human-hil');
+    expect(manifestLevel('serial-hil')).toBe('cross-build');
+    expect(manifestLevel('cross-build')).toBe('cross-build');
   });
 });

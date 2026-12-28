@@ -282,7 +282,7 @@ describe('hardware support page: one table, derived from the manifest and its re
 
   it('is the only page that publishes a support level, with one vocabulary', () => {
     const levels = new Set(boards.map((board) => board.level));
-    const vocabulary = ['cross-build', 'human-hil'];
+    const vocabulary = ['cross-build', 'serial-hil', 'human-hil'];
     for (const level of levels) expect(vocabulary).toContain(level);
     const pages = [...markdownFiles(ROOT, EN), ...markdownFiles(ROOT, ES)];
     const holders: string[] = [];
@@ -290,7 +290,10 @@ describe('hardware support page: one table, derived from the manifest and its re
       const rows = text(page)
         .split('\n')
         .filter(
-          (line) => line.startsWith('|') && boards.some((board) => line.includes(board.name)) && /\b(?:cross-build|human-hil)\b/.test(line),
+          (line) =>
+            line.startsWith('|') &&
+            boards.some((board) => line.includes(board.name)) &&
+            /\b(?:cross-build|serial-hil|human-hil)\b/.test(line),
         );
       if (rows.length > 0) holders.push(page.split('/').slice(-2).join('/'));
     }
