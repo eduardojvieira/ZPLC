@@ -152,6 +152,10 @@ class PinCommand(Simulated):
         self.assertRegex(text, r"DI0\s+GP15\s+input\s+image 0\s+pin 0 \(high\)\s+pull-up")
         self.assertTrue(all(len(line) <= 100 for line in text.splitlines()), text)
 
+    def test_the_version_says_which_usb_stack_the_image_has(self) -> None:
+        """The two images of the Pico, with the old and the new USB stack, have the same options hash: this line tells them apart."""
+        self.assertRegex(self.fw.line("zplc version"), r"(?m)^USB:     (new device stack|old device stack|no device stack in this image)$")
+
     # pull
     def test_the_resistor_moves_the_input_alone(self) -> None:
         self.run_program()

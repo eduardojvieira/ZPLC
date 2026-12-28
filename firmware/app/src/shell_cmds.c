@@ -520,6 +520,13 @@ static int cmd_zplc_version(const struct shell *sh, size_t argc, char **argv) {
   /* RT-020: the image a hardware record is made on says so, so it is never taken for a shipped one */
   shell_print(sh, "Image:   HIL image, hardware watchdog on for a record run (RT-020); never shipped");
 #endif
+#ifdef CONFIG_ZPLC_HIL_PINS
+  /* the option hash covers the options of ZPLC alone, so two bench images that differ in the USB stack need this line */
+  shell_print(sh, "USB:     %s",
+              IS_ENABLED(CONFIG_USB_DEVICE_STACK_NEXT) ? "new device stack"
+              : IS_ENABLED(CONFIG_USB_DEVICE_STACK)    ? "old device stack"
+                                                       : "no device stack in this image");
+#endif
   return 0;
 }
 
