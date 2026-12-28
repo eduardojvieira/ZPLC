@@ -173,6 +173,28 @@ describe('sensor kinds (owner decision 4; VIS-014)', () => {
     expect(slots[4]!.has('lens-a') && slots[4]!.has('lens-b')).toBe(true); // a twin lens: emitter and receiver
   });
 
+  // In colour-separation it is seen from behind, on a post: its lamp was a few pixels there.
+  it('VIS-016 what glows of a colour sensor is seen from behind too: a rim round its head, lit while it detects', async () => {
+    const scene = { schemaVersion: 1 as const, name: 'colour', cameras: [] };
+    const part = {
+      id: 's',
+      part: 'sensor-colour',
+      name: 'S',
+      position: [0, 0.5, 0] as [number, number, number],
+      rotationYDeg: 0,
+      config: {},
+    };
+    const { view } = await open({ ...scene, parts: [part] });
+    for (const detect of [false, true]) {
+      const seen = view('s');
+      const pieces = partModel({ ...seen, state: { ...seen.state, detect }, signals: { detect } })!;
+      const [rim, head] = [slot(pieces, 'rim'), slot(pieces, 'head')];
+      expect(rim.role).toBe(detect ? 'lamp' : 'lampOff');
+      expect(rim.at[0]).toBeLessThan(head.at[0]); // the light goes out along +x: this is behind it
+      for (const axis of [1, 2] as const) expect(pieceExtent(rim)[axis]).toBeGreaterThan(pieceExtent(head)[axis] + 0.008);
+    }
+  });
+
   it('the reflector stands where the beam ends, and the two barrels differ in material', async () => {
     const [, retro, inductive, capacitive] = await kinds();
     const beam = slot(retro!, 'dash-0');

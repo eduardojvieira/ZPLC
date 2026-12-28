@@ -363,7 +363,8 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number, s
     }
     case 'colour': {
       // A wide head with a sloped top and two lenses, one over the other (the light it sends and the eye that reads the colour), on a
-      // slimmer housing behind it.
+      // slimmer housing behind it. It looks at the belt from beside it, so a person may have its back before them: what glows of it is
+      // a rim behind the head, wider than it, and the housing under its lid.
       const back = -0.06;
       const head: Section = [
         [-0.015, -0.036],
@@ -382,7 +383,8 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number, s
           piece('bezel', box([0.003, 0.068, 0.064], 0.0005), [-0.0015, 0, 0], lit(on)),
           piece('lens-a', rod(0.011, 0.004, 'x'), [-0.0005, 0.017, 0], 'lens'),
           piece('lens-b', rod(0.011, 0.004, 'x'), [-0.0005, -0.017, 0], 'lens'),
-          piece('lamp', box([0.052, 0.022, 0.0385], 0.001), [back, -0.001, 0], lit(on)), // the top of the housing, as of the others
+          piece('rim', box([0.008, 0.094, 0.092], 0.0015), [-0.0355, 0, 0], lit(on)),
+          piece('lamp', box([0.052, 0.034, 0.0385], 0.001), [back, -0.007, 0], lit(on)),
         ],
       };
     }
