@@ -508,6 +508,37 @@ describe('PL-11 a manipulator in its scene', () => {
     }, 60000);
   }
 
+  // It stood at x 1.7, inside the stroke. Each axis is straight, so what a piece sweeps is the box round its places at the eight corners.
+  it('three-axis-palletizing: the stack light stands out of the whole stroke of the head, and of a box that it carries', async () => {
+    const { others, stops, at, drawn } = await inScene('three-axis-palletizing');
+    const swept = new Map<string, Box>();
+    const sweep = (slot: string, box: Box) => {
+      const { min, max } = swept.get(slot) ?? box;
+      const [low, high] = [min.map((v, i) => Math.min(v, box.min[i]!)), max.map((v, i) => Math.max(v, box.max[i]!))];
+      swept.set(slot, { min: low as unknown as Vec3, max: high as unknown as Vec3 });
+    };
+    // Lower than this it is being put down. At the very end of X its edge would then stand 10 mm over the foot plate of the light.
+    const carried = 0.02;
+    for (const stop of stops)
+      for (const holding of [false, true]) {
+        const v = at(stop, { holding });
+        for (const s of drawn(v)) if (/^(stage|slide|head|gripper|grip-mark|cup|hose)/.test(s.piece.slot)) sweep(s.piece.slot, hullOf(s));
+        const [x, y, z] = v.pose.p;
+        const under = Math.max(y - v.pose.size[1] / 2, carried + 0.3);
+        const [w, d] = [BOX_BASE[0] / 2, BOX_BASE[1] / 2];
+        sweep('box', { min: [x - w, under - 0.3, z - d], max: [x + w, under, z + d] });
+      }
+    const light = others().filter((o) => o.of === 'light');
+    expect(light.length).toBeGreaterThan(10);
+    const near = [...swept].flatMap(([slot, box]) =>
+      light
+        .map((o) => ({ to: o.piece.slot, mm: Math.round(-1000 * Math.max(...o.boxes.map((b) => depth(box, b)))) }))
+        .filter(({ mm }) => mm < (slot === 'box' ? 0 : 40))
+        .map(({ to, mm }) => `${slot} ${mm} mm from ${to}`),
+    );
+    expect(near).toEqual([]);
+  }, 60000);
+
   it('three-axis-palletizing: the wires of the stack light lie on no place of the floor that the head comes down to', async () => {
     const { view, others, stops } = await inScene('three-axis-palletizing');
     const wires = others().filter((o) => o.of === 'light' && o.piece.slot.startsWith('conduit-box'));
