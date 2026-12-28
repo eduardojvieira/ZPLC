@@ -5,6 +5,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { LESSON_INDEX, lessonHasReading } from '../../learn/lessonCatalog';
+import { useLessonContentStatus } from '../../learn/useLessonContent';
+import { LessonContentNotice } from '../LessonContentNotice';
 import { buildCourseView, trackSupport } from '../../learn/course';
 import { useLearnUi } from '../../learn/learnUi';
 import { useLearnProgress } from '../../learn/progressState';
@@ -44,6 +46,7 @@ import { GuideStages } from './GuideStages';
 export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation?: WorkspaceTestPresentation }) {
   const { t } = useT();
   const { locale }: { locale: LearnLocale } = useT();
+  const contentStatus = useLessonContentStatus();
   const setActiveConsoleTab = useIDEStore((state) => state.setActiveConsoleTab);
   const projectOpenError = useIDEStore((state) => state.projectOpenError);
   const projectSession = useIDEStore((state) => state.projectSession);
@@ -72,12 +75,13 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const workspace = useLearnUi((state) => state.workspace);
   const [confirm, setConfirm] = useState<'solution' | 'reset' | null>(null);
   const [resetStatus, setResetStatus] = useState<'idle' | 'working' | 'done' | 'failed'>('idle');
+  const [startFailure, setStartFailure] = useState<{ lessonId: string; message: string } | null>(null);
   const [shownHere, setShownHere] = useState<ReadonlySet<string>>(new Set());
   // the stage open in GuideStages: another lesson starts again at its first stage
   const openStage = useLearnUi((state) => (state.stage?.lessonId === lessonId ? state.stage.index : 0));
   const lessons = learnLessonCatalog[locale];
   const lesson = lessons.find((candidate) => candidate.id === lessonId) ?? lessons[0]!;
-  const stageKey = lesson.stageKeys[Math.min(openStage, lesson.stageKeys.length - 1)] ?? lesson.stageKeys[0]!;
+  const stageKey = lesson.stageKeys[Math.min(openStage, lesson.stageKeys.length - 1)] ?? lesson.stageKeys[0] ?? '';
   useLessonStageMirror(lesson.id, stageKey);
   const lessonView = ordered.find((candidate) => candidate.id === lesson.id);
   const locked = lessonView?.state === 'locked';
@@ -165,7 +169,11 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const startNext = async (id: string) => {
     if (starting || !folderAccess) return;
     setResetStatus('idle');
-    await useLearnUi.getState().startLesson(id);
+    setStartFailure(null);
+    const opened = await useLearnUi.getState().startLesson(id);
+    if (opened) return;
+    const message = useIDEStore.getState().projectOpenError;
+    if (message) setStartFailure({ lessonId: lesson.id, message });
   };
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
   const solutionShown = progress?.lessons[lesson.id]?.solutionShown === true || shownHere.has(lesson.id);
@@ -217,6 +225,16 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     total: siblings.length,
     ...(path || !lessonView ? {} : { module: lessonView.module }),
   };
+
+  if (contentStatus !== 'ready')
+    return (
+      <section aria-labelledby="learn-title" className="flex h-full min-h-0 flex-col font-sans text-sm text-[var(--color-surface-200)]">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+          <GuideHeader title={lesson.title} position={position} />
+          <LessonContentNotice />
+        </div>
+      </section>
+    );
 
   return (
     <section aria-labelledby="learn-title" className="flex h-full min-h-0 flex-col font-sans text-sm text-[var(--color-surface-200)]">
@@ -413,6 +431,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
       </div>
 
       <GuideActionBar
+        error={startFailure?.lessonId === lesson.id ? startFailure.message : null}
         check={{
           available: checkAvailable,
           running: lessonCheck.running(lesson.id),

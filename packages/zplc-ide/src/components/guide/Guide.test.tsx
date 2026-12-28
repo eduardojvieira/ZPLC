@@ -198,6 +198,28 @@ describe('The Guide (GDE-003)', () => {
     expect(document.querySelector('[data-guide-actions]')!.contains(button)).toBe(true);
   });
 
+  it('GDE-008 a next lesson that does not start says so beside the Next button', async () => {
+    open();
+    const view = buildCourseView(LESSON_INDEX, null, { locale: 'en', unlockAll: true });
+    const path = view.paths.find((candidate) => candidate.lessons.some((item) => item.id === lesson.id))!;
+    expect(path.lessons.findIndex((item) => item.id === lesson.id)).toBeLessThan(path.lessons.length - 1);
+    passed(lesson.id);
+    dom.patchStore(useLearnUi, { startLesson: async () => false } as never);
+    dom.patchStore(useIDEStore, { projectOpenError: 'Did not open.' } as never);
+    const host = window as unknown as Record<string, unknown>;
+    host.showDirectoryPicker = () => undefined;
+    try {
+      const { user } = dom.render(<Guide />);
+      const button = document.querySelector<HTMLButtonElement>('[data-guide-next-lesson]')!;
+      await user.click(button);
+      const error = document.querySelector('[data-guide-actions] [data-guide-start-error]');
+      expect(error?.getAttribute('role')).toBe('alert');
+      expect(error?.textContent).toContain('Did not open.');
+    } finally {
+      delete host.showDirectoryPicker;
+    }
+  });
+
   it('GDE-008 the last lesson of a path offers nothing after a pass', () => {
     const view = buildCourseView(LESSON_INDEX, null, { locale: 'en', unlockAll: true });
     const path = view.paths[0]!;
