@@ -229,7 +229,7 @@ describe('a call of a function that does not exist says so and lists the nearest
             ])[0]!.message;
         };
         // `Lamps` is a variable of another program: it is not offered
-        expect(detail('Lampp := TRUE;')).toBe("Unknown identifier 'Lampp'. Nearest valid names: Lamp");
+        expect(detail('Lampp := TRUE;')).toBe("Unknown identifier 'Lampp'. Declare it in a VAR block, or in a diagram in its declarations. Nearest valid names: Lamp");
         expect(detail('Lamp := Hold.Done;')).toBe("Unknown member 'Done' on FB 'TON'. Its members: IN, Q, PT, ET");
         expect(detail('TON(IN := Lamp, PT := T#1s);')).toStartWith("'TON' is a function block, not a function: declare an instance of it");
     });

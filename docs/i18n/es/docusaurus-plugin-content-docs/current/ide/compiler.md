@@ -33,7 +33,7 @@ Un error detiene la compilación y no produce ningún artefacto. Una compilació
 La línea de comandos imprime el código al final de la línea, entre corchetes:
 
 ```text
-src/Motor.st:12:5: Unknown identifier 'Speed' [UNKNOWN_IDENTIFIER]
+src/Motor.st:12:5: Unknown identifier 'Speed'. Declare it in a VAR block, or in a diagram in its declarations [UNKNOWN_IDENTIFIER]
 ```
 
 Un programa que no cabe en la memoria del destino dice cuánto necesita, cuánto tiene el destino y qué ocupa más. Esto vale para la memoria de trabajo, la memoria retentiva y el código:

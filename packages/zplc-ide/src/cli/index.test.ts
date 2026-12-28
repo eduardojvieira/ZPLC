@@ -584,7 +584,7 @@ describe('CLI JSON boundary', () => {
       const human = output();
       expect(await main(['compile', source, '--output', artifact], human)).toBe(1);
       expect(human.lines).toEqual([]);
-      expect(human.errors).toEqual([`Error: ${source}:5:3: Unknown identifier 'nope' [UNKNOWN_IDENTIFIER]`]);
+      expect(human.errors).toEqual([`Error: ${source}:5:3: Unknown identifier 'nope'. Declare it in a VAR block, or in a diagram in its declarations [UNKNOWN_IDENTIFIER]`]);
       await expect(stat(artifact)).rejects.toThrow();
       const json = output();
       expect(await main(['compile', source, '--json'], json)).toBe(1);
@@ -596,7 +596,7 @@ describe('CLI JSON boundary', () => {
           operation: 'compile',
           outcome: 'failed',
           artifacts: [],
-          diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: "Unknown identifier 'nope'", phase: 'codegen', line: 5, column: 3 }],
+          diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: "Unknown identifier 'nope'. Declare it in a VAR block, or in a diagram in its declarations", phase: 'codegen', line: 5, column: 3 }],
         },
       });
     } finally {
@@ -708,7 +708,7 @@ describe('CLI JSON boundary', () => {
         const human = output();
         expect(await main([command, root], human)).toBe(1);
         expect(human.lines).toEqual([]);
-        expect(human.errors).toEqual(["Error: src/Main.st:5:3: Unknown identifier 'nope' [UNKNOWN_IDENTIFIER]"]);
+        expect(human.errors).toEqual(["Error: src/Main.st:5:3: Unknown identifier 'nope'. Declare it in a VAR block, or in a diagram in its declarations [UNKNOWN_IDENTIFIER]"]);
         const json = output();
         expect(await main([command, root, '--json'], json)).toBe(1);
         expect(JSON.parse(json.lines[0] ?? '{}')).toMatchObject({
@@ -718,7 +718,7 @@ describe('CLI JSON boundary', () => {
             diagnostics: [
               {
                 code: 'UNKNOWN_IDENTIFIER',
-                message: "Unknown identifier 'nope'",
+                message: "Unknown identifier 'nope'. Declare it in a VAR block, or in a diagram in its declarations",
                 phase: 'codegen',
                 line: 5,
                 column: 3,
