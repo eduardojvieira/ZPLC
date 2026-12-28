@@ -10,6 +10,8 @@ import type { SourceElementId } from '../models/sourceElements';
 import { presentAiProviderConfig, presentAiProviderStatus } from '../components/aiProviderPresentation';
 import { useLearnUi } from '../learn/learnUi';
 import { useIDEStore } from '../store/useIDEStore';
+import { useShellLayout } from '../store/useShellLayout';
+import { lessonSurface } from './shellRouting';
 
 export interface SelectedElement {
   file: string;
@@ -60,6 +62,22 @@ export const useSecondaryView = create<SecondaryViewState>((set) => ({
   choice: null,
   show: (view) => set({ choice: { view, lesson: useLearnUi.getState().workspace } }),
 }));
+
+/**
+ * The view the secondary sidebar shows: the person's choice while it is available, else the lesson of an open lesson workspace, else the
+ * Inspector.
+ */
+export function useShownSecondaryView(): { shown: SecondaryView; available: SecondaryView[] } {
+  const view = useShellLayout((state) => state.activityView);
+  const workspace = useLearnUi((state) => state.workspace);
+  const session = useIDEStore((state) => state.projectSession);
+  const assistant = useAssistantProvider((state) => state.available);
+  const choice = useSecondaryView((state) => state.choice);
+  const lesson = lessonSurface(view, workspace !== null && workspace.session === session) === 'secondary';
+  const available: SecondaryView[] = [...(lesson ? (['lesson'] as const) : []), 'inspector', ...(assistant ? (['assistant'] as const) : [])];
+  const chosen = choice && choice.lesson === workspace && available.includes(choice.view) ? choice.view : null;
+  return { shown: chosen ?? (lesson ? 'lesson' : 'inspector'), available };
+}
 
 /** The reading asked for last: an older one that ends after it says nothing. */
 let lastReading = 0;

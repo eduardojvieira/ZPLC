@@ -141,6 +141,44 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
           expect(view.container.querySelectorAll(`[id="${CSS.escape(id)}"]`).length).toBe(1);
   });
 
+  it('SU-29 a selected part says its settings are in the inspector and opens it by pointer and keyboard', async () => {
+    showScene(true);
+    usePlantEdit.getState().begin({ scene, map }, 'belt-to-sensor');
+    const part = scene.parts[0]!;
+    const { useShellLayout } = await import('../../store/useShellLayout');
+    const { useSecondaryView } = await import('../../shell/useSelection');
+    const { bindCommands } = await import('../../commands/bus');
+    dom.patchStore(useShellLayout, { secondaryVisible: false, secondaryInPrimary: false, wide: null } as never);
+    dom.patchStore(useSecondaryView, { choice: null });
+    const opened: string[] = [];
+    const unbind = bindCommands({
+      'view.showInspector': () => {
+        opened.push('view.showInspector');
+        useSecondaryView.getState().show('inspector');
+        useShellLayout.getState().setSecondaryVisible(true);
+      },
+    });
+    try {
+      const { user } = dom.render(<PlantActivityView />);
+      const openButton = () => dom.screen.queryByRole('button', { name: dom.t('command.view.showInspector') });
+      expect(openButton()).toBeNull();
+      dom.act(() => usePlantEdit.getState().editor!.select(part.id));
+      expect(dom.screen.getByText(dom.t('plantEditor.settingsInInspector', { name: part.name }))).toBeTruthy();
+      await user.click(openButton()!);
+      expect(opened).toEqual(['view.showInspector']);
+      expect(useShellLayout.getState().secondaryVisible).toBe(true);
+      expect(openButton()).toBeNull();
+      dom.act(() => useShellLayout.getState().setSecondaryVisible(false));
+      expect(openButton()).toBeTruthy();
+      openButton()!.focus();
+      await user.keyboard('{Enter}');
+      expect(opened).toEqual(['view.showInspector', 'view.showInspector']);
+      expect(useShellLayout.getState().secondaryVisible).toBe(true);
+    } finally {
+      unbind();
+    }
+  });
+
   it('PLS-005 "Add a plant" runs the command that opens the plant document', async () => {
     const { bindCommands } = await import('../../commands/bus');
     const ran: string[] = [];
