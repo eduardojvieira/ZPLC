@@ -245,17 +245,23 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
       {
         where: 'CHANGELOG.md',
         section: migration,
-        steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable'],
+        steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable', 'zplc config save'],
       },
       ...englishPages.map((section, index) => ({
         where: `English page ${index + 1}`,
         section,
-        steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable'],
+        steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable', 'zplc config save'],
       })),
       ...spanishPages.map((section, index) => ({
         where: `Spanish page ${index + 1}`,
         section,
-        steps: ['Compile el proyecto', 'Anote los valores retentivos', 'Grabe el firmware de la placa', 'zplc ntp enable'],
+        steps: [
+          'Compile el proyecto',
+          'Anote los valores retentivos',
+          'Grabe el firmware de la placa',
+          'zplc ntp enable',
+          'zplc config save',
+        ],
       })),
     ];
     for (const { where, section, steps } of sections) {

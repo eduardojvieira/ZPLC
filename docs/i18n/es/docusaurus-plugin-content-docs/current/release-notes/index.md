@@ -227,7 +227,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - En la Raspberry Pi Pico, la RP2040-Zero y la ESP32-S3, el firmware nota un hilo que desbordó su pila: las salidas pasan
   a estado seguro y la placa arranca de nuevo en STOP. Las placas STM32 detienen ese hilo antes de que escriba más allá
   del final, como en 2.0.1. Las placas con red tienen lugar para la respuesta a un nombre de host que es un alias sin
-  dirección, para la primera conexión TCP que llega y para el aprovisionamiento en la nube al arrancar.
+  dirección, y la ESP32-S3 también para la primera conexión TCP que llega y para el aprovisionamiento de Azure y AWS al
+  arrancar.
 - La ESP32-S3 tiene memoria para una sesión TLS; en 2.0.1 ninguna podía abrirse allí, y MQTT con TLS terminaba con un
   error en el primer paso. Se hicieron saludos completos en un núcleo emulado; no se hizo ninguna conexión desde una placa.
 - Una placa no crea una credencial de Azure antes de conocer la hora, y vuelve a pedir la hora; en 2.0.1 creaba una que
@@ -488,12 +489,11 @@ de la placa.
    no haya cambiado. Para perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el
    programa.
 3. Grabe el firmware de la placa de 2.1.0, desde su imagen de versión o una compilación de este árbol
-   ([Grabar el firmware](../guides/flash-firmware.md)). En una ESP32-S3 que ejecutaba una imagen anterior, el primer
-   arranque del firmware nuevo formatea su almacenamiento de ajustes: su programa guardado, los valores retentivos y las
-   claves de ajustes no se conservan, así que cargue el programa otra vez y escriba los ajustes otra vez. Después cargue la
-   compilación nueva antes de iniciar el programa, como dice el paso 2.
-4. Si la placa usa TLS verificado (MQTT, AWS o Azure), active el servidor de hora después de grabar: `zplc ntp enable`, y
-   `zplc ntp server <nombre>` en una planta sin salida a internet. Una conexión TLS verificada comprueba las fechas del
+   ([Grabar el firmware](../guides/flash-firmware.md)). Los ajustes y los certificados de una placa que ejecutaba la
+   2.0.1 se conservan. Después cargue la compilación nueva antes de iniciar el programa, como dice el paso 2.
+4. Si la placa usa TLS verificado (MQTT, AWS o Azure), active el servidor de hora después de grabar: `zplc ntp enable`,
+   también `zplc ntp server <nombre>` en una planta sin salida a internet, y después `zplc config save`, para que la placa
+   lo conserve tras un reinicio. Una conexión TLS verificada comprueba las fechas del
    certificado y una placa no crea una credencial de Azure sin la hora; `zplc ntp sync` se rechaza mientras corre un
    programa. TLS está apagado en la Nucleo-H743ZI y la Arduino Opta hasta que su generador aleatorio tenga un registro en
    la placa.

@@ -16,8 +16,8 @@ las notas de cada versión.
 
 Estas son las razones para grabar el firmware 2.1.0 en una placa que usted usa:
 
-- **Un forzado que podía quedarse puesto.** El firmware de 2.0.0 y 2.0.1 podía dejar un forzado activo después de
-  liberarlo, cuando el programa escribía otro bit del mismo byte, y guardaba el valor forzado de una variable retenida.
+- **Un forzado que podía quedarse puesto.** El firmware de 2.0.0 y 2.0.1 podía dejar encendida una salida forzada
+  después de liberarla, cuando el programa escribía otro bit del mismo byte, y guardaba el valor forzado de una variable retenida.
   En 2.1 una liberación que encuentra un ciclo ocupado se reintenta y cuenta solo cuando se completó, un forzado tras ocho
   anteriores y un Detener conserva su dueño, los bits que comparten un byte se fuerzan y se liberan juntos, se avisa una
   liberación que hace la placa y un forzado no puede caer en otro programa. Un cable no libera un forzado: la placa suelta
@@ -30,7 +30,7 @@ Estas son las razones para grabar el firmware 2.1.0 en una placa que usted usa:
   no muestra un error, y una consola cuya salida no se lee ya no retiene el ciclo ni la liberación de forzados de la placa.
 - **Un programa que corría tras una carga fallida.** Una carga cuenta como buena solo cuando la placa dice que tiene todos
   los bytes; en 2.0.1 una carga que perdía bytes podía terminar como hecha. En una placa cuyo firmware lo informa, el
-  diálogo de carga muestra el tamaño y la suma de comprobación del programa que la placa tiene. **Salida** conserva el
+  diálogo de carga muestra el tamaño y el CRC-32 del programa que la placa tiene. **Salida** conserva el
   motivo de una carga fallida. Después de una conexión nueva, **Ejecutar** inicia el programa que la placa ya tiene cuando
   es la compilación actual, sin una carga nueva; con firmware anterior a 2.1.0, cargue una vez después de cada conexión.
 - **Una línea que llega completa.** En el shell de texto, un forzado, una liberación, una escritura, un punto de
@@ -197,12 +197,11 @@ placa tiene todavía un registro de hardware aprobado. Consulte [E/S de planta](
    firmware nuevo y la primera carga de un programa compilado con 2.1 los descartan una vez cada uno, aunque el programa no
    haya cambiado. Para perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
 3. Grabe el firmware de la placa de 2.1.0, desde su imagen de versión o una compilación de este árbol
-   ([Grabar el firmware](../guides/flash-firmware.md)). En una ESP32-S3 que ejecutaba una imagen anterior, el primer
-   arranque del firmware nuevo formatea su almacenamiento de ajustes: su programa guardado, los valores retentivos y las
-   claves de ajustes no se conservan, así que cargue el programa otra vez y escriba los ajustes otra vez. Después cargue la
-   compilación nueva antes de iniciar el programa, como dice el paso 2.
-4. Si la placa usa TLS verificado (MQTT, AWS o Azure), active el servidor de hora después de grabar: `zplc ntp enable`, y
-   `zplc ntp server <nombre>` en una planta sin salida a internet. Una conexión TLS verificada comprueba las fechas del
+   ([Grabar el firmware](../guides/flash-firmware.md)). Los ajustes y los certificados de una placa que ejecutaba la
+   2.0.1 se conservan. Después cargue la compilación nueva antes de iniciar el programa, como dice el paso 2.
+4. Si la placa usa TLS verificado (MQTT, AWS o Azure), active el servidor de hora después de grabar: `zplc ntp enable`,
+   también `zplc ntp server <nombre>` en una planta sin salida a internet, y después `zplc config save`, para que la placa
+   lo conserve tras un reinicio. Una conexión TLS verificada comprueba las fechas del
    certificado y una placa no crea una credencial de Azure sin la hora; `zplc ntp sync` se rechaza mientras corre un
    programa. TLS está apagado en la Nucleo-H743ZI y la Arduino Opta hasta que su generador aleatorio tenga un registro en
    la placa.

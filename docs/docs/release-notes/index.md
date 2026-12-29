@@ -210,8 +210,8 @@ repository.
   the Nucleo-H743ZI. These are corrections of Zephyr, not measured on a board by this project.
 - On the Raspberry Pi Pico, the RP2040-Zero and the ESP32-S3, the firmware notices a thread that overran its stack: the
   outputs go safe and the board starts again in STOP. The STM32 boards stop such a thread before it writes past the end,
-  as in 2.0.1. The boards with a network have room for the answer to a host name that is an alias with no address, for
-  the first TCP connection that comes in and for the cloud provisioning at the start.
+  as in 2.0.1. The boards with a network have room for the answer to a host name that is an alias with no address, and
+  the ESP32-S3 also for the first TCP connection that comes in and for the Azure and AWS provisioning at the start.
 - The ESP32-S3 has memory for a TLS session; in 2.0.1 none could open there, and MQTT with TLS ended with an error at
   the first step. Whole handshakes were made on an emulated core; no connection was made from a board.
 - A board makes no Azure credential before it knows the time, and asks for the time again; in 2.0.1 it made one that did
@@ -449,12 +449,11 @@ A 2.0.1 project opens in 2.1 as it is: what changes is in the build, in `trace_g
    and the first deploy of a program built with 2.1 each discard them once, even with no change in the program. To lose
    them only once, flash the firmware and deploy the new build before you start the program.
 3. Flash the board firmware of 2.1.0, from its release image or a build of this tree
-   ([Flash the firmware](../guides/flash-firmware.md)). On an ESP32-S3 that ran an earlier image, the first start of the
-   new firmware formats its settings storage: its stored program, retained values and settings keys are not carried over,
-   so deploy the program again and enter the settings again. Then deploy the new build before you start the program, as
-   step 2 says.
-4. If the board uses verified TLS (MQTT, AWS or Azure), enable the time server after you flash: `zplc ntp enable`, and
-   `zplc ntp server <name>` on a plant with no way to the internet. A verified TLS connection checks the dates of the
+   ([Flash the firmware](../guides/flash-firmware.md)). The settings and the certificates of a board that ran 2.0.1
+   stay. Then deploy the new build before you start the program, as step 2 says.
+4. If the board uses verified TLS (MQTT, AWS or Azure), enable the time server after you flash: `zplc ntp enable`,
+   `zplc ntp server <name>` too on a plant with no way to the internet, and then `zplc config save`, so that the board
+   keeps it after a restart. A verified TLS connection checks the dates of the
    certificate and a board makes no Azure credential without the time; `zplc ntp sync` is refused while a program runs.
    TLS is off on the Nucleo-H743ZI and the Arduino Opta until their random generator has a board record.
 5. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, it now gets
