@@ -149,9 +149,12 @@ class SerialBenchTests(Quiet):
 
     def test_the_bootsel_pause_waits_for_the_board_that_was_written(self):
         """The Pico has no port in BOOTSEL: the pause ends when the board is there, whether it had a port before or not."""
-        for plan in (((0, [PICO]), (10, []), (30, [PICO])), ((0, []), (30, [PICO]))):
+        for plan, seen in (
+            (((0, [PICO]), (10, []), (30, [PICO])), "the port went away and came back"),
+            (((0, []), (30, [PICO])), "a port appeared where there was none"),
+        ):
             bench = self.bench(hands=("bootsel",), plan=plan)
-            bench.flash(Path("rpi_pico.uf2"))
+            self.assertEqual(bench.flash(Path("rpi_pico.uf2")), seen)
             self.assertGreaterEqual(self.time.now, 30)
             self.assertIn("rpi_pico.uf2", self.said[0])
         two = self.bench(hands=("bootsel",), plan=((0, [PICO, ("/dev/ttyACM1", *PICO[1:])]),))
@@ -300,6 +303,8 @@ class Owner:
         self.said.append(text)
         now = self.clock.ms / 1000
         if text.startswith("PAUSE power") and "power" in self.does:
+            self.plan = [(now + 4, "out"), (now + 9, "in")]
+        if text.startswith("PAUSE bootsel") and "bootsel" in self.does:
             self.plan = [(now + 4, "out"), (now + 9, "in")]
         if text.startswith("PAUSE button") and "button" in self.does:
             self.plan = [(now + 3, "press"), (now + 5, "let go")]
@@ -629,6 +634,20 @@ class PauseTests(RunCase):
         self.assertIn("nobody did it", self.result("power-cycle-retain")[1])
         self.assertNotIn("power-cycle-retain", self.record["coverage"]["done"])
         self.assertLeftSafe()
+
+    def test_the_bootsel_pause_says_that_the_port_came_back_and_not_that_an_image_was_written(self):
+        """Nobody copied anything: the Pico, which has this image from the run before, was unplugged and plugged in again."""
+        argv = ("--steps", "output-pins", "--hands", "bootsel", "--image", "rpi_pico")
+        for there, seen in ((True, "the port went away and came back"), (False, "a port appeared where there was none")):
+            with self.subTest(there=there):
+                device = PinBoard(self.clock)
+                device.there = there
+                self.assertEqual(self.bench_run(*argv, does=("bootsel",), device=device), 0)
+                step = self.steps["flash"]
+                self.assertEqual(step["result"], "pass")
+                self.assertEqual(step["detail"], f"{seen}. Nothing here sees what is copied: the handshake says which image runs")
+                self.assertNotRegex(json.dumps(step), r"(?i)writ|flashed")
+                self.assertIn("it is rpi_pico of this folder", self.result("handshake")[1])
 
     def test_the_button_of_the_board_when_its_resistor_cannot_move_it(self):
         kw = {"board": "esp32s3_devkitc", "device": None, "defects": ("di4-held",)}

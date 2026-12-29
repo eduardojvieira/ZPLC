@@ -19,7 +19,7 @@ changes the board: that the board says it runs an image of this folder.
 The level of a pin is the one that the chip reads at its own pin (`zplc pin levels` of the HIL image). "Off" is that level, not
 the image of the program. Nobody measures the pin from outside, so a record made here is never `human-hil`.
 
-What needs hands is a pause that --hands names: `power` (the cable out and in), `bootsel` (write the image on a Pico) and
+What needs hands is a pause that --hands names: `power` (the cable out and in), `bootsel` (copy the image to a Pico) and
 `button` (the button of the board). A pause that was not named, or that nobody did in time, is a step that was not run.
 
 However it ends, also with Ctrl+C, a closed terminal or an error, it stops the program, releases the forces, gives the inputs
@@ -781,7 +781,7 @@ class SerialChain(run_chain.Chain):
 
     def every_step(self) -> None:
         self.step("preflight", "The programs of the run are there", "automatic", self.preflight, "HIL-005")
-        self.step("flash", "Write the image on the board", "physical", self.write_image, "HIL-010")
+        self.step("flash", "The port goes away and comes back: a pause to copy an image", "physical", self.image_pause, "HIL-010")
         self.step("open", "Open the one port of the board", "automatic", self.open_device, "HIL-007")
         self.step("handshake", "The board runs an image of this folder", "automatic", self.handshake, "HIL-010")
         self.step("io-description", "The image's I/O description is the one of boards.json", "automatic", self.io_step, "IO-004")
@@ -802,11 +802,11 @@ class SerialChain(run_chain.Chain):
     def not_run(self, step_id: str, title: str, why: str, requirement: str | None = None) -> None:
         self.record["steps"].append({"id": step_id, "title": title, "kind": "automatic", "result": "skipped", "detail": f"not run: {why}", **({"requirement": requirement} if requirement else {})})
 
-    def write_image(self):
-        """Nothing here writes an image: with `--hands bootsel` somebody copies it to the drive of the Pico, and the port shows that they did."""
+    def image_pause(self):
+        """With `--hands bootsel` somebody copies the image to the drive of the Pico. A cable out and in looks the same."""
         images = [image for image in self.folder.images(self.board["ide_id"]) if getattr(self.run_args, "image", None) in (None, image["name"])]
-        self.bench.flash(self.folder.root / images[0]["file"] if images else None)
-        return "the board went away and came back; the next steps say which image it runs"
+        seen = self.bench.flash(self.folder.root / images[0]["file"] if images else None) or "the emulator started again"
+        return f"{seen}. Nothing here sees what is copied: the handshake says which image runs"
 
     def undone(self) -> list[str]:
         """The steps that were asked for and did not run, but for the ones that need hands and the ones that this board has nothing for."""

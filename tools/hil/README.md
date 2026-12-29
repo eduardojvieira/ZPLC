@@ -234,8 +234,9 @@ before that, `run` sends nothing that changes it. When the port was opened again
 
 **What needs hands is a pause.** `--hands` names the pauses that somebody at the board agreed to do: `power` (the cable out and in), `bootsel` (write the
 image on the Pico, by copying it to its drive) and `button` (the BOOT button of the ESP32-S3, used only if a part of the board holds its pin). Each one is printed as
-`PAUSE` and waits `--pause-s`. That it was done is measured, never asked: the port goes away and comes back. A pause that was not named, or that nobody did, is a
-step that **was not run**.
+`PAUSE` and waits `--pause-s`. Nobody is asked if it was done: the port shows that it went away and came back, and no more than that. So
+the step `flash` says nothing of an image, because a cable out and in looks the same: the handshake says which image runs. And a power cut
+counts only when the board says that its power restarted it. A pause that was not named, or that nobody did, is a step that **was not run**.
 
 | Step                                                                          | What it proves                                                                                                                        | What it cannot                                                    |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |

@@ -146,8 +146,8 @@ def exception_problems(exception) -> list[str]:
 class SerialBench:
     """A real board through its serial port, driven by a program with nobody watching. Its evidence is `serial-hil`.
 
-    `hands` names the pauses that somebody agreed to attend: "power" (take the cable out and put it back), "bootsel" (write
-    the image on a Pico) and "button" (press the button of the board). A pause that nobody agreed to, or that nobody did in
+    `hands` names the pauses that somebody agreed to attend: "power" (take the cable out and put it back), "bootsel" (copy
+    the image to a Pico) and "button" (press the button of the board). A pause that nobody agreed to, or that nobody did in
     time, raises Unsupported: the step is not run, never passed. That it was done is measured at the port, and never asked."""
 
     level = SERIAL_LEVEL
@@ -196,17 +196,20 @@ class SerialBench:
     def _back(self) -> None:
         if not self.within(lambda: len(self.ports()) == 1):
             raise PortError(f"the port of the board did not come back within {self.pause_s:.0f} s")
-        self.say("The board is back.")
+        self.say("The port is back.")
 
-    def flash(self, image: Path | None) -> None:
+    def flash(self, image: Path | None) -> str:
+        """Wait for somebody to copy `image`, and return what was seen, which is a port and never a copy."""
         if image is None or Path(image).suffix != ".uf2":
             raise Unsupported("this board has no BOOTSEL drive: `serial_bench.py flash` writes its image before the run")
         if len(self.ports()) > 1:
             self.port()  # refuses: with two boards nobody can say which one is written
         self.pause("bootsel", f"hold BOOTSEL while you connect the board, and copy {Path(image).name} to the drive that appears.")
-        if self.ports():
+        there = bool(self.ports())
+        if there:
             self._gone()
         self._back()
+        return "the port went away and came back" if there else "a port appeared where there was none"
 
     def power_cycle(self) -> None:
         self.pause("power", "unplug the USB cable of the board, count to three, and plug it back in.")
