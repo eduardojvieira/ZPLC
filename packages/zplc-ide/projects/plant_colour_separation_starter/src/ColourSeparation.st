@@ -23,12 +23,4 @@ VAR_OUTPUT
     Done      AT %Q0.6 : BOOL;
 END_VAR
 
-(* Goal: a press of the start button runs the three belts. Eight workpieces,
-   red or blue, arrive one at a time on the infeed. The blade stops each one
-   in front of the colour sensor. Wait until it lies still, then read IsRed.
-   A red one is pushed onto the side belt: extend the pusher until Extended,
-   then retract it and wait for Retracted. A blue one is released by the blade
-   and rides on to the outfeed. Hold the blade again once the workpiece has
-   gone. Light Busy while the line runs and Done after the eighth workpiece. *)
-
 END_PROGRAM

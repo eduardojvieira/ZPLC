@@ -1,6 +1,5 @@
 {
   "name": "TankSequence",
-  "description": "A tank sequence with step bits: fill, then mix, then drain, one step active at a time.",
   "version": "1.0.0",
   "variables": {
     "local": [

@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Write one block for each state and end it with a label. A block loads State, compares it with its number, adds the condition that leaves the state with AND, and jumps to its label with JMPCN when the result is FALSE; the instructions that change State come after the jump. The states are those of the Structured Text sorter. A timer takes a variable: store its condition in Gate before CAL. Write the outputs once, at the end."
+      "text": "Write one block for each state and end it with a label. A block loads State, compares it with its number, adds the condition that leaves the state with AND, and jumps to its label with JMPCN when the result is FALSE; the instructions that change State come after the jump. The states are those of the Structured Text sorter. The workpiece must have been still for 0.3 s (T#300ms): a TON on Waiting tells you that, and you read IsRed then, once, as you leave the first state. A timer takes a variable: store its condition in Gate before CAL. Write the outputs once, at the end."
     }
   ],
   "faultCases": ["The starter only latches Start and runs the infeed belt, so no workpiece is read or sorted."]

@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, siga la caja: el sensor A la ve un instante, luego la caja avanza y A se apaga.",
       "checkpoint": "Run se enciende cuando A ve la caja, sigue encendida mientras la caja viaja y se apaga cuando B la ve, y así se queda."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial nunca hace correr la cinta; active Run cuando EyeA vea la caja y bórrela cuando EyeB vea la caja.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que los dos sensores vieron la caja, que la cinta sigue detenida cuando llega una segunda caja a A mientras la primera está en B, y que ninguna caja se cayó."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Compare el instante en que A se apaga con el instante en que B se enciende: la cinta sigue corriendo entre ambos porque Run conserva su valor.",
       "checkpoint": "Ambos sensores cuentan la caja, Run está apagada al final y ninguna caja cae."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "Las aserciones comprueban la cuenta en ambos sensores y el estado final; no dicen nada sobre cuánto dura el movimiento en la vida real.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }

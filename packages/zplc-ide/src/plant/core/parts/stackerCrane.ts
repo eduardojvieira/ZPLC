@@ -380,7 +380,8 @@ export const stackerParts: readonly RuntimePartDefinition[] = [
         'axis:<Name>:x, :y and :z are positions in metres (z is signed, 0 at the centre). Faults: stuckX, stuckY, forkStuck, ' +
         'loadedStuckOff, beltStall. Known limits: one rack, on one side, one box deep; the crane starts at bay 0, level 0, fork down.',
       es:
-        'Una grúa que guarda cajas en un estante y las saca de nuevo. Los ejes siguen al mundo: X recorre el pasillo (+x local), Y es ' +
+        'Una grúa que guarda cajas en una estantería y las saca de nuevo. Los ejes siguen al mundo: X recorre el pasillo (+x local), Y ' +
+        'es ' +
         'el mástil, la horquilla se mueve a lo ancho (z local) y un pequeño eje de elevación la sube 0,06 m. La posición del componente ' +
         'es el punto del piso bajo la grúa en la bahía 0. La consigna INT bay (0 a columns) lleva X a bay x bayPitchM y la consigna ' +
         'INT level (0 a levels) lleva Y a level x levelPitchM; inPosition es TRUE cuando ambos están a menos de 5 mm y en reposo. El ' +
@@ -389,7 +390,8 @@ export const stackerParts: readonly RuntimePartDefinition[] = [
         'muelle con su superficie a 0,13 m sobre la posición del componente, terminando en la punta de la horquilla (puntos de unión ' +
         'dockIn en -z y dockOut en +z). forkLeft extiende la horquilla hacia -z y forkRight hacia +z (mantener para extender, soltar ' +
         'para centrar, ambas la mantienen); forkCentre, forkAtLeft y forkAtRight informan su posición. La superficie de la horquilla ' +
-        'es una cinta: beltRight la mueve hacia +z, beltLeft hacia -z (ambas no hacen nada). El estante está del lado +z: la columna c ' +
+        'es una cinta: beltRight la mueve hacia +z, beltLeft hacia -z (ambas no hacen nada). La estantería está del lado +z: la columna ' +
+        'c ' +
         '(1 a columns) y el nivel l (1 a levels) son un par de rieles, separados 0,24 m, cuyas partes superiores están a l x ' +
         'levelPitchM + 0,1 m sobre la posición del componente; una caja de 0,3 m de ancho (x) y 0,4 m de largo (z) descansa sobre ambos ' +
         'rieles y la horquilla de 0,16 m de ancho pasa entre ellos. Guardar: suba la horquilla cargada, extiéndala a la derecha, ' +
@@ -398,7 +400,7 @@ export const stackerParts: readonly RuntimePartDefinition[] = [
         'solo con inPosition. loaded es TRUE mientras una caja descansa en el centro de la horquilla. Hechos: stored:<Name> cuenta ' +
         'las celdas con una caja en reposo, cell:<Name>:<c>:<l> es TRUE en cada celda ocupada, blocked:<Name> cuenta las solicitudes ' +
         'rechazadas y axis:<Name>:x, :y y :z son posiciones en metros (z con signo, 0 en el centro). Fallas: stuckX, stuckY, ' +
-        'forkStuck, loadedStuckOff, beltStall. Límites conocidos: un estante, de un solo lado, una caja de fondo; la grúa inicia en ' +
+        'forkStuck, loadedStuckOff, beltStall. Límites conocidos: una estantería, de un solo lado, una caja de fondo; la grúa inicia en ' +
         'la bahía 0, nivel 0, con la horquilla abajo.',
     },
     runtime,

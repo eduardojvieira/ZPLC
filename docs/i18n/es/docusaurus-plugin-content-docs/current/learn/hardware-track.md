@@ -9,7 +9,7 @@ tags: [learn, lessons, hardware]
 
 # Modalidad de hardware
 
-Todas las lecciones, salvo `verify-my-board`, que comprueba la propia placa, se pueden aprobar en simulación, sin hardware. La modalidad de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas de aprendizaje, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
+Todas las lecciones, salvo `verify-my-board`, que comprueba la propia placa, se pueden aprobar en simulación, sin hardware. La modalidad de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas del estudiante, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
 
 ## Elija su placa
 
@@ -51,7 +51,7 @@ Si el programa ya está en marcha, la comprobación empieza a registrar de inmed
 
 ### Cómo se lee la placa, y la tolerancia de tiempo
 
-Una placa grabada con el firmware de aprendizaje guarda una traza de sus propios ciclos (`zplc dbg trace`, véanse los [comandos de la consola](../reference/shell-commands.md)). Al final de cada ciclo guarda el momento en que el ciclo leyó sus entradas, el número del ciclo desde **Ejecutar** y los bytes de las imágenes de entradas y salidas que contienen las señales de la lección, en un anillo de 2048 bytes. ZPLC lee el anillo cada 100 ms aproximadamente, no en cada ciclo, y califica una muestra por ciclo. Guardar la traza nunca cambia el programa: no escribe memoria, no fuerza un valor y no pone en marcha ni detiene nada.
+Una placa grabada con el firmware de la placa del estudiante guarda una traza de sus propios ciclos (`zplc dbg trace`, véanse los [comandos de la consola](../reference/shell-commands.md)). Al final de cada ciclo guarda el momento en que el ciclo leyó sus entradas, el número del ciclo desde **Ejecutar** y los bytes de las imágenes de entradas y salidas que contienen las señales de la lección, en un anillo de 2048 bytes. ZPLC lee el anillo cada 100 ms aproximadamente, no en cada ciclo, y califica una muestra por ciclo. Guardar la traza nunca cambia el programa: no escribe memoria, no fuerza un valor y no pone en marcha ni detiene nada.
 
 Una lección declara `timeMs`, cuánto puede alejarse una muestra, hacia uno u otro lado, del tiempo que nombra una aserción. Con la traza del dispositivo debe ser al menos un ciclo de la tarea más lenta del proyecto inicial más un margen de fluctuación supuesto de 10 ms: una salida cambia hasta un ciclo después de su entrada, y el margen cubre la resolución de 1 ms de las marcas de tiempo, el tick del núcleo que libera un ciclo y el tiempo que tarda un ciclo antes de escribir sus salidas. Todas las lecciones de hardware ejecutan una tarea de 10 ms, así que cada una declara 20 ms, y ZPLC rechaza una lección que declare menos.
 

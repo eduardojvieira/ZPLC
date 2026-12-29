@@ -1,6 +1,5 @@
 {
   "name": "CountedQueue",
-  "description": "Load three boxes, unload three boxes, then light Done.",
   "version": "1.0.0",
   "variables": {
     "local": [

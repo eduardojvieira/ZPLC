@@ -32,12 +32,4 @@ VAR_OUTPUT
     Done     AT %Q1.2 : BOOL;
 END_VAR
 
-(* Goal: a press of the start button runs the infeed and puts four boxes on
-   it, one at a time. The blade stops each box where the clamp can reach it.
-   For every box: lower the clamp, close it and wait for Gripped, lift, carry
-   the box over the outfeed, lower, open the clamp and let the box settle,
-   lift, and return. Keep the outfeed belt stopped while a box is put down on
-   it and run it afterwards. Light Busy while the transfer runs and Done when
-   four boxes have passed EyeOut. *)
-
 END_PROGRAM

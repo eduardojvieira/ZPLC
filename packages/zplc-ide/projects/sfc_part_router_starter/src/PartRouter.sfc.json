@@ -1,6 +1,5 @@
 {
   "name": "PartRouter",
-  "description": "A part router: one of two branches is chosen by the transitions that leave IDLE.",
   "version": "1.0.0",
   "variables": {
     "local": [],

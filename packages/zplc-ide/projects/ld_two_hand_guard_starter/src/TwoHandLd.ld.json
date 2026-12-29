@@ -1,6 +1,5 @@
 {
   "name": "TwoHandLd",
-  "description": "Two-hand guard: the press is enabled only with both hands on the buttons and the guard closed.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -49,7 +48,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Press enable. Goal: both hands on the buttons and the guard closed.",
+      "comment": "Press enable.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -175,7 +174,7 @@
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "One-hand warning. Goal: ON while exactly one hand is on a button.",
+      "comment": "One-hand warning.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

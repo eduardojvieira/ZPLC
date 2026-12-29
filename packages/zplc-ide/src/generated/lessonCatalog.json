@@ -311,7 +311,7 @@
     },
     {
       "id": "ld-what-is-a-plc",
-      "version": 7,
+      "version": 8,
       "order": 5,
       "module": 1,
       "level": "foundation",
@@ -1935,7 +1935,7 @@
     },
     {
       "id": "ld-compare-math",
-      "version": 9,
+      "version": 11,
       "order": 20,
       "module": 4,
       "level": "intermediate",
@@ -2664,7 +2664,7 @@
     },
     {
       "id": "st-structures",
-      "version": 3,
+      "version": 4,
       "order": 25,
       "module": 7,
       "level": "intermediate",
@@ -3084,7 +3084,7 @@
     },
     {
       "id": "mqtt-publish-subscribe",
-      "version": 10,
+      "version": 11,
       "order": 28,
       "module": 10,
       "level": "advanced",
@@ -3165,7 +3165,7 @@
     },
     {
       "id": "st-strings",
-      "version": 7,
+      "version": 8,
       "order": 29,
       "module": 10,
       "level": "advanced",
@@ -3244,7 +3244,7 @@
     },
     {
       "id": "ld-analog-scaling",
-      "version": 11,
+      "version": 12,
       "order": 30,
       "module": 4,
       "level": "intermediate",
@@ -4062,7 +4062,7 @@
     },
     {
       "id": "motor-start-stop-safe",
-      "version": 9,
+      "version": 10,
       "order": 41,
       "module": 2,
       "level": "foundation",
@@ -4499,7 +4499,7 @@
     },
     {
       "id": "tank-level-fault-reset-ladder",
-      "version": 14,
+      "version": 15,
       "order": 44,
       "module": 6,
       "level": "intermediate",
@@ -8050,7 +8050,7 @@
     },
     {
       "id": "plant-belt-to-sensor",
-      "version": 16,
+      "version": 17,
       "order": 121,
       "module": 12,
       "level": "advanced",
@@ -8155,7 +8155,7 @@
     },
     {
       "id": "plant-latch-two-sensors",
-      "version": 9,
+      "version": 10,
       "order": 122,
       "module": 12,
       "level": "advanced",
@@ -8255,7 +8255,7 @@
     },
     {
       "id": "plant-counted-queue",
-      "version": 11,
+      "version": 12,
       "order": 123,
       "module": 12,
       "level": "advanced",
@@ -8371,7 +8371,7 @@
     },
     {
       "id": "plant-timed-tank",
-      "version": 14,
+      "version": 15,
       "order": 131,
       "module": 13,
       "level": "advanced",
@@ -8501,7 +8501,7 @@
     },
     {
       "id": "plant-tank-level-scaling",
-      "version": 8,
+      "version": 9,
       "order": 132,
       "module": 13,
       "level": "advanced",
@@ -8664,7 +8664,7 @@
     },
     {
       "id": "plant-tank-pid",
-      "version": 9,
+      "version": 10,
       "order": 133,
       "module": 13,
       "level": "advanced",
@@ -8826,7 +8826,7 @@
     },
     {
       "id": "plant-tank-pid-fbd",
-      "version": 6,
+      "version": 7,
       "order": 134,
       "module": 13,
       "level": "advanced",
@@ -8988,7 +8988,7 @@
     },
     {
       "id": "plant-buffer-release",
-      "version": 12,
+      "version": 13,
       "order": 141,
       "module": 14,
       "level": "advanced",
@@ -9129,7 +9129,7 @@
     },
     {
       "id": "plant-merge-lines",
-      "version": 13,
+      "version": 14,
       "order": 142,
       "module": 14,
       "level": "advanced",
@@ -9275,7 +9275,7 @@
     },
     {
       "id": "plant-belt-transfer",
-      "version": 10,
+      "version": 11,
       "order": 151,
       "module": 15,
       "level": "advanced",
@@ -9455,7 +9455,7 @@
     },
     {
       "id": "plant-assembler",
-      "version": 14,
+      "version": 16,
       "order": 152,
       "module": 15,
       "level": "advanced",
@@ -9651,7 +9651,7 @@
     },
     {
       "id": "plant-assembler-numeric",
-      "version": 13,
+      "version": 14,
       "order": 153,
       "module": 15,
       "level": "advanced",
@@ -9854,7 +9854,7 @@
     },
     {
       "id": "plant-layer-palletizer",
-      "version": 13,
+      "version": 14,
       "order": 154,
       "module": 15,
       "level": "advanced",
@@ -10040,7 +10040,7 @@
     },
     {
       "id": "plant-xyz-palletizing",
-      "version": 16,
+      "version": 17,
       "order": 155,
       "module": 15,
       "level": "advanced",
@@ -10242,7 +10242,7 @@
     },
     {
       "id": "plant-colour-separation",
-      "version": 14,
+      "version": 15,
       "order": 161,
       "module": 16,
       "level": "advanced",
@@ -10387,7 +10387,7 @@
     },
     {
       "id": "plant-colour-separation-il",
-      "version": 15,
+      "version": 17,
       "order": 162,
       "module": 16,
       "level": "advanced",
@@ -10533,7 +10533,7 @@
     },
     {
       "id": "plant-weight-sorting",
-      "version": 11,
+      "version": 12,
       "order": 163,
       "module": 16,
       "level": "advanced",
@@ -10681,7 +10681,7 @@
     },
     {
       "id": "plant-height-chain",
-      "version": 11,
+      "version": 12,
       "order": 164,
       "module": 16,
       "level": "advanced",
@@ -10851,7 +10851,7 @@
     },
     {
       "id": "plant-height-turntable",
-      "version": 12,
+      "version": 13,
       "order": 165,
       "module": 16,
       "level": "advanced",
@@ -11033,7 +11033,7 @@
     },
     {
       "id": "plant-vision-sorting",
-      "version": 9,
+      "version": 10,
       "order": 166,
       "module": 16,
       "level": "advanced",
@@ -11165,7 +11165,7 @@
     },
     {
       "id": "plant-three-level-lifts",
-      "version": 10,
+      "version": 11,
       "order": 171,
       "module": 17,
       "level": "advanced",
@@ -11350,7 +11350,7 @@
     },
     {
       "id": "plant-lift-stacking",
-      "version": 8,
+      "version": 9,
       "order": 172,
       "module": 17,
       "level": "advanced",
@@ -11510,7 +11510,7 @@
     },
     {
       "id": "plant-warehouse",
-      "version": 11,
+      "version": 13,
       "order": 173,
       "module": 17,
       "level": "advanced",
@@ -11709,7 +11709,7 @@
     },
     {
       "id": "plant-production-line",
-      "version": 11,
+      "version": 12,
       "order": 174,
       "module": 17,
       "level": "advanced",
@@ -11885,7 +11885,7 @@
     },
     {
       "id": "plant-estop-interlocks",
-      "version": 13,
+      "version": 14,
       "order": 181,
       "module": 18,
       "level": "advanced",
@@ -12071,7 +12071,7 @@
     },
     {
       "id": "plant-manual-auto",
-      "version": 13,
+      "version": 14,
       "order": 182,
       "module": 18,
       "level": "advanced",
@@ -12292,7 +12292,7 @@
     },
     {
       "id": "plant-fault-actions",
-      "version": 14,
+      "version": 15,
       "order": 183,
       "module": 18,
       "level": "advanced",
@@ -12462,7 +12462,7 @@
     },
     {
       "id": "plant-build-belt-scene",
-      "version": 15,
+      "version": 17,
       "order": 191,
       "module": 19,
       "level": "advanced",
@@ -12568,7 +12568,7 @@
     },
     {
       "id": "plant-change-scene",
-      "version": 8,
+      "version": 9,
       "order": 192,
       "module": 19,
       "level": "advanced",
@@ -12714,7 +12714,7 @@
     },
     {
       "id": "plant-belt-to-sensor-ladder",
-      "version": 10,
+      "version": 11,
       "order": 1121,
       "module": 12,
       "level": "advanced",
@@ -12919,7 +12919,7 @@
     },
     {
       "id": "plant-counted-queue-ladder",
-      "version": 11,
+      "version": 12,
       "order": 1123,
       "module": 12,
       "level": "advanced",
@@ -13035,7 +13035,7 @@
     },
     {
       "id": "plant-timed-tank-ladder",
-      "version": 11,
+      "version": 13,
       "order": 1131,
       "module": 13,
       "level": "advanced",
@@ -13052,7 +13052,7 @@
         "hardware": {
           "reason": {
             "en": "The tank, the valves and the emergency stop that the contacts and coils of this timed cycle read and drive are simulated; a learner board has no tank to fill, so the three TON blocks would time nothing.",
-            "es": "El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres bloques TON no medirían nada."
+            "es": "El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres temporizadores TON no medirían nada."
           },
           "instead": {
             "en": "Complete it in Simulation, where the tank, its valves and the emergency stop are part of the scenario.",
@@ -13150,7 +13150,7 @@
         },
         "es": {
           "title": "Llenar y vaciar con temporizadores en diagrama de escalera",
-          "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y un paro de emergencia.",
+          "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con temporizadores TON en peldaños, un arranque de panel y un paro de emergencia.",
           "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. No dice nada sobre un tanque, una válvula o un sensor reales, sus tiempos ni su seguridad.",
           "objectives": [
             "Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.",
@@ -13165,7 +13165,7 @@
     },
     {
       "id": "plant-tank-level-scaling-ladder",
-      "version": 8,
+      "version": 10,
       "order": 1132,
       "module": 13,
       "level": "advanced",
@@ -13328,7 +13328,7 @@
     },
     {
       "id": "plant-merge-lines-ladder",
-      "version": 11,
+      "version": 12,
       "order": 1142,
       "module": 14,
       "level": "advanced",
@@ -13474,7 +13474,7 @@
     },
     {
       "id": "plant-belt-transfer-ladder",
-      "version": 11,
+      "version": 13,
       "order": 1151,
       "module": 15,
       "level": "advanced",
@@ -13654,7 +13654,7 @@
     },
     {
       "id": "plant-colour-separation-ladder",
-      "version": 16,
+      "version": 18,
       "order": 1161,
       "module": 16,
       "level": "advanced",
@@ -13799,7 +13799,7 @@
     },
     {
       "id": "plant-weight-sorting-ladder",
-      "version": 11,
+      "version": 13,
       "order": 1163,
       "module": 16,
       "level": "advanced",
@@ -13947,7 +13947,7 @@
     },
     {
       "id": "plant-height-chain-ladder",
-      "version": 12,
+      "version": 13,
       "order": 1164,
       "module": 16,
       "level": "advanced",
@@ -14117,7 +14117,7 @@
     },
     {
       "id": "plant-estop-interlocks-ladder",
-      "version": 13,
+      "version": 14,
       "order": 1181,
       "module": 18,
       "level": "advanced",
@@ -14303,7 +14303,7 @@
     },
     {
       "id": "plant-manual-auto-ladder",
-      "version": 13,
+      "version": 15,
       "order": 1182,
       "module": 18,
       "level": "advanced",
@@ -14524,7 +14524,7 @@
     },
     {
       "id": "plant-build-belt-scene-ladder",
-      "version": 14,
+      "version": 16,
       "order": 1191,
       "module": 19,
       "level": "advanced",
@@ -14630,7 +14630,7 @@
     },
     {
       "id": "plant-change-scene-ladder",
-      "version": 8,
+      "version": 9,
       "order": 1192,
       "module": 19,
       "level": "advanced",
@@ -14799,7 +14799,7 @@
           },
           "instead": {
             "en": "Choose a lesson that lists Simulation among its tracks.",
-            "es": "Elija una lección que incluya Simulación entre sus rutas."
+            "es": "Elija una lección que incluya Simulación entre sus modalidades."
           }
         }
       },

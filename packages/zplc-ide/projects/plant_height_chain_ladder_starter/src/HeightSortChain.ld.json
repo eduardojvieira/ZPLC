@@ -1,6 +1,5 @@
 {
   "name": "HeightSortChain",
-  "description": "Height sorting on a chain transfer: short boxes go straight on, medium ones right, tall ones left, nine boxes.",
   "version": "1.0.0",
   "variables": {
     "local": [

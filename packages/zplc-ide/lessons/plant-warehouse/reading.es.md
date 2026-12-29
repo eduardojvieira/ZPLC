@@ -69,7 +69,7 @@ caption: La solicitud de la columna 3 espera a que el transelevador atienda la c
 
 ## Un trabajo es una cadena de pasos
 
-Almacenar una caja no es una sola acción. El transelevador toma la caja con la horquilla, se desplaza, desliza la horquilla dentro de la celda, la baja y vuelve. Cada movimiento tarda, y el siguiente no debe empezar antes de que la máquina diga que el anterior terminó. Un diagrama de funciones secuenciales dibuja bien esto: un paso por cada movimiento, y una transición que espera el sensor que lo informa. El diagrama sigue a la máquina, sea rápida o lenta.
+Almacenar una caja no es una sola acción. El transelevador toma la caja con la horquilla, se desplaza, desliza la horquilla dentro de la celda, la baja y vuelve. Cada movimiento tarda, y el siguiente no debe empezar antes de que la máquina diga que el anterior terminó. Un diagrama funcional secuencial dibuja bien esto: un paso por cada movimiento, y una transición que espera el sensor que lo informa. El diagrama sigue a la máquina, sea rápida o lenta.
 
 El paso activo es también la memoria del trabajo. Mientras un paso a mitad de la cadena está activo, el programa sabe que hay un trabajo en curso, aunque el pulsador que lo inició se soltó hace mucho. Ninguna variable extra dice "hay un trabajo en marcha". Cuando el trabajo termina, el diagrama vuelve a su paso de espera.
 

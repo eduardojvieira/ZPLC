@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y un paro de emergencia.
+Ejecute un ciclo de llenado, retención y vaciado de un tanque con temporizadores TON en peldaños, un arranque de panel y un paro de emergencia.
 
 ## Datos
 
@@ -33,11 +33,11 @@ Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON e
 ## Etapas
 
 1. **Objetivo**
-2. **Predecir**
-3. **Editar**
-4. **Ejecutar**
-5. **Observar**
-6. **Reflexionar**
+2. **Prediga**
+3. **Edite**
+4. **Ejecute**
+5. **Observe**
+6. **Reflexione**
 
 ## Qué cubre la evidencia
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora.
 
 ## En una placa
 
-El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres bloques TON no medirían nada. Complétela en Simulación, donde el tanque, sus válvulas y el paro de emergencia forman parte del escenario.
+El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres temporizadores TON no medirían nada. Complétela en Simulación, donde el tanque, sus válvulas y el paro de emergencia forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-timed-tank-ladder <<< */}
 

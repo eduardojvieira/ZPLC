@@ -1,6 +1,5 @@
 {
   "name": "BufferRelease",
-  "description": "A holding station: load five boxes, hold them at a blade, release one per button press.",
   "version": "1.0.0",
   "variables": {
     "local": [],

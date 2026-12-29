@@ -1,6 +1,5 @@
 {
   "name": "CarParkLd",
-  "description": "A car park of three spaces: a counter that counts up and down shows when it is full and when it is empty.",
   "version": "1.0.0",
   "variables": {
     "local": [

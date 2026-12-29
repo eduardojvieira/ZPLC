@@ -29,10 +29,10 @@ function renderGroup(activeViewId: string) {
   const onSelect = mock(() => undefined);
   const onClose = mock(() => undefined);
   const views = [SETTINGS_VIEW_ID, CONFIG_ID, PLANT_VIEW_ID, PREFERENCES_VIEW_ID, REVIEW_VIEW_ID, FILE.id];
-  const rendered = dom.render(
+  const element = (active: string) => (
     <EditorGroup
       views={views}
-      activeViewId={activeViewId}
+      activeViewId={active}
       files={new Map([[FILE.id, FILE]])}
       panelId="editor-panel-first"
       focused
@@ -50,9 +50,10 @@ function renderGroup(activeViewId: string) {
       maximised={false}
       canMove
       plantHost={document.createElement('div')}
-    />,
+    />
   );
-  return { ...rendered, onSelect, onClose };
+  const rendered = dom.render(element(activeViewId));
+  return { ...rendered, onSelect, onClose, rerenderGroup: (active: string) => rendered.rerender(element(active)) };
 }
 
 function tabParts(viewId: string) {
@@ -114,6 +115,24 @@ describe('UXF-4 editor tab strip consistency', () => {
 
     await user.click(configTab.closeButton);
     expect(onClose).toHaveBeenCalledWith(CONFIG_ID);
+  });
+});
+
+describe('the active tab of the editor strip (SU-33)', () => {
+  it('scrolls into the strip when another view becomes active', () => {
+    const calls: Array<{ id: string; options: unknown }> = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+      calls.push({ id: this.id, options });
+    };
+    try {
+      const view = renderGroup(PREFERENCES_VIEW_ID);
+      calls.length = 0;
+      view.rerenderGroup(FILE.id);
+      expect(calls).toContainEqual({ id: `editor-tab-${FILE.id}`, options: { block: 'nearest', inline: 'nearest' } });
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 });
 

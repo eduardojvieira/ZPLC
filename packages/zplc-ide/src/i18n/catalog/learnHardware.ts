@@ -95,7 +95,7 @@ export const learnHardwareEs: Record<keyof typeof learnHardwareEn, string> = {
     'Primero cargue el programa de la lección en su placa y póngalo en marcha desde la barra de herramientas.',
   'learn.hardware.check.block.no-build': 'Primero compile el programa de la lección.',
   'learn.hardware.check.block.board-unreported':
-    'La placa conectada no indica qué placa es. Grabe el firmware de aprendizaje que se muestra en esta página.',
+    'La placa conectada no indica qué placa es. Grabe el firmware de la placa del estudiante que se muestra en esta página.',
   'learn.hardware.check.block.wrong-board': 'La placa conectada es la {reported}, no la {board} que usted eligió.',
   'learn.hardware.check.missing': 'La compilación no tiene {signals}. Compile el programa de la lección y cárguelo de nuevo.',
   'learn.hardware.check.step': 'Paso {number} de {total}: {action}',

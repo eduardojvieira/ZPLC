@@ -1,6 +1,5 @@
 {
   "name": "MotorPlant",
-  "description": "Hold the motor command with an RS bistable that the Stop button or an open guard resets; Running needs the plant to report AtSpeed.",
   "version": "1.0.0",
   "variables": {
     "local": [],

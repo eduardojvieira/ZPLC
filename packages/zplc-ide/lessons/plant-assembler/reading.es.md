@@ -52,7 +52,7 @@ Observe cómo se gobierna `Pick1` en esta escena: cuatro salidas de dirección (
 
 ## Un paso por movimiento y una rama según una cuenta
 
-Una unidad de manipulación con dos ejes nunca debe cruzar de una cinta a otra mientras está abajo: en una máquina real golpearía las piezas y los topes. Esta escena no modela esa colisión, así que solo el orden de sus pasos mantiene el brazo arriba. En un diagrama de funciones secuenciales, la forma más clara de imponer ese orden es dar a cada movimiento su propio paso y hacer que su transición espere el final de carrera al término de ese movimiento.
+Una unidad de manipulación con dos ejes nunca debe cruzar de una cinta a otra mientras está abajo: en una máquina real golpearía las piezas y los topes. Esta escena no modela esa colisión, así que solo el orden de sus pasos mantiene el brazo arriba. En un diagrama funcional secuencial, la forma más clara de imponer ese orden es dar a cada movimiento su propio paso y hacer que su transición espere el final de carrera al término de ese movimiento.
 
 - **Un movimiento por paso:** un movimiento vertical avanza hasta que `YAtMin` o `YAtMax` está en TRUE; un movimiento horizontal se ejecuta solo cuando el eje vertical está arriba y espera `XAtMin` o `XAtMax`.
 - **Cada paso escribe todas las salidas:** una acción `N` se ejecuta mientras su paso está activo, y las salidas conservan su último valor cuando el paso termina. Escribir todas las salidas en la acción `N` de cada paso garantiza que ninguna orden de dirección, válvula de vacío o pulso de emisor quede activada por descuido.

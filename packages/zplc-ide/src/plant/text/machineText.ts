@@ -434,11 +434,11 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
   'stacker-crane': {
     plant: t(
       'The crane of an automated warehouse: it runs along an aisle, stores boxes in the cells of a rack and takes them out.',
-      'La grúa de un almacén automático: recorre un pasillo, guarda cajas en las celdas de un estante y las retira.',
+      'La grúa de un almacén automático: recorre un pasillo, guarda cajas en las celdas de una estantería y las retira.',
     ),
     signals: {
-      bay: t('The rack column to travel to (0 is the dock).', 'La columna del estante a la que debe ir (0 es el muelle).'),
-      level: t('The rack level to travel to (0 is the dock).', 'El nivel del estante al que debe ir (0 es el muelle).'),
+      bay: t('The rack column to travel to (0 is the dock).', 'La columna de la estantería a la que debe ir (0 es el muelle).'),
+      level: t('The rack level to travel to (0 is the dock).', 'El nivel de la estantería al que debe ir (0 es el muelle).'),
       inPosition: t(
         'TRUE when the crane stands still at the column and level asked for.',
         'TRUE cuando la grúa está quieta en la columna y el nivel pedidos.',
@@ -467,11 +467,11 @@ export const PART_TEXT: Readonly<Record<string, PartText>> = {
       ),
       beltRight: t(
         'TRUE runs the belt on the fork towards the rack side.',
-        'TRUE hace avanzar la cinta de la horquilla hacia el lado del estante.',
+        'TRUE hace avanzar la cinta de la horquilla hacia el lado de la estantería.',
       ),
       beltLeft: t(
         'TRUE runs the belt on the fork away from the rack side.',
-        'TRUE hace avanzar la cinta de la horquilla hacia el lado opuesto al estante.',
+        'TRUE hace avanzar la cinta de la horquilla hacia el lado opuesto a la estantería.',
       ),
       loaded: t('TRUE while a box rests on the fork.', 'TRUE mientras una caja reposa en la horquilla.'),
     },

@@ -5,6 +5,8 @@ const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { Sidebar } = await import('./Sidebar');
+const { LESSON_INDEX } = await import('../generated/lessonIndex');
+const { useLearnUi } = await import('../learn/learnUi');
 
 const file = (id: string, name: string) => ({ id, name, type: 'file' as const, path: `src/${name}`, language: 'ST' as const });
 const tree = (expanded: boolean) => ({
@@ -70,6 +72,20 @@ describe('Explorer (UX-012, IDE-004) in a DOM', () => {
     expect(toolbar.className).toContain('min-h-10');
     // it breaks after an underscore, between the words of the name, before it breaks inside a word
     expect(name.innerHTML).toBe('ld_<wbr>alarm_<wbr>latch_<wbr>starter');
+  });
+
+  it('WS-05 shows the title of the lesson while its starter project is open', () => {
+    const lesson = LESSON_INDEX.lessons.find((entry) => entry.id === 'plant-belt-to-sensor-ladder')!;
+    for (const locale of ['en', 'es'] as const) {
+      prepare();
+      dom.patchStore(useIDEStore, { projectName: 'plant_belt_to_sensor_ladder_starter', projectSession: 7 } as never);
+      dom.patchStore(useLearnUi, { workspace: { lessonId: lesson.id, session: 7 } });
+      const view = dom.render(<Sidebar />, { locale });
+      const toolbar = dom.screen.getByRole('toolbar', { name: dom.tFor(locale)('explorer.actions') });
+      expect(toolbar.textContent).toContain(lesson.text[locale].title);
+      expect(toolbar.textContent).not.toContain('plant_belt_to_sensor_ladder_starter');
+      view.unmount();
+    }
   });
 
   it('a click on a file opens it and a click on a folder toggles it', async () => {

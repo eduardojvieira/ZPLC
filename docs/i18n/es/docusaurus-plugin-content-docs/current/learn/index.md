@@ -9,19 +9,19 @@ tags: [learn, lessons, examples]
 
 # Aprender
 
-Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones menos una, que comprueba una placa, se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa de aprendizaje compatible, una [modalidad de hardware](./hardware-track.md) opcional repite 34 de las lecciones en ella.
+Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones menos una, que comprueba una placa, se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa del estudiante compatible, una [modalidad de hardware](./hardware-track.md) opcional repite 34 de las lecciones en ella.
 
 ## Qué es el curso
 
-|           |                                                                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lecciones | 113, en 20 módulos (del 0 al 19), unas 53 horas en total; 14 de ellas en dos lenguajes (texto estructurado o escalera)                                                |
-| Niveles   | Fundamentos 32, intermedio 39 y avanzado 42                                                                                                                           |
-| Lenguajes | Texto estructurado, diagrama de escalera, diagrama de bloques de función, diagrama funcional secuencial y lista de instrucciones, cada uno presentado por una lección |
-| Rutas     | Simulación, que ofrecen 112 de ellas, y Hardware, que ofrecen 34 de ellas                                                                                             |
-| Práctica  | Cada lección tiene al menos seis etapas, dos niveles de pista, una solución de referencia a petición y un escenario que califica su programa                          |
+|             |                                                                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lecciones   | 113, en 20 módulos (del 0 al 19), unas 53 horas en total; 14 de ellas en dos lenguajes (texto estructurado o escalera)                                                |
+| Niveles     | Fundamentos 32, intermedio 39 y avanzado 42                                                                                                                           |
+| Lenguajes   | Texto estructurado, diagrama de escalera, diagrama de bloques de función, diagrama funcional secuencial y lista de instrucciones, cada uno presentado por una lección |
+| Modalidades | Simulación, que ofrecen 112 de ellas, y Hardware, que ofrecen 34 de ellas                                                                                             |
+| Práctica    | Cada lección tiene al menos seis etapas, dos niveles de pista, una solución de referencia a solicitud y un escenario que califica su programa                         |
 
-El [esquema del curso](./course-outline.md) enumera cada módulo y cada lección con sus lenguajes, rutas y duración. Los [módulos del curso](./modules/index.md) y las [plantas de las lecciones](./plants.md) describen las máquinas simuladas.
+El [esquema del curso](./course-outline.md) enumera cada módulo y cada lección con sus lenguajes, modalidades y duración. Los [módulos del curso](./modules/index.md) y las [plantas de las lecciones](./plants.md) describen las máquinas simuladas.
 
 ## Empiece desde cero: la ruta de escalera
 
@@ -49,7 +49,7 @@ En el curso completo esa lección espera su cadena de requisitos en el [índice 
 2. Elija **Comenzar el curso**. Se abre la página de lectura de la primera lección; elija **Practicar**. ZPLC crea el espacio de trabajo de la primera lección en su propia carpeta y lo abre. No hay carpeta que elegir ni paso de copia. La guía de la lección, en la barra lateral secundaria, sigue junto al editor, también cuando pasa a la vista de Proyecto, y la actividad **Aprender** de la barra de actividades muestra el índice del curso cuando no hay ninguna lección abierta.
 3. Recorra las etapas de la lección: Objetivo, Prediga, Edite, Ejecute, Observe y Reflexione. Edite el espacio de trabajo, guárdelo y pulse **Comprobar**. ZPLC ejecuta su programa guardado con el escenario de la lección y dice en la guía si aprueba la lección y, cuando no la aprueba, qué falló: el tiempo, el valor que esperaba la lección y el valor que había. También publica la ejecución en la pestaña **Resultados de las pruebas** (**Detalles** → **Evidencia de escenarios (resultado de prueba registrado)**) sin salir de la Guía. La lección está completa cuando todas las aserciones pasaron.
 
-Cada lección ofrece dos niveles de pista, y ZPLC registra cada nivel que usted abre. La solución de referencia solo se abre a petición, y su progreso registra que la vio. Un docente puede ocultar las soluciones: véase [Docentes](./educators.md). Una lección permanece bloqueada hasta aprobar las que requiere; para tomarlas en cualquier orden, active **Desbloquear todas las lecciones** en el inicio. La descripción completa de lo que Aprender hace y conserva está en [Banco de trabajo de ZPLC](../ide/features.md#learn), y el [glosario del curso](./glossary.md) fija los términos en inglés y en español.
+Cada lección ofrece dos niveles de pista, y ZPLC registra cada nivel que usted abre. La solución de referencia solo se abre a solicitud, y su progreso registra que la vio. Un docente puede ocultar las soluciones: véase [Docentes](./educators.md). Una lección permanece bloqueada hasta aprobar las que requiere; para tomarlas en cualquier orden, active **Desbloquear todas las lecciones** en el inicio. La descripción completa de lo que Aprender hace y conserva está en [Banco de trabajo de ZPLC](../ide/features.md#learn), y el [glosario del curso](./glossary.md) fija los términos en inglés y en español.
 
 ## Su primer parpadeo, sin hardware
 
@@ -79,4 +79,4 @@ Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host d
 
 ## Lo que el curso no muestra
 
-Las lecciones y los ejemplos son ejercicios de host y de simulación: no muestran cómo se comporta un programa en una placa física. Cada lección enumera las rutas que admite y, para una ruta que no admite, dice por qué y qué hacer en su lugar. En la modalidad de hardware, una lección muestra el cableado de su placa y una comprobación en la placa que usted inicia; todavía no se ha registrado ninguna ejecución en una placa física. Véase la [modalidad de hardware](./hardware-track.md) para saber cómo se elige una placa y cómo se comprueba una ejecución en ella.
+Las lecciones y los ejemplos son ejercicios de host y de simulación: no muestran cómo se comporta un programa en una placa física. Cada lección enumera las modalidades que admite y, para una modalidad que no admite, dice por qué y qué hacer en su lugar. En la modalidad de hardware, una lección muestra el cableado de su placa y una comprobación en la placa que usted inicia; todavía no se ha registrado ninguna ejecución en una placa física. Véase la [modalidad de hardware](./hardware-track.md) para saber cómo se elige una placa y cómo se comprueba una ejecución en ella.

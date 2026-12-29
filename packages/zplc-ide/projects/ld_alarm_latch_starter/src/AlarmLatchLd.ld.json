@@ -1,6 +1,5 @@
 {
   "name": "AlarmLatchLd",
-  "description": "Alarm latch with SET and RESET coils: the rung that comes last wins when Fault and Ack arrive together.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -37,7 +36,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "SetFirst follows Fault. Goal: hold until Ack; Fault wins over Ack.",
+      "comment": "SetFirst follows Fault.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -97,7 +96,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "ResetFirst follows Fault. Goal: hold until Ack; Ack wins over Fault.",
+      "comment": "ResetFirst follows Fault.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

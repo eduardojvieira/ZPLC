@@ -1,6 +1,5 @@
 {
   "name": "PressCell",
-  "description": "A feed and press cycle that stops on a fault and returns to IDLE on a reset.",
   "version": "1.0.0",
   "variables": {
     "local": [],

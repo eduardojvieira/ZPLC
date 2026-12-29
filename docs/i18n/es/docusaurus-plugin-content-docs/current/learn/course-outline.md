@@ -3,21 +3,21 @@ slug: /learn/course-outline
 id: course-outline
 title: Esquema del curso
 sidebar_label: Esquema del curso
-description: 'Cada módulo y lección del curso de Aprender, en orden, con sus lenguajes, rutas, planta y tiempo estimado, y qué lecciones existen hoy.'
+description: 'Cada módulo y lección del curso de Aprender, en orden, con sus lenguajes, modalidades, planta y tiempo estimado, y qué lecciones existen hoy.'
 tags: [learn, lessons, course]
 ---
 
 # Esquema del curso
 
-Esta página es el mapa de todo el curso: cada módulo en orden, con sus 113 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 26 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
+Esta página es el mapa de todo el curso: cada módulo en orden, con sus 113 lecciones, y para cada lección los lenguajes, las modalidades, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 26 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
 
 La página sigue `packages/zplc-ide/lessons/course.json` y los paquetes de lección que lo acompañan. Una verificación de CI falla cuando falta una lección o cuando una fila no coincide con su lección. Cada módulo y cada lección tiene además su propia página generada: empiece por los [módulos del curso](./modules/index.md) y vea las [plantas de las lecciones](./plants.md) para las máquinas simuladas.
 
 Cómo leer las tablas:
 
-- **Simulación.** Toda lección, salvo `verify-my-board`, puede completarse en esta ruta, en su computadora y sin placa.
-- **Hardware.** Una lección indica esta ruta cuando tiene una página de cableado para cada placa del estudiante y su verificación en placa está definida. Todavía no se ha registrado en una placa ninguna ejecución en hardware.
-- **Sin ruta.** Una lección que no ofrece una ruta dice por qué y qué hacer en su lugar.
+- **Simulación.** Toda lección, salvo `verify-my-board`, puede completarse en esta modalidad, en su computadora y sin placa.
+- **Hardware.** Una lección indica esta modalidad cuando tiene una página de cableado para cada placa del estudiante y su verificación en placa está definida. Todavía no se ha registrado en una placa ninguna ejecución en hardware.
+- **Sin modalidad.** Una lección que no ofrece una modalidad dice por qué y qué hacer en su lugar.
 - **Etapas.** Cada lección tiene seis etapas (Objetivo, Prediga, Edite, Ejecute, Observe, Reflexione), y algunas agregan una propia. Cada una tiene dos niveles de pista y una solución de referencia que puede pedir ver. ZPLC registra que vio la solución.
 
 ## Por qué este orden
@@ -42,14 +42,14 @@ Cada uno de los cinco lenguajes se presenta en una lección cuyo objetivo lo nom
 
 ## Módulo 0: Primeros pasos: un recorrido por ZPLC, la simulación y, para hardware, la verificación de su placa
 
-Fundamentos. Requiere el módulo: ninguno. Rutas: Simulación, Hardware.
+Fundamentos. Requiere el módulo: ninguno. Modalidades: Simulación, Hardware.
 
 Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la modalidad de hardware, una verificación de su placa.
 
-| Lección                                                                                          | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                 |
-| ------------------------------------------------------------------------------------------------ | ---------- | --------- | ---------- | ------ | ------- | ------------------------ |
-| `first-blink-simulation` Su primer parpadeo en simulación                                        | Disponible | ST        | Simulación | -      | 10      | -                        |
-| `verify-my-board` Verificar mi placa ([kits del estudiante](../reference/learner-kits/index.md)) | Disponible | ST        | Hardware   | -      | 30      | `first-blink-simulation` |
+| Lección                                                                                          | Estado     | Lenguajes | Modalidades | Planta | Minutos | Requiere                 |
+| ------------------------------------------------------------------------------------------------ | ---------- | --------- | ----------- | ------ | ------- | ------------------------ |
+| `first-blink-simulation` Su primer parpadeo en simulación                                        | Disponible | ST        | Simulación  | -      | 10      | -                        |
+| `verify-my-board` Verificar mi placa ([kits del estudiante](../reference/learner-kits/index.md)) | Disponible | ST        | Hardware    | -      | 30      | `first-blink-simulation` |
 
 Objetivos de las lecciones disponibles:
 
@@ -58,11 +58,11 @@ Objetivos de las lecciones disponibles:
 
 ## Módulo 1: Cómo piensa un PLC: el ciclo de escaneo y un primer parpadeo
 
-Fundamentos. Requiere el módulo: 0. Rutas: Simulación, Hardware.
+Fundamentos. Requiere el módulo: 0. Modalidades: Simulación, Hardware.
 
 Un PLC repite un ciclo: leer las entradas, ejecutar el programa y escribir las salidas. Sin el ciclo de escaneo no se entienden la autorretención, los flancos ni los temporizadores, por eso va primero, y enseguida sigue un primer parpadeo en diagrama de escalera y en texto estructurado.
 
-| Lección                                                                       | Estado     | Lenguajes | Rutas                | Planta | Minutos | Requiere                     |
+| Lección                                                                       | Estado     | Lenguajes | Modalidades          | Planta | Minutos | Requiere                     |
 | ----------------------------------------------------------------------------- | ---------- | --------- | -------------------- | ------ | ------- | ---------------------------- |
 | `ld-what-is-a-plc` Qué es un PLC: su primer peldaño                           | Disponible | LD        | Simulación           | -      | 15      | -                            |
 | `ld-scan-cycle` El ciclo de escaneo: por qué importa el orden de los peldaños | Disponible | LD        | Simulación           | -      | 15      | `ld-what-is-a-plc`           |
@@ -73,58 +73,58 @@ Un PLC repite un ciclo: leer las entradas, ejecutar el programa y escribir las s
 
 Objetivos de las lecciones disponibles:
 
-- **Ciclo de escaneo y memoria de un ciclo**: Compruebe que una variable conserva su valor de un ciclo al siguiente. Construya un retardo de un ciclo y un pulso de un ciclo con una única memoria.
-- **Oscilador TON y realimentación de salida**: Lea un oscilador de dos temporizadores en diagrama de escalera: cada temporizador cuenta durante un semiperíodo y pone en marcha al siguiente. Complételo con una bobina SET y una bobina RESET accionadas por las salidas Q de los temporizadores.
-- **Escriba un parpadeador en texto estructurado**: Escriba el patrón de temporizador y memoria que hace cambiar una salida a intervalos fijos. Condicione una salida a una entrada para que se detenga de inmediato cuando la entrada cae.
-- **Elegir uno de tres estados con IF, ELSIF y ELSE**: Escriba una instrucción IF con ramas ELSIF que elija un estado entre tres. Haga que exactamente una de tres salidas esté encendida en todo momento, sea cual sea el nivel anterior.
-- **Qué es un PLC: su primer peldaño**: Nombre las tres partes de un sistema con PLC: las entradas que leen el mundo, un programa que decide y las salidas que actúan sobre el mundo. Complete un peldaño en diagrama de escalera en el que un botón pulsado enciende una lámpara, y lea el resultado en el laboratorio simulado.
-- **El ciclo de escaneo: por qué importa el orden de los peldaños**: Describa el ciclo de escaneo: leer las entradas, resolver los peldaños de arriba hacia abajo, escribir las salidas y repetir. Reordene dos peldaños para que un valor se calcule antes del peldaño que lo usa, y vea en la traza registrada la diferencia de un ciclo.
+- **Qué es un PLC: su primer peldaño**: Nombre las tres partes de un sistema con PLC: las entradas que leen el mundo, un programa que decide y las salidas que actúan sobre el mundo. Complete un peldaño en diagrama de escalera en el que un pulsador pulsado enciende una lámpara, y lea el resultado en el laboratorio simulado.
+- **El ciclo de escaneo: por qué importa el orden de los peldaños**: Describa el ciclo de escaneo: leer las entradas, resolver los peldaños de arriba hacia abajo, escribir las salidas y repetir. Encuentre por qué una salida va un ciclo detrás de su entrada, corríjalo sin cambiar ningún contacto ni bobina, y vea en la traza registrada la diferencia de un ciclo.
+- **Ciclo de escaneo y memoria de un ciclo**: Compruebe que una variable conserva su valor de un ciclo al siguiente. Haga que una salida siga a una entrada un ciclo tarde y que otra salida dé un pulso de un ciclo cuando la entrada se activa.
+- **Elegir uno de tres estados con IF, ELSIF y ELSE**: Escriba una instrucción IF con ramas ELSIF y ELSE que elija un estado entre tres. Haga que exactamente una de tres salidas esté encendida en todo momento, sea cual sea el nivel anterior.
+- **Oscilador TON y realimentación de salida**: Lea un oscilador de dos temporizadores en diagrama de escalera: cada temporizador cuenta durante un semiperíodo y pone en marcha al siguiente. Haga que la salida cambie de estado por sí sola, a partir del tiempo que mide cada temporizador.
+- **Escriba un parpadeador en texto estructurado**: Escriba el patrón de temporizador y memoria que hace cambiar una salida a intervalos fijos. Haga que una salida que parpadea se apague en el mismo ciclo en que cae su entrada de habilitación.
 
 ## Módulo 2: Lógica booleana y retención: contactos, bobinas, autorretención, set y reset, parada segura
 
-Fundamentos. Requiere el módulo: 1. Rutas: Simulación, Hardware.
+Fundamentos. Requiere el módulo: 1. Modalidades: Simulación, Hardware.
 
 La lógica booleana es el vocabulario de todo programa. Se enseña en diagrama de escalera junto al texto estructurado, porque la lógica de relés es la forma tradicional de introducir el tema y las dos vistas de la misma lógica se refuerzan entre sí: contactos y bobinas, luego autorretención, set y reset, y una parada segura.
 
-| Lección                                                                                                         | Estado     | Lenguajes | Rutas                | Planta | Minutos | Requiere                                                       |
-| --------------------------------------------------------------------------------------------------------------- | ---------- | --------- | -------------------- | ------ | ------- | -------------------------------------------------------------- |
-| `ld-no-nc-contacts` Contactos NA y NC: un pulsador de parada que falla en modo seguro                           | Disponible | LD        | Simulación           | -      | 20      | `blinky-ladder-timer-feedback`                                 |
-| `ld-series-parallel` Serie y paralelo: AND y OR con contactos                                                   | Disponible | LD        | Simulación           | -      | 20      | `ld-no-nc-contacts`                                            |
-| `boolean-logic-two-hand-guard` Lógica booleana: un mando a dos manos con protección                             | Disponible | ST        | Simulación, Hardware | -      | 15      | `blinky-ladder-timer-feedback`                                 |
-| `seal-in-ladder` Autorretención en diagrama de escalera: un motor que se mantiene encendido                     | Disponible | LD        | Simulación, Hardware | -      | 20      | `boolean-logic-two-hand-guard`                                 |
-| `set-reset-alarm-latch` Retener una alarma: set y reset, y cuál tiene prioridad                                 | Disponible | ST        | Simulación, Hardware | -      | 15      | `seal-in-ladder`                                               |
-| `motor-start-stop-safe` Arranque y parada seguros                                                               | Disponible | ST        | Simulación, Hardware | -      | 20      | `set-reset-alarm-latch`                                        |
-| `boolean-logic-two-hand-guard-ladder` Lógica booleana en escalera: un mando a dos manos                         | Disponible | LD        | Simulación, Hardware | -      | 20      | `boolean-logic-two-hand-guard`, `blinky-ladder-timer-feedback` |
-| `set-reset-alarm-latch-ladder` Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños | Disponible | LD        | Simulación, Hardware | -      | 20      | `set-reset-alarm-latch`, `blinky-ladder-timer-feedback`        |
-| `boolean-logic-two-hand-guard-fbd` Diagrama de bloques de función: un mando a dos manos con protección          | Disponible | FBD       | Simulación, Hardware | -      | 20      | `boolean-logic-two-hand-guard`                                 |
-| `boolean-logic-two-hand-guard-il` Lista de instrucciones: el resultado actual en un mando a dos manos           | Disponible | IL        | Simulación, Hardware | -      | 15      | `boolean-logic-two-hand-guard`                                 |
-| `set-reset-alarm-latch-il` Lista de instrucciones: S y R, y la línea que va al final                            | Disponible | IL        | Simulación, Hardware | -      | 15      | `set-reset-alarm-latch`, `boolean-logic-two-hand-guard-il`     |
+| Lección                                                                                                        | Estado     | Lenguajes | Modalidades          | Planta | Minutos | Requiere                                                       |
+| -------------------------------------------------------------------------------------------------------------- | ---------- | --------- | -------------------- | ------ | ------- | -------------------------------------------------------------- |
+| `ld-no-nc-contacts` Contactos NA y NC: un pulsador de parada que falla en modo seguro                          | Disponible | LD        | Simulación           | -      | 20      | `blinky-ladder-timer-feedback`                                 |
+| `ld-series-parallel` Serie y paralelo: AND y OR con contactos                                                  | Disponible | LD        | Simulación           | -      | 20      | `ld-no-nc-contacts`                                            |
+| `boolean-logic-two-hand-guard` Lógica booleana: un mando a dos manos con protección                            | Disponible | ST        | Simulación, Hardware | -      | 15      | `blinky-ladder-timer-feedback`                                 |
+| `seal-in-ladder` Autorretención en diagrama de escalera: un motor que se mantiene encendido                    | Disponible | LD        | Simulación, Hardware | -      | 20      | `boolean-logic-two-hand-guard`                                 |
+| `set-reset-alarm-latch` Retener una alarma: set y reset, y cuál tiene prioridad                                | Disponible | ST        | Simulación, Hardware | -      | 15      | `seal-in-ladder`                                               |
+| `motor-start-stop-safe` Arranque y parada seguros                                                              | Disponible | ST        | Simulación, Hardware | -      | 20      | `set-reset-alarm-latch`                                        |
+| `boolean-logic-two-hand-guard-ladder` Lógica booleana en escalera: un mando a dos manos                        | Disponible | LD        | Simulación, Hardware | -      | 20      | `boolean-logic-two-hand-guard`, `blinky-ladder-timer-feedback` |
+| `set-reset-alarm-latch-ladder` Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños | Disponible | LD        | Simulación, Hardware | -      | 20      | `set-reset-alarm-latch`, `blinky-ladder-timer-feedback`        |
+| `boolean-logic-two-hand-guard-fbd` Diagrama de bloques de función: un mando a dos manos con protección         | Disponible | FBD       | Simulación, Hardware | -      | 20      | `boolean-logic-two-hand-guard`                                 |
+| `boolean-logic-two-hand-guard-il` Lista de instrucciones: el resultado actual en un mando a dos manos          | Disponible | IL        | Simulación, Hardware | -      | 15      | `boolean-logic-two-hand-guard`                                 |
+| `set-reset-alarm-latch-il` Lista de instrucciones: S y R, y la línea que va al final                           | Disponible | IL        | Simulación, Hardware | -      | 15      | `set-reset-alarm-latch`, `boolean-logic-two-hand-guard-il`     |
 
 Objetivos de las lecciones disponibles:
 
-- **Lógica booleana: un mando a dos manos con protección**: Escriba una condición que sea verdadera solo cuando varias entradas sean verdaderas a la vez. Use NOT para una lámpara de aviso y XOR para exactamente una de dos entradas.
-- **Autorretención en diagrama de escalera: un motor que se mantiene encendido**: Lea un peldaño en diagrama de escalera como un camino de contactos por el que debe pasar la energía para llegar a la bobina. Mantenga una bobina activada con un contacto de su propia salida en paralelo con Start, y deje Stop en serie para que Stop tenga prioridad.
+- **Contactos NA y NC: un pulsador de parada que falla en modo seguro**: Explique por qué un pulsador de parada se cablea normalmente cerrado, y cómo ve el programa un pulsador NC de campo: TRUE en reposo, FALSE al pulsarlo o si se rompe el cable. Elija el tipo correcto de contacto en un peldaño: un contacto normalmente abierto deja pasar la energía cuando su variable es TRUE, y uno normalmente cerrado cuando es FALSE.
+- **Serie y paralelo: AND y OR con contactos**: Explique que los contactos en serie dejan pasar la energía solo cuando todos conducen (AND), y los contactos en paralelo cuando alguno conduce (OR). Cambie un peldaño para que una bocina suene en cada situación que nombra una frase de la máquina, y compruébelo con cada fila de una tabla de verdad.
+- **Lógica booleana: un mando a dos manos con protección**: Escriba una condición que sea verdadera solo cuando varias entradas sean verdaderas a la vez. Convierta frases como "mientras está abierta" y "solo una de las dos" en condiciones booleanas.
+- **Autorretención en diagrama de escalera: un motor que se mantiene encendido**: Lea un peldaño en diagrama de escalera como un camino de contactos por el que debe pasar la energía para llegar a la bobina. Haga que una bobina se mantenga activada después de soltar Start, en un peldaño donde Stop siempre gane sobre Start.
 - **Retener una alarma: set y reset, y cuál tiene prioridad**: Mantenga una alarma después de que la falla haya desaparecido, hasta que se reconozca. Distinga el bloque SR, dominante en set, del bloque RS, dominante en reset.
 - **Arranque y parada seguros**: Mantenga el motor encendido tras soltar Start mediante una autorretención. Detenga el motor con Stop, EStop y Overload, y evite que un Start mantenido lo vuelva a arrancar por sí solo.
 - **Lógica booleana en escalera: un mando a dos manos**: Lea los contactos en serie como AND, un contacto normalmente cerrado como NOT y dos caminos en paralelo como OR. Construya un OR exclusivo (exactamente una mano) con dos caminos en paralelo de dos contactos cada uno.
-- **Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños**: Mantenga una alarma después de que la falla desaparezca con una bobina SET y bórrela solo con una bobina RESET. Decida la prioridad entre set y reset por el orden de los peldaños: gana el último que se escanea.
-- **Diagrama de bloques de función: un mando a dos manos con protección**: Lea un diagrama de bloques de función (FBD): los bloques se unen con cables desde un puerto de salida hasta un puerto de entrada, y cada salida muestra el resultado de los bloques conectados a ella. Conecte bloques AND, NOT y XOR para que una salida esté en ON solo cuando varias entradas estén en ON a la vez, cuando una entrada esté en OFF o cuando exactamente una de dos entradas esté en ON.
-- **Lista de instrucciones: el resultado actual en un mando a dos manos**: Lea un programa en lista de instrucciones (IL) como un resultado actual que cada instrucción combina con un operando, de arriba hacia abajo. Use LD, LDN, AND, XOR y ST para convertir tres entradas en tres salidas.
-- **Lista de instrucciones: S y R, y la línea que va al final**: Retenga una alarma después de que la falla desaparece, hasta que se reconozca, con las instrucciones IL S y R. Use el orden de dos líneas para decidir si gana set o reset, y distíngalo de los bloques SR y RS.
-- **Contactos NA y NC: un pulsador de parada que falla en modo seguro**: Explique por qué un pulsador de parada se cablea normalmente cerrado, y cómo ve el programa un botón NC de campo: TRUE en reposo, FALSE al pulsarlo o si se rompe el cable. Elija el tipo correcto de contacto en un peldaño: un contacto normalmente abierto deja pasar la energía cuando su variable es TRUE, y uno normalmente cerrado cuando es FALSE.
-- **Serie y paralelo: AND y OR con contactos**: Explique que los contactos en serie dejan pasar la energía solo cuando todos conducen (AND), y los contactos en paralelo cuando alguno conduce (OR). Agregue un camino en paralelo a un peldaño para que una bocina suene cuando la puerta está abierta o el motor se sobrecalienta, y compruébelo con cada fila de una tabla de verdad.
+- **Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños**: Mantenga una alarma después de que la falla desaparezca con una bobina SET y bórrela solo con una bobina RESET. Dé a dos salidas prioridades opuestas entre set y reset, y compruebe el ciclo en que los dos llegan juntos.
+- **Diagrama de bloques de función: un mando a dos manos con protección**: Lea un diagrama de bloques de función (FBD): los bloques se unen con conexiones desde un puerto de salida hasta un puerto de entrada, y cada salida muestra el resultado de los bloques conectados a ella. Elija y conecte bloques lógicos para que cada salida esté en ON exactamente en las situaciones que nombra su frase.
+- **Lista de instrucciones: el resultado actual en un mando a dos manos**: Lea un programa en lista de instrucciones (IL) como un resultado actual que cada instrucción combina con un operando, de arriba hacia abajo. Convierta tres entradas en tres salidas con instrucciones de carga, combinación y almacenamiento.
+- **Lista de instrucciones: S y R, y la línea que va al final**: Retenga una alarma después de que la falla desaparece, hasta que se reconozca, con las instrucciones IL S y R. Dé a dos salidas prioridades opuestas entre set y reset con S y R, y distíngalo de los bloques SR y RS.
 
 ## Módulo 3: Temporizadores, flancos y contadores
 
-Fundamentos. Requiere el módulo: 2. Rutas: Simulación, Hardware.
+Fundamentos. Requiere el módulo: 2. Modalidades: Simulación, Hardware.
 
 El tiempo y los eventos vienen después de la lógica: los temporizadores retrasan o mantienen una señal, los flancos convierten un nivel en un evento y los contadores recuerdan eventos. El diagrama de bloques de función (FBD) llega aquí, porque los temporizadores y los contadores son bloques.
 
-| Lección                                                                                                                                                      | Estado     | Lenguajes | Rutas                | Planta | Minutos | Requiere                                                        |
+| Lección                                                                                                                                                      | Estado     | Lenguajes | Modalidades          | Planta | Minutos | Requiere                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------- | -------------------- | ------ | ------- | --------------------------------------------------------------- |
 | `timers-on-delay-off-delay` Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión                                       | Disponible | ST        | Simulación, Hardware | -      | 15      | `motor-start-stop-safe`                                         |
 | `timer-pulse-tp` Un pulso de duración fija con TP                                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `timers-on-delay-off-delay`                                     |
-| `ld-edges` Flancos en escalera: contactos P y N y pulsos de un escaneo                                                                                       | Disponible | LD        | Simulación           | -      | 15      | `set-reset-alarm-latch-ladder`                                  |
+| `ld-edges` Flancos en escalera: contactos P y N y pulsos de un ciclo                                                                                         | Disponible | LD        | Simulación           | -      | 15      | `set-reset-alarm-latch-ladder`                                  |
 | `edge-counter-pulses` Flancos y contador de pulsos                                                                                                           | Disponible | ST        | Simulación, Hardware | -      | 15      | `timers-on-delay-off-delay`                                     |
 | `counter-down-up-down` Contar hacia arriba y hacia abajo con CTUD                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `edge-counter-pulses`                                           |
 | `counter-batch-fbd` Contadores en diagrama de bloques de función: contar piezas hasta completar un lote                                                      | Disponible | FBD       | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                           |
@@ -138,58 +138,61 @@ El tiempo y los eventos vienen después de la lógica: los temporizadores retras
 
 Objetivos de las lecciones disponibles:
 
-- **Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión**: Mantenga una salida encendida durante un tiempo fijo después de que su entrada caiga, con una instancia de TOF que se llama en cada ciclo. Ignore una entrada que permanezca en ON menos de un tiempo fijo, con una instancia de TON.
-- **Flancos y contador de pulsos**: Cuente tres flancos ascendentes de PulseInput con un contador CTU. Ponga a cero la cuenta y CountReached con Reset.
-- **Contadores en diagrama de bloques de función: contar piezas hasta completar un lote**: Lea un diagrama de bloques de función como bloques cuyos puertos de salida se conectan a los puertos de entrada de otros bloques. Conecte un contador CTU: un flanco ascendente en CU cuenta, R lo borra y Q es TRUE cuando la cuenta llega al valor preestablecido PV.
-- **Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño**: Coloque un bloque temporizador en un peldaño, con el contacto en su entrada IN y su salida en la bobina. Distinga un retardo a la desconexión (TOF) de uno a la conexión (TON) por lo que hace cada uno cuando la entrada sube y baja.
-- **Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo**: Coloque un bloque contador en un peldaño y fije su preset y su reset. Explique que un contador suma uno en el flanco ascendente de su entrada, no en cada escaneo en que la entrada está en alto.
-- **Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión**: Mantenga una salida en ON durante un tiempo fijo después de que su entrada cae, con un bloque TOF cuya entrada PT está conectada a una constante TIME. Ignore una entrada que está en ON menos de un tiempo fijo, con un bloque TON, y diga qué temporizador retrasa el inicio y cuál retrasa el final.
-- **Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión**: Llame a una instancia de temporizador con CAL, pasándole su entrada y su valor preestablecido, y lea su salida con LD. Mantenga una salida encendida un tiempo fijo después de que su entrada baja, con TOF, e ignore una entrada que está en ON menos de un tiempo fijo, con TON.
-- **Lista de instrucciones: contar pulsos con un CTU**: Llame a un contador CTU con CAL y lea su salida con LD Count.Q. Cuente los flancos ascendentes de PulseInput hasta un valor preestablecido de 3, y borre la cuenta con Reset.
+- **Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión**: Mantenga una salida encendida durante un tiempo fijo después de que su entrada caiga, con una instancia de temporizador que se llama en cada ciclo. Ignore una entrada que permanezca en ON menos de un tiempo fijo, y diga cuál de los dos retardos corresponde al inicio de una señal y cuál a su final.
 - **Un pulso de duración fija con TP**: Encienda una salida durante un tiempo fijo con una pulsación, por mucho que se mantenga pulsado el pulsador. Haga que una pulsación inicie un pulso solo cuando se cumple una segunda condición, y que un pulso ya iniciado llegue hasta su final.
-- **Flancos en escalera: contactos P y N y pulsos de un escaneo**: Use un contacto de transición positiva (P) y un contacto de transición negativa (N) para convertir un nivel en un pulso de un escaneo. Explique por qué una entrada retenida debe contarse una sola vez y qué escaneo ve el pulso.
+- **Flancos en escalera: contactos P y N y pulsos de un ciclo**: Convierta un nivel en un pulso de un ciclo al empezar y en un pulso de un ciclo al terminar. Explique por qué una entrada retenida debe contarse una sola vez y qué ciclo ve el pulso.
+- **Flancos y contador de pulsos**: Cuente los flancos ascendentes de una entrada con una instancia de contador llamada en cada ciclo, para que un pulso largo cuente una vez. Pase una salida a ON cuando la cuenta llega a su valor preestablecido, y ponga la cuenta a cero con una entrada de puesta a cero.
 - **Contar hacia arriba y hacia abajo con CTUD**: Cuente los autos que entran y los autos que salen con un solo contador que cuenta hacia arriba y hacia abajo, de modo que una señal que dura varios ciclos de escaneo cuente una vez. Muestre cuándo la cuenta está en su tope y cuándo está en cero, y mantenga correcta la cuenta cuando un sensor da una señal sin que pueda contarse ningún auto.
+- **Contadores en diagrama de bloques de función: contar piezas hasta completar un lote**: Lea un contador en un diagrama de bloques de función como un bloque con memoria: una instancia cuyos puertos de entrada reciben conexiones y cuyas salidas Q y CV se pueden conectar a otros bloques. Haga que un CTU cuente flancos ascendentes hasta su valor preestablecido, y póngalo a cero con una entrada de puesta a cero.
+- **Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño**: Coloque un bloque temporizador en un peldaño, con el contacto en su entrada IN y su salida en la bobina. Distinga un retardo a la desconexión (TOF) de uno a la conexión (TON) por lo que hace cada uno cuando la entrada sube y baja.
+- **Un pulso de duración fija con TP en escalera**: Encienda una salida durante un tiempo fijo con una pulsación, por mucho que se mantenga pulsado el pulsador. Haga que una pulsación inicie un pulso solo cuando se cumple una segunda condición, y que un pulso ya iniciado llegue hasta su final.
+- **Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo**: Coloque un bloque contador en un peldaño y fije su valor preestablecido y su reset. Explique que un contador suma uno en el flanco ascendente de su entrada, no en cada ciclo en que la entrada está en alto.
+- **Contar hacia arriba y hacia abajo con CTUD en escalera**: Cuente los autos que entran y los autos que salen con un solo contador que cuenta hacia arriba y hacia abajo, de modo que una señal que dura varios ciclos de escaneo cuente una vez. Muestre cuándo la cuenta está en su tope y cuándo está en cero, y mantenga correcta la cuenta cuando un sensor da una señal sin que pueda contarse ningún auto.
+- **Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión**: Mantenga una salida en ON durante un tiempo fijo después de que su entrada cae, con un bloque temporizador cuya entrada PT está conectada a una constante TIME. Ignore una entrada que está en ON menos de un tiempo fijo, y diga qué temporizador retrasa el inicio y cuál retrasa el final.
+- **Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión**: Llame a una instancia de temporizador con CAL en cada ciclo, pasándole su entrada y su valor preestablecido, y lea su salida después de la llamada. Mantenga una salida en ON durante un tiempo fijo después de que su entrada cae, e ignore una entrada que está en ON menos de un tiempo fijo.
+- **Lista de instrucciones: contar pulsos con un CTU**: Llame a una instancia de CTU con CAL en cada ciclo, pasándole sus entradas, y lea su salida después de la llamada. Cuente los flancos ascendentes de PulseInput hasta un valor preestablecido de 3, y ponga la cuenta a cero con Reset.
 
 ## Módulo 4: Datos: tipos, aritmética, comparación y escalado analógico
 
-Intermedio. Requiere el módulo: 3. Rutas: Simulación, Hardware.
+Intermedio. Requiere el módulo: 3. Modalidades: Simulación, Hardware.
 
 Las señales reales son números, no solo encendido y apagado. Los tipos, la aritmética, la comparación y el escalado analógico preparan para los procesos que siguen.
 
-| Lección                                                                                                                     | Estado     | Lenguajes | Rutas                | Planta | Minutos | Requiere                                                          |
+| Lección                                                                                                                     | Estado     | Lenguajes | Modalidades          | Planta | Minutos | Requiere                                                          |
 | --------------------------------------------------------------------------------------------------------------------------- | ---------- | --------- | -------------------- | ------ | ------- | ----------------------------------------------------------------- |
 | `ld-variables-and-types` Variables, tipos y direcciones en escalera: bits de memoria, valores TIME y el mapa de E/S         | Disponible | LD        | Simulación           | -      | 20      | `edge-counter-pulses-ladder`                                      |
-| `ld-compare-math` Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura               | Disponible | LD        | Simulación           | -      | 25      | `ld-variables-and-types`                                          |
+| `ld-compare-math` Cajas de comparación y de cálculo en escalera: una alarma de tanque y una división segura                 | Disponible | LD        | Simulación           | -      | 25      | `ld-variables-and-types`                                          |
 | `ld-analog-scaling` Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT                            | Disponible | LD        | Simulación           | -      | 25      | `ld-compare-math`                                                 |
 | `pressure-scaling-ladder` Escalado de un transmisor de presión en escalera: un compresor entre dos límites                  | Disponible | LD        | Simulación           | -      | 30      | `ld-analog-scaling`                                               |
-| `types-arithmetic-comparison` Tipos, aritmética y comparación: un total y tres bandas                                       | Disponible | ST        | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                             |
+| `types-arithmetic-comparison` Tipos, aritmética y comparación: un total y tres rangos                                       | Disponible | ST        | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                             |
 | `st-real-numbers` Promedie lecturas en REAL y redondee el resultado a INT                                                   | Disponible | ST        | Simulación           | -      | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-integer` Escalado analógico: de cuentas crudas a un porcentaje                                              | Disponible | ST        | Simulación, Hardware | -      | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-fbd` Escalado analógico en diagrama de bloques de función: una alarma de nivel alto                         | Disponible | FBD       | Simulación, Hardware | -      | 20      | `analog-scaling-integer`, `counter-batch-fbd`                     |
 | `st-bits-and-words` Guarde alarmas en los bits de una WORD                                                                  | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`                  |
-| `types-arithmetic-comparison-fbd` Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres bandas | Disponible | FBD       | Simulación, Hardware | -      | 25      | `types-arithmetic-comparison`, `boolean-logic-two-hand-guard-fbd` |
+| `types-arithmetic-comparison-fbd` Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres rangos | Disponible | FBD       | Simulación, Hardware | -      | 25      | `types-arithmetic-comparison`, `boolean-logic-two-hand-guard-fbd` |
 | `types-arithmetic-comparison-il` Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente         | Disponible | IL        | Simulación, Hardware | -      | 20      | `types-arithmetic-comparison`, `edge-counter-pulses-il`           |
 
 Objetivos de las lecciones disponibles:
 
-- **Tipos, aritmética y comparación: un total y tres bandas**: Use una variable INT para un número y una variable BOOL para un sí o un no, y vea que una comparación convierte un número en un BOOL. Sume a un número solo en el flanco ascendente de una entrada, para que un botón mantenido varios ciclos cuente una vez.
-- **Escalado analógico: de cuentas crudas a un porcentaje**: Escale una cuenta cruda a unidades de ingeniería con una multiplicación seguida de una división, en ese orden. Vea que la división entera descarta el resto, y elija un tipo entero con rango suficiente para el producto intermedio.
-- **Escalado analógico en diagrama de bloques de función: una alarma de nivel alto**: Escale cuentas analógicas en bruto a unidades de ingeniería con bloques aritméticos: multiplique por el rango de las unidades y luego divida por el rango de las cuentas. Mantenga un valor escalado dentro de su rango con un bloque LIMIT, y compare con un umbral el valor en unidades de ingeniería, no en cuentas crudas.
-- **Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres bandas**: Use una variable INT para un número: un bloque ADD calcula el valor siguiente, los bloques SEL eligen entre el total anterior, el nuevo y cero, y los bloques LT, EQ y GT convierten el número en resultados BOOL. Sume a un número solo en el flanco ascendente de una entrada, con un bloque R_TRIG, de modo que un botón mantenido durante varios ciclos cuente una sola vez.
-- **Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente**: Use ADD sobre un número en el resultado actual, y LT, EQ y GT para convertir un número en un BOOL. Salte un grupo de líneas con JMPCN para que un número cambie solo en el flanco ascendente de una entrada.
 - **Variables, tipos y direcciones en escalera: bits de memoria, valores TIME y el mapa de E/S**: Distinga un bit de memoria de una variable conectada a una entrada o salida física mediante su dirección. Elija el tipo que corresponde a un valor (BOOL, INT, REAL, TIME) y fije el valor de una variable TIME.
-- **Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura**: Use un bloque de comparación como condición en serie y elija entre GT y GE para un límite. Calcule con bloques matemáticos que se ejecutan solo mientras su peldaño tiene energía, y proteja una división con una comparación NE para que el divisor nunca sea cero.
-- **Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT**: Escale cuentas analógicas crudas a unidades de ingeniería multiplicando por el rango de las unidades y luego dividiendo entre el rango de las cuentas, en un tipo donde quepa el producto. Mantenga un valor dentro de su rango con una caja LIMIT y compare el valor escalado, no las cuentas crudas, con los umbrales de las alarmas.
+- **Cajas de comparación y de cálculo en escalera: una alarma de tanque y una división segura**: Use una caja de comparación como condición en serie y elija entre GT y GE para un límite. Calcule con cajas de función matemáticas que se ejecutan solo mientras su peldaño tiene energía, y asegúrese de que una división nunca se ejecute con un divisor en cero.
+- **Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT**: Escale cuentas analógicas crudas a unidades de ingeniería con números enteros, sin perder la parte pequeña del valor, en un tipo donde quepa el producto. Mantenga un valor dentro de su rango con una caja LIMIT y compare el valor escalado, no las cuentas crudas, con los umbrales de las alarmas.
+- **Escalado de un transmisor de presión en escalera: un compresor entre dos límites**: Escale las cuentas de un transmisor con cero vivo a unidades de ingeniería: reste el cero, multiplique por el rango del resultado y después divida por el rango de las cuentas. Actúe sobre el valor escalado con dos límites, de modo que una máquina arranque en un valor y se detenga en otro en lugar de arrancar y detenerse en cada ciclo de escaneo.
+- **Tipos, aritmética y comparación: un total y tres rangos**: Use una variable INT para un número y una variable BOOL para un sí o un no, y vea que una comparación convierte un número en un BOOL. Sume a un número solo en el flanco ascendente de una entrada, para que un pulsador mantenido varios ciclos cuente una vez.
 - **Promedie lecturas en REAL y redondee el resultado a INT**: Divida una suma de lecturas INT sin perder la fracción y redondee el resultado de vuelta a un INT. Promedie solo las sondas que funcionan.
+- **Escalado analógico: de cuentas crudas a un porcentaje**: Escale una cuenta cruda a unidades de ingeniería con números enteros, sin perder la parte del valor que queda por debajo del divisor. Vea que la división entera descarta el resto, y elija para cada variable un tipo entero con rango suficiente para el valor más grande que se guarda en ella.
+- **Escalado analógico en diagrama de bloques de función: una alarma de nivel alto**: Escale cuentas analógicas crudas a unidades de ingeniería con bloques aritméticos y números enteros, sin perder la parte del valor que queda por debajo del divisor. Mantenga un valor escalado dentro de su rango con un bloque LIMIT, y compare con un umbral el valor en unidades de ingeniería, no en cuentas crudas.
 - **Guarde alarmas en los bits de una WORD**: Guarde varias alarmas en los bits de una sola WORD, cada una en un bit propio. Lea y cambie algunos bits de una WORD sin alterar los demás.
+- **Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres rangos**: Use una variable INT para un número, construya su valor siguiente con bloques aritméticos y de selección, y convierta el número en resultados BOOL con bloques LT, EQ y GT. Sume a un número solo una vez por pulsación, de modo que un pulsador mantenido durante varios ciclos cuente una sola vez.
+- **Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente**: Use ADD sobre un número en el resultado actual, y LT, EQ y GT para convertir un número en un BOOL. Salte un grupo de líneas con JMPCN para que un número cambie solo en el flanco ascendente de una entrada.
 
 ## Módulo 5: Máquinas de estado y secuencias
 
-Intermedio. Requiere el módulo: 3. Rutas: Simulación, Hardware.
+Intermedio. Requiere el módulo: 3. Modalidades: Simulación, Hardware.
 
 Una máquina que hace cosas en orden es una máquina de estados. Las secuencias se escriben como estados en texto estructurado, y con ellas llega el diagrama funcional secuencial (SFC), como pasos.
 
-| Lección                                                                                                              | Estado     | Lenguajes | Rutas                | Planta        | Minutos | Requiere                                              |
+| Lección                                                                                                              | Estado     | Lenguajes | Modalidades          | Planta        | Minutos | Requiere                                              |
 | -------------------------------------------------------------------------------------------------------------------- | ---------- | --------- | -------------------- | ------------- | ------- | ----------------------------------------------------- |
 | `ld-sequence-step-bits` Una secuencia en escalera: los bits de paso llevan un tanque de llenado a mezcla y a vaciado | Disponible | LD        | Simulación           | -             | 25      | `ld-analog-scaling`                                   |
 | `step-sequence-ladder` Una secuencia completa en escalera: el ciclo de una lavadora de piezas                        | Disponible | LD        | Simulación           | -             | 30      | `ld-sequence-step-bits`                               |
@@ -203,52 +206,53 @@ Una máquina que hace cosas en orden es una máquina de estados. Las secuencias 
 
 Objetivos de las lecciones disponibles:
 
-- **Cruce peatonal y estados seguros**: Modele el cruce como estados numerados, cada uno con una combinación de salidas explícita. Muestre WALK solo mientras los vehículos están en rojo.
-- **Una secuencia en diagrama funcional secuencial: llenar y luego mezclar**: Lea un diagrama funcional secuencial como pasos que se activan de uno en uno, acciones que se ejecutan mientras su paso está activo y transiciones que trasladan la actividad. Agregue una transición temporizada que use el tiempo transcurrido de un paso.
-- **Cruce peatonal como diagrama funcional secuencial**: Convierta las fases de un cruce peatonal en los pasos de un diagrama, cada uno con una acción que escribe todas las luces. Salga del paso verde con una transición sobre la solicitud de la planta y recorra las demás fases con transiciones temporizadas.
-- **Ramas de selección: un camino entre dos**: Lea una divergencia de selección como varias transiciones que salen de un paso, de las cuales se activa como máximo una. Use la prioridad de una transición para decidir qué rama gana cuando se cumple más de una condición.
-- **Ramas simultáneas: llenar y calentar a la vez**: Lea una divergencia simultánea como una transición que activa varios pasos a la vez, de modo que se ejecuten en paralelo. Escriba una convergencia como una transición que sale de todos los pasos que espera y se activa solo cuando todos están activos.
-- **Tiempos de paso: una bocina antes de abrir la puerta**: Use el tiempo transcurrido de un paso, escrito step.T, como condición de una transición. Compruebe que el tiempo de un paso vuelve a cero cada vez que el paso se activa, de modo que dos ciclos duren lo mismo.
-- **Clasificación en un transportador como diagrama**: Describa un transportador con tres pasos, con la memoria de clasificación en una variable local que actualiza la acción de marcha. Pase de RUNNING a FAULT con el sensor de atasco, y salga de FAULT solo cuando se pulse Reset y el atasco haya desaparecido.
-- **Una secuencia en escalera: los bits de paso llevan un tanque de llenado a mezcla y a vaciado**: Explique una secuencia como bits de paso, de los cuales exactamente uno está en ON a la vez y una transición pasa la secuencia al siguiente. Escriba una transición en escalera como dos acciones en el mismo ciclo: activar el bit del paso siguiente y desactivar el del paso actual.
+- **Una secuencia en escalera: los bits de paso llevan un tanque de llenado a mezcla y a vaciado**: Explique una secuencia como bits de paso, de los cuales exactamente uno está en ON a la vez y una transición pasa la secuencia al siguiente. Escriba una transición en escalera de modo que la secuencia pase de un paso al siguiente en un solo ciclo de escaneo.
+- **Una secuencia completa en escalera: el ciclo de una lavadora de piezas**: Escriba una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo. Termine el ciclo en cualquier paso con un pulsador Stop, y empiece un ciclo nuevo solo desde el estado de reposo.
+- **Cruce peatonal y estados seguros**: Dé a cada fase del cruce una combinación explícita y coherente de lámparas para vehículos y peatones. Muestre WALK solo mientras los vehículos están en rojo.
+- **Una secuencia en diagrama funcional secuencial: llenar y luego mezclar**: Lea un diagrama funcional secuencial como pasos que se activan de uno en uno, acciones que se ejecutan mientras su paso está activo y transiciones que trasladan la actividad. Haga que un paso termine cuando lleve activo un tiempo fijo.
+- **Cruce peatonal como diagrama funcional secuencial**: Convierta las fases de un cruce peatonal en los pasos de un diagrama, cada uno con una acción que escribe todas las luces. Haga que el cruce salga del paso verde cuando un peatón pide cruzar, y recorra las demás fases en orden.
+- **Ramas de selección: un camino entre dos**: Lea una divergencia de selección como varias transiciones que salen de un paso, de las cuales se activa como máximo una. Asegúrese de que, cuando es posible más de un camino desde un paso, se tome solo el correcto.
+- **Ramas simultáneas: llenar y calentar a la vez**: Lea una divergencia simultánea como una transición que activa varios pasos a la vez, de modo que se ejecuten en paralelo. Haga que la secuencia espere a que termine cada rama antes de seguir.
+- **Tiempos de paso: una bocina antes de abrir la puerta**: Haga que una transición espere a que un paso lleve activo un tiempo fijo. Compruebe que el tiempo de un paso vuelve a cero cada vez que el paso se activa, de modo que dos ciclos duren lo mismo.
+- **Clasificación en un transportador como diagrama**: Describa un transportador con tres pasos, con la memoria de clasificación en una variable local que actualiza la acción de marcha. Detenga la cinta y encienda la lámpara de falla cuando la planta informe un atasco, y salga de la falla solo cuando se pulse Reset y el atasco haya desaparecido.
 
 ## Módulo 6: Realimentación, fallas y enclavamientos
 
-Intermedio. Requiere el módulo: 5. Rutas: Simulación, Hardware.
+Intermedio. Requiere el módulo: 5. Modalidades: Simulación, Hardware.
 
 Una orden no es un hecho: la planta debe confirmarla. Cuando un programa ya puede ejecutar una secuencia, la realimentación, las fallas y los enclavamientos le enseñan a desconfiar de lo que pidió.
 
-| Lección                                                                                                                             | Estado     | Lenguajes | Rutas                | Planta   | Minutos | Requiere                                                         |
+| Lección                                                                                                                             | Estado     | Lenguajes | Modalidades          | Planta   | Minutos | Requiere                                                         |
 | ----------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------- | -------------------- | -------- | ------- | ---------------------------------------------------------------- |
 | `motor-plant-feedback` Orden, realimentación y velocidad                                                                            | Disponible | ST        | Simulación           | motor-v1 | 20      | `pedestrian-crossing-states`                                     |
 | `interlock-guard-permissive` Enclavamientos y permisivos: una protección que detiene el motor                                       | Disponible | ST        | Simulación           | motor-v1 | 20      | `pedestrian-crossing-states`                                     |
 | `tank-level-fault-reset` Nivel de tanque, fallas y reset                                                                            | Disponible | ST        | Simulación           | tank-v1  | 25      | `motor-plant-feedback`                                           |
 | `interlock-reversing-ladder` Enclavamientos en diagrama de escalera: un motor con inversión de giro                                 | Disponible | LD        | Simulación, Hardware | -        | 20      | `interlock-guard-permissive`, `seal-in-ladder`                   |
-| `tank-level-fault-reset-ladder` Nivel de tanque, fallas y reset en escalera: enclavamientos y orden de los peldaños                 | Disponible | LD        | Simulación           | tank-v1  | 30      | `tank-level-fault-reset`, `blinky-ladder-timer-feedback`         |
+| `tank-level-fault-reset-ladder` Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños                     | Disponible | LD        | Simulación           | tank-v1  | 30      | `tank-level-fault-reset`, `blinky-ladder-timer-feedback`         |
 | `interlock-guard-permissive-fbd` Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor | Disponible | FBD       | Simulación           | motor-v1 | 25      | `interlock-guard-permissive`, `boolean-logic-two-hand-guard-fbd` |
 | `fault-stop-reset-sfc` Fallas, parada y reinicio en un diagrama                                                                     | Disponible | SFC       | Simulación           | -        | 25      | `sfc-fill-mix-sequence`, `tank-level-fault-reset`                |
-| `interlock-guard-permissive-il` Lista de instrucciones: una protección como permisivo de toda la condición                          | Disponible | IL        | Simulación           | motor-v1 | 20      | `interlock-guard-permissive`, `boolean-logic-two-hand-guard-il`  |
+| `interlock-guard-permissive-il` Lista de instrucciones: una protección que detiene el motor                                         | Disponible | IL        | Simulación           | motor-v1 | 20      | `interlock-guard-permissive`, `boolean-logic-two-hand-guard-il`  |
 
 Objetivos de las lecciones disponibles:
 
-- **Orden, realimentación y velocidad**: Separe la orden al motor de la confirmación de que está en marcha. Retenga la solicitud hasta Stop y deje que Running siga a la solicitud solo cuando llegue AtSpeed.
-- **Enclavamientos y permisivos: una protección que detiene el motor**: Distinga un permisivo, una condición que debe ser verdadera para que la salida esté encendida, de una orden. Ponga un permisivo en la misma condición que mantiene el motor, para que lo apague y además impida que Start lo vuelva a arrancar.
-- **Nivel de tanque, fallas y reset**: Mantenga la bomba encendida desde LevelLow hasta LevelHigh con una retención. Retenga la alarma con PumpFault o EStop y libérela solo con un nuevo Reset, después de que la falla haya desaparecido.
-- **Enclavamientos en diagrama de escalera: un motor con inversión de giro**: Distinga un enclavamiento, un contacto que mantiene una salida apagada mientras otra está encendida, de un permisivo, un contacto que debe estar cerrado para que una salida funcione. Haga que dos bobinas se excluyan mutuamente con un contacto normalmente cerrado de cada una en el peldaño de la otra, en serie con Stop y el permisivo.
-- **Nivel de tanque, fallas y reset en escalera: enclavamientos y orden de los peldaños**: Mantenga la bomba encendida desde LevelLow hasta LevelHigh con una autorretención, con todas las condiciones de parada en serie. Enclave la alarma con PumpFault o EStop mediante una bobina SET y libérela con una bobina RESET a la que solo llegue una nueva pulsación de Reset.
-- **Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor**: Distinga un permisivo, una condición que debe ser TRUE para que la salida esté en ON, de una orden. Conecte el permisivo al reinicio de un biestable RS, que es dominante al reinicio, para que una protección abierta suelte el motor y además impida que Start lo rearranque.
-- **Fallas, parada y reinicio en un diagrama**: Agregue un paso de falla al que pueda llegar todo paso de trabajo, con una transición de mayor prioridad que las temporizadas. Devuelva el diagrama a su paso inicial con un Reset que funciona solo cuando la falla ha desaparecido.
-- **Lista de instrucciones: una protección como permisivo de toda la condición**: Distinga un permisivo, una condición que debe ser verdadera para que la salida esté en ON, de una orden, y escríbalo como una línea AND más. Coloque el permisivo después de las líneas que retienen el motor, para que lo apague y también impida que Start lo reinicie.
+- **Orden, realimentación y velocidad**: Separe la orden al motor de la confirmación de que está en marcha. Mantenga la orden al motor después de soltar Start, hasta Stop, e informe Running solo mientras el motor tiene la orden y AtSpeed ya llegó.
+- **Enclavamientos y permisivos: una protección que detiene el motor**: Distinga un permisivo, una condición que debe ser verdadera para que la salida esté encendida, de una orden. Haga que una protección que se abre detenga el motor, y que Start no haga nada mientras esté abierta.
+- **Nivel de tanque, fallas y reset**: Mantenga la bomba funcionando desde LevelLow hasta LevelHigh, aunque LevelLow pasa a FALSE en cuanto sube el nivel. Mantenga Alarm en ON después de que PumpFault o EStop se hayan ido, y libérela solo con un Reset pulsado después de que la entrada de falla se haya normalizado.
+- **Enclavamientos en diagrama de escalera: un motor con inversión de giro**: Distinga un enclavamiento, una regla que mantiene una salida apagada mientras otra está encendida, de un permisivo, una condición que debe estar en TRUE para que una salida funcione. Haga que dos bobinas se excluyan mutuamente, de modo que una nunca funcione mientras la otra está en ON, junto con Stop y el permisivo.
+- **Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños**: Mantenga la bomba encendida desde LevelLow hasta LevelHigh con una autorretención, con todas las condiciones de parada en serie. Mantenga la alarma encendida después de cualquiera de las dos fallas, y libérela solo con una nueva pulsación de Reset una vez que la falla haya desaparecido.
+- **Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor**: Distinga un permisivo, una condición que debe ser TRUE para que la salida esté en ON, de una orden. Haga que una protección abierta suelte un motor en marcha e impida que Start lo arranque mientras la protección siga abierta.
+- **Fallas, parada y reinicio en un diagrama**: Diga cómo se detiene un diagrama desde cada paso de trabajo cuando aparece una falla, y por qué las transiciones de falla van por delante de las temporizadas. Devuelva el diagrama a su paso inicial con un Reset que no pueda ocultar una falla que sigue presente.
+- **Lista de instrucciones: una protección que detiene el motor**: Distinga un permisivo, una condición que debe ser verdadera para que la salida esté en ON, de una orden, y escríbalo en lista de instrucciones. Haga que una protección abierta suelte un motor en marcha e impida que Start lo arranque mientras la protección siga abierta.
 
 ## Módulo 7: Estructura de programas: funciones, bloques de función, estructuras, arreglos y tareas
 
-Intermedio. Requiere el módulo: 4. Rutas: Simulación, Hardware.
+Intermedio. Requiere el módulo: 4. Modalidades: Simulación, Hardware.
 
 Los programas crecen. Cuando ya se trabaja con datos, las funciones, los bloques de función, las estructuras, los arreglos y las tareas mantienen un programa legible y reutilizable.
 
-Las lecciones siguientes cubren funciones de usuario, bloques de función, también llamados desde un diagrama de bloques de función, estructuras, arreglos, bucles y variables globales; todavía ninguna lección calificada cubre las tareas, porque un escenario ejecuta una sola tarea.
+Las lecciones siguientes cubren funciones de usuario, bloques de función, también llamados desde un diagrama de bloques de función, estructuras, arreglos, bucles y variables globales; todavía ninguna lección calificada cubre las tareas.
 
-| Lección                                                                                                            | Estado     | Lenguajes | Rutas                | Planta | Minutos | Requiere                                                      |
+| Lección                                                                                                            | Estado     | Lenguajes | Modalidades          | Planta | Minutos | Requiere                                                      |
 | ------------------------------------------------------------------------------------------------------------------ | ---------- | --------- | -------------------- | ------ | ------- | ------------------------------------------------------------- |
 | `st-user-function` Escriba una función que mantiene una consigna dentro de su rango                                | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `ld-function-blocks` Su propio bloque de función en escalera: dos bombas, un bloque                                | Disponible | LD        | Simulación           | -      | 25      | `tank-level-fault-reset-ladder`                               |
@@ -264,93 +268,93 @@ Las lecciones siguientes cubren funciones de usuario, bloques de función, tambi
 
 Objetivos de las lecciones disponibles:
 
-- **Bloques de función: un biestable, dos bombas**: Escriba un bloque de función con entradas, una salida y una memoria que se conserva entre llamadas. Vea que dos instancias del mismo bloque de función guardan memorias separadas.
-- **Estructuras y arreglos: un panel de tres llamadas**: Declare una estructura con miembros con nombre y un arreglo de esa estructura, y llegue a un elemento con un índice y un nombre de miembro. Reemplace tres copias del mismo código por un solo bucle FOR sobre el arreglo.
-- **Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque**: Coloque en un diagrama de bloques de función un bloque de función que el proyecto declara en texto estructurado, y lea sus puertos en la declaración. Conecte una segunda instancia del mismo bloque de función, y vea que cada instancia conserva una memoria propia.
-- **Lista de instrucciones: llamar a un bloque de función y leer sus salidas**: Llame a una instancia de bloque de función con CAL, pasando sus entradas por nombre, y lea su salida con LD Instancia.Salida. Vea que dos instancias del mismo bloque de función guardan memorias separadas.
-- **Su propio bloque de función en escalera: dos bombas, un bloque**: Coloque en un peldaño de escalera un bloque de función que el proyecto declara en texto estructurado, y conecte sus entradas y su salida. Explique que cada instancia de un bloque de función guarda su propia memoria, por lo que dos bombas necesitan dos instancias de un mismo bloque.
 - **Escriba una función que mantiene una consigna dentro de su rango**: Declare una FUNCTION con entradas, dele un valor de retorno y llámela dentro de una expresión. Explique por qué una función no conserva nada de una llamada a la siguiente, y cuándo hace falta en su lugar un bloque de función.
+- **Su propio bloque de función en escalera: dos bombas, un bloque**: Coloque en un peldaño de escalera un bloque de función que el proyecto declara en texto estructurado, y conecte sus entradas y su salida. Explique que cada instancia de un bloque de función guarda su propia memoria, por lo que dos bombas necesitan dos instancias de un mismo bloque.
+- **Bloques de función: un biestable, dos bombas**: Escriba un bloque de función con entradas, una salida y una memoria que se conserva entre llamadas. Vea que dos instancias del mismo bloque de función guardan memorias separadas.
 - **Encontrar el mayor y la suma de cinco niveles con FOR**: Declare un ARRAY y lea cada uno de sus elementos por su índice. Recorra todos los elementos con un solo bucle FOR y conserve un resultado de una vuelta del bucle a la siguiente.
 - **Encontrar el primer hueco libre con WHILE y REPEAT**: Escriba un bucle WHILE o REPEAT que mire los huecos de una estantería uno tras otro. Haga que el bucle termine en cada ciclo de escaneo, sea cual sea el contenido de la estantería, también cuando no queda ningún hueco libre.
 - **Conserve la lectura que tenía un motor cuando se disparó**: Declare un tipo STRUCT, lea y escriba sus miembros, y asigne una estructura completa a otra del mismo tipo. Entregue una estructura a un bloque de función como un solo valor, y explique qué recibe el bloque.
-- **Compartir una cuenta entre un programa y su bloque de función**: Declare un valor en un bloque VAR_GLOBAL en su propio archivo y úselo en un programa y en un bloque de función. Diga qué declara VAR_EXTERNAL y qué declara una variable RETAIN.
 - **Tres bloques para una cabina de pintura en escalera**: Coloque instancias declaradas de bloques de función estándar en peldaños de escalera, alimente la entrada que energiza el peldaño, ajuste sus otros pines y vincule las salidas que la máquina necesita. Alimente la entrada de un bloque con la salida de otro, de modo que cada bloque guarde su propia memoria de la máquina.
+- **Estructuras y arreglos: un panel de tres llamadas**: Declare una estructura con miembros con nombre y un arreglo de esa estructura, y llegue a un elemento con un índice y un nombre de miembro. Reemplace tres copias del mismo código por un solo bucle FOR sobre el arreglo.
+- **Compartir una cuenta entre un programa y su bloque de función**: Escriba un programa y un bloque de función que usen un valor declarado en un bloque VAR_GLOBAL en su propio archivo. Diga qué declara VAR_EXTERNAL y qué declara una variable RETAIN.
+- **Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque**: Coloque en un diagrama de bloques de función un bloque de función que el proyecto declara en texto estructurado, y lea sus puertos en la declaración. Conecte una segunda instancia del mismo bloque de función, y vea que cada instancia conserva una memoria propia.
+- **Lista de instrucciones: llamar a un bloque de función y leer sus salidas**: Llame a una instancia de bloque de función con CAL, pasando sus entradas por nombre, y lea su salida con LD Instancia.Salida. Vea que dos instancias del mismo bloque de función guardan memorias separadas.
 
 ## Módulo 8: Pruebas y diagnóstico: pruebas de escenario, aserciones temporales, traza y puntos de interrupción
 
-Avanzado. Requiere el módulo: 6. Rutas: Simulación.
+Avanzado. Requiere el módulo: 6. Modalidades: Simulación.
 
 Las pruebas llegan cuando ya hay programas que vale la pena probar. Las pruebas de escenario, las aserciones temporales, las trazas y los puntos de interrupción convierten una suposición en evidencia.
 
-| Lección                                                                                                                           | Estado     | Lenguajes | Rutas      | Planta      | Minutos | Requiere                                         |
-| --------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ----------- | ------- | ------------------------------------------------ |
-| `ld-diagnosis-debugger` Diagnóstico de un programa en escalera en simulación: observación, punto de interrupción, forzado y traza | Disponible | LD        | Simulación | -           | 40      | `ld-function-blocks`                             |
-| `conveyor-two-parts-diagnosis` Diagnóstico reproducible: dos piezas, una decisión                                                 | Disponible | ST        | Simulación | -           | 20      | `motor-plant-feedback`, `tank-level-fault-reset` |
-| `conveyor-classification-jam` Cinta de clasificación y atasco seguro                                                              | Disponible | ST        | Simulación | conveyor-v1 | 25      | `conveyor-two-parts-diagnosis`                   |
-| `temporal-assertions-jam-fault` Aserciones temporales y falla por atasco                                                          | Disponible | ST        | Simulación | -           | 25      | `conveyor-classification-jam`                    |
+| Lección                                                                                                                           | Estado     | Lenguajes | Modalidades | Planta      | Minutos | Requiere                                         |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | ----------- | ------- | ------------------------------------------------ |
+| `ld-diagnosis-debugger` Diagnóstico de un programa en escalera en simulación: observación, punto de interrupción, forzado y traza | Disponible | LD        | Simulación  | -           | 40      | `ld-function-blocks`                             |
+| `conveyor-two-parts-diagnosis` Diagnóstico reproducible: dos piezas, una decisión                                                 | Disponible | ST        | Simulación  | -           | 20      | `motor-plant-feedback`, `tank-level-fault-reset` |
+| `conveyor-classification-jam` Cinta de clasificación y atasco seguro                                                              | Disponible | ST        | Simulación  | conveyor-v1 | 25      | `conveyor-two-parts-diagnosis`                   |
+| `temporal-assertions-jam-fault` Aserciones temporales y falla por atasco                                                          | Disponible | ST        | Simulación  | -           | 25      | `conveyor-classification-jam`                    |
 
 Objetivos de las lecciones disponibles:
 
+- **Diagnóstico de un programa en escalera en simulación: observación, punto de interrupción, forzado y traza**: Use la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe. Corrija el peldaño para que el paro y la sobrecarga detengan el motor, y libere todos los forzados antes de comprobar.
+- **Diagnóstico reproducible: dos piezas, una decisión**: Distinga una pieza metálica de una no metálica cuando dos sensores ven cada pieza en momentos distintos. Lea una línea de tiempo de entradas programadas y prediga las salidas antes de ejecutarla.
 - **Cinta de clasificación y atasco seguro**: Detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected. Evite que Reset libere la falla mientras el atasco siga presente.
-- **Aserciones temporales y falla por atasco**: Retenga la falla por atasco y compruebe su temporización con aserciones temporales. Exija un nuevo Start antes de que la cinta vuelva a moverse tras liberar la falla.
-- **Diagnóstico reproducible: dos piezas, una decisión**: Distinga una pieza metálica de una no metálica con una memoria que se conserva entre dos sensores. Lea una línea de tiempo de entradas programadas y prediga las salidas antes de ejecutarla.
-- **Diagnóstico de un programa en escalera en simulación: observación, punto de interrupción, forzado y traza**: Usar la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe. Corregir el peldaño para que el paro y la sobrecarga detengan el motor, y liberar todos los forzados antes de comprobar.
+- **Aserciones temporales y falla por atasco**: Conserve la falla por atasco y compruebe su temporización con aserciones temporales. Exija un nuevo Start antes de que la cinta vuelva a moverse tras liberar la falla.
 
 ## Módulo 9: Lista de instrucciones y una misma lógica en cinco lenguajes
 
-Avanzado. Requiere el módulo: 7. Rutas: Simulación, Hardware.
+Avanzado. Requiere el módulo: 7. Modalidades: Simulación, Hardware.
 
 La lista de instrucciones llega tarde, como una forma de leer código de bajo nivel y heredado. Completa el conjunto de lenguajes, y luego la misma lógica se escribe en los cinco.
 
-| Lección                                                                                                   | Estado     | Lenguajes            | Rutas                | Planta | Minutos | Requiere                      |
-| --------------------------------------------------------------------------------------------------------- | ---------- | -------------------- | -------------------- | ------ | ------- | ----------------------------- |
-| `instruction-list-door-alarm` Lista de instrucciones: el resultado actual y el orden de las instrucciones | Disponible | IL                   | Simulación, Hardware | -      | 20      | `function-block-pump-pair`    |
-| `one-logic-five-languages` Una lógica en cinco lenguajes: un portón que se mantiene abierto               | Disponible | ST, LD, FBD, SFC, IL | Simulación, Hardware | -      | 30      | `instruction-list-door-alarm` |
+| Lección                                                                                                   | Estado     | Lenguajes            | Modalidades          | Planta | Minutos | Requiere                                                      |
+| --------------------------------------------------------------------------------------------------------- | ---------- | -------------------- | -------------------- | ------ | ------- | ------------------------------------------------------------- |
+| `instruction-list-door-alarm` Lista de instrucciones: el resultado actual y el orden de las instrucciones | Disponible | IL                   | Simulación, Hardware | -      | 20      | `function-block-pump-pair`, `boolean-logic-two-hand-guard-il` |
+| `one-logic-five-languages` Una lógica en cinco lenguajes: un portón que se mantiene abierto               | Disponible | ST, LD, FBD, SFC, IL | Simulación, Hardware | -      | 30      | `instruction-list-door-alarm`                                 |
 
 Objetivos de las lecciones disponibles:
 
-- **Lista de instrucciones: el resultado actual y el orden de las instrucciones**: Lea un programa en lista de instrucciones como un resultado actual que cada instrucción combina con un operando, de arriba hacia abajo. Use LD, AND, OR, ANDN y ST, y vea que mover una instrucción cambia la lógica.
-- **Una lógica en cinco lenguajes: un portón que se mantiene abierto**: Mantenga una salida encendida después de soltar su solicitud, y deje que la orden de cierre tenga prioridad, en texto estructurado. Reconozca la misma condición, (Request OR Open) AND NOT Close, en lista de instrucciones, diagrama de escalera, diagrama de bloques de función y diagrama funcional secuencial.
+- **Lista de instrucciones: el resultado actual y el orden de las instrucciones**: Lea un programa en lista de instrucciones como un resultado actual que cada instrucción combina con un operando, de arriba hacia abajo. Combine cada operando con el resultado actual, línea por línea, y vea que mover una instrucción cambia la lógica.
+- **Una lógica en cinco lenguajes: un portón que se mantiene abierto**: Mantenga una salida encendida después de soltar su solicitud, y deje que la orden de cierre tenga prioridad, en texto estructurado. Reconozca la misma condición de retención y cierre en lista de instrucciones, diagrama de escalera, diagrama de bloques de función y diagrama funcional secuencial.
 
 ## Módulo 10: Comunicaciones: fundamentos de Modbus y MQTT
 
-Avanzado. Requiere el módulo: 7. Rutas: Simulación, Hardware.
+Avanzado. Requiere el módulo: 7. Modalidades: Simulación, Hardware.
 
 Las comunicaciones llegan al final porque necesitan todo lo anterior. En simulación, Modbus y MQTT funcionan con servicios que ZPLC inicia en este equipo, así que no se necesita red ni placa.
 
-| Lección                                                                                           | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                                                                     |
-| ------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ------ | ------- | ---------------------------------------------------------------------------- |
-| `modbus-register-round-trip` Modbus TCP: escribir un registro y volver a leerlo                   | Disponible | ST        | Simulación | -      | 25      | `structures-arrays-call-panel`                                               |
-| `mqtt-publish-subscribe` MQTT: publicar un mensaje y recibirlo                                    | Disponible | ST        | Simulación | -      | 25      | `modbus-register-round-trip`                                                 |
-| `st-strings` Arme un texto de alarma y compruebe que cabe                                         | Disponible | ST        | Simulación | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`, `function-block-pump-pair` |
-| `modbus-coil-fbd` Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla | Disponible | FBD       | Simulación | -      | 25      | `modbus-register-round-trip`, `counter-batch-fbd`                            |
-
 Las lecciones de este módulo se califican con un servidor Modbus TCP y un broker MQTT que ZPLC inicia dentro de la sesión de simulación, en esta computadora, así que no hace falta red, broker instalado ni placa. Son dobles de protocolo: muestran cómo se comportan los bloques y su protocolo de intercambio, y no muestran que un dispositivo, un broker o un servicio en la nube reales acepten el mismo intercambio. No tienen pista de hardware porque no se ha registrado una traza de un dispositivo real.
+
+| Lección                                                                                           | Estado     | Lenguajes | Modalidades | Planta | Minutos | Requiere                                                                     |
+| ------------------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | ------ | ------- | ---------------------------------------------------------------------------- |
+| `modbus-register-round-trip` Modbus TCP: escribir un registro y volver a leerlo                   | Disponible | ST        | Simulación  | -      | 25      | `structures-arrays-call-panel`                                               |
+| `mqtt-publish-subscribe` MQTT: publicar un mensaje y recibirlo                                    | Disponible | ST        | Simulación  | -      | 25      | `modbus-register-round-trip`                                                 |
+| `st-strings` Arme un texto de alarma y compruebe que cabe                                         | Disponible | ST        | Simulación  | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`, `function-block-pump-pair` |
+| `modbus-coil-fbd` Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla | Disponible | FBD       | Simulación  | -      | 25      | `modbus-register-round-trip`, `counter-batch-fbd`                            |
 
 Objetivos de las lecciones disponibles:
 
-- **Modbus TCP: escribir un registro y volver a leerlo**: Escriba un registro de retención con MB_WRITE_HREG y vuelva a leerlo con MB_READ_HREG, en ese orden, usando la salida DONE del primer bloque como disparo del segundo. Compare el valor leído con el valor escrito, e informe un ERROR de cualquiera de los dos bloques. Indique qué muestra un doble de loopback y qué no muestra.
+- **Modbus TCP: escribir un registro y volver a leerlo**: Escriba un registro de retención con MB_WRITE_HREG y luego vuelva a leerlo con MB_READ_HREG cuando haya terminado la escritura. Compare el valor leído con el valor escrito, e informe un ERROR de cualquiera de los dos bloques. Indique qué muestra un doble de loopback y qué no muestra.
 - **MQTT: publicar un mensaje y recibirlo**: Distinga un bloque de servicio (MQTT_CONNECT, MQTT_SUBSCRIBE), que informa su estado en cada ciclo, de un bloque de solicitud (MQTT_PUBLISH), que envía una vez por cada flanco ascendente de EN. Publique solo cuando la suscripción ya esté activa, porque un mensaje enviado antes no se le entrega. Conserve un mensaje que VALID indica durante un solo ciclo, y compare su PAYLOAD. Indique qué muestra un broker de loopback y qué no muestra.
-- **Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla**: Llame a un bloque cliente Modbus en un diagrama de bloques de función, con sus entradas alimentadas desde constantes que comparten los dos bloques, para que la escritura y la lectura nombren el mismo servidor y la misma bobina. Encadene dos solicitudes con un cable desde la salida DONE del primer bloque hasta la entrada EN del segundo.
-- **Arme un texto de alarma y compruebe que cabe**: Arme un STRING con CONCAT a partir de un nombre, un guion y un número escrito con dos dígitos. Diga si un texto cabe en un STRING de un tamaño dado, sabiendo qué hace un STRING con un texto que no cabe.
+- **Arme un texto de alarma y compruebe que cabe**: Escriba, a partir de sus declaraciones, un programa que arme un STRING con CONCAT con el nombre que da un bloque de función, un guion y el número que da, escrito con dos dígitos. Diga si un texto cabe en un STRING de un tamaño dado, sabiendo qué hace un STRING con un texto que no cabe.
+- **Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla**: Llame a un bloque cliente Modbus en un diagrama de bloques de función, con sus entradas alimentadas desde constantes que comparten los dos bloques, para que la escritura y la lectura nombren el mismo servidor y la misma bobina. Haga que una segunda solicitud empiece solo cuando la primera haya terminado.
 
 ## Módulo 11: Proyecto final: una máquina pequeña, de la descripción al programa probado
 
-Avanzado. Requiere el módulo: 8. Rutas: Simulación, Hardware.
+Avanzado. Requiere el módulo: 8. Modalidades: Simulación, Hardware.
 
 El curso termina con una máquina pequeña, llevada de una descripción escrita a un programa probado, con todo lo anterior.
 
-| Lección                                                                                                       | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                                            |
-| ------------------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ------ | ------- | --------------------------------------------------- |
-| `capstone-packing-station` Proyecto final: una estación de empaque, de la descripción al programa probado     | Disponible | ST        | Simulación | -      | 60      | `temporal-assertions-jam-fault`                     |
-| `packing-station-sfc` Proyecto final: una estación de empaque como diagrama                                   | Disponible | SFC       | Simulación | -      | 60      | `capstone-packing-station`, `sfc-fill-mix-sequence` |
-| `ld-final-project` Proyecto final en escalera: una estación de empaque, de la descripción al programa probado | Disponible | LD        | Simulación | -      | 60      | `ld-diagnosis-debugger`                             |
+| Lección                                                                                                       | Estado     | Lenguajes | Modalidades | Planta | Minutos | Requiere                                            |
+| ------------------------------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | ------ | ------- | --------------------------------------------------- |
+| `capstone-packing-station` Proyecto final: una estación de empaque, de la descripción al programa probado     | Disponible | ST        | Simulación  | -      | 60      | `temporal-assertions-jam-fault`                     |
+| `packing-station-sfc` Proyecto final: una estación de empaque como diagrama                                   | Disponible | SFC       | Simulación  | -      | 60      | `capstone-packing-station`, `sfc-fill-mix-sequence` |
+| `ld-final-project` Proyecto final en escalera: una estación de empaque, de la descripción al programa probado | Disponible | LD        | Simulación  | -      | 60      | `ld-diagnosis-debugger`                             |
 
 Objetivos de las lecciones disponibles:
 
-- **Proyecto final: una estación de empaque, de la descripción al programa probado**: Convierta cinco requisitos escritos en un solo programa en texto estructurado que combine una autorretención, un paro de emergencia, un contador, un temporizador y una falla retenida. Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que pasó por alto.
+- **Proyecto final: una estación de empaque, de la descripción al programa probado**: Convierta cinco requisitos escritos en un solo programa en texto estructurado: una cinta que sigue encendida y se detiene por cada motivo que da la descripción, un lote de tres piezas y una falla por un sensor bloqueado. Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que pasó por alto.
 - **Proyecto final: una estación de empaque como diagrama**: Convierta cinco requisitos escritos en un diagrama de pasos, transiciones y acciones, y decida qué comportamiento es un paso y cuál es una transición. Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que omitió.
-- **Proyecto final en escalera: una estación de empaque, de la descripción al programa probado**: Convertir cinco requisitos escritos en un programa en escalera que combine una autorretención, paros normalmente cerrados, un contador, un temporizador y una falla retenida. Leer un escenario que verifica tanto lo que debe ocurrir como lo que no debe ocurrir, y usar sus aserciones fallidas para encontrar el requisito que omitió.
+- **Proyecto final en escalera: una estación de empaque, de la descripción al programa probado**: Convierta cinco requisitos escritos en un programa en escalera y planifique las entradas, las salidas, los pasos y las pruebas antes de dibujar. Lea un escenario que verifica tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que omitió.
 
 ## Módulo 12: Primeras plantas: mover una caja con un sensor, una retención y un contador
 
@@ -536,4 +540,4 @@ Objetivos de las lecciones disponibles:
 
 ## Páginas de cableado por placa
 
-Cada placa del estudiante tiene una página de kit con su mapa de pines, lista de materiales, firmware y límite de tensión: la [Raspberry Pi Pico (RP2040)](../reference/learner-kits/rpi-pico-rp2040.md) y la [ESP32-S3-DevKitC-1 (N8R8)](../reference/learner-kits/esp32-s3-devkitc.md). Cada lección de la ruta Hardware tiene una página de cableado para cada placa, con un diagrama y una tarjeta de cableado, enlazada desde la página del kit y desde la página de la lección. Esas páginas se generan a partir de `firmware/app/boards/boards.json`, `packages/zplc-ide/lessons/kit.json` y el archivo de cableado de cada lección. La página de [kits del estudiante](../reference/learner-kits/index.md) explica cómo una lección declara su cableado. Todavía no se ha registrado ninguna ejecución en hardware en una placa.
+Cada placa del estudiante tiene una página de kit con su mapa de pines, lista de materiales, firmware y límite de tensión: la [Raspberry Pi Pico (RP2040)](../reference/learner-kits/rpi-pico-rp2040.md) y la [ESP32-S3-DevKitC-1 (N8R8)](../reference/learner-kits/esp32-s3-devkitc.md). Cada lección de la modalidad de hardware tiene una página de cableado para cada placa, con un diagrama y una tarjeta de cableado, enlazada desde la página del kit y desde la página de la lección. Esas páginas se generan a partir de `firmware/app/boards/boards.json`, `packages/zplc-ide/lessons/kit.json` y el archivo de cableado de cada lección. La página de [kits del estudiante](../reference/learner-kits/index.md) explica cómo una lección declara su cableado. Todavía no se ha registrado ninguna ejecución en hardware en una placa.

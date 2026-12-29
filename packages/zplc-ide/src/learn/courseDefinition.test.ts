@@ -113,6 +113,14 @@ describe('the course definition file', () => {
     ).toBe(true);
   });
 
+  it('WS-17 the tracks of the course are modalidades in Spanish, not learning paths', () => {
+    for (const track of course.tracks)
+      expect({ id: track.id, instead: track.unsupported.instead.es }).toEqual({
+        id: track.id,
+        instead: expect.stringMatching(/modalidad/i),
+      });
+  });
+
   it('refuses a track with no reason and no instead-action for the lesson that does not support it (LRN-011)', () => {
     expect(
       problemsOf((value) => {

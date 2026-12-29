@@ -1,6 +1,5 @@
 {
   "name": "BeltTransfer",
-  "description": "Pick from one belt and place on another: one state per move of the clamp carriage, four boxes.",
   "version": "1.0.0",
   "variables": {
     "local": [

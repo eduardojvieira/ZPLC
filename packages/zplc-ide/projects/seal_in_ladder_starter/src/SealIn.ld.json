@@ -1,6 +1,5 @@
 {
   "name": "SealIn",
-  "description": "Seal-in starter: StartPB and StopPB are drawn, the holding contact is missing.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -31,7 +30,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start / stop. Goal: keep running after Start is released, until Stop.",
+      "comment": "Start / stop.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

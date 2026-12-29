@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "La consigna pasa a 0,5 m en {{t:200}} ms, el potenciómetro de vaciado al 40 por ciento en {{t:40000}} ms y la consigna a 0,3 m en {{t:70000}} ms. Prediga qué hace el nivel en cada caso. Piense en el vaciado: saca agua, así que el lazo debe meter el mismo caudal para mantener el nivel. Piense también en la lámpara verde: hasta que se abre el vaciado nada deja salir agua, así que un nivel que pasa la consigna en más de un 5 por ciento se queda allí, y el verde sigue apagado hasta los {{t:40000}} ms.",
       "checkpoint": "El nivel está en la banda de 0,45 m a 0,55 m en la ventana que empieza en {{t:30000}} ms y en la que empieza en {{t:60000}} ms; cuando la consigna baja a 0,3 m, el nivel sale de esa banda."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial nunca llama al lazo: FillCmd se queda en 0 por ciento y el tanque permanece vacío. Empiece con KP := 100.0, KI := 0.0 y KD := 0.0 y observe el nivel después de que se abra el vaciado: la entrada solo crece con el error, así que el nivel se estabiliza por debajo de la banda. Suba KP hasta que se mantenga. Luego pruebe un KI pequeño para quitar el último desvío: el tanque integra el caudal, así que un término integral hace que el nivel se pase de la consigna salvo que un término derivativo lo amortigüe.",
       "checkpoint": "Un ajuste queda guardado en src/TankLevel.st y usted puede decir qué hizo cada ganancia al cambiarla."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.st con el tanque simulado, sube la consigna, abre el vaciado y baja la consigna.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el nivel dentro de su banda antes y después de abrir el vaciado, el nivel fuera de esa banda cuando baja la consigna, y un tanque que nunca se derrama."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Compare dos ajustes en el indicador numérico: solo KP, y KP con un KI pequeño y sin KD. El segundo sube por encima de la consigna y vuelve despacio, y su nivel puede salir de la banda. Con KD el sobreimpulso se amortigua.",
       "checkpoint": "Puede nombrar el ajuste que se pasa de la consigna y el término que lo amortigua."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "La calificación no ve las ganancias: cualquier ajuste que mantenga el nivel en la banda pasa. Un lazo real se juzga por el sobreimpulso, el tiempo de establecimiento y el desvío, y eso requiere una respuesta registrada y un límite numérico que esta lección no califica.",
       "checkpoint": "Indique una cosa que un ajuste que pasa aún podría hacer mal y que el escenario no comprueba."
     }

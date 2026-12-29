@@ -92,6 +92,16 @@ describe('Project export items in a DOM (VF-007, IDE-022)', () => {
     );
   });
 
+  it('both export labels stay on one line', () => {
+    openProject();
+    dom.render(
+      <div role="menu">
+        <ProjectExportItems />
+      </div>,
+    );
+    for (const item of dom.screen.getAllByRole('menuitem')) expect(item.className.split(/\s+/)).toContain('whitespace-nowrap');
+  });
+
   it('Export project downloads the document with the files, and the Output panel gets one success line', async () => {
     openProject();
     const blobs: Blob[] = [];

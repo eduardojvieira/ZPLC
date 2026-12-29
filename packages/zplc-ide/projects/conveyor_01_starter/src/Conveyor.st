@@ -22,7 +22,7 @@ VAR_OUTPUT
 END_VAR
 
 (* This program sorts the parts, but it does not know what to do with a jam: the
-   belt goes on and FaultLamp follows the sensor. The lesson says what to add.
+   belt goes on and FaultLamp follows the sensor.
    It is an exercise for the simulator; never use it on a machine. *)
 IF Stop THEN
     Requested := FALSE;

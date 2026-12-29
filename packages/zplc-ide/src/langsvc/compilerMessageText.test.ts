@@ -264,10 +264,13 @@ const CASES: Record<TemplateKey, [messages: () => string | string[] | Promise<st
   'compiler.timeNegative': [() => real('t := T#-1s;'), ['es negativo']],
   'compiler.timeRange': [() => real('t := T#50d;'), ['está fuera de rango']],
   // names
-  'compiler.unknownIdentifier': [() => real('n := nobody;'), ["El nombre 'nobody' no está declarado"]],
+  'compiler.unknownIdentifier': [
+    () => real('n := nobody;'),
+    ["El nombre 'nobody' no está declarado. Declárelo en un bloque VAR o, en un diagrama, en sus " + 'declaraciones'],
+  ],
   'compiler.unknownIdentifierNear': [
     () => file('PROGRAM P\nVAR Lamp : BOOL; END_VAR\n  Lampp := TRUE;\nEND_PROGRAM\n'),
-    ["El nombre 'Lampp' no está declarado. Nombres parecidos: Lamp"],
+    ["El nombre 'Lampp' no está declarado. Declárelo en un bloque VAR o, en un diagrama, en sus declaraciones. Nombres parecidos: Lamp"],
   ],
   'compiler.callOfBlock': [() => real('TON(IN := b);'), ["'TON' es un bloque de función, no una función", 'Block1(...)']],
   'compiler.textLiteral': [() => real('s := "x";'), ["No se puede asignar un texto WSTRING a 's'"]],
@@ -909,13 +912,17 @@ describe('the messages of the compiler in the language of the interface', () => 
 
     it('of the names it offers for a wrong one, none is a word that only the translation uses', () => {
       expect(said('X_step_ini')).toEqual([
-        "Unknown identifier 'X_step_ini'. Nearest valid names: Init.X, Init.T, Run.X",
-        "El nombre 'X_step_ini' no está declarado. Nombres parecidos: Init.X, Init.T, Run.X",
+        "Unknown identifier 'X_step_ini'. Declare it in a VAR block, or in a diagram in its declarations. " +
+          'Nearest valid names: Init.X, Init.T, Run.X',
+        "El nombre 'X_step_ini' no está declarado. Declárelo en un bloque VAR o, en un diagrama, en sus " +
+          'declaraciones. Nombres parecidos: Init.X, Init.T, Run.X',
       ]);
       for (const wrong of ['F_tr_1', 'C_tr_1', '_S_act_2'])
         expect(said(wrong)[0]).not.toMatch(/_F_tr_1|_C_tr_1|_S_act_1|_XP_step_init|Nearest valid names: *$/);
       // a near name of the person is still offered
-      expect(said('Moto')[0]).toBe("Unknown identifier 'Moto'. Nearest valid names: Motor");
+      expect(said('Moto')[0]).toBe(
+        "Unknown identifier 'Moto'. Declare it in a VAR block, or in a diagram in its declarations. " + 'Nearest valid names: Motor',
+      );
     });
   });
 

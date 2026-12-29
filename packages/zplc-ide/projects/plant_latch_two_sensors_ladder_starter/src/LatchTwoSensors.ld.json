@@ -1,6 +1,5 @@
 {
   "name": "LatchTwoSensors",
-  "description": "Run a belt from sensor A until the box reaches sensor B.",
   "version": "1.0.0",
   "variables": {
     "local": [],

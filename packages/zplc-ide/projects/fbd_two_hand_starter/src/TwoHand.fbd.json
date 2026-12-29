@@ -1,6 +1,5 @@
 {
   "name": "TwoHand",
-  "description": "Enable the press only with both hands on the buttons and the guard closed; light the guard lamp when the guard is open; warn when exactly one hand is on.",
   "version": "1.0.0",
   "variables": {
     "local": [],

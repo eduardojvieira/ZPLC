@@ -12,8 +12,4 @@ VAR_OUTPUT
     Done AT %Q0.2 : BOOL;    (* DoneLight.lit: lit when the batch is finished *)
 END_VAR
 
-(* Goal: a press of the start button loads three boxes, one at a time, and
-   counts them at EyeIn; then the belt unloads them and a second counter at
-   EyeOut tells when all three are gone. Light Done at the end. *)
-
 END_PROGRAM

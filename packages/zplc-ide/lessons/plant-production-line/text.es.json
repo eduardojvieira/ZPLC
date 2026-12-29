@@ -16,32 +16,32 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, cuente las piezas: llegan ocho, una cada seis segundos, y el brazo envía una de cada dos a la máquina B; la máquina A necesita 4 s por ciclo y la máquina B 7 s, así que cada una hace cuatro.",
       "checkpoint": "Una máquina inicia un ciclo solo cuando informa una pieza en bruto en reposo, y un Start en cualquier otro momento es un disparo en falso: misfires se mantiene en cero."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial controla solo la máquina A, así que la máquina B nunca recibe una pieza en su cámara, no se hace ninguna base y Green nunca se enciende. Dé a la máquina B el mismo control sin escribirlo una segunda vez, y encienda Green cuando ambas máquinas hayan terminado cuatro ciclos.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cuatro productos hechos por cada máquina, uno de cada una entregado en su contenedor, ningún ciclo iniciado sin una pieza en su lugar, nada caído, y la luz verde encendida al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe ambas máquinas en la {{ui:plant.panel.view3d}} y lea los hechos: \"MachineA terminó 4 piezas.\" y \"MachineB terminó 4 piezas.\" al final. Una frase como \"MachineA rechazó 1 arranque.\" aparece solo después de un error.",
       "checkpoint": "La máquina A hace una tapa y la máquina B una base en cada ciclo, y ninguna máquina rechaza un arranque."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
-      "body": "La última aserción AT cuenta exactamente cuatro productos de cada máquina, la aserción EVENTUALLY prueba que ambos depósitos recibieron uno; la aserción ALWAYS prueba que ningún Start fue un disparo en falso y que nada cayó.",
+      "title": "Reflexione",
+      "body": "La última aserción AT cuenta exactamente cuatro productos de cada máquina, la aserción EVENTUALLY prueba que ambos contenedores recibieron uno; la aserción ALWAYS prueba que ningún Start fue un disparo en falso y que nada cayó.",
       "checkpoint": "Green sale del conteo de su programa, y la calificación cuenta los productos de cada máquina por su lado. En los hechos, lea la frase \"MachineA terminó 4 piezas.\""
     }
   ],

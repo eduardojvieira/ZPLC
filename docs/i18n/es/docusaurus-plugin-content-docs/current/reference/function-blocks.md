@@ -22,7 +22,7 @@ Temporizador con retardo a la conexión: Q pasa a TRUE después de que IN perman
 | Pin | Dirección | Tipo | Inicial | Descripción |
 | --- | --- | --- | --- | --- |
 | `IN` | Entrada | `BOOL` | `FALSE` | Entrada: el retardo corre mientras es TRUE. |
-| `PT` | Entrada | `TIME` | `T#0ms` | Tiempo preseleccionado. |
+| `PT` | Entrada | `TIME` | `T#0ms` | Tiempo preestablecido. |
 | `Q` | Salida | `BOOL` | `FALSE` | TRUE cuando IN estuvo en TRUE durante PT. |
 | `ET` | Salida | `TIME` | `T#0ms` | Tiempo transcurrido desde que IN subió; se detiene en PT y vale 0 mientras IN es FALSE. |
 
@@ -49,7 +49,7 @@ Temporizador con retardo a la desconexión: Q pasa a TRUE con IN y pasa a FALSE 
 | Pin | Dirección | Tipo | Inicial | Descripción |
 | --- | --- | --- | --- | --- |
 | `IN` | Entrada | `BOOL` | `FALSE` | Entrada: Q la sigue al subir y se mantiene PT después de que baja. |
-| `PT` | Entrada | `TIME` | `T#0ms` | Tiempo preseleccionado. |
+| `PT` | Entrada | `TIME` | `T#0ms` | Tiempo preestablecido. |
 | `Q` | Salida | `BOOL` | `FALSE` | TRUE mientras IN es TRUE y durante PT después de que IN baja. |
 | `ET` | Salida | `TIME` | `T#0ms` | Tiempo transcurrido desde que IN bajó; se detiene en PT y vale 0 mientras IN es TRUE. |
 
@@ -76,7 +76,7 @@ Temporizador de pulso: un flanco ascendente de IN da un pulso de exactamente PT 
 | Pin | Dirección | Tipo | Inicial | Descripción |
 | --- | --- | --- | --- | --- |
 | `IN` | Entrada | `BOOL` | `FALSE` | Entrada: un flanco ascendente inicia el pulso. |
-| `PT` | Entrada | `TIME` | `T#0ms` | Tiempo preseleccionado. |
+| `PT` | Entrada | `TIME` | `T#0ms` | Tiempo preestablecido. |
 | `Q` | Salida | `BOOL` | `FALSE` | TRUE durante exactamente PT después de un flanco ascendente de IN. |
 | `ET` | Salida | `TIME` | `T#0ms` | Tiempo transcurrido desde que inició el pulso; se detiene en PT. |
 
@@ -104,7 +104,7 @@ Contador ascendente: cuenta los flancos ascendentes de CU.
 | --- | --- | --- | --- | --- |
 | `CU` | Entrada | `BOOL` | `FALSE` | Entrada de conteo ascendente: un flanco ascendente suma 1. |
 | `R` | Entrada | `BOOL` | `FALSE` | Reinicio: mientras es TRUE, CV vale 0 y no se cuenta. |
-| `PV` | Entrada | `INT` | `0` | Valor preseleccionado. |
+| `PV` | Entrada | `INT` | `0` | Valor preestablecido. |
 | `Q` | Salida | `BOOL` | `FALSE` | TRUE cuando CV es PV o más. |
 | `CV` | Salida | `INT` | `0` | Valor actual; se detiene en 32767. |
 
@@ -136,7 +136,7 @@ Contador descendente: cuenta hacia abajo los flancos ascendentes de CD desde el 
 | --- | --- | --- | --- | --- |
 | `CD` | Entrada | `BOOL` | `FALSE` | Entrada de conteo descendente: un flanco ascendente resta 1. |
 | `LD` | Entrada | `BOOL` | `FALSE` | Carga: mientras es TRUE, CV vale PV y no se cuenta. |
-| `PV` | Entrada | `INT` | `0` | Valor preseleccionado. |
+| `PV` | Entrada | `INT` | `0` | Valor preestablecido. |
 | `Q` | Salida | `BOOL` | `FALSE` | TRUE cuando CV es 0 o menos. |
 | `CV` | Salida | `INT` | `0` | Valor actual; se detiene en -32768. |
 
@@ -170,7 +170,7 @@ Contador ascendente y descendente: suma en los flancos ascendentes de CU y resta
 | `CD` | Entrada | `BOOL` | `FALSE` | Entrada de conteo descendente: un flanco ascendente resta 1. |
 | `R` | Entrada | `BOOL` | `FALSE` | Reinicio: mientras es TRUE, CV vale 0; gana sobre LD. |
 | `LD` | Entrada | `BOOL` | `FALSE` | Carga: mientras es TRUE y R es FALSE, CV vale PV. |
-| `PV` | Entrada | `INT` | `0` | Valor preseleccionado. |
+| `PV` | Entrada | `INT` | `0` | Valor preestablecido. |
 | `QU` | Salida | `BOOL` | `FALSE` | TRUE cuando CV es PV o más. |
 | `QD` | Salida | `BOOL` | `FALSE` | TRUE cuando CV es 0 o menos. |
 | `CV` | Salida | `INT` | `0` | Valor actual; se detiene en 32767 y en -32768. |

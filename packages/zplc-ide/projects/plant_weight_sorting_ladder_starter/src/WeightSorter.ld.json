@@ -1,6 +1,5 @@
 {
   "name": "WeightSorter",
-  "description": "Weight sorting: a box heavier than 3.5 kg is pushed to the heavy bin, a lighter one is let go, twelve boxes.",
   "version": "1.0.0",
   "variables": {
     "local": [

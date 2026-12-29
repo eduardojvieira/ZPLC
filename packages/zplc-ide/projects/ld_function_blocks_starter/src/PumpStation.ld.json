@@ -1,6 +1,5 @@
 {
   "name": "PumpStation",
-  "description": "Two pumps, each commanded by its own instance of the project function block PumpCtl.",
   "version": "1.0.0",
   "variables": {
     "local": [

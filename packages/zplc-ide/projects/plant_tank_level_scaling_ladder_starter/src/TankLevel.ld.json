@@ -1,6 +1,5 @@
 {
   "name": "TankLevel",
-  "description": "Scale the raw level of a tank to metres and hold it near a set point.",
   "version": "1.0.0",
   "variables": {
     "local": [

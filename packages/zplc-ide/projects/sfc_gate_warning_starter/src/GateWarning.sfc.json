@@ -1,6 +1,5 @@
 {
   "name": "GateWarning",
-  "description": "A gate that sounds a horn for a time before it opens, and opens for a time.",
   "version": "1.0.0",
   "variables": {
     "local": [],

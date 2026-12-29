@@ -12,15 +12,15 @@ El PLC no puede trabajar con una corriente. Un **módulo de entrada analógica**
 
 Las cuentas no son litros. 2048 cuentas significan "a la mitad" en la entrada, pero ¿a la mitad de qué? La mitad de un tanque de 2000 mm son 1000 mm. Para llegar allí el programa debe hacer aritmética. Eso es el **escalado**: el programa convierte cuentas en **unidades de ingeniería** como milímetros, porcentaje o grados.
 
-## Escalar con bloques
+## Escalar con cajas
 
-Para una recta que parte de cero, el resultado es el valor crudo como una parte del rango de las cuentas, aplicada al rango de las unidades. En escalera cada operación aritmética es un bloque propio, como `MUL` o `DIV`, y un peldaño puede contener varios. Otro bloque, `LIMIT`, mantiene un valor entre un mínimo y un máximo, de modo que un sensor que informe algo extraño nunca saque al programa de rango.
+Para una recta que parte de cero, el resultado es el valor crudo como una parte del rango de las cuentas, aplicada al rango de las unidades. En escalera cada operación aritmética es una caja propia, como `MUL` o `DIV`, y un peldaño puede contener varias. Otra caja, `LIMIT`, mantiene un valor entre un mínimo y un máximo, de modo que un sensor que informe algo extraño nunca saque al programa de rango.
 
 ## Dos trampas de la aritmética entera
 
-**El orden importa.** Una división de números enteros descarta los decimales: 7 dividido entre 2 es 3. Tome 90 segundos y conviértalos a décimas de minuto, que es 90 por 10 sobre 60. Un orden da 900 dividido entre 60, que es 15. El otro da 90 dividido entre 60, que es 1 al descartar los decimales, y 1 por 10 es 10. Los dos órdenes no dan el mismo número, así que antes de escribir los bloques pregunte qué descarta cada división.
+**El orden importa.** Una división de números enteros descarta los decimales: 7 dividido entre 2 es 3. Tome 90 segundos y conviértalos a décimas de minuto, que es 90 por 10 sobre 60. Un orden da 900 dividido entre 60, que es 15. El otro da 90 dividido entre 60, que es 1 al descartar los decimales, y 1 por 10 es 10. Los dos órdenes no dan el mismo número, así que antes de escribir las cajas pregunte qué descarta cada división.
 
-**El tamaño de la variable importa.** Un `INT` tiene 16 bits y guarda números de -32768 a 32767. El producto 4095 por 2000 es 8 190 000, que no cabe. El bloque no avisa: el número **da la vuelta** y produce un resultado erróneo sin ningún error. Un `DINT` tiene 32 bits y guarda números de más de dos mil millones, así que es el tipo correcto para el producto intermedio. Un `REAL` también serviría: guarda decimales, y entonces los números de los bloques se escriben como `2000.0` y `4095.0`.
+**El tamaño de la variable importa.** Un `INT` tiene 16 bits y guarda números de -32768 a 32767. El producto 4095 por 2000 es 8 190 000, que no cabe. La caja no avisa: el número **da la vuelta** y produce un resultado erróneo sin ningún error. Un `DINT` tiene 32 bits y guarda números de más de dos mil millones, así que es el tipo correcto para el producto intermedio. Un `REAL` también serviría: guarda decimales, y entonces los números de las cajas se escriben como `2000.0` y `4095.0`.
 
 > [!WARNING]
 > El desbordamiento no da ningún error. Antes de elegir un tipo, calcule el mayor valor que puede tomar el producto intermedio con el sensor a plena escala. Si no cabe, el tipo es incorrecto.
@@ -32,7 +32,7 @@ El escalado también va en el otro sentido, de unidades de ingeniería a cuentas
 ```ld-figure
 src: reading/pump-command.ld.json
 rung: 5
-caption: Revoluciones por minuto a cuentas, en dos bloques
+caption: Revoluciones por minuto a cuentas, en dos cajas
 ```
 
 Este laboratorio tiene pulsadores para la consigna: cada pulsación de SpeedUp suma 500 rpm y cada pulsación de SpeedDown resta 500, y LIMIT mantiene la consigna entre 0 y 3000. Pulse SpeedUp una vez, luego cinco veces más, mirando las dos lámparas, y después pulse SpeedDown una vez.
@@ -51,7 +51,7 @@ Después de una pulsación la consigna es 500 rpm: 500 por 4095 es 2 047 500, di
 ## Errores comunes
 
 - Comparar cuentas con un límite escrito en porcentaje. Primero se escala y luego se compara.
-- Elegir el orden de dos bloques sin preguntar qué descarta la división.
+- Elegir el orden de dos cajas sin preguntar qué descarta la división.
 - Usar un `INT` para el producto. Da la vuelta, y el programa sigue funcionando con un nivel erróneo.
 - Tomar la cantidad de cuentas por su rango. Una entrada de 12 bits tiene 4096 cuentas distintas, de 0 a 4095, y su rango es la distancia de la más baja a la más alta.
 
@@ -78,4 +78,4 @@ options:
 
 ## Qué hará en la práctica
 
-En la práctica el programa tampoco tiene sensor: unos bloques en la parte superior ocupan el lugar de un potenciómetro, suman 410 cuentas en cada ciclo mientras `Enable` esté activo, y un bloque `LIMIT` mantiene la cuenta en 4095. Falta el peldaño que convierte cuentas en porcentaje. Usted lo agregará, de modo que el nivel se lea en porcentaje y `Warn` se encienda a los {{t:50}} ms y `HighLevel` a los {{t:80}} ms. Después pulse {{ui:learn.check}}.
+En la práctica el programa tampoco tiene sensor: unas cajas en la parte superior ocupan el lugar de un potenciómetro, suman 410 cuentas en cada ciclo mientras `Enable` esté activo, y una caja `LIMIT` mantiene la cuenta en 4095. Falta el peldaño que convierte cuentas en porcentaje. Usted lo agregará, de modo que el nivel se lea en porcentaje y `Warn` se encienda a los {{t:50}} ms y `HighLevel` a los {{t:80}} ms. Después pulse {{ui:learn.check}}.

@@ -1,8 +1,3 @@
-(* Goal: after Start, run the belts and send the eight blanks to the two
-   machines so that machine A (lids, 4 s) and machine B (bases, 7 s) each make
-   four. Machine A is controlled inline below. Move that control into a function
-   block Cell, use one instance for machine A and one for machine B, and light
-   Green when each machine has finished four cycles. *)
 
 PROGRAM ProductionLine
 VAR_INPUT
@@ -111,6 +106,5 @@ RunInfeed := Active;
 RunBranch := Active;
 RunOutA := Active;
 RunOutB := Active;
-
 
 END_PROGRAM

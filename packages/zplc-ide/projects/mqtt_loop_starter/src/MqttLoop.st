@@ -12,8 +12,4 @@ Con(EN := TRUE);
 Sub(EN := Con.DONE, QOS := 0, TOPIC := 'plant/cmd');
 Joined := Con.DONE;
 Subscribed := Sub.DONE;
-(* Exercise: publish the payload 'START' to the topic plant/cmd (Pub) when Send
-   is ON and Sub.DONE is TRUE; set Published from Pub.DONE; keep Heard ON from
-   the scan Sub.VALID is TRUE with the payload 'START'; and set Failed when
-   Con.ERROR, Sub.ERROR or Pub.ERROR is TRUE. *)
 END_PROGRAM

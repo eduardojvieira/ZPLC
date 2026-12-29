@@ -2,7 +2,7 @@
 slug: /development/hil-emulation
 title: Banco HIL emulado
 sidebar_label: Banco HIL emulado
-description: Ejecute la cadena HIL de las placas de aprendizaje en emuladores en una máquina Linux; qué demuestra una ejecución emulada y qué no, y las licencias de los emuladores.
+description: Ejecute la cadena HIL de las placas del estudiante en emuladores en una máquina Linux; qué demuestra una ejecución emulada y qué no, y las licencias de los emuladores.
 ---
 
 # Banco HIL emulado

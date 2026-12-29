@@ -14,8 +14,6 @@ VAR
     PumpB : Latch;
 END_VAR
 
-(* Exercise: call PumpB like PumpA, with its own Start and Stop, and copy its Q
-   to RunB. *)
         CAL   PumpA(Set := StartA, Reset := StopA)
         LD    PumpA.Q
         ST    RunA

@@ -1515,7 +1515,7 @@ END_PROGRAM`,
             diagnostics: [
               {
                 code: 'UNKNOWN_IDENTIFIER',
-                message: "Unknown identifier 'nope'",
+                message: "Unknown identifier 'nope'. Declare it in a VAR block, or in a diagram in its declarations",
                 phase: 'codegen',
                 line: 5,
                 column: 3,
@@ -1550,7 +1550,7 @@ END_PROGRAM`,
       expect(result.evidence.diagnostics).toEqual([
         {
           code: 'UNKNOWN_IDENTIFIER',
-          message: "Unknown identifier 'Missing'",
+          message: "Unknown identifier 'Missing'. Declare it in a VAR block, or in a diagram in its declarations",
           phase: 'codegen',
           line: 5,
           column: 8,

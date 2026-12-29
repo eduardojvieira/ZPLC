@@ -2,7 +2,7 @@
  * One group of the editor area (SHL-006): a tab bar over the views it holds and the editor of the active one. The area
  * (`EditorArea.tsx`) owns what is open, what is unsaved and where the views go; a group only shows the views it is given.
  */
-import { lazy, Suspense, useCallback, useMemo, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, type KeyboardEvent } from 'react';
 import { useT } from '../i18n';
 import { X, FileCode, File, Settings, Undo2, Redo2, Columns2, ArrowLeftRight, Maximize2, Boxes, FileDiff } from 'lucide-react';
 import { PLC_LANGUAGES, type FileLanguage, type PLCLanguage, type ProjectFileWithHandle } from '../types';
@@ -132,6 +132,12 @@ export function EditorGroup({
   const preferencesActive = activeViewId === PREFERENCES_VIEW_ID;
   const reviewOpen = views.includes(REVIEW_VIEW_ID);
   const reviewActive = activeViewId === REVIEW_VIEW_ID;
+
+  // A tab opened from a test result or a link can lie beyond the right edge of the strip: keep the active one in view (SU-33).
+  useEffect(() => {
+    if (!activeViewId) return;
+    document.getElementById(`editor-tab-${activeViewId}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeViewId]);
 
   const fbdLoad = useMemo(
     (): VisualFileLoad<FBDModel> | null =>

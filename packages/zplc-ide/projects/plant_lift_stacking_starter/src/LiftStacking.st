@@ -27,14 +27,4 @@ VAR_OUTPUT
     Green     AT %QX1.0 : BOOL;
 END_VAR
 
-(* Goal: after Start, emit one crate and bring it onto the lift at level 1
-   (stop when CrateEye sees it). Raise the lift to level 2 with the surface
-   stopped. Feed five workpieces, one at a time: emit one, run the feeder
-   and count it when CountEye ends. After each one wait until it has
-   landed, then run the platform surface a short moment to move the crate,
-   so the workpieces do not pile on one spot. When five are in, lower the
-   lift to level 1, run the platform and the out belt until OutEye sees the
-   crate leave, and light Green. Never move the lift with its surface
-   running. *)
-
 END_PROGRAM

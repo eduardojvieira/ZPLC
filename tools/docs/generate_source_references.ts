@@ -1303,7 +1303,7 @@ const FORMAT_INTRO: Record<FormatId, L10n> = {
 const FORMAT_EXAMPLE_TITLES: Record<string, L10n> = {
   'Start/stop latch, a TON timer rung and a MOVE to a display': {
     en: 'Start/stop latch, a TON timer rung and a MOVE to a display',
-    es: 'Enclavamiento de marcha y paro, un peldaño con temporizador TON y un MOVE a un visualizador',
+    es: 'Enclavamiento de marcha y paro, un peldaño con temporizador TON y un MOVE a un indicador numérico',
   },
   'AND of two inputs into a TON, written to an output': {
     en: 'AND of two inputs into a TON, written to an output',
@@ -1315,7 +1315,7 @@ const FORMAT_EXAMPLE_TITLES: Record<string, L10n> = {
   },
   'A belt, an emitter, a diffuse sensor, a push button and a numeric display, with one camera': {
     en: 'A belt, an emitter, a diffuse sensor, a push button and a numeric display, with one camera',
-    es: 'Una cinta, un emisor, un sensor difuso, un pulsador y un visualizador numérico, con una cámara',
+    es: 'Una cinta, un emisor, un sensor difuso, un pulsador y un indicador numérico, con una cámara',
   },
   'Four BOOL signals and one REAL signal with its range, bound to the Ladder example': {
     en: 'Four BOOL signals and one REAL signal with its range, bound to the Ladder example',

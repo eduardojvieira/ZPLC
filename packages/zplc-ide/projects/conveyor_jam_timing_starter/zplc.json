@@ -3,7 +3,6 @@
   "schemaVersion": 2,
   "name": "Conveyor Jam Timing Starter",
   "version": "1.0.0",
-  "description": "A conveyor with its declarations only: the exercise of the lesson on temporal assertions",
   "target": {
     "board": "posix"
   },

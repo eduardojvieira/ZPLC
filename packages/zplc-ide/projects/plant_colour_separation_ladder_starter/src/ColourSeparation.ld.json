@@ -1,6 +1,5 @@
 {
   "name": "ColourSeparation",
-  "description": "Colour separation: a red workpiece is pushed out, a blue one is let go, eight workpieces in all.",
   "version": "1.0.0",
   "variables": {
     "local": [
