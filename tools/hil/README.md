@@ -2,7 +2,8 @@
 
 Scripts that run a program on a board, or on a stand-in for one, and say whether it did what it should.
 A board is a physical thing: **a person runs every command here that touches one**. Neither AI tools nor MCP
-start a flash, a deploy, a force, a RUN or STOP, or a raw serial session (AGENTS.md rule 8, HIL-003).
+start a flash, a deploy, a force, a RUN or STOP, or a raw serial session (AGENTS.md rule 8, HIL-003). The one command for
+a run that the owner allowed without a person is [`serial_bench.py`](#the-bench-by-serial-port-with-nobody-there-level-serial-hil).
 
 Nothing here is compiled ahead of time and checked in: a run compiles the fixtures with the repository compiler into
 a temporary directory that it removes (HIL-006).
@@ -52,17 +53,18 @@ or not set. The command that is really sent to the board is unchanged.
 
 ## Scripts
 
-| Script                                                                                                                         | What it does                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `run_chain.py`                                                                                                                 | The whole chain for one board, prompting for each physical step; writes a run record (HIL-009, HIL-012). |
-| `run_all_languages.py`                                                                                                         | The IL, LD, FBD, SFC and ST suites and the reference projects.                                           |
-| `run_all_hil_tests.py`                                                                                                         | The opcode-level scripts. They need a firmware image with the HIL trace.                                 |
-| `test_il_suite.py`, `test_ld_suite.py`, `test_fbd_suite.py`, `test_sfc_suite.py`, `test_st_suite.py`, `test_examples_suite.py` | A language's fixtures, or the reference projects, on the device.                                         |
-| `test_*.py` (the others)                                                                                                       | One fixture, or one family of opcodes, on the device. Each exits non-zero when a value differs.          |
-| `test_modbus_tcp.py`, `test_modbus_rtu_serial.py`, `test_comm_security.py`                                                     | Fieldbus and communication security on a board, against a local endpoint. They take `--port`.            |
-| `verify_compilation.py`                                                                                                        | Compiles every fixture and reference project (no device). Exits 1 when one does not compile.             |
-| `run_board_matrix.py`                                                                                                          | The cross-build of every supported board (no device).                                                    |
-| `audit_*.py`, `validate_*.py`                                                                                                  | Repository truth checks that CI runs.                                                                    |
+| Script                                                                                                                         | What it does                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `run_chain.py`                                                                                                                 | The whole chain for one board, prompting for each physical step; writes a run record (HIL-009, HIL-012).                              |
+| `serial_bench.py`                                                                                                              | One real board through its serial port, with nobody there, under an exception of the owner; its evidence is `serial-hil` (see below). |
+| `run_all_languages.py`                                                                                                         | The IL, LD, FBD, SFC and ST suites and the reference projects.                                                                        |
+| `run_all_hil_tests.py`                                                                                                         | The opcode-level scripts. They need a firmware image with the HIL trace.                                                              |
+| `test_il_suite.py`, `test_ld_suite.py`, `test_fbd_suite.py`, `test_sfc_suite.py`, `test_st_suite.py`, `test_examples_suite.py` | A language's fixtures, or the reference projects, on the device.                                                                      |
+| `test_*.py` (the others)                                                                                                       | One fixture, or one family of opcodes, on the device. Each exits non-zero when a value differs.                                       |
+| `test_modbus_tcp.py`, `test_modbus_rtu_serial.py`, `test_comm_security.py`                                                     | Fieldbus and communication security on a board, against a local endpoint. They take `--port`.                                         |
+| `verify_compilation.py`                                                                                                        | Compiles every fixture and reference project (no device). Exits 1 when one does not compile.                                          |
+| `run_board_matrix.py`                                                                                                          | The cross-build of every supported board (no device).                                                                                 |
+| `audit_*.py`, `validate_*.py`                                                                                                  | Repository truth checks that CI runs.                                                                                                 |
 
 ## Bench utilities (HIL-004)
 
@@ -138,7 +140,7 @@ port, the six runs, what the person sees at each prompt, the evidence files and 
 1. Build the HIL firmware for the board with the command `firmware/app/boards/boards.json` gives in `build_command`
    (`west build -b rpi_pico/rp2040 firmware/app --pristine` for the Pico; read the entry of `esp32s3_devkitc`, whose
    N8R8 PSRAM requirement is in its `note`), and flash it as `docs/docs/development/firmware-testing.md` and the board's
-   page say. No tool of this repository flashes.
+   page say. No tool of this repository flashes a board for you.
 2. Compile the echo program and deploy that file to the board (Studio: Connect, Deploy; or the shell's `zplc load` and
    `zplc data`). Save this as `echo.st`:
 
@@ -201,6 +203,76 @@ python3 tools/hil/validate_plant_io_evidence.py --level native-sim specs/012-zpl
 `--level native-sim` accepts only a `/dev/pts/` port (or a fake device), asks nobody and holds no physical sequence.
 `test_plant_io_bench.py` runs the bench and the validator on a Python fake of the board, with no port and no hardware.
 
+## The bench by serial port, with nobody there (level `serial-hil`)
+
+`serial_bench.py` runs one real board from start to end through its serial port, with nothing wired to its pins and nobody watching. It is for the
+coordinator of a release, under **an exception that the owner wrote** to the rule that a person runs a board (AGENTS.md rule 8): `--by`, `--order` and
+`--date` are the text of that exception, they go in the record, and nothing starts without them. ZPLC's assistant and its MCP still never touch a board.
+It asks nothing and looks for no terminal, so it does not pass by the guard of `hil_guard.py`, which is as it was for a person.
+
+It works because **the HIL image reads the level of its own pins** (`zplc pin levels`) and switches the internal resistor of an input (`zplc pin pull`). No
+shipped image has either command. Here "off" is the level of the pin, not the image of the program.
+
+```bash
+# 1. In a clean checkout of the merged commit, with ZPLC_FW_WS set: builds the HIL images and makes the folder
+python3 tools/hil/serial_bench.py pack --out ../bench-folder
+
+# 2. Copy the folder whole to the computer of the boards, which needs Python 3 and pyserial, and esptool 5 for the ESP32-S3. In the folder:
+python3 tools/hil/serial_bench.py flash esp32s3_devkitc --by "the coordinator" --order "NAME OF THE ORDER" --date 2026-12-28
+python3 tools/hil/serial_bench.py run esp32s3_devkitc --by "the coordinator" --order "NAME OF THE ORDER" --date 2026-12-28
+python3 tools/hil/serial_bench.py run rpi_pico --image rpi_pico --hands bootsel,power --by "the coordinator" --order "NAME OF THE ORDER" --date 2026-12-28
+```
+
+**The folder** holds this script and the modules that it imports (`MODULES` in the script), `fixtures.json`, `usb-ids.json`, `run-record.schema.json` and this
+file, `tools/contract` (the device link), `boards.json` and `zplc_boards.py`, the schema of the plant evidence, `images/` (the ESP32-S3, and the Pico with the
+old and with the new USB stack), `programs.json` (every program, compiled) and `bench-folder.json`: the commit, and the SHA-256 of each file. A file that
+changed, that is missing or that `pack` did not put there stops `flash` and `run`: make a virtual environment beside the folder, not in it. The records go in `records/`.
+
+**One board at a time.** `flash` and `run` go on only when exactly one port has the USB identifiers of the board; no option and no variable names another
+port. The RP2040-Zero has the identifiers of the Pico. Then the board must say that it runs an image of the folder (commit, clean tree, options, target and USB stack):
+before that, `run` sends nothing that changes it. When the port was opened again, the board is asked once more, and another one gets nothing.
+
+**What needs hands is a pause.** `--hands` names the pauses that somebody at the board agreed to do: `power` (the cable out and in), `bootsel` (write the
+image on the Pico, by copying it to its drive) and `button` (the BOOT button of the ESP32-S3, used only if a part of the board holds its pin). Each one is printed as
+`PAUSE` and waits `--pause-s`. That it was done is measured, never asked: the port goes away and comes back. A pause that was not named, or that nobody did, is a
+step that **was not run**.
+
+| Step                                                                          | What it proves                                                                                                                        | What it cannot                                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `handshake`, `io-description`                                                 | Which image runs, by what it says of itself, and that its channels are the ones of `boards.json`                                      | That the flash holds the bytes of the file: `esptool` checks that |
+| `deploy`, `run`, `fixtures`, `force`, `stop`                                  | The five languages, a force, and STOP with every output off at its pin                                                                | What a load at an output sees                                     |
+| `output-pins`                                                                 | Each output alone goes on and off at its pin, and no other channel moves                                                              | That the pin of the chip is the one of the label on the board     |
+| `input-pins`, `input-on-board`                                                | The program sees each input change with its resistor; the resistor goes back after its time, on STOP and with the link                | A real signal, its voltage and its noise                          |
+| `internal-analogs`                                                            | The Pico reads the temperature of its chip and its supply, credible by the formula of `boards.json`                                   | The value at an analog pin: AI0 is only read                      |
+| `timer-accuracy`, `scan-jitter-10min`                                         | A timer of 3 s; the period of every scan of ten minutes, with the state of the Wi-Fi told                                             | Jitter at the pin: these are the numbers of the runtime           |
+| `overrun-fault-outputs-off`, `fatal-fault-outputs-off`, `watchdog-reset-time` | The pins are off after each fault, and after the reset the board is in STOP                                                           | The pin between the reset and the first answer of the shell       |
+| `stop-and-link-loss-safe`, `ninth-force`                                      | Forces go with STOP and with the link, the ninth one is refused, and one that was set after a STOP has an owner too                   | A cable pulled from a board that keeps its power                  |
+| `stop-with-much-output`, `atomic-write`                                       | STOP gets through with the shell full; a value of four bytes is never seen half written                                               | Every way in which a shell can be busy                            |
+| `plant-mode`                                                                  | 5,000 frames at 20 ms: round trip, worst gap, late, rejected; the pins with the mirror off, with it on, and after the port was closed | The LEDs that a person would see                                  |
+| `store-times`                                                                 | The longest answers over 40 deploys, and by calculation the part of the life of the store that they took                              | The real wear of the flash                                        |
+| `power-cycle-retain`                                                          | With `--hands power`: STOP, the program and its RETAIN values after a real power cut                                                  | A power cut in the middle of a deploy                             |
+
+After a reset the pins are in the reset state of the chip until the firmware sets them, and nothing here can look at that time: `watchdog-reset-time` says how many
+milliseconds of the board went by before the first look. A step in which the board restarted by itself fails, whatever it measured.
+
+**However it ends** (a failed step, an error, Ctrl+C, `kill`, a terminal or an SSH connection that closes, a port that goes away) the program is stopped, the forces are
+cleared, every input has the resistor of its profile and every output is off at its pin. The board is asked for each of those, for up to 30 s and through its port opened
+again, and one line says how it was left. **THE PROGRAM MAY BE RUNNING** in that line means that the board did not confirm it: take its power away. Only a `kill -9`, or a
+computer that loses its power, gets past this: then the program of that step goes on, and its forces end with the link.
+
+The first failure ends the run. `--keep-going` runs the other steps as long as the board confirms each time that it was left as above, and `--steps` runs some of them. A run
+with steps left out, or with a shorter `--jitter-s`, `--frames` or `--deploys`, writes its record and no evidence of the board. A step that was asked for and did not run
+leaves the run `INCOMPLETE`, with exit status 1.
+
+In `records/`, `<run>.json` is the run record, `<run>.plant-io.json` the plant mode, which `validate_plant_io_evidence.py --level serial-hil` judges, and `<run>.evidence.json` the
+flat record for `evidence_refs`. Their level is `serial-hil`: they never give a board `human-hil`, and nothing in them says that a person saw anything. Names of the user and of
+the computer, home folders and addresses are taken out of all three.
+
+`--rehearse emulated` runs the same steps on the emulated board (`ZPLC_EMU_IMAGE` names the HIL image), and `--rehearse /dev/pts/N` on the firmware application on
+native_sim. Both records say `emulated`. `test_hil_serial_bench.py` makes the folder and runs it whole on that application.
+
+The two images of the Pico differ only in the USB stack (`pico_usb_next.conf` builds the new one; it is not a shipped profile). Run the bench once with each, with `--image`.
+
 ## Fixtures
 
 `il_tests/`, `ld_tests/`, `fbd_tests/`, `sfc_tests/`, `st_tests/` and `blinky_ld_gen.st` hold the language fixtures,
@@ -252,7 +324,7 @@ board looks at it with a force of the console.
 
 | Step                                                          | Who                                                                                                               |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Flash the image                                               | a person; no tool here flashes                                                                                    |
+| Flash the image                                               | a person; only `serial_bench.py flash` writes one, under an exception                                             |
 | Name the port when more than one device matches               | a person (`--port`)                                                                                               |
 | Type the identity the device reports at each physical step    | a person; `run_chain.py` and `zplc-hil run` refuse without an interactive terminal and have no flag that skips it |
 | Wiring for the loopback, analog and fieldbus items of HIL-010 | a person, by the bench guide (HIL-014, docs/docs/development/hardware-in-the-loop.md)                             |

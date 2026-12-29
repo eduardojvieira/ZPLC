@@ -571,6 +571,16 @@ jobs:
           ZPLC_FIRMWARE_SIM: ${{ github.workspace }}/out/app-native/zephyr/zephyr.exe
         run: python3 -B -m unittest test_hil_shell_line
 
+      # The bench by serial port (level serial-hil), without a board: the folder that it is copied in runs whole against the
+      # application with the pin command of the HIL image, and what ends it early leaves the program stopped. Emulation only.
+      - name: Rehearse the bench by serial port against the application
+        working-directory: zplc/tools/hil
+        env:
+          ZPLC_FIRMWARE_HIL_SIM: ${{ github.workspace }}/out/app-native-hil/zephyr/zephyr.exe
+        run: |
+          bun run --cwd ../.. build:compiler
+          python3 -B -m unittest test_hil_serial_bench
+
   zephyr-cross-build:
     name: Zephyr cross-build (${{ matrix.id }})
     runs-on: ubuntu-latest

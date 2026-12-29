@@ -15,19 +15,19 @@ Every record an emulated run writes says `evidence_level: emulated` and names th
 
 ## What is emulated
 
-| Board                                  | Emulator                                                                                | Image                                                  | The bench does                                                                                                                                                                            |
-| -------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Raspberry Pi Pico                      | [rp2040js](https://github.com/wokwi/rp2040js) 1.4.1 (commit `5fbd2050`) with five fixes | The shipped `rpi_pico/rp2040` image, unchanged         | Flash, power cycle and power cut on a flash file; the USB CDC shell and UART1 (Modbus RTU) on host ptys; the DO0→DI0 … DO3→DI3 loopback; analog injection on ADC0 to ADC4; simulated time |
-| ESP32-S3-DevKitC-1                     | Espressif QEMU `esp_develop_9.2.2_20260417`, machine `esp32s3`, octal PSRAM             | An **emulation-only** build: console on UART0, ADC off | Flash and power cycle on an 8 MB flash file; the UART0 shell on a host pty                                                                                                                |
-| `native_sim` with the Pico channel map | Zephyr `native_sim/native/64`                                                           | `run.sh app-native` (emulation only)                   | Inputs, analog values and outputs through its `emu` shell command                                                                                                                         |
+| Board                                  | Emulator                                                                                | Image                                                            | The bench does                                                                                                                                                                            |
+| -------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Raspberry Pi Pico                      | [rp2040js](https://github.com/wokwi/rp2040js) 1.4.1 (commit `5fbd2050`) with five fixes | The shipped `rpi_pico/rp2040` image, unchanged                   | Flash, power cycle and power cut on a flash file; the USB CDC shell and UART1 (Modbus RTU) on host ptys; the DO0→DI0 … DO3→DI3 loopback; analog injection on ADC0 to ADC4; simulated time |
+| ESP32-S3-DevKitC-1                     | Espressif QEMU `esp_develop_9.2.2_20260417`, machine `esp32s3`, octal PSRAM             | An **emulation-only** build: console on UART0, ADC and Wi-Fi off | Flash and power cycle on an 8 MB flash file; the UART0 shell on a host pty                                                                                                                |
+| `native_sim` with the Pico channel map | Zephyr `native_sim/native/64`                                                           | `run.sh app-native` (emulation only)                             | Inputs, analog values and outputs through its `emu` shell command                                                                                                                         |
 
 ## What is not emulated
 
 A step that needs one of these is recorded as **not emulable**, never as passed.
 
-- **ESP32-S3.** QEMU has no GPIO input or output model, no SAR ADC, no Wi-Fi and no USB-Serial/JTAG. So the digital loopback, the analog read and the Modbus TCP and MQTT exchange cannot run. The emulation image builds AI0 as optional with its converter off, so its I/O description hash differs from the shipped profile's, and the I/O description step of the chain reports the difference.
-- **Pico.** rp2040js has no network, and it does not model pin multiplexing or electrical levels, so a wrong pin function on a real board is not found here (the bench reports the function select of each pin for inspection). Its flash is modelled at the pico-sdk API (`flash_range_erase`, `flash_range_program`, `flash_write_partial`), not as a SPI NOR chip, so erase and program take no time.
-- **Both.** The hardware watchdog is off in both shipped profiles until a hardware record exists (RT-020), and the build refuses to turn it on, so the watchdog step cannot run on an emulator either.
+- **ESP32-S3.** QEMU has no GPIO input or output model, no SAR ADC, no Wi-Fi and no USB-Serial/JTAG. So the digital loopback, the analog read and the Modbus TCP and MQTT exchange cannot run. The emulation image builds AI0 as optional with its converter off, so its I/O description hash differs from the shipped profile's, and the I/O description step of the chain reports the difference. The image is also built without Wi-Fi: with Zephyr 4.5.1 the start of the driver waits forever for the calibration of a radio that QEMU does not have. So nothing about the network of this board is shown here.
+- **Pico.** rp2040js has no network, and it does not model pin multiplexing or electrical levels, so a wrong pin function on a real board is not found here (the bench reports the function select of each pin for inspection). The bench adds what the pin command of the HIL image reads: an output reads its own level, and an input with nothing on it reads its internal resistor. Its flash is modelled at the pico-sdk API (`flash_range_erase`, `flash_range_program`, `flash_write_partial`), not as a SPI NOR chip, so erase and program take no time.
+- **Both.** The hardware watchdog is off in both shipped profiles until a hardware record exists (RT-020), and the build refuses to turn it on, so the watchdog step cannot run with the shipped image. With the HIL image it runs on the emulated Pico, which starts again and says that the watchdog was the cause.
 
 ## Set up
 
@@ -49,7 +49,7 @@ tools/hil/emulator/build.sh pico      # $ZPLC_FW_WS/out/emu-pico
 tools/hil/emulator/build.sh esp32s3   # $ZPLC_FW_WS/out/emu-esp32s3 (emulation only)
 ```
 
-Never flash the ESP32-S3 emulation image to a board: its console is on UART0 and it has no analog input.
+Never flash the ESP32-S3 emulation image to a board: its console is on UART0, and it has no analog input and no Wi-Fi.
 
 ## Run the chain
 
