@@ -2,7 +2,8 @@
  * The name plates as they are read from where a scene opens (PL-20). A plate is made with letters of one size: right beside a machine, too
  * small across a large scene or in the small view of a lesson. So a plate that faces who looks gets letters as tall as its own distance
  * asks for, as far as there is room round it; and one that something hides goes to where it is seen, when what carries it has another
- * place for it. A name that would still be cut reads as another one, so it is not drawn at all. It is worked out once, from the scene at rest and the strokes of what moves. Pure.
+ * place for it. A name that would still be cut reads as another one, so it is not drawn at all. It is worked out once, from the scene at
+ * rest and the strokes of what moves. Pure.
  */
 import type { PartView, Vec3 } from '../../contracts';
 import { blocks, depthOf, grown, solidsOf, type Solid } from './clearance';
@@ -238,8 +239,11 @@ export function fitNames(
           .map(({ other, bodies }) => ({ other, far: Number(other.arm ?? false), share: seen(bodies[0]!) }));
         // Near its post before far from it, on an arm; then where the most of it is seen; and of those, where its letters are the largest.
         const [best] = free.sort((a, b) => a.far - b.far || b.share - a.share);
-        const alike = free.filter(({ far, share }) => far === best!.far && share === best!.share).map(({ other }) => larger(other)!);
-        fit = alike.sort((a, b) => b.scale - a.scale)[0];
+        for (const { other, far, share } of free) {
+          if (far !== best!.far || share !== best!.share || (fit && fit.scale >= largest)) break;
+          const next = larger(other)!;
+          if (!fit || next.scale > fit.scale) fit = next;
+        }
       }
       fit ??= larger(STILL);
       if (isCut(fit ?? { ...STILL, scale: 1 })) fits.set(id, { ...STILL, scale: 0 });
