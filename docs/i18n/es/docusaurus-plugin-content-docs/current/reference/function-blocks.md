@@ -529,7 +529,7 @@ Resultado tras 3 ciclos de 10 ms: `Result` = `2`.
 
 ### PID_Compact
 
-Controlador PID: OUT es KP * error + KI * integral del error + KD * variación del error por segundo, limitada a OUT_MIN y OUT_MAX. La integral no se restringe: sigue acumulándose mientras OUT está en un límite, por lo que no hay anti-windup.
+Controlador PID: OUT es KP * error + KI * integral del error + KD * variación del error por segundo, limitada a OUT_MIN y OUT_MAX. Es un bloque propio de ZPLC, no equivale a la instrucción del mismo nombre de Siemens: tiene otras entradas, no se sintoniza solo y no tiene anti-windup, así que la integral sigue creciendo mientras la salida está en un límite.
 
 | Pin | Dirección | Tipo | Inicial | Descripción |
 | --- | --- | --- | --- | --- |

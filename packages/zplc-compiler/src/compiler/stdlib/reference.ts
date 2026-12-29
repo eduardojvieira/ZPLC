@@ -1231,9 +1231,11 @@ export const BLOCK_DOCS: Record<string, BlockDoc> = {
             pin('OUT', 'REAL', 'The controller output.', 'La salida del controlador.'),
         ],
         'PID controller: OUT is KP * error + KI * integral of error + KD * change of error per second, limited to OUT_MIN and OUT_MAX. ' +
-            'The integral is not clamped: it keeps accumulating while OUT sits at a limit, so there is no anti-windup.',
+            "It is ZPLC's own block, not equivalent to the instruction with the same name of Siemens: it has other inputs, it does " +
+            'not tune itself and it has no anti-windup, so the integral goes on growing while the output is at a limit.',
         'Controlador PID: OUT es KP * error + KI * integral del error + KD * variación del error por segundo, limitada a OUT_MIN y ' +
-            'OUT_MAX. La integral no se restringe: sigue acumulándose mientras OUT está en un límite, por lo que no hay anti-windup.',
+            'OUT_MAX. Es un bloque propio de ZPLC, no equivale a la instrucción del mismo nombre de Siemens: tiene otras entradas, ' +
+            'no se sintoniza solo y no tiene anti-windup, así que la integral sigue creciendo mientras la salida está en un límite.',
         'VAR\n    Loop : PID_Compact;\n    Result : REAL;\nEND_VAR\n\nLoop(SP := 100.0, PV := 90.0, KP := 2.0, KI := 0.0, KD := 0.0, DT ' +
             ':= 0.1, OUT_MIN := 0.0, OUT_MAX := 100.0);\nResult := Loop.OUT;',
         'Result=20',

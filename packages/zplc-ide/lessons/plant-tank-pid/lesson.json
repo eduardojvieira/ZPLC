@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid",
-  "version": 10,
+  "version": 11,
   "order": 133,
   "module": 13,
   "level": "advanced",

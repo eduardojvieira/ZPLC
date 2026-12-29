@@ -37,7 +37,7 @@ A function block diagram shows a program as blocks joined by wires. Each block h
 
 The diagram computes on every scan from the inputs to the outputs. An input left open is not an error: it keeps the default of the block, which is zero for a gain. A missing wire therefore changes what the loop does without any message.
 
-The `PID_Compact` block takes the same inputs as the call of the previous lesson: `SP` and `PV`, the gains `KP`, `KI` and `KD`, the scan time `DT`, and the limits `OUT_MIN` and `OUT_MAX`. Its output `OUT` goes to the valve.
+The `PID_Compact` block takes the same inputs as the call of the previous lesson: `SP` and `PV`, the gains `KP`, `KI` and `KD`, the scan time `DT`, and the limits `OUT_MIN` and `OUT_MAX`. Its output `OUT` goes to the valve. It is ZPLC's own block, not equivalent to the instruction with the same name of Siemens: it has other inputs, it does not tune itself and it has no anti-windup, so the integral goes on growing while the output is at a limit.
 
 ## Worked example
 
