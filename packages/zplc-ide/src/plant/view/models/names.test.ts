@@ -9,7 +9,8 @@ import { drawnPoints, snapshotBounds } from '../geometry';
 import { openingView } from '../opening';
 import { rehearse } from '../rehearsal';
 import { blocks, depthOf, solidsOf, type Solid } from './clearance';
-import { contextOf, partModel, planScene, rotate, showNames } from './index';
+import { contextOf, partModel, pieceExtent, planScene, rotate, showNames, type Piece } from './index';
+import { conjugate } from './shared';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
 const IDS = readdirSync(SCENES).sort();
@@ -58,7 +59,79 @@ function open(id: string, width: number, height: number) {
   return { rest, made, now, shown, at, eye };
 }
 
+/** Of each letter of the names that face who opens the scene, the share that is seen past the drawn pieces, each a box in its own frame. */
+function lettersOf(id: string, width: number, height: number) {
+  const { rest, at, eye } = open(id, width, height);
+  const drawn = rest.parts.map((view) => ({ view, pieces: partModel(view, { ...contextOf(view, rest.parts), eye }) ?? [] }));
+  const turn = (p: Piece) => p.q ?? ([0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)] as const);
+  const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const plus = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const hides = (view: PartView, p: Piece, round: readonly Solid[], point: Vec3): boolean => {
+    // The boxes along the axes of the world first: most of them are nowhere near.
+    if (!round.some((solid) => blocks(point, at, solid))) return false;
+    if (p.shape.kind === 'tube') return true;
+    const own = (v: Vec3) => rotate(conjugate(turn(p)), minus(rotate(conjugate(view.pose.q), minus(v, view.pose.p)), p.at));
+    const [x, y, z] = pieceExtent({ ...p, q: undefined, yaw: 0 });
+    return blocks(own(point), own(at), { part: '', slot: '', min: [-x, -y, -z], max: [x, y, z] });
+  };
+  return drawn.flatMap(({ view, pieces }) =>
+    pieces.flatMap((p) => {
+      if (p.shape.kind !== 'text' || !p.slot.startsWith('tag')) return [];
+      const { text, height: tall } = p.shape;
+      const world = (v: Vec3): Vec3 => plus(rotate(view.pose.q, plus(rotate(turn(p), v), p.at)), view.pose.p);
+      const [half] = pieceExtent({ ...p, q: undefined, yaw: 0 });
+      const middle = world([0, 0, 0]);
+      const [face, to] = [minus(world([0, 0, 1]), middle), minus(at, middle)];
+      if (face[0] * to[0] + face[1] * to[1] + face[2] * to[2] <= 0) return [];
+      const solids = drawn.flatMap((other) =>
+        other.pieces
+          .filter((q) => q.visible && q.shape.kind !== 'text' && !(other.view === view && q.slot.startsWith('tag')))
+          .map((q) => [other.view, q, solidsOf(other.view, [q])] as const),
+      );
+      const seen = Array.from(text, (_, k) => {
+        const points = [0.2, 0.5, 0.8].flatMap((u) =>
+          [-0.4, -0.2, 0, 0.2, 0.4].map((v) => world([(((k + u) / text.length) * 2 - 1) * half, v * tall, 0])),
+        );
+        return points.filter((point) => !solids.some(([v, q, round]) => hides(v, q, round, point))).length / points.length;
+      });
+      return [{ name: view.name, slot: p.slot, text, seen }];
+    }),
+  );
+}
+
 describe('PL-20 the names are read from where a scene opens', () => {
+  // A leg of the pusher stood before the first letter of Stop1: it read "top1", the name of nothing.
+  it('no name is left cut, so that it reads as another one: all of its letters are seen, or none of them', () => {
+    const cut: string[] = [];
+    for (const id of IDS)
+      for (const [width, height] of [
+        [1280, 720],
+        [507, 256],
+      ] as const)
+        for (const { name, slot, text, seen } of lettersOf(id, width, height)) {
+          const read = Array.from(text, (letter, k) => (seen[k]! < 0.5 ? '_' : letter)).join('');
+          if (read !== text && /[^_]/.test(read)) cut.push(`${id} ${width}: ${name}.${slot} reads ${read}`);
+        }
+    expect(cut).toEqual([]);
+  }, 240_000);
+
+  it('a stop, a sensor and a pusher whose place something hides have their name where it is read', () => {
+    const lost: string[] = [];
+    for (const [id, name] of [
+      ['colour-separation', 'Stop1'],
+      ['height-sorting-turntable', 'Stop1'],
+      ['merge-lines', 'BladeA'],
+      ['lift-stacking', 'CountEye'],
+      ['stacker-crane-warehouse', 'InEye'],
+      ['balanced-production-line', 'EyeB'],
+      ['weight-sorting', 'Pusher1'],
+    ] as const) {
+      const best = Math.max(...lettersOf(id, 1280, 720).flatMap((l) => (l.name === name ? [Math.min(...l.seen)] : [])));
+      if (!(best >= 0.9)) lost.push(`${id}: ${name} ${best.toFixed(2)}`);
+    }
+    expect(lost).toEqual([]);
+  }, 60_000);
+
   // As they are made, 113 of 184 were under 7 pixels, down to 2.
   it('seven plates in eight that are seen have capitals of 7 pixels or more at 1280 x 720, and none is under 4.5', () => {
     const small: string[] = [];

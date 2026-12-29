@@ -281,7 +281,9 @@ export function diverterWorks(view: PartView, context: ModelContext): Piece[] {
   const y = height / 2 + over;
   const pivot: Vec3 = [-length / 2, 0, 0];
   // What stands still is built with the arm at rest, and turned back by as much as the arm has turned.
-  const rest = context.scenePart ? yawed((context.scenePart.rotationYDeg * Math.PI) / 180) : null;
+  const rest = context.scenePart
+    ? yawed((context.scenePart.rotationYDeg * Math.PI) / 180)
+    : context.parts?.find(({ id }) => id === view.id)?.pose.q;
   const still = rest ? times(conjugate(view.pose.q), rest) : yawed(angle);
   // The end of the lever, from the pivot, as the arm turns towards +z.
   const tip = (a: number): readonly [number, number] => [lever * Math.sin(a), -lever * Math.cos(a)];

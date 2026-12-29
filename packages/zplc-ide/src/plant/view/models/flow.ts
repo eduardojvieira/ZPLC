@@ -218,17 +218,22 @@ function stopBladeModel(view: PartView, context: ModelContext): Piece[] {
 /** `stroke` is the last resort of strokeM: the view carries the fraction of the stroke, not the stroke (see `strokeOf`). */
 export const PUSHER = { stroke: 0.6, cylinder: { radius: 0.04, length: 0.35 }, rod: 0.012, gap: 0.05, leg: 0.04, rail: 0.04 } as const;
 
-/** The stroke of a pusher: its scene part's strokeM, else the default the catalogue declares, else `PUSHER.stroke`. */
-function strokeOf(context: ModelContext): number {
+/**
+ * The stroke of a pusher: its scene part's strokeM, else what the way it has gone from its place at rest says, else the default the
+ * catalogue declares, else `PUSHER.stroke`.
+ */
+function strokeOf(view: PartView, context: ModelContext): number {
   const set = context.scenePart?.config.strokeM;
   if (typeof set === 'number' && set > 0) return set;
+  const [f, rest] = [num(view.state.fraction, 0), context.parts?.find(({ id }) => id === view.id)];
+  if (f > 0 && rest) return Math.hypot(...view.pose.p.map((v, i) => v - rest.pose.p[i]!)) / f;
   const field = catalogue.get('pusher')?.config.strokeM;
   // ponytail: a view without a scene part (the scene bounds) draws the default stroke; pass the scene to `snapshotBounds` if that matters.
   return field?.default !== undefined && typeof field.default === 'number' ? field.default : PUSHER.stroke;
 }
 
 function pusherModel(view: PartView, context: ModelContext): Piece[] {
-  const stroke = strokeOf(context);
+  const stroke = strokeOf(view, context);
   if (context.parts) return pusherWorks(view, stroke, context.way);
   const { cylinder, rod: rodRadius, gap, leg, rail } = PUSHER;
   const [width, height, thickness] = view.pose.size;

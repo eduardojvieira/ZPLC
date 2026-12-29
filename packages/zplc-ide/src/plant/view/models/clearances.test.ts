@@ -129,6 +129,32 @@ describe('PL-11 nothing passes through anything else', () => {
     });
 });
 
+describe('PL-11 the strokes that a scene is planned with', () => {
+  // The plan has the views of a stroke and not the settings of the scene: a pusher of 1 m had its legs walk 0.4 m with its plate, and no
+  // name found a free place where they went.
+  it('leave what is bolted down where it stands', () => {
+    const wrong = new Set<string>();
+    let looked = 0;
+    for (const id of readdirSync(SCENES).sort()) {
+      const { parts, strokes } = rehearse(JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile)!;
+      planScene(parts, strokes);
+      const still = (view: (typeof parts)[number]) =>
+        solidsOf(view, partModel(view, contextOf(view, parts)) ?? []).filter(({ slot }) => /^(leg|foot|column|stand-rail|bracket)/.test(slot));
+      for (const view of strokes.filter(({ part }) => /^(pusher|diverter-arm|stop-blade)$/.test(part))) {
+        const rest = still(parts.find((part) => part.id === view.id)!);
+        for (const [k, solid] of still(view).entries()) {
+          looked += 1;
+          // From middle to middle: the box round a thing that is turned twice is larger.
+          const gone = Math.hypot(...solid.min.map((v, i) => (v + solid.max[i]! - rest[k]!.min[i]! - rest[k]!.max[i]!) / 2));
+          if (gone > 0.002) wrong.add(`${id}: ${view.name}.${solid.slot}`);
+        }
+      }
+    }
+    expect([...wrong]).toEqual([]);
+    expect(looked).toBeGreaterThan(200);
+  }, 60_000);
+});
+
 describe('PL-11 a bin and the conveyor that feeds it', () => {
   // The plant takes an item away in a volume that reaches over the end of the conveyor: a closed box drawn there had its legs in the band
   // and the cartons came in through its wall.

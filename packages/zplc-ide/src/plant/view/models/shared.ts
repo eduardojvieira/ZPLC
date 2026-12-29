@@ -118,12 +118,16 @@ export interface Gate {
   rail: number;
 }
 
-/** A name plate beside the one that is made: how many times as large, how far it is moved, and the stem it then stands on (0: none). */
+/**
+ * A name plate beside the one that is made: how many times as large (0: it is not drawn), how far it is moved, the stem it then stands on
+ * (0: none), and whether an arm holds it out from its post.
+ */
 export interface NameFit {
   scale: number;
   along: number;
   up: number;
   stem: number;
+  arm?: boolean;
 }
 
 /**
