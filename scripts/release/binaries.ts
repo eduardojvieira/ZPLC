@@ -47,6 +47,16 @@ export function buildCommand(repoRoot: string, tool: BinaryTool, target: BinaryT
   return ['bun', 'build', '--compile', '--minify', '--target', target.bun, join(repoRoot, tool.entry), '--outfile', outfile];
 }
 
+/** Bun downloads the runtime of another target while it builds, and a download that is cut ends the build (rehearsal 52596637557). */
+export function withRetries(build: () => number, wait: (ms: number) => void = Bun.sleepSync, tries = 3): number {
+  for (let attempt = 1; ; attempt += 1) {
+    const status = build();
+    if (status === 0 || attempt === tries) return status;
+    console.error(`binaries: try ${attempt} of ${tries} failed, and it is tried again`);
+    wait(attempt * 10_000);
+  }
+}
+
 /** The target of the machine this runs on, by the names of Node's process.platform and process.arch. */
 export function hostTarget(platform: string = process.platform, arch: string = process.arch): BinaryTarget | undefined {
   const os = platform === 'linux' ? 'linux' : platform === 'darwin' ? 'mac' : platform === 'win32' ? 'win' : undefined;
@@ -170,8 +180,8 @@ async function main(argv: string[]): Promise<number> {
   for (const target of selected as BinaryTarget[]) {
     for (const tool of TOOLS) {
       const file = join(out, binaryName(tool, productVersion, target));
-      const built = Bun.spawnSync(buildCommand(root, tool, target, file), { stdout: 'inherit', stderr: 'inherit' });
-      if (built.exitCode !== 0) {
+      const build = () => Bun.spawnSync(buildCommand(root, tool, target, file), { stdout: 'inherit', stderr: 'inherit' }).exitCode;
+      if (withRetries(build) !== 0) {
         console.error(`binaries: building ${file} failed`);
         return 1;
       }
