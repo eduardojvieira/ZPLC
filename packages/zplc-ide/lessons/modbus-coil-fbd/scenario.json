@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "CoilEcho",
   "tickMs": 10,
-  "durationMs": 60000,
+  "durationMs": 99990,
   "events": [
     {
       "atMs": 0,
@@ -23,301 +23,301 @@
       }
     },
     {
-      "atMs": 10500,
+      "atMs": 10110,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 10510,
+      "atMs": 10120,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 12500,
+      "atMs": 13710,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 12510,
+      "atMs": 13720,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 14500,
+      "atMs": 17310,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 14510,
+      "atMs": 17320,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 16500,
+      "atMs": 20910,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 16510,
+      "atMs": 20920,
       "set": {
         "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 18500,
-      "set": {
-        "CoilEcho.Send": true
-      }
-    },
-    {
-      "atMs": 18510,
-      "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 20500,
-      "set": {
-        "CoilEcho.Send": true
-      }
-    },
-    {
-      "atMs": 20510,
-      "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 22500,
-      "set": {
-        "CoilEcho.Send": true
-      }
-    },
-    {
-      "atMs": 22510,
-      "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 24500,
-      "set": {
-        "CoilEcho.Send": true
       }
     },
     {
       "atMs": 24510,
       "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 26500,
-      "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 26510,
+      "atMs": 24520,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 28500,
+      "atMs": 28110,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 28510,
+      "atMs": 28120,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 30500,
+      "atMs": 31710,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 30510,
+      "atMs": 31720,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 32500,
+      "atMs": 35310,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 32510,
+      "atMs": 35320,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 34500,
+      "atMs": 38910,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 34510,
+      "atMs": 38920,
       "set": {
         "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 36500,
-      "set": {
-        "CoilEcho.Send": true
-      }
-    },
-    {
-      "atMs": 36510,
-      "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 38500,
-      "set": {
-        "CoilEcho.Send": true
-      }
-    },
-    {
-      "atMs": 38510,
-      "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 40500,
-      "set": {
-        "CoilEcho.Send": true
-      }
-    },
-    {
-      "atMs": 40510,
-      "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 42500,
-      "set": {
-        "CoilEcho.Send": true
       }
     },
     {
       "atMs": 42510,
       "set": {
-        "CoilEcho.Send": false
-      }
-    },
-    {
-      "atMs": 44500,
-      "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 44510,
+      "atMs": 42520,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 46500,
+      "atMs": 46110,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 46510,
+      "atMs": 46120,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 48500,
+      "atMs": 49710,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 48510,
+      "atMs": 49720,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 50500,
+      "atMs": 53310,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 50510,
+      "atMs": 53320,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 52500,
+      "atMs": 56910,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 52510,
+      "atMs": 56920,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 54500,
+      "atMs": 60510,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 54510,
+      "atMs": 60520,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 56500,
+      "atMs": 64110,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 56510,
+      "atMs": 64120,
       "set": {
         "CoilEcho.Send": false
       }
     },
     {
-      "atMs": 58500,
+      "atMs": 67710,
       "set": {
         "CoilEcho.Send": true
       }
     },
     {
-      "atMs": 58510,
+      "atMs": 67720,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 71310,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 71320,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 74910,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 74920,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 78510,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 78520,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 82110,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 82120,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 85710,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 85720,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 89310,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 89320,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 92910,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 92920,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 96510,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 96520,
       "set": {
         "CoilEcho.Send": false
       }
@@ -360,8 +360,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 10500,
-      "withinMs": 1400,
+      "fromMs": 10110,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -369,8 +369,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 12500,
-      "withinMs": 1400,
+      "fromMs": 13710,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -378,8 +378,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 14500,
-      "withinMs": 1400,
+      "fromMs": 17310,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -387,8 +387,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 16500,
-      "withinMs": 1400,
+      "fromMs": 20910,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -396,8 +396,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 18500,
-      "withinMs": 1400,
+      "fromMs": 24510,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -405,8 +405,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 20500,
-      "withinMs": 1400,
+      "fromMs": 28110,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -414,8 +414,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 22500,
-      "withinMs": 1400,
+      "fromMs": 31710,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -423,8 +423,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 24500,
-      "withinMs": 1400,
+      "fromMs": 35310,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -432,8 +432,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 26500,
-      "withinMs": 1400,
+      "fromMs": 38910,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -441,8 +441,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 28500,
-      "withinMs": 1400,
+      "fromMs": 42510,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -450,8 +450,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 30500,
-      "withinMs": 1400,
+      "fromMs": 46110,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -459,8 +459,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 32500,
-      "withinMs": 1400,
+      "fromMs": 49710,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -468,8 +468,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 34500,
-      "withinMs": 1400,
+      "fromMs": 53310,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -477,8 +477,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 36500,
-      "withinMs": 1400,
+      "fromMs": 56910,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -486,8 +486,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 38500,
-      "withinMs": 1400,
+      "fromMs": 60510,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -495,8 +495,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 40500,
-      "withinMs": 1400,
+      "fromMs": 64110,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -504,8 +504,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 42500,
-      "withinMs": 1400,
+      "fromMs": 67710,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -513,8 +513,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 44500,
-      "withinMs": 1400,
+      "fromMs": 71310,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -522,8 +522,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 46500,
-      "withinMs": 1400,
+      "fromMs": 74910,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -531,8 +531,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 48500,
-      "withinMs": 1400,
+      "fromMs": 78510,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -540,8 +540,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 50500,
-      "withinMs": 1400,
+      "fromMs": 82110,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -549,8 +549,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 52500,
-      "withinMs": 1400,
+      "fromMs": 85710,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -558,8 +558,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 54500,
-      "withinMs": 1400,
+      "fromMs": 89310,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -567,8 +567,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 56500,
-      "withinMs": 1400,
+      "fromMs": 92910,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
@@ -576,8 +576,8 @@
     },
     {
       "kind": "WITHIN",
-      "fromMs": 58500,
-      "withinMs": 1400,
+      "fromMs": 96510,
+      "withinMs": 3480,
       "condition": {
         "CoilEcho.Written": true,
         "CoilEcho.Echo": false
