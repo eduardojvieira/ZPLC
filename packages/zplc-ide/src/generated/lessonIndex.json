@@ -7034,7 +7034,7 @@
     },
     {
       "id": "ld-analog-scaling",
-      "version": 12,
+      "version": 13,
       "order": 30,
       "module": 4,
       "level": "intermediate",
@@ -7073,11 +7073,11 @@
       "scenario": {
         "id": "AnalogLevel",
         "path": "tests/analog-level.scenario.json",
-        "sha256": "1e84f20be78eb5e4b8fc56c86eee1e3e7beb8cc696e9e2938e68f72381f5d307",
+        "sha256": "ee395dfd86cd55dab26523ce458f1e160741aa831b31a8456ae61e5c7446e002",
         "tickMs": 10,
         "durationMs": 130,
-        "assertions": 12,
-        "canonical": "{\"durationMs\":130,\"events\":[{\"atMs\":0,\"set\":{\"AnalogLevel.Enable\":false}},{\"atMs\":10,\"set\":{\"AnalogLevel.Enable\":true}},{\"atMs\":120,\"set\":{\"AnalogLevel.Enable\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":40,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":50,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Level\":100,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"condition\":{\"AnalogLevel.Warn\":true},\"fromMs\":50,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"fromMs\":80,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"forMs\":40,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":false},\"kind\":\"NEVER\"}],\"id\":\"AnalogLevel\",\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 13,
+        "canonical": "{\"durationMs\":130,\"events\":[{\"atMs\":0,\"set\":{\"AnalogLevel.Enable\":false}},{\"atMs\":10,\"set\":{\"AnalogLevel.Enable\":true}},{\"atMs\":120,\"set\":{\"AnalogLevel.Enable\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":40,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":50,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Level\":100,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"condition\":{\"AnalogLevel.Warn\":true},\"fromMs\":50,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"fromMs\":80,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"forMs\":40,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":false},\"kind\":\"NEVER\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.Raw\":4095},\"kind\":\"AT\"}],\"id\":\"AnalogLevel\",\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -7113,7 +7113,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-              "checkpoint": "The scenario contains 12 assertions. They check at which level each of the two lamps lights, and that they stay lit until the end."
+              "checkpoint": "The scenario contains 13 assertions. They check at which level each of the two lamps lights, and that they stay lit until the end."
             },
             {
               "key": "observe",
@@ -7173,7 +7173,7 @@
               "key": "run",
               "title": "Ejecute",
               "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-              "checkpoint": "El escenario contiene 12 aserciones. Revisan con qué nivel se enciende cada una de las dos lámparas, y que sigan encendidas hasta el final."
+              "checkpoint": "El escenario contiene 13 aserciones. Revisan con qué nivel se enciende cada una de las dos lámparas, y que sigan encendidas hasta el final."
             },
             {
               "key": "observe",
