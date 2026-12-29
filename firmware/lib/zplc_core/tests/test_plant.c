@@ -46,6 +46,9 @@ static uint32_t clock_ms;
 static int lock_fails;
 static int lock_calls;
 static int unlock_calls;
+static int scans_at_unlock; /* a scan that outranks the link thread runs as soon as the lock is free */
+
+static void echo_scan(void);
 
 static int hook_lock(void *ctx) {
   (void)ctx;
@@ -55,6 +58,13 @@ static int hook_lock(void *ctx) {
 static void hook_unlock(void *ctx) {
   (void)ctx;
   unlock_calls++;
+  if (scans_at_unlock > 0) {
+    int left = scans_at_unlock - 1;
+
+    scans_at_unlock = 0; /* the scan takes and gives the same lock */
+    echo_scan();
+    scans_at_unlock = left;
+  }
 }
 static uint32_t hook_now(void *ctx) {
   (void)ctx;
@@ -63,6 +73,13 @@ static uint32_t hook_now(void *ctx) {
 
 static uint8_t *ipi(void) { return zplc_mem_get_region(ZPLC_MEM_IPI_BASE); }
 static uint8_t *opi(void) { return zplc_mem_get_region(ZPLC_MEM_OPI_BASE); }
+
+/** One scan of a program that copies %IX0.0 to %QX0.0. */
+static void echo_scan(void) {
+  zplc_plant_latch();
+  opi()[0] = ipi()[0] & 1U;
+  zplc_exchange_publish();
+}
 
 static size_t hex(const char *s, uint8_t *out) {
   size_t n = 0U;
@@ -91,6 +108,7 @@ static void start(void) {
   lock_fails = 0;
   lock_calls = 0;
   unlock_calls = 0;
+  scans_at_unlock = 0;
   zplc_plant_init(&h);
 }
 
@@ -313,6 +331,39 @@ static void plant_frame_applies_vector_values_at_the_latch(void) {
   zplc_plant_get_stats(&s);
   CHECK(s.frames == 1U && s.applied_seq == 258U && s.late == 0U && s.rejected == 0U,
         "counters: one frame, sequence 258 latched, none late or rejected");
+}
+
+/** One BOOL input at %IX0.0 and one BOOL output at %QX0.0; the answer of a frame: its applied_seq and its output. */
+static int echo_frame(uint32_t seq, uint8_t input, uint32_t *applied, uint8_t *output) {
+  uint8_t req[7] = {1U, 0U, (uint8_t)seq, (uint8_t)(seq >> 8), 0U, 0U, input};
+  uint8_t rsp[64];
+  uint16_t rl = 0U;
+  int rc = zplc_plant_frame(req, sizeof(req), rsp, &rl);
+
+  *applied = (uint32_t)rsp[0] | ((uint32_t)rsp[1] << 8);
+  *output = rsp[13];
+  return rc;
+}
+
+static void plant_frame_pairs_the_outputs_with_the_applied_sequence(void) {
+  static const uint8_t enter[] = {0xF4U, 1U, 1U, 1U, 0U, 0U, 0U, 0U, 0U, 0U};
+  uint8_t rsp[32], output = 9U;
+  uint16_t rl = 0U;
+  uint32_t applied = 0U;
+
+  start();
+  CHECK(zplc_plant_enter(enter, sizeof(enter), rsp, &rl) == 0, "an echo of one BOOL enters");
+  CHECK(echo_frame(1U, 1U, &applied, &output) == 0, "frame 1, input 1");
+  echo_scan();
+  CHECK(echo_frame(2U, 0U, &applied, &output) == 0 && applied == 1U && output == 1U, "frame 2 answers the output of frame 1");
+  echo_scan();
+
+  /* The scan of frame 3 runs inside the call: whatever sequence the answer names, the output is of that sequence. */
+  scans_at_unlock = 1;
+  CHECK(echo_frame(3U, 1U, &applied, &output) == 0, "frame 3 with a scan in the middle");
+  CHECK(applied == 3U && output == 1U, "the answer names the sequence whose outputs it has");
+  scans_at_unlock = 3;
+  CHECK(echo_frame(4U, 0U, &applied, &output) == 0 && applied == 4U && output == 0U, "and with more than one scan in the middle");
 }
 
 static void plant_frame_rejects_wrong_plant_id(void) {
@@ -691,6 +742,7 @@ int main(void) {
   plant_enter_rejects_reserved_bits();
   plant_enter_refused_when_active();
   plant_frame_applies_vector_values_at_the_latch();
+  plant_frame_pairs_the_outputs_with_the_applied_sequence();
   plant_frame_rejects_wrong_plant_id();
   plant_frame_rejects_wrong_length();
   plant_frame_rejects_padding_bits();

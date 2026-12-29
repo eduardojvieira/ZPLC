@@ -295,11 +295,37 @@ static int check_frame(const uint8_t *req, uint16_t len) {
   return 0;
 }
 
+/** The outputs of one publication of the exchange, encoded at `dst` (R-M6-7). The plant lock is not held here: image
+ * lock, then exchange lock; the plant lock is never held across the exchange's. */
+static int read_outputs(const slot_t *out, uint8_t n_out, uint16_t out_bytes, uint8_t *dst) {
+  memset(dst, 0, out_bytes);
+  if (zplc_exchange_read_lock() != 0) {
+    return (int)ZPLC_PROTO_ERR_BUSY;
+  }
+  for (uint8_t i = 0U; i < n_out; i++) {
+    uint8_t b[4];
+
+    if (zplc_exchange_read_locked((uint16_t)(ZPLC_MEM_OPI_BASE + out[i].off), b, out[i].len) != 0) {
+      zplc_exchange_read_unlock();
+      return (int)ZPLC_PROTO_ERR_FAILED;
+    }
+    if (out[i].type == T_BOOL) {
+      if (((b[0] >> out[i].bit) & 1U) != 0U) {
+        dst[out[i].vpos / 8U] = (uint8_t)(dst[out[i].vpos / 8U] | (1U << (out[i].vpos % 8U)));
+      }
+    } else {
+      memcpy(dst + out[i].vpos, b, out[i].len);
+    }
+  }
+  zplc_exchange_read_unlock();
+  return 0;
+}
+
 int zplc_plant_frame_bounded(const uint8_t *req, uint16_t len, uint8_t *rsp, uint16_t cap, uint16_t *rsp_len) {
   slot_t out[SLOTS];
-  uint8_t n_out, flags;
-  uint16_t out_bytes, late, rejected;
-  uint32_t applied, scans;
+  uint8_t n_out, missed;
+  uint16_t out_bytes;
+  uint32_t applied;
   int rc;
 
   if (rsp_len != NULL) {
@@ -333,44 +359,41 @@ int zplc_plant_frame_bounded(const uint8_t *req, uint16_t len, uint8_t *rsp, uin
   g.frames++;
   g_last_ms = now();
   applied = g.applied_seq;
-  scans = g.scans + g_miss;
-  late = (uint16_t)(g.late + g_miss);
-  rejected = g.rejected;
-  flags = (uint8_t)((g_mirror != 0U ? 1U : 0U) | (g.missed != 0U ? 2U : 0U));
+  missed = g.missed;
   g.missed = 0U;
   n_out = g.n_out;
   out_bytes = g.out_bytes;
   memcpy(out, g.out, sizeof(slot_t) * n_out);
   give();
 
-  /* R-M6-7: every output of the response comes from one publication of the exchange. The plant lock is not held
-   * here: image lock, then exchange lock; the plant lock is never held across the exchange's. */
-  memset(rsp + FRAME_RSP_FIXED, 0, out_bytes);
-  if (zplc_exchange_read_lock() != 0) {
-    return (int)ZPLC_PROTO_ERR_BUSY;
-  }
-  for (uint8_t i = 0U; i < n_out; i++) {
-    uint8_t *dst = rsp + FRAME_RSP_FIXED;
-    uint8_t b[4];
-
-    if (zplc_exchange_read_locked((uint16_t)(ZPLC_MEM_OPI_BASE + out[i].off), b, out[i].len) != 0) {
-      zplc_exchange_read_unlock();
+  /* The scan outranks this thread and can apply a frame and publish its outputs between the two locks. So the sequence
+   * is read before and after the outputs, and both are read again when it changed: the answer never names one frame
+   * with the outputs of another. A reading takes far less than a scan, so the second one finds it still. */
+  for (int tries = 0;; tries++) {
+    rc = read_outputs(out, n_out, out_bytes, rsp + FRAME_RSP_FIXED);
+    if (rc != 0) {
+      return rc;
+    }
+    if (take() != 0) {
+      return (int)ZPLC_PROTO_ERR_BUSY;
+    }
+    missed |= g.missed;
+    g.missed = 0U;
+    if (g.applied_seq == applied) {
+      break; /* with the lock: the counters below are of the same moment */
+    }
+    applied = g.applied_seq;
+    give();
+    if (tries == 3) {
       return (int)ZPLC_PROTO_ERR_FAILED;
     }
-    if (out[i].type == T_BOOL) {
-      if (((b[0] >> out[i].bit) & 1U) != 0U) {
-        dst[out[i].vpos / 8U] = (uint8_t)(dst[out[i].vpos / 8U] | (1U << (out[i].vpos % 8U)));
-      }
-    } else {
-      memcpy(dst + out[i].vpos, b, out[i].len);
-    }
   }
-  zplc_exchange_read_unlock();
   wr32(rsp, applied);
-  wr32(rsp + 4, scans);
-  rsp[8] = flags;
-  wr16(rsp + 9, late);
-  wr16(rsp + 11, rejected);
+  wr32(rsp + 4, g.scans + g_miss);
+  rsp[8] = (uint8_t)((g_mirror != 0U ? 1U : 0U) | (missed != 0U ? 2U : 0U));
+  wr16(rsp + 9, (uint16_t)(g.late + g_miss));
+  wr16(rsp + 11, g.rejected);
+  give();
   *rsp_len = (uint16_t)(FRAME_RSP_FIXED + out_bytes);
   return 0;
 }
