@@ -4,8 +4,10 @@ import Layout from '@theme/Layout';
 import { useEffect, useState } from 'react';
 import styles from '../components/DownloadPage/DownloadPage.module.css';
 import { SYSTEMS, detectSystem, featuredSystems, fileName } from '../components/DownloadPage/downloads';
-import landing from '../components/LandingPage/LandingPage.module.css';
-import { releasesUrl, useLandingPageContent } from '../components/LandingPage/content';
+import Languages from '../components/LandingPage/Languages';
+import { RELEASES } from '../components/LandingPage/links';
+import { Jump, Path } from '../components/LandingPage/Steps';
+import { useTexts } from '../texts';
 
 const installPage = '/docs/getting-started/install';
 
@@ -34,7 +36,7 @@ function Options({ system, version, tag, text }) {
           const name = fileName(version, format, system.arch);
           return (
             <li key={format}>
-              <a className={index === 0 ? landing.pathAction : styles.secondary} href={`${releasesUrl}/download/${tag}/${name}`}>
+              <a className={`button ${index === 0 ? 'button--primary' : 'button--secondary'}`} href={`${RELEASES}/download/${tag}/${name}`}>
                 {text.formats[format]}
               </a>
               <code className={styles.file}>{name}</code>
@@ -77,70 +79,78 @@ export default function Download() {
   const { siteConfig } = useDocusaurusContext();
   const tag = siteConfig.customFields.releaseTag;
   const version = tag.replace(/^v/, '');
-  const text = useLandingPageContent().download;
+  const { downloadPage: text, steps } = useTexts();
+  // step 0 is this page, and the last step ends here in its transition, with the way to the branches of the landing page
+  const todo = steps.path.slice(1).map((step) => ({ ...step, then: step.then ?? text.after.then }));
   const detected = useDetectedSystem();
-  const sums = `${releasesUrl}/download/${tag}/SHA256SUMS`;
+  const sums = `${RELEASES}/download/${tag}/SHA256SUMS`;
 
   return (
     <Layout title={text.metaTitle} description={text.description}>
-      <main className={landing.page}>
-        <section className={`${landing.wrap} ${styles.top}`}>
-          <h1 className={styles.title}>{text.title}</h1>
-          <p className={styles.version}>
-            {text.versionLabel} {version}
-          </p>
-          <p className={landing.sectionLead}>{text.lead}</p>
-          <Featured detected={detected} version={version} tag={tag} text={text} />
-        </section>
+      <Languages />
+      <main className="zplc-page">
+        <div className={styles.first}>
+          <section>
+            <h1 className={styles.title}>{text.title}</h1>
+            <p className={styles.version}>
+              {text.versionLabel} {version}
+            </p>
+            <p className={styles.lead}>{text.lead}</p>
+            <Featured detected={detected} version={version} tag={tag} text={text} />
+          </section>
+          <section className={styles.after} aria-labelledby="after">
+            <h2 id="after">{text.after.title}</h2>
+            <p className={styles.afterLead}>{text.after.lead}</p>
+            <Path steps={todo} label={text.after.label} from={1} />
+            <Jump to="/#steps">{text.after.more}</Jump>
+          </section>
+        </div>
 
-        <section className={landing.section} id="all">
-          <div className={landing.wrap}>
-            <h2 className={styles.sectionTitle}>{text.all.title}</h2>
-            <div className={styles.table}>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{text.all.system}</th>
-                    <th scope="col">{text.all.files}</th>
+        <section className={styles.all} id="all">
+          <h2 className={styles.sectionTitle}>{text.all.title}</h2>
+          <div className={styles.table}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{text.all.system}</th>
+                  <th scope="col">{text.all.files}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SYSTEMS.map((system) => (
+                  <tr key={system.key}>
+                    <th scope="row">{text.systems[system.key]}</th>
+                    <td>
+                      <ul className={styles.files}>
+                        {system.formats.map((format) => {
+                          const name = fileName(version, format, system.arch);
+                          return (
+                            <li key={format}>
+                              <a href={`${RELEASES}/download/${tag}/${name}`}>{text.formats[format]}</a>
+                              <code className={styles.file}>{name}</code>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {SYSTEMS.map((system) => (
-                    <tr key={system.key}>
-                      <th scope="row">{text.systems[system.key]}</th>
-                      <td>
-                        <ul className={styles.files}>
-                          {system.formats.map((format) => {
-                            const name = fileName(version, format, system.arch);
-                            return (
-                              <li key={format}>
-                                <a href={`${releasesUrl}/download/${tag}/${name}`}>{text.formats[format]}</a>
-                                <code className={styles.file}>{name}</code>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-            <div className={styles.columns}>
-              <div>
-                <h2 className={styles.sectionTitle}>{text.verify.title}</h2>
-                <p className={styles.note}>
-                  {text.verify.text} <a href={sums}>SHA256SUMS</a>.{' '}
-                  <Link to={`${installPage}#${text.verify.anchor}`}>{text.verify.how}</Link>
-                </p>
-              </div>
-              <div>
-                <h2 className={styles.sectionTitle}>{text.more.title}</h2>
-                <p className={styles.note}>
-                  {text.more.text} <a href={`${releasesUrl}/tag/${tag}`}>{text.more.link}</a>
-                </p>
-              </div>
+          <div className={styles.columns}>
+            <div>
+              <h2 className={styles.sectionTitle}>{text.verify.title}</h2>
+              <p className={styles.note}>
+                {text.verify.text} <a href={sums}>SHA256SUMS</a>. <Link to={`${installPage}#${text.verify.anchor}`}>{text.verify.how}</Link>
+              </p>
+            </div>
+            <div>
+              <h2 className={styles.sectionTitle}>{text.more.title}</h2>
+              <p className={styles.note}>
+                {text.more.text} <a href={`${RELEASES}/tag/${tag}`}>{text.more.link}</a>
+              </p>
             </div>
           </div>
         </section>

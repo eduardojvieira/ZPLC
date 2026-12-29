@@ -84,6 +84,12 @@ packages/zplc-ide/.impeccable/
 *.mp3
 *.m4a
 *.log
+# the captures of the site that are not PNG, each where its command writes it, and the video that the browser test of the site plays
+!docs/static/img/plant/scenes/*.webp
+!docs/static/img/landing/run/*.webp
+!docs/static/img/landing/run/*.webm
+!docs/static/img/landing/run/*.mp4
+!docs/src/components/PlantVideo/frame-number.webm
 
 # Temp files
 *.tmp

@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/height-sorting-turntable. Do not edit. >>> */}
 
-{/* capture-pending: plant/scenes/height-sorting-turntable.png (SR-18) */}
+{/* capture-pending: plant/scenes/height-sorting-turntable.webp (SR-18) */}
 
 Sort boxes by height into three bins with a light array and a turntable. The light array reads each box's height as it passes; the box stops on the turntable, which turns to send short boxes straight on, medium boxes to the right of the direction of travel and tall boxes to the left of it. The height arrives as a REAL value.
 

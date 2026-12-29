@@ -52,6 +52,8 @@
   --zplc-canvas: #f8faf7;
   --zplc-panel: #ffffff;
   --zplc-band: #eef2ef;
+  /* the ground of the editors of the application, around a capture of one */
+  --zplc-ground: #e7ece8;
   --zplc-rule: #d7dfda;
   --zplc-rule-strong: #7d8a86;
   --zplc-ink: #172127;
@@ -75,8 +77,8 @@
   --zplc-text-md: 1rem;
   --zplc-text-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   --zplc-text-xl: 1.375rem;
-  --zplc-text-2xl: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
-  --zplc-text-3xl: clamp(2.125rem, 1.45rem + 2.6vw, 3.5rem);
+  --zplc-text-2xl: clamp(1.625rem, 1.25rem + 1.2vw, 2.25rem);
+  --zplc-text-3xl: clamp(1.875rem, 1.1rem + 2.1vw, 2.875rem);
 
   /* space: steps of 4 px; a section and the page gutter are fluid */
   --zplc-space-1: 0.25rem;
@@ -87,9 +89,9 @@
   --zplc-space-6: 2rem;
   --zplc-space-7: 3rem;
   --zplc-space-8: 4rem;
-  --zplc-section: clamp(4rem, 2.5rem + 5vw, 7rem);
+  --zplc-section: clamp(3.5rem, 2.5rem + 3.5vw, 5.5rem);
   --zplc-gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
-  --zplc-container: 80rem;
+  --zplc-container: 88rem;
   --zplc-measure: 70ch;
 
   /* shape: a square shell, 2 px controls, 4 px figures (the radii of the application) */
@@ -170,13 +172,13 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
- * Tokens: Commissioning Spine (dark). `.zplc-spine` puts a region on the dark material in both modes (the landing hero).
+ * Tokens: Commissioning Spine (dark)
  * ------------------------------------------------------------------------------------------------------------------- */
-[data-theme="dark"],
-.zplc-spine {
+[data-theme="dark"] {
   --zplc-canvas: #0f171b;
   --zplc-panel: #141e23;
   --zplc-band: #19262c;
+  --zplc-ground: #0f171b;
   --zplc-rule: #34464d;
   --zplc-rule-strong: #6b7d82;
   --zplc-ink: #e5edeb;
@@ -236,30 +238,12 @@ samp {
   font-variant-numeric: tabular-nums slashed-zero;
 }
 
-.nowrap {
-  white-space: nowrap;
-}
-
 /* an image drawn for one colour mode: the other one is hidden, and a lazy image that is hidden is not fetched */
 [data-theme="dark"] .zplc-light-only,
 html:not([data-theme="dark"]) .zplc-dark-only,
 [data-theme="dark"] img[src$="#gh-light-mode-only"],
 html:not([data-theme="dark"]) img[src$="#gh-dark-mode-only"] {
   display: none !important;
-}
-
-/* a region on the dark material resolves the derived colours again from its own tokens */
-.zplc-spine {
-  --ifm-link-color: var(--zplc-cobalt);
-  --ifm-link-hover-color: var(--zplc-cobalt-strong);
-  --ifm-code-background: var(--zplc-band);
-  --ifm-heading-color: var(--zplc-ink);
-  --ifm-font-color-base: var(--zplc-ink);
-  --ifm-color-content: var(--zplc-ink);
-  --ifm-color-content-secondary: var(--zplc-ink-2);
-  background-color: var(--zplc-canvas);
-  color: var(--zplc-ink);
-  color-scheme: dark;
 }
 
 a {
@@ -317,6 +301,7 @@ a {
  * Buttons (Infima)
  * ------------------------------------------------------------------------------------------------------------------- */
 .button {
+  font-family: inherit;
   font-weight: 600;
   transition:
     background-color 150ms ease-out,
@@ -334,6 +319,45 @@ a {
   --ifm-button-background-color: var(--zplc-cobalt-strong);
   --ifm-button-border-color: var(--zplc-cobalt-strong);
   color: var(--zplc-on-cobalt);
+}
+
+.button--secondary {
+  --ifm-button-background-color: var(--zplc-panel);
+  --ifm-button-border-color: var(--zplc-rule-strong);
+  color: var(--zplc-ink);
+}
+
+.button--secondary:hover {
+  --ifm-button-background-color: var(--zplc-panel);
+  --ifm-button-border-color: var(--zplc-ink);
+  color: var(--zplc-ink);
+}
+
+/* said by a screen reader and not drawn */
+.zplc-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the landing and the download page: one width, whole words in a long button, and a height that a finger finds */
+.zplc-page {
+  width: min(100% - 2 * var(--zplc-gutter), var(--zplc-container));
+  margin-inline: auto;
+}
+
+.zplc-page .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 1.25rem;
+  font-size: var(--zplc-text-md);
+  line-height: 1.25;
+  white-space: normal;
 }
 
 .button:active {
@@ -436,6 +460,9 @@ a {
 
 .menu__link {
   font-size: var(--zplc-text-sm);
+  /* a label may take two lines, as the Spanish ones do: its lines stay closer to each other than to the next label */
+  line-height: 1.35;
+  text-wrap: pretty;
   border-radius: var(--zplc-radius-control);
 }
 
@@ -544,6 +571,30 @@ a {
   border-color: var(--zplc-rule);
 }
 
+/* a table on a phone: a column keeps room for words, and the table scrolls inside its own box, as Infima lets it */
+@media (max-width: 640px) {
+  .markdown th,
+  .markdown td {
+    min-width: 8.5rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* the place an address with an anchor leads to: a heading is seen by itself; in a table, the row and the link that took over the anchor */
+.markdown :target {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--zplc-space-5));
+}
+
+.markdown tr:target,
+.markdown tr:has(:target) {
+  background: var(--zplc-cobalt-tint);
+  box-shadow: inset 2px 0 0 var(--zplc-cobalt);
+}
+
+.markdown td :target {
+  font-weight: 600;
+}
+
 .markdown blockquote {
   --ifm-blockquote-border-color: var(--zplc-rule-strong);
   --ifm-blockquote-border-left-width: 2px;
@@ -560,6 +611,16 @@ a {
 
 .footer {
   padding-block: var(--zplc-space-8) var(--zplc-space-6);
+}
+
+/* the footer starts where the navigation bar and the landing page start */
+.footer {
+  padding-inline: var(--zplc-gutter);
+}
+
+.footer .container {
+  max-width: var(--zplc-container);
+  padding-inline: 0;
 }
 
 .footer__links {

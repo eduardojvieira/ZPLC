@@ -4,6 +4,7 @@
 // and C carries a release version, not an rc.
 import { afterAll, describe, expect, it } from 'bun:test';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -134,6 +135,43 @@ describe('checkCut', () => {
     const result = checkCut(cwd, c, commitAll(cwd, 'old commit in manifest'));
     expect(result.problems).toEqual([
       `${MANIFEST}: learn/lesson-checked-en.png was captured from 1f4e025ad397aae3a8384e480bb3a9fd6b46e2eb, not from the candidate ${c}`,
+    ]);
+  });
+
+  // SR-17: the command that takes the run of the landing page writes its times beside its pictures.
+  it('accepts run.json of the landing page only as the manifest records it, captured from C', () => {
+    const RUN = 'docs/static/img/landing/run/run.json';
+    const text = '{"end":690}\n';
+    const sha256 = createHash('sha256').update(text).digest('hex');
+    const cut = (data: object[], file = RUN) => {
+      const { cwd, c } = candidate();
+      write(cwd, file, text);
+      const recorded = data.map((entry) => ({ file: 'landing/run/run.json', sha256, commit: c, ...entry }));
+      write(cwd, MANIFEST, JSON.stringify({ schemaVersion: 1, commit: c, productVersion: '2.1.0', images: [], data: recorded }));
+      return checkCut(cwd, c, commitAll(cwd, 'the run')).problems;
+    };
+    expect(cut([{}])).toEqual([]);
+    expect(cut([])).toEqual([`${MANIFEST}: landing/run/run.json is not listed`]);
+    expect(cut([{ sha256: '0'.repeat(64) }])).toEqual([`${RUN}: differs from what the manifest records`]);
+    expect(cut([{ commit: '1'.repeat(40) }])[0]).toContain('was captured from 1111');
+    const other = 'docs/static/img/landing/other.json';
+    expect(cut([{}], other)).toEqual([`${other}: not a docs image, the capture manifest or a page that loses its marker`]);
+  });
+
+  it('accepts a video of that run only when it is one, as the manifest records it', () => {
+    const cut = (file: string, text: string, listed = true) => {
+      const { cwd, c } = candidate();
+      write(cwd, `docs/static/img/${file}`, text);
+      const data = listed ? [{ file, sha256: createHash('sha256').update(text).digest('hex'), commit: c }] : [];
+      write(cwd, MANIFEST, JSON.stringify({ schemaVersion: 1, commit: c, productVersion: '2.1.0', images: [], data }));
+      return checkCut(cwd, c, commitAll(cwd, 'the video')).problems;
+    };
+    const mp4 = '\0\0\0 ftypisom';
+    expect(cut('landing/run/plant-dark.mp4', mp4)).toEqual([]);
+    expect(cut('landing/run/plant-dark.mp4', mp4, false)).toEqual([`${MANIFEST}: landing/run/plant-dark.mp4 is not listed`]);
+    expect(cut('landing/run/plant-dark.webm', mp4)).toEqual(['docs/static/img/landing/run/plant-dark.webm: is not a WebM or MP4 video']);
+    expect(cut('landing/other.mp4', mp4)).toEqual([
+      'docs/static/img/landing/other.mp4: not a docs image, the capture manifest or a page that loses its marker',
     ]);
   });
 

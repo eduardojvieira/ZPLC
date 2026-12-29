@@ -1,5 +1,11 @@
 # Generated images of the site
 
+**No generated image is on the site.** The thirteen files of the table left on 2026-12-22 with the landing page that showed them: the
+redesign shows real captures of ZPLC in every place where they stood, and a real capture that says the same wins (SR-10 of
+`specs/014-zplc-2-1-release-quality/site-redesign.md`). What follows, `provenance.json` and the prompts in `docs/design/prompts/` are
+kept as the record of them. The files are in the history of the repository: `git show f922b2a55:docs/static/img/generated/<file>` gives
+any of them back.
+
 These are illustrations, not pictures of the product: no file here shows the ZPLC application, a real board (the boards drawn
 are generic), a person or any text.
 Screenshots of the application are elsewhere (`editors/`, `tutorials/`, `learn/`) and are registered in `../manifest.json`.

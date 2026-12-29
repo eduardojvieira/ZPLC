@@ -5,6 +5,10 @@ import { readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
+import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex';
+import { sceneFile } from './capture-screenshots';
+import { LANDING_RUN_FILES } from './landing-run';
+
 const ROOT = new URL('../../', import.meta.url).pathname;
 
 function trackedFiles(): string[] {
@@ -78,6 +82,15 @@ describe('repository hygiene: the non-functional items of the requirement are no
     ];
     expect(builds.filter((path) => !isIgnored(path))).toEqual([]);
   });
+
+  // the cut commits what the capture commands write: an ignored file would be left out of the release without a word
+  it('ignores no capture of the site, whatever its format', () => {
+    const scenes = SCENE_INDEX.flatMap(({ id }) => [sceneFile(id), sceneFile(id, 'dark'), sceneFile(id, 'dark', true)]);
+    expect([...LANDING_RUN_FILES, ...scenes].filter((file) => isIgnored(`docs/static/img/${file}`))).toEqual([]);
+    // and no other picture or video of those formats enters by accident
+    const others = ['landing/a.webp', 'landing/run/old/a.webm', 'learn/a.mp4', 'plant/a.webp'];
+    expect(others.filter((file) => !isIgnored(`docs/static/img/${file}`))).toEqual([]);
+  });
 });
 
 // The first bytes of each format an image file of the repository may have.
@@ -87,6 +100,8 @@ const SIGNATURES: Record<string, (head: Buffer) => boolean> = {
   '.jpeg': (head) => head.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])),
   '.gif': (head) => head.subarray(0, 4).toString('latin1') === 'GIF8',
   '.webp': (head) => head.subarray(0, 4).toString('latin1') === 'RIFF' && head.subarray(8, 12).toString('latin1') === 'WEBP',
+  '.webm': (head) => head.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])),
+  '.mp4': (head) => head.subarray(4, 8).toString('latin1') === 'ftyp',
   '.ico': (head) => head.subarray(0, 4).equals(Buffer.from([0, 0, 1, 0])),
   '.svg': (head) => /^\s*(<\?xml|<svg)/.test(head.toString('utf8')),
 };
