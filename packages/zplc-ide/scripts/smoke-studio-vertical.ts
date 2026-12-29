@@ -1987,7 +1987,7 @@ async function main(): Promise<void> {
     await waitFor('passed host scenarios', async () => (PASSED_VERDICT.test(await text()) ? true : undefined));
     await openDetails();
     assert(
-      (await text()).includes('Canonical saved build linked · native POSIX run · .zplc match · trace recorded.'),
+      (await text()).includes('Canonical saved build linked · simulation run · .zplc match · trace recorded.'),
       'Host scenarios must link to the exact canonical saved .zplc artifact',
     );
     assert(
@@ -2122,7 +2122,7 @@ async function main(): Promise<void> {
       )) === true,
       'Conveyor result must auto-open one accessible recorded matrix with golden sample associations and honest host-only copy',
     );
-    await page().evaluate(`document.querySelector('button[aria-label="Run Conveyor01 again on native POSIX"]')?.click()`);
+    await page().evaluate(`document.querySelector('button[aria-label="Run Conveyor01 again in simulation"]')?.click()`);
     await waitFor('single conveyor scenario rerun', async () => (PASSED_VERDICT.test(await text()) ? true : undefined));
     await openDetails();
     await assertRunRequests('Conveyor01', 'Conveyor rerun must use only the exact scenario aria-label and opaque workspace request');
@@ -2177,7 +2177,7 @@ async function main(): Promise<void> {
     })()`)) === true,
       'Pedestrian crossing result must auto-open one accessible recorded matrix with golden states and honest host-only copy',
     );
-    await page().evaluate(`document.querySelector('button[aria-label="Run PedestrianCrossing again on native POSIX"]')?.click()`);
+    await page().evaluate(`document.querySelector('button[aria-label="Run PedestrianCrossing again in simulation"]')?.click()`);
     await waitFor('single pedestrian crossing scenario rerun', async () => (PASSED_VERDICT.test(await text()) ? true : undefined));
     await openDetails();
     await assertRunRequests(
@@ -2240,7 +2240,7 @@ async function main(): Promise<void> {
     })()`)) === true,
       'Tank level result must auto-open one accessible recorded matrix with golden states and honest host-only copy',
     );
-    await page().evaluate(`document.querySelector('button[aria-label="Run TankLevel again on native POSIX"]')?.click()`);
+    await page().evaluate(`document.querySelector('button[aria-label="Run TankLevel again in simulation"]')?.click()`);
     await waitFor('single tank level scenario rerun', async () => (PASSED_VERDICT.test(await text()) ? true : undefined));
     await openDetails();
     await assertRunRequests('TankLevel', 'Tank level rerun must use only the exact scenario aria-label and opaque workspace request');
