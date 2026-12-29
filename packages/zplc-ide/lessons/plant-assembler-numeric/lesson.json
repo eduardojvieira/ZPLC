@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-assembler-numeric",
-  "version": 12,
+  "version": 13,
   "order": 153,
   "module": 15,
   "level": "advanced",
-  "prerequisites": ["plant-belt-transfer"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-belt-transfer"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
