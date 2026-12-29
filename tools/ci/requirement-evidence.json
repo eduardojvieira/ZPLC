@@ -3251,6 +3251,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"LRN-024 passes verify-my-board when a person presses and releases the button at times of their own, with scan jitter"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"LRN-024 records the run with track \"hardware\", and the progress store accepts the record"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"LRN-024 takes the inputs at scenario time 0 from the start of an anchored run: a button held at Run does not shift the scenario"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"a numeric condition is refused by the hardware check (LRN-024)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"the grade of a hardware check is labelled a hardware run (LRN-024)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"the hardware check aligns a trace that starts with the run (LRN-024)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"the hardware check aligns the scenario on the input events the learner made (LRN-024)"},
@@ -3292,6 +3293,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"LRN-026 reports the sample at which a FOR assertion stopped holding"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/hardwareCheck.test.ts","test":"a failed hardware check says which assertion, when, what was expected and what was observed (LRN-026)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/lessonCheck.test.ts","test":"lesson check (LRN-022, LRN-023, LRN-026)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/learn/lessonCheck.test.ts","test":"the grade record of a numeric condition (LRN-026)"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"39 Learn reports the failed assertion of a lesson","partial":true}
   ],
   "LRN-027": [

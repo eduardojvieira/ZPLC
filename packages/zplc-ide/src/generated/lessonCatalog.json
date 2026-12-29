@@ -10387,7 +10387,7 @@
     },
     {
       "id": "plant-colour-separation-il",
-      "version": 17,
+      "version": 18,
       "order": 162,
       "module": 16,
       "level": "advanced",
@@ -11510,7 +11510,7 @@
     },
     {
       "id": "plant-warehouse",
-      "version": 13,
+      "version": 14,
       "order": 173,
       "module": 17,
       "level": "advanced",

@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Piense la clasificación situación por situación: qué debe cumplirse para que el programa actúe, y qué debe escribir para que el ciclo de escaneo siguiente actúe de otro modo. Ponga las etiquetas al inicio de la línea."
+      "text": "Piense la clasificación situación por situación: qué debe cumplirse para que el programa actúe, y qué debe escribir para que el ciclo de escaneo siguiente actúe de otro modo. Lea IsRed una sola vez, cuando la pieza lleve 0,3 s quieta: un TON sobre Waiting con T#300ms se lo dice. Ponga las etiquetas al inicio de la línea."
     },
     {
       "level": 2,
-      "text": "Escriba un bloque para cada estado y termínelo con una etiqueta. Un bloque carga State, lo compara con su número, agrega con AND la condición que abandona el estado y salta a su etiqueta con JMPCN cuando el resultado es FALSE; las instrucciones que cambian State van después del salto. Los estados son los del clasificador en texto estructurado. La pieza debe llevar 0,3 s quieta (T#300ms): un TON sobre Waiting se lo dice, y lea IsRed entonces, una vez, al salir del primer estado. Un temporizador recibe una variable: guarde su condición en Gate antes de CAL. Escriba las salidas una vez, al final."
+      "text": "Escriba un bloque para cada estado y termínelo con una etiqueta. Un bloque carga State, lo compara con su número, agrega con AND la condición que abandona el estado y salta a su etiqueta con JMPCN cuando el resultado es FALSE; las instrucciones que cambian State van después del salto. Los estados son los del clasificador en texto estructurado. Un temporizador recibe una variable: guarde su condición en Gate antes de CAL. Escriba las salidas una vez, al final."
     }
   ],
   "faultCases": [

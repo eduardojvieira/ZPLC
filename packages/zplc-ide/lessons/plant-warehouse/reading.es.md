@@ -8,7 +8,7 @@ El almacén tiene once componentes. Las tablas dicen qué es cada uno en una pla
 
 | Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Crane1`      | Transelevador        | La grúa de un almacén automático: recorre un pasillo, guarda cajas en las celdas de un estante y las retira.                          |
+| `Crane1`      | Transelevador        | La grúa de un almacén automático: recorre un pasillo, guarda cajas en las celdas de una estantería y las retira.                      |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Source1`     | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
 | `Outfeed`     | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -28,12 +28,12 @@ El almacén tiene once componentes. Las tablas dicen qué es cada uno en una pla
 | `AtLeft`         | `Crane1.forkAtLeft`   | Entrada del PLC · BOOL            | TRUE cuando la horquilla está totalmente extendida a la izquierda de quien mira el pasillo desde el muelle. |
 | `AtRight`        | `Crane1.forkAtRight`  | Entrada del PLC · BOOL            | TRUE cuando la horquilla está totalmente extendida a la derecha de quien mira el pasillo desde el muelle.   |
 | `Loaded`         | `Crane1.loaded`       | Entrada del PLC · BOOL            | TRUE mientras una caja reposa en la horquilla.                                                              |
-| `Bay`            | `Crane1.bay`          | Salida del PLC · INT, 0 a 3 bay   | La columna del estante a la que debe ir (0 es el muelle).                                                   |
-| `Level`          | `Crane1.level`        | Salida del PLC · INT, 0 a 2 level | El nivel del estante al que debe ir (0 es el muelle).                                                       |
+| `Bay`            | `Crane1.bay`          | Salida del PLC · INT, 0 a 3 bay   | La columna de la estantería a la que debe ir (0 es el muelle).                                              |
+| `Level`          | `Crane1.level`        | Salida del PLC · INT, 0 a 2 level | El nivel de la estantería al que debe ir (0 es el muelle).                                                  |
 | `Raise`          | `Crane1.raise`        | Salida del PLC · BOOL             | TRUE eleva un poco la horquilla, para levantar o apoyar una caja.                                           |
 | `ForkLeft`       | `Crane1.forkLeft`     | Salida del PLC · BOOL             | TRUE extiende la horquilla, mientras se mantiene, a la izquierda de quien mira el pasillo desde el muelle.  |
 | `ForkRight`      | `Crane1.forkRight`    | Salida del PLC · BOOL             | TRUE extiende la horquilla, mientras se mantiene, a la derecha de quien mira el pasillo desde el muelle.    |
-| `BeltRight`      | `Crane1.beltRight`    | Salida del PLC · BOOL             | TRUE hace avanzar la cinta de la horquilla hacia el lado del estante.                                       |
+| `BeltRight`      | `Crane1.beltRight`    | Salida del PLC · BOOL             | TRUE hace avanzar la cinta de la horquilla hacia el lado de la estantería.                                  |
 | `RunIn`          | `Infeed.run`          | Salida del PLC · BOOL             | TRUE hace avanzar la cinta.                                                                                 |
 | —                | `Source1`             | —                                 | No está cableado al PLC.                                                                                    |
 | `RunOut`         | `Outfeed.run`         | Salida del PLC · BOOL             | TRUE hace avanzar la cinta.                                                                                 |
