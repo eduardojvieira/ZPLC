@@ -219,7 +219,13 @@
           "ctest": ["test_hal_posix_persist", "test_program_store", "test_retain"]
         },
         "zephyr": {
-          "twister": ["zplc.hal_persist_keys", "zplc.persist_torn_write", "zplc.program_store", "zplc.program_store_nvs", "zplc.retain_persist"]
+          "twister": [
+            "zplc.hal_persist_keys",
+            "zplc.persist_torn_write",
+            "zplc.program_store",
+            "zplc.program_store_nvs",
+            "zplc.retain_persist"
+          ]
         },
         "wasm": {
           "bun": [
