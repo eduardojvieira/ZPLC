@@ -772,6 +772,8 @@ class FlashTests(RunCase):
 
         def launch(command, **_):
             self.launched.append(command)
+            if isinstance(code, BaseException):
+                raise code
             return mock.Mock(returncode=code)
 
         args = serial_bench.parse(["flash", board, *(f"--{key}={value}" for key, value in (exception or {}).items())])
@@ -809,6 +811,8 @@ class FlashTests(RunCase):
 
     def test_a_write_that_failed_is_not_a_board_that_was_written(self):
         self.assertEqual(self.flash(code=2), 1)
+        self.assertIn("NOT WRITTEN", self.owner.said[-1])
+        self.assertEqual(self.flash(code=KeyboardInterrupt()), 1)
         self.assertIn("NOT WRITTEN", self.owner.said[-1])
 
 

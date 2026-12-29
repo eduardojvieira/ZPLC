@@ -431,7 +431,8 @@ class SerialChain(run_chain.Chain):
                             f"and that is not {' or '.join(image['name'] for image in images) or 'any image'} of this folder")
         if problems and not self.rehearsal:
             raise AssertionError("the board is not the one of this run: " + "; ".join(problems) + ". Nothing was sent that changes it")
-        self.known, self.me = True, self.who()
+        self.me = {"commit": firmware.get("commit"), "dirty": firmware.get("dirty"), "board": firmware.get("board_target"), "options_hash": firmware.get("options_hash")}
+        self.known = True
         if self.image:
             firmware["image_sha256"] = self.image["sha256"]
             detail += f"; it is {self.image['name']} of this folder (USB: {usb})"
@@ -905,9 +906,12 @@ def flash(args, say=print, folder: Folder | None = None, launch=subprocess.run, 
         return 2
     image = images[0]
     tell(f"writing {image['name']} of commit {image['commit']} through {port}")
-    done = launch([sys.executable, "-m", "esptool", "--chip", ESP_CHIP[board["ide_id"]], "--port", port, "write-flash", "0x0", str(folder.root / image["file"])])
-    tell("written: `run` asks the board which image it runs" if done.returncode == 0 else f"NOT WRITTEN: esptool ended with {done.returncode}. The board may have half an image: write it again")
-    return 0 if done.returncode == 0 else 1
+    try:
+        ended = launch([sys.executable, "-m", "esptool", "--chip", ESP_CHIP[board["ide_id"]], "--port", port, "write-flash", "0x0", str(folder.root / image["file"])]).returncode
+    except KeyboardInterrupt:
+        ended = "an interruption"
+    tell("written: `run` asks the board which image it runs" if ended == 0 else f"NOT WRITTEN: esptool ended with {ended}. The board may have half an image: write it again")
+    return 0 if ended == 0 else 1
 
 
 def run(args, say=print, bench=None, folder: Folder | None = None, chain_class=SerialChain, **kw) -> int:
