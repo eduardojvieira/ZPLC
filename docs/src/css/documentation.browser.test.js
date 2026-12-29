@@ -30,6 +30,8 @@ const PAGES = {
   'code in C': 'docs/runtime/native-c/',
   'code in JSON': 'docs/reference/plant-map-file/',
   'a diagram wider than a phone': 'docs/architecture/',
+  'a diagram that comes after a table': 'docs/platform-overview/',
+  'a diagram of many boxes': 'docs/reference/boards/',
   'notes and warnings': 'docs/safety-and-limitations/',
   'a first paragraph that is shorter in its own font': 'docs/runtime/persistence/',
   'a page with a tool in it': 'docs/guides/flash-firmware/',
@@ -42,6 +44,12 @@ const PAGES = {
   'a page that does not exist': 'docs/no-such-page/',
 };
 
+const DIAGRAMS = [
+  'a diagram wider than a phone',
+  'a diagram that comes after a table',
+  'a diagram of many boxes',
+  'a first paragraph that is shorter in its own font',
+].map((kind) => PAGES[kind]);
 /** The landing and the download page: what they share with the documentation is the bar above them. */
 const OTHERS = ['', 'download/'];
 
@@ -92,7 +100,7 @@ async function open(page, width, scheme = 'light') {
   await until('the page', `document.readyState === 'complete' && document.documentElement.dataset.hasHydrated === 'true'`);
   await cdp.evaluate(`document.fonts.ready.then(() => true)`);
   // a diagram is drawn by a script that comes after the page
-  if (page.endsWith(PAGES['a diagram wider than a phone']))
+  if (DIAGRAMS.some((diagram) => page.endsWith(diagram)))
     await until('the diagram', `Boolean(document.querySelector('.docusaurus-mermaid-container svg'))`);
   // and the results, by one that brings its index
   if (page.endsWith(PAGES['the results of a search'])) await until('the results', `Boolean(document.querySelector('article mark'))`);
@@ -191,7 +199,7 @@ for (const [kind, page] of Object.entries(PAGES))
     async () => {
       const problems = [];
       for (const language of ['', 'es/'])
-        for (const width of [360, 390, 1024, 1440]) {
+        for (const width of [360, 390, 768, 1024, 1440]) {
           await open(language + page, width);
           const found = [...(await cdp.evaluate(OUTSIDE)), ...(await cdp.evaluate(LONG_LINES))];
           const moved = await cdp.evaluate('window.moved');
