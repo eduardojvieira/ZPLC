@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-fault-actions",
-  "version": 14,
+  "version": 15,
   "order": 183,
   "module": 18,
   "level": "advanced",
-  "prerequisites": ["plant-height-chain"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-height-chain"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
