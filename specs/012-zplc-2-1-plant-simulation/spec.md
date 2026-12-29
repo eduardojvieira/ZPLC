@@ -282,13 +282,13 @@ Names are working names (design default). The last column records which scene of
 | # | Working name | What the learner practises | Main families | Answers Factory I/O scene |
 |---|---|---|---|---|
 | 1 | Belt to sensor | Move a box to a sensor | Conveyors, sensors | From A to B |
-| 2 | Latch between two sensors | Move a box from sensor A to sensor B with set and reset | Conveyors, sensors | From A to B (Set and Reset) |
+| 2 | Latch between two sensors | Move a box between two sensors with set and reset | Conveyors, sensors | From A to B (Set and Reset) |
 | 3 | Timed tank | Fill and drain a tank with timers | Process, panel | Filling Tank (Timers) |
 | 4 | Counted queue | Count a batch of three boxes with counters | Conveyors, sources | Queue of Items (Counters) |
-| 5 | Two-axis assembly | Assemble lids and bases with a two-axis pick and place | Manipulators, flow control | Assembler |
+| 5 | Two-axis assembly | Put a lid on each base with a two-axis pick and place | Manipulators, flow control | Assembler |
 | 6 | Two-axis assembly, numeric | The same with numeric positions | Manipulators | Assembler (Analog) |
 | 7 | Stacker-crane warehouse | Store boxes in a rack and retrieve them | Stations | Automated Warehouse |
-| 8 | Buffer and release | Accumulate up to five boxes and release them one by one | Flow control | Buffer Station |
+| 8 | Buffer and release | Accumulate up to five boxes and release them one by one | Flow control | Holding Station |
 | 9 | Merge two lines | Join two conveyor routes into one | Conveyors, flow control | Converge Station |
 | 10 | Lift with stacking | Gather up to five items into a stackable crate with a lift | Conveyors, items | Elevator (Advanced) |
 | 11 | Three-level lifts | Move items between three levels with two lifts | Conveyors | Elevator (Basic) |

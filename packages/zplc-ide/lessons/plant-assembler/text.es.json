@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Ensamblar tapas y bases",
+  "title": "Poner una tapa en cada base",
   "summary": "Modele un ensamblador de dos ejes como un diagrama: tome una tapa de una cinta, colóquela sobre una base en otra cinta y repita tres veces.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [

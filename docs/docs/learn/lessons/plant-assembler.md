@@ -1,12 +1,12 @@
 ---
-title: "Assemble lids and bases"
+title: "Put a lid on each base"
 sidebar_label: "plant-assembler"
 description: "The lesson plant-assembler: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Assemble lids and bases
+# Put a lid on each base
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-assembler. Do not edit. >>> */}
 

@@ -1,12 +1,12 @@
 ---
-title: "Del sensor A al sensor B en diagrama de escalera"
+title: "Llevar un cajón de un sensor a otro en diagrama de escalera"
 sidebar_label: "plant-latch-two-sensors-ladder"
 description: "La lección plant-latch-two-sensors-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Del sensor A al sensor B en diagrama de escalera
+# Llevar un cajón de un sensor a otro en diagrama de escalera
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-latch-two-sensors-ladder. Do not edit. >>> */}
 
