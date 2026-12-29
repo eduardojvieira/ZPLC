@@ -17495,7 +17495,7 @@
     },
     {
       "id": "plant-tank-level-scaling",
-      "version": 9,
+      "version": 10,
       "order": 132,
       "module": 13,
       "level": "advanced",
@@ -17620,11 +17620,11 @@
       "scenario": {
         "id": "tank-level-scaling",
         "path": "tests/tank-level-scaling.scenario.json",
-        "sha256": "522e853621541a07a42ec0aef1b072f4615643a37a8a225f82a4a05877909158",
+        "sha256": "0fd33165ab8ef7236619ce14e98d5d4e46dd3003a5c388e9aa01257fd4a8cc69",
         "tickMs": 10,
         "durationMs": 70000,
-        "assertions": 6,
-        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 7,
+        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.55,\"min\":0.54}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -17660,7 +17660,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs src/TankLevel.st against the simulated tank, raises the set point and opens the drain.",
-              "checkpoint": "The scenario contains 6 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
+              "checkpoint": "The scenario contains 7 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
             },
             {
               "key": "observe",
@@ -17720,7 +17720,7 @@
               "key": "run",
               "title": "Ejecutar",
               "body": "Pulse Comprobar. ZPLC ejecuta src/TankLevel.st con el tanque simulado, sube la consigna y abre el vaciado.",
-              "checkpoint": "El escenario contiene 6 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
+              "checkpoint": "El escenario contiene 7 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
             },
             {
               "key": "observe",
@@ -17762,7 +17762,7 @@
     },
     {
       "id": "plant-tank-pid",
-      "version": 11,
+      "version": 12,
       "order": 133,
       "module": 13,
       "level": "advanced",
@@ -17886,11 +17886,11 @@
       "scenario": {
         "id": "tank-pid",
         "path": "tests/tank-pid.scenario.json",
-        "sha256": "d8a0c04a0bac59aa2475dc368366ccc4962b5a9bd2f3336524b7447c7fc162e3",
+        "sha256": "95bc2a7215a9e5360a2882e0f565a23fa57f936f171dcaac01c3abefe68e898b",
         "tickMs": 10,
         "durationMs": 90000,
         "assertions": 6,
-        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.6,\"min\":0.4}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.54,\"min\":0.52}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -18028,7 +18028,7 @@
     },
     {
       "id": "plant-tank-pid-fbd",
-      "version": 8,
+      "version": 9,
       "order": 134,
       "module": 13,
       "level": "advanced",
@@ -18152,11 +18152,11 @@
       "scenario": {
         "id": "tank-pid-fbd",
         "path": "tests/tank-pid-fbd.scenario.json",
-        "sha256": "e368206d37309638182ef0cdaef6f3aa2069b0a811522d755d305b4504b777f0",
+        "sha256": "8b5037ddf5393d7887cdb24f733bf29348bc77cd5d610568936c432462050acf",
         "tickMs": 10,
         "durationMs": 90000,
         "assertions": 6,
-        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.6,\"min\":0.4}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid-fbd\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.54,\"min\":0.52}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid-fbd\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -25181,7 +25181,7 @@
     },
     {
       "id": "plant-tank-level-scaling-ladder",
-      "version": 9,
+      "version": 10,
       "order": 1132,
       "module": 13,
       "level": "advanced",
@@ -25306,11 +25306,11 @@
       "scenario": {
         "id": "tank-level-scaling",
         "path": "tests/tank-level-scaling.scenario.json",
-        "sha256": "522e853621541a07a42ec0aef1b072f4615643a37a8a225f82a4a05877909158",
+        "sha256": "0fd33165ab8ef7236619ce14e98d5d4e46dd3003a5c388e9aa01257fd4a8cc69",
         "tickMs": 10,
         "durationMs": 70000,
-        "assertions": 6,
-        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 7,
+        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.55,\"min\":0.54}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -25345,8 +25345,8 @@
             {
               "key": "run",
               "title": "Run",
-              "body": "Press Check. ZPLC runs src/TankLevel.ld.json with the tank, raises the set point and opens the drain, and tests 6 assertions on the tank: it stays in its band in two windows and it never spills.",
-              "checkpoint": "The scenario contains 6 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
+              "body": "Press Check. ZPLC runs src/TankLevel.ld.json with the tank, raises the set point and opens the drain, and tests 7 assertions on the tank: it stays in its band in two windows and it never spills.",
+              "checkpoint": "The scenario contains 7 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
             },
             {
               "key": "observe",
@@ -25405,8 +25405,8 @@
             {
               "key": "run",
               "title": "Ejecutar",
-              "body": "Pulse Comprobar. ZPLC ejecuta src/TankLevel.ld.json con el tanque, sube la consigna y abre el vaciado, y prueba 6 aserciones sobre el tanque: se mantiene en su banda en dos ventanas y nunca se derrama.",
-              "checkpoint": "El escenario contiene 6 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
+              "body": "Pulse Comprobar. ZPLC ejecuta src/TankLevel.ld.json con el tanque, sube la consigna y abre el vaciado, y prueba 7 aserciones sobre el tanque: se mantiene en su banda en dos ventanas y nunca se derrama.",
+              "checkpoint": "El escenario contiene 7 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
             },
             {
               "key": "observe",

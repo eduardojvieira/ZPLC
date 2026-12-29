@@ -68,7 +68,10 @@
       "kind": "AT",
       "atMs": 35000,
       "condition": {
-        "TankLevel.LevelShown": { "min": 0.4, "max": 0.6 }
+        "TankLevel.LevelShown": {
+          "min": 0.52,
+          "max": 0.54
+        }
       }
     },
     {

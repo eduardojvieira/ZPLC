@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid-fbd",
-  "version": 8,
+  "version": 9,
   "order": 134,
   "module": 13,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "tank-pid-fbd",
     "path": "tests/tank-pid-fbd.scenario.json",
-    "sha256": "e368206d37309638182ef0cdaef6f3aa2069b0a811522d755d305b4504b777f0"
+    "sha256": "8b5037ddf5393d7887cdb24f733bf29348bc77cd5d610568936c432462050acf"
   },
   "regressionScenarios": []
 }
