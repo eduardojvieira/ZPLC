@@ -72,7 +72,9 @@ export async function runSuppliedScenario(
 /** The instants the Observe stage names, so its evidence table always shows every row the learner is sent to. */
 function namedTimesOf(lesson: LessonIndexEntry): number[] {
   const times = new Set<number>();
-  for (const text of Object.values(lesson.text)) {
+  const texts = lesson.text as LessonIndexEntry['text'] | undefined;
+  if (!texts) return [];
+  for (const text of Object.values(texts)) {
     const observe = text.stages.find((stage) => stage.key === 'observe');
     if (!observe) continue;
     for (const source of [observe.body, observe.checkpoint])
