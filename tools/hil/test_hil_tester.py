@@ -406,6 +406,36 @@ class SecondCtrlC(unittest.TestCase):
         self.assertIn("Stop is in progress", errors.getvalue())
 
 
+    def test_a_port_that_was_opened_again_gets_the_stop_first(self):
+        """Nothing is asked before it: a person is there, and named the port. The bench by serial port asks in its own `again`."""
+        board, ticks = RunningBoard(), iter(range(100))
+        board.running, whole, sent = True, board.handle, []
+        board.handle = lambda line: (sent.append(line), whole(line))[1]
+        self.assertTrue(zplc_tester.leave_stopped(None, lambda: ZPLCTester(transport=board), 3, lambda: next(ticks), lambda _: None))
+        self.assertEqual(sent[0], "zplc stop")
+
+    def test_only_the_first_end_is_an_interrupt_but_for_ctrl_c(self):
+        """The first one is on its way to the stop: a terminal that closes, or a `kill`, does not cut it there."""
+        for number in (*zplc_tester.ENDS, signal.SIGINT):
+            self.addCleanup(signal.signal, number, signal.getsignal(number))
+        out, errors = sys.stdout, sys.stderr
+        for first in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):
+            with self.subTest(first=first):
+                zplc_tester.end_like_ctrl_c()
+                try:
+                    with self.assertRaises(KeyboardInterrupt):
+                        os.kill(os.getpid(), first)
+                        time.sleep(0.01)
+                    for later in zplc_tester.ENDS:
+                        os.kill(os.getpid(), later)
+                        time.sleep(0.01)
+                    self.assertNotIn(sys.stdout, (out, sys.__stdout__), "a terminal that closed takes no more lines")
+                    with self.assertRaises(KeyboardInterrupt):
+                        os.kill(os.getpid(), signal.SIGINT)
+                        time.sleep(0.01)
+                finally:
+                    sys.stdout, sys.stderr = out, errors
+
     def test_a_ctrl_c_while_the_port_closes_does_not_lose_the_answer(self):
         before = {number: signal.getsignal(number) for number in [*zplc_tester.ENDS, signal.SIGINT]}
         for number, handler in before.items():

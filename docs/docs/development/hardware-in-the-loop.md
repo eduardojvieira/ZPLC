@@ -26,15 +26,16 @@ The host level does not show that a pin drives, that a timer keeps its period on
 
 ## The tools
 
-| Tool                                                                                                    | Use                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `python3 tools/hil/run_chain.py <board> [--bench human\|emulated]`                                      | One command per board. Prompts for each physical step, measures the HIL-010 steps and writes a run record.                                                               |
-| `python3 tools/hil/compare_sim.py <board> [--bench human\|emulated]`                                    | Runs the reference projects in native simulation and on the bench and records every difference (HIL-015).                                                                |
-| `bun packages/zplc-hil/src/cli.ts run --board <id> --workspace <dir> --scenario <file>`                 | Runs a scenario file of a project on a board. It is the file the ZPLC application runs on the host. On Linux and macOS it needs Node too, which holds the serial port.   |
-| `python3 tools/hil/run_all_languages.py`                                                                | The IL, LD, FBD, SFC and ST fixtures and the reference projects, on the device.                                                                                          |
-| `python3 tools/hil/run_all_hil_tests.py`                                                                | The opcode-level scripts. They need a firmware image that prints the HIL trace.                                                                                          |
-| `python3 tools/hil/verify_compilation.py`                                                               | Compiles every fixture and reference project. No device.                                                                                                                 |
-| `python3 tools/hil/plant_io_bench.py --board <id> --transport usb-serial --program <file> --out <file>` | Feeds a board from a fixed test pattern in [plant I/O mode](../plant/io-mode.md) and records the timing. See [Plant I/O mode at the bench](#plant-io-mode-at-the-bench). |
+| Tool                                                                                                    | Use                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `python3 tools/hil/run_chain.py <board> [--bench human\|emulated]`                                      | One command per board. Prompts for each physical step, measures the HIL-010 steps and writes a run record.                                                                       |
+| `python3 tools/hil/compare_sim.py <board> [--bench human\|emulated]`                                    | Runs the reference projects in native simulation and on the bench and records every difference (HIL-015).                                                                        |
+| `bun packages/zplc-hil/src/cli.ts run --board <id> --workspace <dir> --scenario <file>`                 | Runs a scenario file of a project on a board. It is the file the ZPLC application runs on the host. On Linux and macOS it needs Node too, which holds the serial port.           |
+| `python3 tools/hil/run_all_languages.py`                                                                | The IL, LD, FBD, SFC and ST fixtures and the reference projects, on the device.                                                                                                  |
+| `python3 tools/hil/run_all_hil_tests.py`                                                                | The opcode-level scripts. They need a firmware image that prints the HIL trace.                                                                                                  |
+| `python3 tools/hil/verify_compilation.py`                                                               | Compiles every fixture and reference project. No device.                                                                                                                         |
+| `python3 tools/hil/plant_io_bench.py --board <id> --transport usb-serial --program <file> --out <file>` | Feeds a board from a fixed test pattern in [plant I/O mode](../plant/io-mode.md) and records the timing. See [Plant I/O mode at the bench](#plant-io-mode-at-the-bench).         |
+| `python3 tools/hil/serial_bench.py run <board> --by <role> --order <order> --date <date>`               | Runs one board through its serial port with nobody there, under a written exception of the project owner. See [A run with nobody at the bench](#a-run-with-nobody-at-the-bench). |
 
 `<board>` is the `ide_id` of the board in `firmware/app/boards/boards.json`, for example `rpi_pico`.
 
@@ -48,12 +49,13 @@ The tools choose the port in this order: `--port`, then the `ZPLC_SERIAL_PORT` e
 
 Every record also states its evidence level:
 
-| Level                | Made by                                                                      | Raises a support level |
-| -------------------- | ---------------------------------------------------------------------------- | ---------------------- |
-| `hardware`           | A person's bench                                                             | Yes                    |
-| `emulated`           | The emulated bench, with the emulator, its version and the hash of its patch | Never                  |
-| `community-reported` | A user's report                                                              | Never                  |
-| none                 | A stand-in                                                                   | Never                  |
+| Level                | Made by                                                                      | Raises a support level                     |
+| -------------------- | ---------------------------------------------------------------------------- | ------------------------------------------ |
+| `hardware`           | A person's bench                                                             | Yes                                        |
+| `serial-hil`         | A program at a real board, with nobody watching, under a written exception   | Only to `serial-hil`, never to `human-hil` |
+| `emulated`           | The emulated bench, with the emulator, its version and the hash of its patch | Never                                      |
+| `community-reported` | A user's report                                                              | Never                                      |
+| none                 | A stand-in                                                                   | Never                                      |
 
 ### Exit status
 
@@ -257,6 +259,18 @@ No board has hardware evidence for [plant I/O mode](../plant/io-mode.md) yet. Th
 The JSON record holds the round trip and the gap between responses, the **late** and **rejected** counts of the board, how the mode ended, and the three checks with who confirmed them. `tools/hil/validate_plant_io_evidence.py` refuses an incomplete one. The run sheet also has the steps that try the action **Feed the board from the plant** of the ZPLC application on the same board.
 
 The one record that exists is the rehearsal on the native simulator that the [plant I/O page](../plant/io-mode.md#what-has-been-shown) cites, and it is not hardware evidence.
+
+## A run with nobody at the bench
+
+The rule of this page is that a person starts every board action. The project owner can write an exception for one session and named boards. `tools/hil/serial_bench.py` is the only tool for that case, and its records have a level of their own, `serial-hil`: it ran on the real board and was checked through the serial port, with the level read by the chip itself; nobody measured the output from outside. [Capabilities and evidence](../reference/capabilities-evidence.md) defines the level.
+
+- **It needs the text of the exception**: who runs it, by which order, and its date. The three go in the record. It asks no question, so it does not pass by the guard that asks a person for the identity of the board.
+- **It goes on only with exactly one board.** One port has the USB identifiers of the board, and the board says that it runs an image of the folder that the tool made from a clean commit. Before that, it sends nothing that changes the board.
+- **It reads the pins from inside the chip.** The HIL image configures each output as output and input at once, and switches the internal resistor of an input so that it changes with nothing wired. Release firmware has neither command.
+- **What needs hands is announced as a pause**, for example a power cut. The tool asks nobody if it was done. It sees the port go away and come back, and then the board says what restarted it and which image it runs. A pause that nobody did is a step that was not run, never a step that passed.
+- **However it ends, the board is left stopped**, with no force, with each input as its profile says and with each output off at its pin. The tool asks the board for each of those and says the answer. When the board does not confirm it, the tool says in capitals that the program may be running.
+
+It does not show that the pin of the chip is the one of the label on the board, what a load at an output sees, or what the pins do between a reset and the first answer of the firmware. The commands, the steps and what each one proves are in `tools/hil/README.md`.
 
 ## Simulation and hardware (HIL-015)
 

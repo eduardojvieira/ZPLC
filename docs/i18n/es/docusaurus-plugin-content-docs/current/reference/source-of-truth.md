@@ -30,7 +30,7 @@ Use esta página para encontrar el único lugar donde se decide un dato antes de
 
 ## Niveles de evidencia
 
-Una afirmación de compatibilidad nombra la evidencia más fuerte registrada para ella: host, simulación nativa, destino emulado, `cross-build`, `community-reported` o `human-hil`. Los niveles, lo que establece cada uno y lo que no, se definen una sola vez, en [Compatibilidad de hardware](./capabilities-evidence.md#los-niveles).
+Una afirmación de compatibilidad nombra la evidencia más fuerte registrada para ella: host, simulación nativa, destino emulado, `cross-build`, `community-reported`, `serial-hil` o `human-hil`. Los niveles, lo que establece cada uno y lo que no, se definen una sola vez, en [Compatibilidad de hardware](./capabilities-evidence.md#los-niveles).
 
 ## Orden de cambio
 

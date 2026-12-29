@@ -17,6 +17,7 @@ import {
   loadAddress,
   hilTraceProblems,
   imageName,
+  manifestLevel,
   manifestName,
   parseConfig,
   parseIdentityHeader,
@@ -186,6 +187,14 @@ describe('what a build says (REL-022, REL-023)', () => {
     expect(hilTraceProblems(parseConfig('# CONFIG_ZPLC_HIL_IMAGE is not set'), identity)).toEqual([]);
     expect(hilTraceProblems(new Map(), { ...identity, options: 'A=1,HIL_IMAGE=y,Z=2' })).toHaveLength(1);
     expect(hilTraceProblems(new Map(), { ...identity, options: 'NO_HIL_IMAGE=y' })).toEqual([]);
+  });
+
+  test('never accepts the pin probe of the HIL image, from the configuration or from the options the image reports', () => {
+    const identity = parseIdentityHeader(header());
+    expect(hilTraceProblems(parseConfig('CONFIG_ZPLC_HIL_PINS=y'), identity)).toHaveLength(1);
+    expect(hilTraceProblems(parseConfig('# CONFIG_ZPLC_HIL_PINS is not set'), identity)).toEqual([]);
+    expect(hilTraceProblems(new Map(), { ...identity, options: 'A=1,HIL_PINS=y,Z=2' })).toHaveLength(1);
+    expect(hilTraceProblems(new Map(), { ...identity, options: 'NO_HIL_PINS=y' })).toEqual([]);
   });
 });
 
@@ -446,5 +455,11 @@ describe('the evidence level of a board (REL-022)', () => {
     const levels = evidenceLevels(root);
     expect(Object.keys(levels).sort()).toEqual(boards.map((entry) => entry.ide_id).sort());
     expect(new Set(Object.values(levels))).toEqual(new Set(['cross-build']));
+  });
+
+  test('a board at serial-hil goes in the manifest at cross-build: the ZPLC that reads it refuses a level it does not know', () => {
+    expect(manifestLevel('human-hil')).toBe('human-hil');
+    expect(manifestLevel('serial-hil')).toBe('cross-build');
+    expect(manifestLevel('cross-build')).toBe('cross-build');
   });
 });

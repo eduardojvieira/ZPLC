@@ -685,7 +685,7 @@ class PaceTests(Quiet):
 
 class CompilePerBoardTests(Quiet):
     def test_every_step_program_compiles_for_both_learner_boards_with_the_boards_memory(self):
-        values = {"host": "192.168.1.2", "modbus_port": 5020, "iterations": 3846}
+        values = {"host": "192.168.1.2", "modbus_port": 5020, "iterations": 3846, "body": "x := x + 200;\n"}
         for board in ("rpi_pico", "esp32s3_devkitc"):
             for name in hil_steps.PROGRAMS:
                 with self.subTest(board=board, program=name):

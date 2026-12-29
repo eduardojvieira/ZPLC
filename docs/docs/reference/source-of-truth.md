@@ -30,7 +30,7 @@ Use this page to find the one place a fact is decided before you change it or wr
 
 ## Evidence levels
 
-A claim of support names the strongest evidence recorded for it: host, native simulation, emulated target, `cross-build`, `community-reported` or `human-hil`. The levels, what each one establishes and what it does not are defined once, in [Hardware support](./capabilities-evidence.md#the-levels).
+A claim of support names the strongest evidence recorded for it: host, native simulation, emulated target, `cross-build`, `community-reported`, `serial-hil` or `human-hil`. The levels, what each one establishes and what it does not are defined once, in [Hardware support](./capabilities-evidence.md#the-levels).
 
 ## Order of change
 

@@ -61,6 +61,9 @@
 #include <zplc_exchange.h>
 #include <zplc_failsafe.h>
 #include <zplc_hal.h>
+#ifdef CONFIG_ZPLC_HIL_PINS
+#include <zplc_hil_pins.h>
+#endif
 #include <zplc_io_trace.h>
 #include <zplc_isa.h>
 #ifdef CONFIG_ZPLC_PLANT_IO
@@ -1456,6 +1459,10 @@ static int drive_safe_pins(void) {
   int locked = io_lock();
   int result = drive_safe_pins_io_locked();
 
+#ifdef CONFIG_ZPLC_HIL_PINS
+  /* A stop, a pause or a fault ends the pin probe too: the switched input has the resistor of its profile again. */
+  zplc_hil_pins_restore();
+#endif
   if (locked == 0) {
     io_unlock();
   }

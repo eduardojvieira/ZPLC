@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 import re
 import subprocess
@@ -38,8 +39,21 @@ def _is(value, name: str) -> bool:
     }[name]
 
 
-LEVELS_OF_EVIDENCE = {"hardware": ("hardware", "community-reported"), "emulated": ("emulated",), "host-runtime": (None,), "fake": (None,)}
+SERIAL_LEVEL = "serial-hil"
+"""A run on the real board that a program made and that nobody watched (tools/hil/serial_bench.py)."""
+LEVELS_OF_EVIDENCE = {
+    "hardware": ("hardware", "community-reported"), SERIAL_LEVEL: (SERIAL_LEVEL,), "emulated": ("emulated",), "host-runtime": (None,), "fake": (None,),
+}
 """The evidence levels a run of each kind may carry (HIL contract): only a hardware run is hardware evidence."""
+
+
+def _confirmations(value, path: str = "$") -> list[str]:
+    """Where `value` says that somebody confirmed something: the fields `confirmed*`, at any depth."""
+    if isinstance(value, dict):
+        return [f"{path}.{key}" for key in value if key.startswith("confirmed")] + [p for key, item in value.items() for p in _confirmations(item, f"{path}.{key}")]
+    if isinstance(value, list):
+        return [p for position, item in enumerate(value) for p in _confirmations(item, f"{path}[{position}]")]
+    return []
 
 
 def evidence_level_problems(record) -> list[str]:
@@ -54,6 +68,14 @@ def evidence_level_problems(record) -> list[str]:
         problems.append("$: an emulated record names its emulator (name, version, patch_sha256)")
     if level != "emulated" and "emulator" in record:
         problems.append("$.emulator: only an emulated record names an emulator")
+    if level == SERIAL_LEVEL:
+        if "exception" not in record:
+            problems.append("$: a serial-hil record says who ran it, by which order and when (exception)")
+        if (record.get("device") or {}).get("link") != "serial":
+            problems.append("$.device.link: a serial-hil record comes through a serial link")
+        problems += [f"{path}: nobody watched a serial-hil run, so nobody confirmed it" for path in _confirmations(record)]
+    elif "exception" in record:
+        problems.append("$.exception: only a serial-hil record is made under an exception")
     return problems
 
 
@@ -94,6 +116,38 @@ def validate(value, schema: dict | None = None, path: str = "$") -> list[str]:
             for position, item in enumerate(value):
                 errors += validate(item, schema["items"], f"{path}[{position}]")
     return errors
+
+
+_PLACES = (
+    (re.compile(r"(?:/home|/Users|/root|[A-Za-z]:\\+Users)[/\\][^\s\"',;)]*|~[/\\][^\s\"',;)]*"), "[path]"),
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[address]"),
+    (re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "[address]"),
+    (re.compile(r"\b(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}\b|\bfe80:[0-9A-Fa-f:]+"), "[address]"),
+)
+GENERIC_NAMES = {"zplc", "pico", "bench", "board", "user", "root", "admin", "runner", "ubuntu", "debian", "localhost"}
+"""Names of a login or of a computer that name nobody, and that can be words of these tools."""
+
+
+def _names() -> list[str]:
+    """The login name and the name of this computer, when they can name somebody."""
+    found = {os.environ.get(name, "") for name in ("USER", "USERNAME", "LOGNAME")} | {Path.home().name, platform.node(), platform.node().split(".")[0]}
+    return sorted((name for name in found if len(name) >= 3 and name.lower() not in GENERIC_NAMES), key=len, reverse=True)
+
+
+def without_names(value):
+    """`value`, a text or a JSON value, without the paths of a home folder, the addresses, and the names of this computer and
+    its user. What the bench by serial port writes is published, and a board reports the address that its network gave it."""
+    if isinstance(value, dict):
+        return {key: without_names(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [without_names(item) for item in value]
+    if not isinstance(value, str):
+        return value
+    for pattern, word in _PLACES:
+        value = pattern.sub(word, value)
+    for name in _names():
+        value = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "[name]", value, flags=re.IGNORECASE)
+    return value
 
 
 def now() -> str:
@@ -240,15 +294,15 @@ def tool_versions(compiler_draft_counter: int | None = None) -> dict:
     }
 
 
-def new_record(kind: str, evidence: str, board: dict, operator: str, emulator: dict | None = None) -> dict:
-    """A record of a run of `evidence` (hardware, emulated, host-runtime, fake); its evidence level follows from it."""
-    extra = {"emulator": emulator} if evidence == "emulated" else {}
+def new_record(kind: str, evidence: str, board: dict, operator: str, emulator: dict | None = None, exception: dict | None = None) -> dict:
+    """A record of a run of `evidence` (hardware, serial-hil, emulated, host-runtime, fake); its evidence level follows from it."""
+    extra = {"emulator": emulator} if evidence == "emulated" else {"exception": exception} if evidence == SERIAL_LEVEL else {}
     return {
         "schema": SCHEMA_ID,
         "run_id": uuid.uuid4().hex,
         "kind": kind,
         "evidence": evidence,
-        "evidence_level": evidence if evidence in ("hardware", "emulated") else None,
+        "evidence_level": evidence if evidence in ("hardware", SERIAL_LEVEL, "emulated") else None,
         **extra,
         "result": "incomplete",
         "started_at": now(),
@@ -301,11 +355,11 @@ def evidence_summary(record: dict, run_record: str) -> tuple[dict | None, str]:
     Only a run on real hardware that ended in pass or fail, of an image that was built from a clean tree, reports a
     40-digit commit and is named by its hash, is evidence of a board. A run on an emulator bench gets the same flat
     record at the `emulated` level, naming its emulator, so that the manifest can list it as emulated: it never raises a
-    support level. A person reads the run record and adds the file to the board's `evidence_refs`; nothing here edits
-    the manifest.
+    support level. A run of the bench by serial port gets one at the `serial-hil` level, with its exception. A person reads
+    the run record and adds the file to the board's `evidence_refs`; nothing here edits the manifest.
     """
     firmware, board = record.get("firmware", {}), record.get("board", {})
-    if record.get("evidence") not in ("hardware", "emulated"):
+    if record.get("evidence") not in ("hardware", SERIAL_LEVEL, "emulated"):
         return None, f"the run was on a stand-in ({record.get('evidence')}), which is not evidence of a board"
     if record.get("result") not in ("pass", "fail"):
         return None, f"the run is {record.get('result')}: nothing was proven either way"
@@ -321,7 +375,7 @@ def evidence_summary(record: dict, run_record: str) -> tuple[dict | None, str]:
     image = firmware.get("image_sha256")
     if not (isinstance(image, str) and re.fullmatch(r"[0-9a-f]{64}", image)):
         return None, "no --firmware-image was given, so the record cannot name the image that was flashed"
-    emulated = record.get("evidence_level") == "emulated"
+    emulated, serial = record.get("evidence_level") == "emulated", record.get("evidence_level") == SERIAL_LEVEL
     return {
         "schema": EVIDENCE_SCHEMA,
         "board_id": board["board_id"],
@@ -332,6 +386,7 @@ def evidence_summary(record: dict, run_record: str) -> tuple[dict | None, str]:
         "evidence": record["evidence"],
         "evidence_level": record.get("evidence_level"),
         **({"emulator": record.get("emulator")} if emulated else {}),
+        **({"exception": record.get("exception"), "zephyr_version": record.get("device", {}).get("zephyr_version")} if serial else {}),
         "hil_trace": firmware.get("hil_trace"),
         "options_hash": firmware.get("options_hash"),
         "run_id": record["run_id"],

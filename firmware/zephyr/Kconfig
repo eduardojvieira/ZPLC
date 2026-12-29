@@ -610,4 +610,20 @@ config ZPLC_HIL_DEBUG
       When enabled, the runtime emits structured JSON debug frames
       over serial for automated testing and validation.
 
+config ZPLC_HIL_PINS
+    bool "Pin probe: the level of the pins and the resistor of an input (never shipped)"
+    depends on ZPLC_HIL_IMAGE || ARCH_POSIX
+    depends on GPIO
+    default y if ZPLC_HIL_IMAGE
+    help
+      Part of the HIL image, for a board that has nothing wired to its pins.
+      Each output is configured as output and input at once, so that the chip
+      reads the level of its own pin, and the shell gets 'zplc pin levels',
+      which shows the bit of the process image next to the level of the pin,
+      and 'zplc pin pull', which switches the internal resistor of one input.
+      The bench by serial port uses both (tools/hil/serial_bench.py).
+
+      No shipped image can have it: on a board it needs ZPLC_HIL_IMAGE. A
+      simulator may set it alone, for the tests.
+
 endif # ZPLC

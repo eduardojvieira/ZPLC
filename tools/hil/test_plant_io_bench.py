@@ -872,6 +872,38 @@ class ValidatorTests(BenchCase):
         self.assertEqual(validator.main(["--level", "hil", str(self.out)]), 1)
         self.assertEqual(validator.main([str(self.out)]), 0)
 
+    def test_a_serial_hil_file_holds_the_pins_and_no_person(self):
+        """What the bench by serial port writes: the level that the chip read at its pins, where a hil file has a person's word."""
+        self.run_bench()
+        person = self.evidence()
+        reads = lambda pins: [{"image": image, "pins": image if pins else 0} for image in (0, 1, 2, 3)]  # noqa: E731
+        serial = {**person, "level": "serial-hil", "physical": [], "pins": {
+            "mirror_off": {"mirror_flag": 0, "reads": reads(False)},
+            "mirror_on": {"mirror_flag": 1, "reads": reads(True)},
+            "link_closed": {"pins_before": 3, "state": "idle", "image": 0, "pins": 0, "after_ms": 700, "uptime_before_ms": 1000, "uptime_after_ms": 2000},
+        }}
+        self.assertEqual(validator.problems_of(serial, "serial-hil"), [])
+        self.assertTrue(validator.problems_of(serial, "hil"), "it is never a file of a person at the bench")
+        self.assertTrue(validator.problems_of({**serial, "level": "hil"}))
+        self.assertTrue(validator.problems_of({**serial, "physical": person["physical"]}), "nobody confirmed anything")
+
+        def broken(words, change):
+            copy = json.loads(json.dumps(serial))
+            change(copy)
+            with self.subTest(words=words):
+                problems = validator.problems_of(copy, "serial-hil")
+                self.assertTrue(any(words in problem for problem in problems), problems)
+
+        broken("what the chip read at its pins", lambda e: e.pop("pins"))
+        broken("pins.mirror_off", lambda e: e["pins"]["mirror_off"]["reads"][1].update(pins=1))
+        broken("pins.mirror_on", lambda e: e["pins"]["mirror_on"]["reads"][3].update(pins=1))
+        broken("did not move its outputs", lambda e: e["pins"]["mirror_on"].update(reads=[{"image": 1, "pins": 1}] * 3))
+        broken("not stopped with both off", lambda e: e["pins"]["link_closed"].update(pins=2))
+        broken("not stopped with both off", lambda e: e["pins"]["link_closed"].update(state="running"))
+        broken("shows nothing", lambda e: e["pins"]["link_closed"].update(pins_before=0))
+        broken("restarted", lambda e: e["pins"]["link_closed"].update(uptime_after_ms=10))
+        broken("another firmware", lambda e: e["firmware"].update(commit="f" * 40))
+
     def test_native_sim_needs_a_pseudo_terminal(self):
         device = FakeBoard()
         code, opened, _ = self.run_bench(device, extra=("--level", "native-sim", "--port", "/dev/ttyACM0"))

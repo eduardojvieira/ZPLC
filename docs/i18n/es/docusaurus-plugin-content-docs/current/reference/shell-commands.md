@@ -9,7 +9,7 @@ tags: [reference, generated]
 
 {/* >>> GENERATED (tools/docs/generate_source_references.ts): reference/shell-commands. Do not edit. >>> */}
 
-La consola del dispositivo tiene un comando raíz, `zplc`, con 83 subcomandos. Un grupo solo contiene subcomandos. Los argumentos son las palabras que siguen al nombre del comando; un comando solo está presente cuando el símbolo de Kconfig de la última columna está habilitado. El runtime de una simulación de escritorio no tiene consola: habla el [protocolo de sesión](./runtime-protocol.md).
+La consola del dispositivo tiene un comando raíz, `zplc`, con 86 subcomandos. Un grupo solo contiene subcomandos. Los argumentos son las palabras que siguen al nombre del comando; un comando solo está presente cuando el símbolo de Kconfig de la última columna está habilitado. El runtime de una simulación de escritorio no tiene consola: habla el [protocolo de sesión](./runtime-protocol.md).
 
 Esta tabla se lee del archivo fuente `firmware/app/src/shell_cmds.c`; su texto es el de la propia fuente, por eso es igual en inglés y en español.
 
@@ -94,6 +94,9 @@ Esta tabla se lee del archivo fuente `firmware/app/src/shell_cmds.c`; su texto e
 | `zplc adc` | grupo |   | ADC commands | `CONFIG_ADC` |
 | `zplc adc temp` | comando | ninguno | Read temperature | `CONFIG_ADC` |
 | `zplc adc read` | comando | 1 obligatorio | Read ADC | `CONFIG_ADC` |
+| `zplc pin` | grupo |   | Pin probe of the HIL image (never in a shipped one) | `CONFIG_ZPLC_HIL_PINS` |
+| `zplc pin levels` | comando | 1 opcional | Image bit and pin level of each digital channel [--json] | `CONFIG_ZPLC_HIL_PINS` |
+| `zplc pin pull` | comando | 2 obligatorio | Switch the resistor of an input for a moment: pin pull &lt;DIn> &lt;up\|down\|profile> | `CONFIG_ZPLC_HIL_PINS` |
 | `zplc hil` | grupo |   | HIL commands | `CONFIG_ZPLC_HIL_DEBUG` |
 | `zplc hil mode` | comando | 1 obligatorio | Set debug mode | `CONFIG_ZPLC_HIL_DEBUG` |
 | `zplc hil status` | comando | ninguno | Show status | `CONFIG_ZPLC_HIL_DEBUG` |

@@ -324,7 +324,7 @@ def render_board_reference(boards: list[dict[str, object]], spanish: bool) -> st
         )
         for record in records:
             lines.append(
-                f"  - `{record['ref']}`: firmware {record['firmware_version']}, commit `{str(record['commit'])[:12]}`, {record['result']}"
+                f"  - `{record['ref']}`: {record['level']}, firmware {record['firmware_version']}, commit `{str(record['commit'])[:12]}`, {record['result']}"
             )
         for report in community(board):
             lines.append(
@@ -454,9 +454,7 @@ def render_support_table(boards: list[dict[str, object]], spanish: bool) -> str:
     for board in boards:
         status = support(board)
         records = [
-            f"{item['result']} on {item['firmware_version']} (`{str(item['commit'])[:7]}`)"
-            if not spanish
-            else f"{item['result']} en {item['firmware_version']} (`{str(item['commit'])[:7]}`)"
+            f"{item['level']}: {item['result']} {'en' if spanish else 'on'} {item['firmware_version']} (`{str(item['commit'])[:7]}`)"
             for item in status["records"]  # type: ignore[union-attr]
         ]
         # a report from a user is listed beside the records and is never one of them (HIL-011)
@@ -475,19 +473,34 @@ def render_support_table(boards: list[dict[str, object]], spanish: bool) -> str:
                 records=cell("; ".join(records)) if records else none,
             )
         )
-    verified = sum(1 for board in boards if support(board)["level"] != "cross-build")
-    if verified == 0:
+    levels = [support(board)["level"] for board in boards]
+    person, serial = levels.count("human-hil"), levels.count(boards_lib.SERIAL_LEVEL)
+    if person + serial == 0:
         summary = (
             "Ninguna placa tiene un registro de hardware: cada fila dice que el firmware compila para esa placa, y nada más."
             if spanish
             else "No board has a hardware record: each row says that the firmware builds for that board, and nothing more."
         )
     else:
-        summary = (
-            f"{verified} de {len(boards)} placas tienen un registro de hardware que pasó; las demás solo compilan."
-            if spanish
-            else f"{verified} of {len(boards)} boards have a passing hardware record; the others only build."
+        parts = []
+        if person:
+            parts.append(
+                f"{person} de {len(boards)} placas tienen un registro de hardware hecho por una persona y que pasó (`human-hil`)."
+                if spanish
+                else f"{person} of {len(boards)} boards have a hardware record that a person made and that passed (`human-hil`)."
+            )
+        if serial:
+            parts.append(
+                f"{serial} de {len(boards)} placas corrieron solo por puerto serie (`serial-hil`): el chip leyó sus propios pines "
+                "y nadie midió una salida desde afuera."
+                if spanish
+                else f"{serial} of {len(boards)} boards ran by serial port only (`serial-hil`): the chip read its own pins, and "
+                "nobody measured an output from outside."
+            )
+        parts.append(
+            "De las demás solo se sabe que el firmware compila." if spanish else "Of the others it is known only that the firmware builds."
         )
+        summary = " ".join(parts)
     return "\n".join(lines) + "\n\n" + summary
 
 

@@ -13,7 +13,8 @@
 //
 //   rows    named rows of conformance/matrix.json, each of which must be "works" by the executed conformance cases
 //           (the state that the language reference prints, not the state of the spec's table before the work)
-//   boards  the board manifest: some board has a passing hardware record (the level derived from its evidence records)
+//   boards  the board manifest: some board has a passing hardware record that a person made (the level human-hil, derived
+//           from its evidence records; serial-hil, a run that nobody watched, backs no claim of this kind)
 //   wasm    the simulator capability profile: the browser simulator has a feature that is not unavailable
 //   none    nothing in the repository can back it, so only a sentence that limits it may mention it
 //
@@ -41,7 +42,7 @@ export type Evidence =
   | { rows: string[] }
   | { boards: 'human-hil' }
   | { wasm: true }
-  /** The sentence itself links a hardware record that the board manifest lists (HIL-016). */
+  /** The sentence itself links a hardware record that the board manifest lists (HIL-016); one at serial-hil if it says that level. */
   | { record: true }
   | { none: string };
 
@@ -67,8 +68,10 @@ export interface Registry {
 
 export interface Truth {
   rows: Map<string, string>;
-  /** The record files that the board manifest lists, as paths of the repository. */
+  /** The record files that the board manifest lists, as paths of the repository, without those at serial-hil. */
   recordRefs: string[];
+  /** The records of runs that a program made and nobody watched: a sentence that cites one says `serial-hil`. */
+  serialRefs: string[];
   hilBoards: string[];
   boardCount: number;
   wasmAvailable: boolean;
@@ -122,7 +125,8 @@ export function sentencesOf(text: string): Array<{ line: number; sentence: strin
     // the targets of the links of the block: what a sentence cites, which the words of a link do not say
     const cites = [...raw.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!);
     const prose = raw
-      .replace(/`[^`]*`/g, ' ') // code is a name, not a claim
+      // code is a name, and it goes; this one is a level, and it is kept
+      .replace(/`[^`]*`/g, (code) => (code === '`serial-hil`' ? ' serial-hil ' : ' '))
       .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // a link keeps its words
       .replace(/https?:\/\/\S+/g, ' ')
       .replace(/[*_>#]+/g, ' ');
@@ -276,20 +280,22 @@ export function numberOf(word: string): number | undefined {
   return NUMBER_WORDS[lower];
 }
 
-function holds(evidence: Evidence, truth: Truth, cites: string[]): { ok: boolean; why: string } {
+function holds(evidence: Evidence, truth: Truth, cites: string[], sentence: string): { ok: boolean; why: string } {
   if ('rows' in evidence) {
     const states = evidence.rows.map((id) => [id, truth.rows.get(id) ?? 'unknown'] as const);
     const bad = states.filter(([, state]) => state !== 'works');
     return { ok: bad.length === 0, why: bad.map(([id, state]) => `${id} is ${state}`).join(', ') };
   }
-  if ('boards' in evidence) return { ok: truth.hilBoards.length > 0, why: 'no board has a passing hardware record' };
+  if ('boards' in evidence) return { ok: truth.hilBoards.length > 0, why: 'no board has a passing hardware record that a person made' };
   if ('wasm' in evidence) return { ok: truth.wasmAvailable, why: 'the browser simulator is unavailable in its capability profile' };
   if ('record' in evidence) {
-    const cited = cites.some((target) => truth.recordRefs.some((ref) => target.endsWith(ref)));
+    const links = (refs: string[]) => cites.some((target) => refs.some((ref) => target.endsWith(ref)));
+    const saysSerial = /\bserial-hil\b/.test(sentence);
     return {
-      ok: cited,
-      why:
-        truth.recordRefs.length === 0
+      ok: links(truth.recordRefs) || (links(truth.serialRefs) && saysSerial),
+      why: links(truth.serialRefs)
+        ? 'the record it links is at the level serial-hil, and the sentence does not say so'
+        : truth.recordRefs.length + truth.serialRefs.length === 0
           ? 'no board has a hardware record to cite'
           : 'the sentence links no hardware record that the board manifest lists',
     };
@@ -311,7 +317,7 @@ export function checkSentence(
   if (!limited) {
     for (const rule of registry.rules) {
       if (!new RegExp(rule.pattern, rule.caseSensitive ? '' : 'i').test(sentence)) continue;
-      const verdict = holds(rule.evidence, truth, cites);
+      const verdict = holds(rule.evidence, truth, cites, sentence);
       if (!verdict.ok)
         findings.push({
           file,
@@ -402,13 +408,8 @@ export function publicLessonCount(index: LessonIndex): number {
   return index.lessons.length - alternativePairs(index).length;
 }
 
-export function loadTruth(root = ROOT): Truth {
-  const inputs = loadInputs(root);
-  const rows = new Map(inputs.facts.map((fact: RowFacts) => [fact.row.id, fact.state]));
-  const boards = JSON.parse(readFileSync(join(root, 'firmware/app/boards/boards.json'), 'utf8')) as Array<{
-    board_id: string;
-    ide_id: string;
-  }>;
+/** What the evidence records of the board manifest back: only a record that a person made backs a claim that a board works. */
+export function boardEvidence(root = ROOT): Pick<Truth, 'hilBoards' | 'recordRefs' | 'serialRefs'> {
   const script = `
 import importlib.util, json, sys
 from pathlib import Path
@@ -416,19 +417,32 @@ root = Path(sys.argv[1])
 spec = importlib.util.spec_from_file_location("zplc_boards", root / "firmware/zephyr/scripts/zplc_boards.py")
 library = importlib.util.module_from_spec(spec); spec.loader.exec_module(library)
 boards = json.loads((root / "firmware/app/boards/boards.json").read_text())
-print(json.dumps([b["ide_id"] for b in boards if library.support_level(b, root)["level"] != "cross-build"]))
+found = {b["ide_id"]: library.support_level(b, root) for b in boards}
+serial = [r["ref"] for one in found.values() for r in one["records"] if r["level"] == library.SERIAL_LEVEL]
+print(json.dumps({
+    "hilBoards": [name for name, one in found.items() if one["level"] == "human-hil"],
+    "recordRefs": [ref for b in boards for ref in b["evidence_refs"] if ref not in serial],
+    "serialRefs": serial,
+}))
 `;
   const run = Bun.spawnSync(['python3', '-B', '-c', script, root], { stdout: 'pipe', stderr: 'pipe' });
   if (run.exitCode !== 0) throw new Error(`the board levels could not be read: ${run.stderr.toString()}`);
+  return JSON.parse(run.stdout.toString()) as Pick<Truth, 'hilBoards' | 'recordRefs' | 'serialRefs'>;
+}
+
+export function loadTruth(root = ROOT): Truth {
+  const inputs = loadInputs(root);
+  const rows = new Map(inputs.facts.map((fact: RowFacts) => [fact.row.id, fact.state]));
+  const boards = JSON.parse(readFileSync(join(root, 'firmware/app/boards/boards.json'), 'utf8')) as Array<{
+    board_id: string;
+    ide_id: string;
+  }>;
   const index = JSON.parse(readFileSync(join(root, 'packages/zplc-ide/src/generated/lessonIndex.json'), 'utf8')) as LessonIndex;
   const lessons = publicLessonCount(index);
   const wasm = getWasmCapabilities();
   return {
     rows,
-    recordRefs: (
-      JSON.parse(readFileSync(join(root, 'firmware/app/boards/boards.json'), 'utf8')) as Array<{ evidence_refs: string[] }>
-    ).flatMap((board) => board.evidence_refs),
-    hilBoards: JSON.parse(run.stdout.toString()) as string[],
+    ...boardEvidence(root),
     boardCount: boards.length,
     wasmAvailable: Object.values(wasm.features).some((feature) => feature.status !== 'unavailable'),
     counts: {

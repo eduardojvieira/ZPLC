@@ -287,6 +287,7 @@ json.dump(board, open(sys.argv[2], "w"), indent=2)
     record "FAIL app-native the native_sim image did not pass its boot check (see ${OUT}/app-native.log)"
     rc=1
   fi
+  run_app_native_hil "${emu}" "${description}" "${dir}" || rc=1
   printf 'CONFIG_ZPLC_EMU_SHELL=y
 ' > "${guard_conf}"
   if (cd "${ZPLC_FW_WS}" && west build -p always -b rpi_pico/rp2040 zplc/firmware/app -d "${OUT}/app-native-guard"     --cmake-only -- -DEXTRA_ZEPHYR_MODULES="${emu}/module" -DEXTRA_CONF_FILE="${guard_conf}") > "${OUT}/app-native-guard.log" 2>&1; then
@@ -299,6 +300,26 @@ json.dump(board, open(sys.argv[2], "w"), indent=2)
     rc=1
   fi
   return "${rc}"
+}
+
+# The same application with the pin probe of the HIL image (CONFIG_ZPLC_HIL_PINS): the bench by serial port stands on
+# `zplc pin`, so its tests drive it on this shell, and check that the image above does not have it.
+run_app_native_hil() { # emulation-dir io-description app-native-dir
+  local emu="$1" description="$2" shipped="$3" dir="$3-hil" log="${OUT}/app-native-hil.log"
+  fresh_cmake_dir "${dir}" "${ZPLC_FW_REPO}/firmware/app"
+  if ! (cd "${ZPLC_FW_WS}" && west build -p always -b native_sim/native/64 zplc/firmware/app -d "${dir}" -- \
+    -DEXTRA_DTC_OVERLAY_FILE="${emu}/native_sim.overlay" -DEXTRA_CONF_FILE="${emu}/emulation.conf" \
+    -DEXTRA_ZEPHYR_MODULES="${emu}/module" -DZPLC_IO_DESCRIPTION="${description}" -DCONFIG_ZPLC_HIL_PINS=y) > "${log}" 2>&1; then
+    record "FAIL app-native the build with the pin command failed (see ${log})"
+    return 1
+  fi
+  if (cd "${ZPLC_FW_REPO}/tools/hil" && ZPLC_FIRMWARE_SIM="${shipped}/zephyr/zephyr.exe" \
+    ZPLC_FIRMWARE_HIL_SIM="${dir}/zephyr/zephyr.exe" python3 -B -m unittest test_hil_pin_command) >> "${log}" 2>&1; then
+    record "PASS app-native pin command: the level of each pin, the resistor of an input and its ends; the shipped options have none"
+  else
+    record "FAIL app-native the pin command of the HIL image did not pass its tests (see ${log})"
+    return 1
+  fi
 }
 
 # ---------------------------------------------------------------------- tidy

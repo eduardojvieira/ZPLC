@@ -28,6 +28,7 @@ El texto envolvente está localizado al español, mientras que los nombres de AP
 - `firmware/lib/zplc_core/include/zplc_failsafe.h`
 - `firmware/lib/zplc_core/include/zplc_hal.h`
 - `firmware/lib/zplc_core/include/zplc_hal_posix.h`
+- `firmware/lib/zplc_core/include/zplc_hil_pins.h`
 - `firmware/lib/zplc_core/include/zplc_io_trace.h`
 - `firmware/lib/zplc_core/include/zplc_isa.h`
 - `firmware/lib/zplc_core/include/zplc_loader.h`
@@ -2816,6 +2817,80 @@ Ninguno.
 | Nombre | Valor | Resumen fuente |
 | --- | --- | --- |
 | `ZPLC_HAL_POSIX_H` | `—` | — |
+
+## `zplc_hil_pins.h`
+
+The pin probe of the HIL image: the level a chip reads at its own pins, and the resistor of an input.
+
+Built only with CONFIG_ZPLC_HIL_PINS, which only the HIL image (CONFIG_ZPLC_HIL_IMAGE) and the simulators can have: no shipped image holds any of it. The bench by serial port (tools/hil/serial_bench.py) uses it to compare the process image with the pins of a board that has nothing wired to them. With it an output is configured as output and input at once, so what is read back is the level of the pin and not the value that was written. What it does not see: that the pin of the chip is the one the board prints, anything outside the chip, and the time from a reset until zplc_hal_init() configures the pins, when they are in the reset state of the chip and no firmware runs that could read them.
+
+Fuente: `firmware/lib/zplc_core/include/zplc_hil_pins.h`
+
+### Funciones
+
+#### `zplc_hil_pins_read`
+
+```c
+int zplc_hil_pins_read(zplc_hil_pins_t *out);
+```
+
+**Resumen fuente:** Read the image and the pins in one critical section, so that every bit is of one instant: no scan runs between the first and the last.
+
+The image bit of an input is what the last scan latched, so it follows its pin one scan later, and only while the program runs.
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción fuente |
+| --- | --- | --- |
+| `out` | `zplc_hil_pins_t *` | — |
+
+**Retorno fuente:** 0, or -E2BIG on a board with more than 32 digital channels
+
+#### `zplc_hil_pin_pull`
+
+```c
+int zplc_hil_pin_pull(uint16_t channel, zplc_hil_pull_t pull);
+```
+
+**Resumen fuente:** Switch the internal resistor of one input. The one switched before goes back to its profile first.
+
+The resistor is about 50 kOhm: it moves a pin that has nothing wired, and nothing else.
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción fuente |
+| --- | --- | --- |
+| `channel` | `uint16_t` | — |
+| `pull` | `zplc_hil_pull_t` | — |
+
+**Retorno fuente:** 0; -ENOENT for no such channel, -ENODEV for one with no pin, -EPERM for an output, -ENOTSUP for an input whose profile has no internal resistor, -EINVAL for an unknown @p pull, or the error of the driver
+
+#### `zplc_hil_pins_restore`
+
+```c
+void zplc_hil_pins_restore(void);
+```
+
+**Resumen fuente:** Give the switched input the resistor of its profile again. Harmless when none is.
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción fuente |
+| --- | --- | --- |
+| — | — | Ninguno. |
+
+### Tipos
+
+| Nombre | Tipo | Resumen fuente |
+| --- | --- | --- |
+| `uptime_ms` | Estructura | The digital channels, bit n for HAL gpio channel n: the outputs first and then the inputs, each by image address (the order of the I/O table). |
+| `zplc_hil_pull_t` | Enumeración | The internal resistor of an input. |
+
+### Constantes y macros
+
+| Nombre | Valor | Resumen fuente |
+| --- | --- | --- |
+| `ZPLC_HIL_PINS_H` | `—` | — |
 
 ## `zplc_io_trace.h`
 
