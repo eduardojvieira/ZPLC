@@ -200,7 +200,9 @@ class SerialBench:
 
     def flash(self, image: Path | None) -> None:
         if image is None or Path(image).suffix != ".uf2":
-            raise Unsupported("this board has no BOOTSEL drive: its image is written before the run, with the command of the bench guide")
+            raise Unsupported("this board has no BOOTSEL drive: `serial_bench.py flash` writes its image before the run")
+        if len(self.ports()) > 1:
+            self.port()  # refuses: with two boards nobody can say which one is written
         self.pause("bootsel", f"hold BOOTSEL while you connect the board, and copy {Path(image).name} to the drive that appears.")
         if self.ports():
             self._gone()

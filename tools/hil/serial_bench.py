@@ -3,12 +3,14 @@
 
     python3 tools/hil/serial_bench.py pack --out FOLDER
         In the repository, from a clean tree: builds the HIL images and makes the one folder that another computer needs.
+    python3 tools/hil/serial_bench.py flash esp32s3_devkitc --by WHO --order WHICH --date DAY
+        In that folder, with esptool too: writes the image of the folder on the one ESP32-S3 that is connected. No run does it.
     python3 tools/hil/serial_bench.py run rpi_pico --by WHO --order WHICH --date DAY
         In that folder, with Python 3 and pyserial and nothing else: runs one board from start to end and writes its record.
 
 A board is run by a person (AGENTS.md rule 8). This command is for the run that the owner allowed by an exception: --by, --order
 and --date are its text, they go in the record, and nothing starts without them. It never prompts and never looks for a
-terminal, so it does not pass by the guard of hil_guard.py and changes nothing of it. It never writes an image on a board.
+terminal, so it does not pass by the guard of hil_guard.py and changes nothing of it.
 
 What it asks before it opens a port: a folder made by `pack` with every file as it was made (so the commit is one, and its
 tree was clean), and exactly one port with the USB identifiers of the board. What it asks before it sends anything that
@@ -21,8 +23,9 @@ What needs hands is a pause that --hands names: `power` (the cable out and in), 
 `button` (the button of the board). A pause that was not named, or that nobody did in time, is a step that was not run.
 
 However it ends, also with Ctrl+C, a closed terminal or an error, it stops the program, releases the forces, gives the inputs
-back the resistor of their profile, reads the pins, and says in one line how the board was left. Exit status: 0 every step
-that ran passed, 1 one did not, 2 it did not start.
+back the resistor of their profile, reads the pins, and says in one line how the board was left. Only a `kill -9`, or a computer
+that loses its power, gets past that: then the program of the step goes on, with no force, until somebody stops it. Exit
+status: 0 every step passed that the board can do and was asked for, 1 one failed or did not run, 2 nothing was started.
 
 --rehearse runs the same steps on an emulator (`emulated`) or on a pseudo-terminal of the firmware application on native_sim.
 A rehearsal says `emulated` in its record and never writes a record for the evidence of a board.
@@ -35,6 +38,7 @@ sys.dont_write_bytecode = True  # the folder of a run holds the files that `pack
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402
+import importlib.util  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import re  # noqa: E402
@@ -43,7 +47,7 @@ import statistics  # noqa: E402
 import subprocess  # noqa: E402
 import tempfile  # noqa: E402
 import time  # noqa: E402
-from contextlib import contextmanager  # noqa: E402
+from contextlib import contextmanager, suppress  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -58,9 +62,9 @@ import store_times  # noqa: E402
 import validate_plant_io_evidence  # noqa: E402
 import zplc_boards  # noqa: E402  (hil_steps puts its folder on the path)
 from hil_devices import DeviceError  # noqa: E402
-from hil_ports import DeviceRefused, PortError  # noqa: E402
+from hil_ports import DeviceRefused, PortError, require_board_serial_port  # noqa: E402
 from language_tester import fixtures_of  # noqa: E402
-from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, CompileError, UploadError, end_like_ctrl_c, leave_stopped  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, CompileError, UploadError, end_like_ctrl_c, leave_stopped, stopping  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_NAME = "bench-folder.json"
@@ -88,6 +92,12 @@ FORCES_MAX = 8  # ZPLC_FORCE_MAX_ENTRIES
 SPARE = 0x2100  # work memory that no program of this bench uses
 FLOOD = 20  # answers asked for and not read before the stop: about 20 KB
 STOP_WITHIN_MS = 5000
+RELEASE_S = 30.0  # how long the end of a run asks a board to stop, with its port opened again as often as it takes
+ESP_CHIP = {"esp32s3_devkitc": "esp32s3"}  # what `flash` writes, and the chip that esptool must find there
+RESTARTS = {"flash", "handshake", "watchdog-reset-time", "power-cycle-retain", "overrun-fault-outputs-off", "fatal-fault-outputs-off"}
+"""The steps in which a board may restart. The HIL image restarts a second after a fault that nobody answers with a stop."""
+WITH_HANDS = {"flash", "power-cycle-retain", "input-on-board"}
+"""The steps that nobody may be there for. Not run, they are said as not run; any other one that did not run leaves the run incomplete."""
 MASKS = ("image", "level", "raw", "unread", "pull_up", "pull_down", "switched")
 # What a chip on a desk, fed by USB, can say: the formula is the one of boards.json, from the datasheet of the RP2040.
 # Its sensor is not calibrated, and 1 % of the reference is 4 degrees. USB gives 4.4 V to 5.25 V, less the diode of the board.
@@ -257,6 +267,9 @@ class SerialChain(run_chain.Chain):
         self.channel = {c["id"]: zplc_boards.hal_numbering(board)[c["id"]] for c in board["io"]["channels"] if c["kind"] == "digital"}
         self.output_mask = sum(1 << self.channel[c["id"]] for c in self.digital("output"))
         self.known = False  # the board said that it runs an image of this folder: before that nothing is sent that changes it
+        self.me: dict = {}  # and what it said, to know it again when its port was opened once more
+        self.uptime, self.restarts = 0, []  # the last one that it reported, and the causes of the restarts since the step began
+        self.left = ""
         self.image: dict | None = None
         self.last_pins: dict = {}
         self.plant_evidence: dict | None = None
@@ -323,30 +336,81 @@ class SerialChain(run_chain.Chain):
             raise AssertionError("the board does not list its forces")
         return int(match.group(1))
 
+    def status(self) -> dict:
+        found = super().status()
+        uptime = found.get("uptime_ms")
+        if isinstance(uptime, int):
+            if uptime < self.uptime:
+                self.restarts.append(found.get("reset_cause") or "it does not say what")
+            self.uptime = uptime
+        return found
+
+    def who(self) -> dict:
+        """The image that answers at the port."""
+        for _ in range(3):
+            if found := self.tester.build_identity():
+                return {key: found.get(key) for key in ("commit", "dirty", "board", "options_hash")}
+            self.wait(0.5)
+        return {}
+
+    def reconnect(self, seconds: float = 30.0) -> None:
+        super().reconnect(seconds)
+        if self.known and (found := self.who()) != self.me:
+            self.tester.ser.close()  # a closed port takes no command, not even a stop
+            raise AssertionError(f"another board answers at the port now (commit {found.get('commit')}, for {found.get('board')}): nothing was sent that changes it")
+
+    def awake(self) -> None:
+        """The board answers. One that restarted took its port with it: it is opened again."""
+        try:
+            if self.status():
+                return
+        except (DeviceError, OSError):
+            pass
+        self.reconnect()
+        self.status()
+
     def drop_link(self) -> None:
         """Keep the port closed for a moment: a board that looks at the line sees that nobody is there."""
         if getattr(self.tester.ser, "kind", "") == "serial":
             self.tester.ser.close()
             self.wait(CLOSED_S)
+            self.reconnect()
+            return
         super().drop_link()
 
     def step(self, step_id, title, kind, function, requirement=None):
         def told():
+            self.say(f"{step_id}: {title}")
+            self.restarts = []
             try:
-                return function()
+                detail = function()
+                if self.known:
+                    self.awake()
+                    if self.restarts and step_id not in RESTARTS:
+                        raise AssertionError(f"the board restarted by itself in this step ({', '.join(self.restarts)}), so what was measured is not what it says. It said: {detail}")
+                return detail
+            except DeviceRefused as error:  # two boards at the port. Before the first one was known, that ends the run with nothing done
+                if not self.known:
+                    raise
+                raise RuntimeError(str(error)) from error
             except REAL_ERRORS:
                 raise
             except Exception as error:  # an answer that nobody expected ends the step, not the run without its record
                 raise RuntimeError(f"{type(error).__name__}: {error}") from error
 
-        self.say(f"{step_id}: {title}")
         super().step(step_id, title, kind, told, requirement)
         entry = self.record["steps"][-1]
-        self.say(f"  {entry['result']}{': ' + entry['detail'] if entry.get('detail') else ''}")
+        self.say(f"  {step_id} {entry['result']}{': ' + entry['detail'] if entry.get('detail') else ''}")
 
     def ends_run(self, step_id):
-        """The first failure ends the run. With --keep-going the others still run, as long as the board confirms that it is stopped."""
-        return super().ends_run(step_id) or not leave_stopped(self.tester, None, 10)
+        """The first failure ends the run. With --keep-going the others still run, as long as the board is left as at the end of a run."""
+        if super().ends_run(step_id):
+            return True
+        try:
+            self.awake()
+            return bool(self.not_as_left())
+        except REAL_ERRORS:
+            return True
 
     # who is there --------------------------------------------------------------------------------------
     def handshake(self):
@@ -367,7 +431,7 @@ class SerialChain(run_chain.Chain):
                             f"and that is not {' or '.join(image['name'] for image in images) or 'any image'} of this folder")
         if problems and not self.rehearsal:
             raise AssertionError("the board is not the one of this run: " + "; ".join(problems) + ". Nothing was sent that changes it")
-        self.known = True
+        self.known, self.me = True, self.who()
         if self.image:
             firmware["image_sha256"] = self.image["sha256"]
             detail += f"; it is {self.image['name']} of this folder (USB: {usb})"
@@ -547,7 +611,20 @@ class SerialChain(run_chain.Chain):
         told = ", ".join(f"{name} {found['value']} {found['unit']} ({found['what']})" for name, found in results.items() if found["judged"])
         return f"{told}; the others are only read, with nothing wired and no known voltage"
 
+    def scan_jitter(self):
+        """Ten minutes in which the scan is the only work, with the Wi-Fi as whoever set up the board left it: the record says which."""
+        before = (self.status().get("wifi") or {}).get("state")
+        detail = super().scan_jitter()
+        after = (self.status().get("wifi") or {}).get("state")
+        self.measure(wifi_before=before, wifi_after=after)
+        return f"{detail}; Wi-Fi {before} before and {after} after"
+
     # the safe state, and the forces --------------------------------------------------------------------
+    def overrun_fault(self):
+        if isinstance(self.bench, PtyBench):
+            raise benches.Unsupported("the clock of native_sim stands still while a program computes, so no scan overruns there")
+        return super().overrun_fault()
+
     def watchdog_reset_time(self):
         if self.rehearsal and (self.record["firmware"].get("build_options") or {}).get("HIL_IMAGE") != "y":
             raise benches.Unsupported("the application on native_sim has no hardware watchdog")
@@ -600,7 +677,7 @@ class SerialChain(run_chain.Chain):
             took = round(self.now() - started)
             tries = sum(line == ("tx", "zplc stop") for line in self.tester.log) - sent
             after, last = self.outputs(), self.status()
-        self.measure(outputs_before=before, answers_not_read=FLOOD, confirmed=confirmed, stopped_within_ms=took, stops_sent=tries, outputs_after=after, state=last.get("state"))
+        self.measure(outputs_before=before, answers_not_read=FLOOD, stop_answered=confirmed, stopped_within_ms=took, stops_sent=tries, outputs_after=after, state=last.get("state"))
         problems = [words for wrong, words in (
             (not before, "the program had no output on, so its going off shows nothing"), (not confirmed, "the board did not confirm the STOP"),
             (took > STOP_WITHIN_MS, f"the STOP took {took} ms"), (after, f"the pins are 0x{after:02x} after the STOP"),
@@ -687,6 +764,12 @@ class SerialChain(run_chain.Chain):
         return round(60 + 8 * len(self.fixtures()) + sum(self.SECONDS[name] for name in steps) + jitter)
 
     def all_steps(self) -> None:
+        try:
+            self.every_step()
+        except KeyboardInterrupt:  # in a step it is caught there; between two of them, here: the record is written in every end
+            self.record["steps"].append({"id": "interrupted", "title": "The run was cut", "kind": "automatic", "result": "error", "detail": "interrupted between two steps"})
+
+    def every_step(self) -> None:
         self.step("preflight", "The programs of the run are there", "automatic", self.preflight, "HIL-005")
         self.step("flash", "Write the image on the board", "physical", self.write_image, "HIL-010")
         self.step("open", "Open the one port of the board", "automatic", self.open_device, "HIL-007")
@@ -715,34 +798,50 @@ class SerialChain(run_chain.Chain):
         self.bench.flash(self.folder.root / images[0]["file"] if images else None)
         return "the board went away and came back; the next steps say which image it runs"
 
+    def undone(self) -> list[str]:
+        """The steps that were asked for and did not run, but for the ones that need hands and the ones that this board has nothing for."""
+        asked = set(self.args.steps.split(",")) if self.args.steps else {step["id"] for step in self.record["steps"]} - {name for name, *_ in self.NOT_HERE}
+        if not any(c.get("location") == "internal" for c in self.board["io"]["channels"]):
+            asked.discard("internal-analogs")
+        not_run = [step["id"] for step in self.record["steps"] if step["id"] in asked and step["result"] not in ("pass", "fail", "error")]
+        ran = any(step["id"] in asked and step["result"] == "pass" for step in self.record["steps"])
+        return [name for name in not_run if name not in WITH_HANDS or not ran]
+
+    def not_as_left(self) -> list[str]:
+        """Stop the program and clear the forces, and then ask the board for each thing that is not as a run must leave it."""
+        for command in ("zplc stop", "zplc dbg force clear_all"):
+            self.tester.send(command)
+        found, state, forces = self.pins(), self.status().get("state"), self.forces()
+        on = found["level"] & self.output_mask
+        return [words for wrong, words in (
+            (state not in STOPPED_STATES, f"the board says that it is {state}"), (forces, f"{forces} forces are left"),
+            (found["switched"], f"{', '.join(self.names(found['switched']))}: the resistor is not the one of the profile"),
+            (on, f"{', '.join(self.names(on))}: on at the pin"), (found["unread"] & self.output_mask, "the pin of an output cannot be read"),
+        ) if wrong]
+
     def release(self) -> None:
-        """The last thing of every end. A board that did not say who it is was not started, so it is not stopped either."""
+        """The last thing of every end, and nothing cuts it. It is over when the board says that all is as it must be left, or when
+        its time is: then it says what is not. A board that did not say who it is was not started, so it is not stopped either."""
+        problems, end = [], self.clock() + RELEASE_S
+        with stopping():
+            while self.known:
+                try:
+                    problems = self.not_as_left()
+                except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001  (whatever it is, the program is still to be stopped)
+                    problems = [f"the board could not be asked how it was left ({type(error).__name__}: {error})"]
+                    with suppress(Exception, KeyboardInterrupt):
+                        self.reconnect(5)
+                if not problems or self.clock() >= end:
+                    break
+                self.sleep(1)
         if not self.known:
             self.left = "Nothing was started, and nothing was sent that changes the board."
-            self.say(self.left)
-            return
-        super().release()
-        problems = [step["detail"] for step in self.record["steps"] if step["id"] == "release"]
-        try:
-            try:
-                found = self.pins()
-            except Exception:  # noqa: BLE001  (the port went away: once more)
-                self.reconnect()
-                found = self.pins()
-            state, forces = self.status().get("state"), self.forces()
-            problems += [words for wrong, words in (
-                (state not in STOPPED_STATES, f"the board says that it is {state}"), (forces, f"{forces} forces are left"),
-                (found["switched"], f"{', '.join(self.names(found['switched']))}: the resistor is not the one of the profile"),
-                (found["level"] & self.output_mask, f"{', '.join(self.names(found['level'] & self.output_mask))}: on at the pin"),
-            ) if wrong]
-        except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001
-            problems.append(f"the board could not be asked how it was left ({type(error).__name__}: {error})")
-        self.left = "The board is stopped, with no force left, every input on the resistor of its profile and every output off at its pin."
-        if problems:
-            self.left = f"{'' if any(MAY_BE_RUNNING in problem for problem in problems) else MAY_BE_RUNNING + ' '}{'; '.join(problems)}"
-        if not any(step["id"] == "release" for step in self.record["steps"]):
+        else:
+            self.left = f"{MAY_BE_RUNNING} {'; '.join(problems)}" if problems else (
+                "The board is stopped, with no force left, every input on the resistor of its profile and every output off at its pin.")
             self.record["steps"].append({"id": "release", "title": "How the board was left", "kind": "automatic", "result": "fail" if problems else "pass", "detail": self.left})
-        self.say(self.left)
+        with suppress(KeyboardInterrupt):  # the record is still to be written
+            self.say(self.left)
 
 
 class _Say:
@@ -763,9 +862,57 @@ def shortened(args) -> list[str]:
     return found + (["--steps left some of them out"] if args.steps else [])
 
 
+def teller(say):
+    """`say` without names, for a terminal that can go away: over SSH its pipe closes and no signal comes. The first line that cannot
+    be printed ends the run as Ctrl+C does, and nothing after it is printed."""
+    def tell(text) -> None:
+        nonlocal say
+        try:
+            say(hil_record.without_names(str(text)))
+        except (OSError, ValueError):
+            say = lambda _: None  # noqa: E731
+            sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
+            raise KeyboardInterrupt from None
+
+    return tell
+
+
+def on_the_board(args, board: dict, folder: Folder, tell, hands=()) -> tuple:
+    """(the bench, the images of the folder for the board), for a run or a write on a real board. BenchRefused, or a bench that finds no
+    single port, when it may not start."""
+    if problems := folder.problems():
+        raise benches.BenchRefused("; ".join(problems))
+    images = [image for image in folder.images(board["ide_id"]) if args.image in (None, image["name"])]
+    if not images:
+        raise benches.BenchRefused(f"this folder has no image {args.image or 'for ' + board['ide_id']}: it has {', '.join(i['name'] for i in folder.images(board['ide_id'])) or 'none'}")
+    return benches.SerialBench(board, {"by": args.by, "order": args.order, "date": args.date}, tell, hands, getattr(args, "pause_s", 0)), images
+
+
+def flash(args, say=print, folder: Folder | None = None, launch=subprocess.run, check_serial=require_board_serial_port) -> int:
+    """Write the image of the folder on the one board that matches. Exit status 0 when esptool wrote it and read it back, 1 when not, 2 when nothing was written."""
+    tell, folder = teller(say), folder or Folder()
+    try:
+        board = run_chain.find_board(args.board)
+        if board["ide_id"] not in ESP_CHIP:
+            raise benches.BenchRefused(f"the image of {board['ide_id']} goes on its BOOTSEL drive: `run {board['ide_id']} --hands bootsel` waits for it")
+        bench, images = on_the_board(args, board, folder, tell)
+        if importlib.util.find_spec("esptool") is None:
+            raise benches.BenchRefused("esptool 5 is not installed for this Python")
+        port = bench.port()  # exactly one, and the last thing before the write
+        check_serial("serial", port)
+    except (KeyError, PortError, benches.BenchRefused) as error:
+        print(f"error: {hil_record.without_names(str(error))}. Nothing was started", file=sys.stderr)
+        return 2
+    image = images[0]
+    tell(f"writing {image['name']} of commit {image['commit']} through {port}")
+    done = launch([sys.executable, "-m", "esptool", "--chip", ESP_CHIP[board["ide_id"]], "--port", port, "write-flash", "0x0", str(folder.root / image["file"])])
+    tell("written: `run` asks the board which image it runs" if done.returncode == 0 else f"NOT WRITTEN: esptool ended with {done.returncode}. The board may have half an image: write it again")
+    return 0 if done.returncode == 0 else 1
+
+
 def run(args, say=print, bench=None, folder: Folder | None = None, chain_class=SerialChain, **kw) -> int:
     """One board from start to end. Exit status 2 when nothing was started."""
-    tell = lambda text: say(hil_record.without_names(str(text)))  # noqa: E731
+    tell = teller(say)
     folder = folder or Folder()
     try:
         board = run_chain.find_board(args.board)
@@ -777,17 +924,14 @@ def run(args, say=print, bench=None, folder: Folder | None = None, chain_class=S
         hands = [name for name in (args.hands or "").split(",") if name]
         if unknown := sorted(set(hands) - set(benches.SerialBench.HANDS)):
             raise benches.BenchRefused(f"no pause is called {', '.join(unknown)}: they are {', '.join(benches.SerialBench.HANDS)}")
+        if min(args.frames, args.deploys, args.jitter_s, args.pause_s) < 1:
+            raise benches.BenchRefused("--frames, --deploys, --jitter-s and --pause-s are at least 1: a step with nothing in it proves nothing")
         if args.rehearse:
             bench = bench or (benches.load_emulator_bench(board) if args.rehearse == "emulated" else PtyBench(args.rehearse))
         else:
-            if problems := folder.problems():
-                raise benches.BenchRefused("; ".join(problems))
-            images = [image["name"] for image in folder.images(board["ide_id"])]
-            if not images or args.image and args.image not in images:
-                raise benches.BenchRefused(f"this folder has no image {args.image or 'for ' + board['ide_id']}: it has {', '.join(images) or 'none'}")
-            if "bootsel" in hands and len(images) > 1 and not args.image:
-                raise benches.BenchRefused(f"say with --image which one goes on the board: {' or '.join(images)}")
-            bench = bench or benches.SerialBench(board, {"by": args.by, "order": args.order, "date": args.date}, tell, hands, args.pause_s)
+            bench, images = on_the_board(args, board, folder, tell, hands)
+            if "bootsel" in hands and len(images) > 1:
+                raise benches.BenchRefused(f"say with --image which one goes on the board: {' or '.join(image['name'] for image in images)}")
             if "bootsel" not in hands:
                 bench.port()  # exactly one, before anything is opened
     except (KeyError, PortError, benches.BenchRefused, benches.BenchMissing) as error:
@@ -809,25 +953,34 @@ def write(chain: SerialChain, args, folder: Folder, code: int, say) -> int:
     record = chain.record
     record["repository"] = chain.repository()
     stem = hil_record.record_stem(record)
-    short = shortened(args)
+    short, undone = shortened(args), chain.undone()
+    if undone and record["result"] == "pass" and not chain.rehearsal:
+        record["result"], code = "incomplete", 1
     if chain.rehearsal:
         summary, reason = None, "a rehearsal is no evidence of a board"
+    elif record["result"] == "incomplete":
+        summary, reason = None, f"these steps had to run and did not: {', '.join(undone)}"
     elif short:
         summary, reason = None, "; ".join(short)
     else:
         summary, reason = hil_record.evidence_summary(record, f"{stem}.json")
     record["logs"].append({"name": "evidence-record", "text": f"written: {stem}.evidence.json" if summary else f"not written: {reason}"})
     out = Path(args.out) if args.out else folder.root / (RECORDS if folder.manifest else "build/hil-records")
-    path = hil_record.write_record(hil_record.without_names(record), out)
-    say(f"{record['result'].upper()}: {path.name}")
+    try:
+        path = hil_record.write_record(hil_record.without_names(record), out)
+    except ValueError as error:  # what a run saw is never lost, but a record that does not fit is evidence of nothing
+        summary, reason, code = None, str(error), 1
+        out.mkdir(parents=True, exist_ok=True)
+        path = out / f"{stem}.refused.json"
+        path.write_text(json.dumps(hil_record.without_names(record), indent=2) + "\n")
+    for kind, found in (("plant-io", chain.plant_evidence), ("evidence", summary)):  # every file first: the terminal may be gone
+        if found:
+            path.with_name(f"{stem}.{kind}.json").write_text(json.dumps(hil_record.without_names(found), indent=2) + "\n")
+    not_run = [step["id"] for step in record["steps"] if step["result"] in ("skipped", "not-emulable", "pending")]
+    say(f"{record['result'].upper()}: {path.name}{'; not run: ' + ', '.join(not_run) if not_run else ''}")
     if chain.plant_evidence:
-        path.with_name(f"{stem}.plant-io.json").write_text(json.dumps(hil_record.without_names(chain.plant_evidence), indent=2) + "\n")
         say(f"plant mode: {stem}.plant-io.json")
-    if summary:
-        path.with_name(f"{stem}.evidence.json").write_text(json.dumps(hil_record.without_names(summary), indent=2) + "\n")
-        say(f"evidence: {stem}.evidence.json ({run_chain.evidence_hint(record, chain.board['board_id'])})")
-    else:
-        say(f"no evidence record: {reason}")
+    say(f"evidence: {stem}.evidence.json ({run_chain.evidence_hint(record, chain.board['board_id'])})" if summary else f"no evidence record: {reason}")
     return code
 
 
@@ -911,8 +1064,10 @@ def pack(args, say=print, state=hil_record.repository_state) -> int:
     (out / "programs.json").write_text(json.dumps(programs) + "\n")
     files = {path.relative_to(out).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(out.rglob("*")) if path.is_file()}
     (out / MANIFEST_NAME).write_text(json.dumps({"schema": 1, "commit": now["commit"], "images": images, "files": files}, indent=2) + "\n")
-    say(f"{args.out}: {len(files)} files of commit {now['commit']}, with {', '.join(image['name'] for image in images)}. Copy it whole, and run there:\n"
-        f"  python3 tools/hil/serial_bench.py run {images[0]['board']} --by WHO --order WHICH --date DAY")
+    say(f"{args.out}: {len(files)} files of commit {now['commit']}, with {', '.join(image['name'] for image in images)}. Copy it whole, and run there:")
+    for board in programs:
+        for command in ("flash", "run") if board in ESP_CHIP else ("run",):
+            say(f"  python3 tools/hil/serial_bench.py {command} {board} --by WHO --order WHICH --date DAY")
     return 0
 
 
@@ -934,6 +1089,11 @@ def parse(argv=None) -> argparse.Namespace:
     one.add_argument("--deploys", type=int, default=FULL["deploys"], help="deploys of the store times; the same")
     one.add_argument("--out", help="the folder of the records (default: records, in this folder)")
     one.add_argument("--rehearse", metavar="emulated|PTY", help="no board: the emulator of tools/hil/emulator, or a pseudo-terminal of the application on native_sim")
+    writer = commands.add_parser("flash", help="write the image of the folder on the one ESP32-S3 that is connected")
+    writer.add_argument("board", help=" or ".join(ESP_CHIP))
+    for option, words in (("--by", "who writes it, as a role and not a name"), ("--order", "by which order of the owner"), ("--date", "the date of that order, as 2026-12-28")):
+        writer.add_argument(option, help=words)
+    writer.set_defaults(image=None)
     folder = commands.add_parser("pack", help="make the folder that another computer needs")
     folder.add_argument("boards", nargs="*", help="only these boards (default: both)")
     folder.add_argument("--out", required=True, help="the folder to make; it must not exist")
@@ -943,7 +1103,7 @@ def parse(argv=None) -> argparse.Namespace:
 
 def main(argv=None) -> int:
     args = parse(argv)
-    return pack(args) if args.command == "pack" else run(args, say=lambda text: print(text, flush=True))
+    return pack(args) if args.command == "pack" else (flash if args.command == "flash" else run)(args, lambda text: print(text, flush=True))
 
 
 if __name__ == "__main__":

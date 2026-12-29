@@ -200,42 +200,50 @@ def end_like_ctrl_c() -> None:
         signal.signal(number, ended)
 
 
+@contextmanager
+def stopping():
+    """While a stop is in progress, a terminal that closes and a `kill` do not cut it, and a second Ctrl+C is told that it is in progress (`end_like_ctrl_c`)."""
+    global _STOPPING
+    before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
+    was_stopping, _STOPPING = _STOPPING, True
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
+        _STOPPING = was_stopping
+
+
 def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> bool:
     """Send STOP until the board says that no program runs, for about `seconds`. True when it said so.
 
     `again` opens the port once more and gives a new tester: after a pulled cable the old one never works again. The first try can
-    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C is told that the stop is in progress and does not cut it
-    (`end_like_ctrl_c`), nor does a terminal that closes meanwhile.
+    end a line that was cut half way, so one refusal is not the end. Nothing cuts it half way (`stopping`).
     """
-    global _STOPPING
-    before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
-    was_stopping, _STOPPING = _STOPPING, True
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     end, opened = clock() + seconds, None
-    try:
-        while True:
-            with suppress(Exception):  # whatever the port does, the program is still to be stopped
-                if tester is None:
-                    tester = opened = again()
-                tester.send("zplc stop", timeout=3.0)
-                if status_state(tester.send("zplc status --json", timeout=3.0)) in STOPPED_STATES:
-                    return True
-            if clock() >= end:
-                return False
-            if again is not None:
+    with stopping():  # around the close of the port too: a Ctrl+C there would lose the line that says how the board was left
+        try:
+            while True:
+                with suppress(Exception):  # whatever the port does, the program is still to be stopped
+                    if tester is None:
+                        tester = opened = again()
+                    tester.send("zplc stop", timeout=3.0)
+                    if status_state(tester.send("zplc status --json", timeout=3.0)) in STOPPED_STATES:
+                        return True
+                if clock() >= end:
+                    return False
+                if again is not None:
+                    with suppress(Exception):
+                        tester.close()
+                    tester = None
+                sleep(1)
+        except KeyboardInterrupt:
+            return False
+        finally:
+            if opened is not None:
                 with suppress(Exception):
-                    tester.close()
-                tester = None
-            sleep(1)
-    except KeyboardInterrupt:
-        return False
-    finally:
-        if opened is not None:
-            with suppress(Exception):
-                opened.close()
-        for number, handler in before.items():
-            signal.signal(number, handler)
-        _STOPPING = was_stopping  # last: a Ctrl+C while the port closes would lose the line that says how the board was left
+                    opened.close()
 
 
 def note_cleanup_errors(error: BaseException, errors: list[BaseException]) -> None:

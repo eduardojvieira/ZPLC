@@ -11,7 +11,7 @@
 // - USB CDC ACM (the shell) and UART1 (Modbus RTU, GP4/GP5) are bridged to host ptys whose master side is cdcFd and
 //   rtuFd. The parent holds the slaves, so their paths outlive a power cycle.
 // - Wiring: each output pin drives its input pin (a 1 kOhm loopback): low when the output is low, else high. Inputs
-//   with no wire read their pull-up.
+//   with no wire read their resistor, and an output reads its own level.
 // - Control: JSON lines on stdin {id, cmd, ...}, answers {id, ...} and events {event, ...} as JSON lines on stdout:
 //     now                       -> {now_ms}            simulated time
 //     sleep {ms}                -> {now_ms}            answered when that much simulated time has passed
@@ -81,11 +81,15 @@ mcu.core.executeInstruction = () => {
 // ---------------------------------------------------------------- pins and the bench wiring
 const wires = new Map<number, number>(); // output gpio -> input gpio
 const outputLevel = new Map<number, number>();
+const held = new Set<number>(); // input gpios that something outside holds: a wire, or the `pin` command
 const LOW = 0;
 const HIGH = 1;
+const PULL_UP = 3;
+const PULL_DOWN = 4;
 const wire = (pairs: number[][]) => {
   for (const [output, input] of pairs) {
     wires.set(output, input);
+    held.add(input);
     mcu.gpio[input].setInputValue(outputLevel.get(output) !== LOW);
   }
 };
@@ -93,6 +97,10 @@ for (const gpio of config.pullups) mcu.gpio[gpio].setInputValue(true); // switch
 for (let gpio = 0; gpio < 30; gpio++) {
   mcu.gpio[gpio].addListener((state: number) => {
     const level = state === LOW ? LOW : state === HIGH ? HIGH : -1; // -1: not driven
+    // As in the chip, the pad reads its own level: what it drives, or its resistor when nothing outside holds the pin.
+    // rp2040js leaves that out. The input buffer of the pad (its IE bit) still decides whether the core sees it.
+    if (level !== -1) mcu.gpio[gpio].setInputValue(level === HIGH);
+    else if (!held.has(gpio) && (state === PULL_UP || state === PULL_DOWN)) mcu.gpio[gpio].setInputValue(state === PULL_UP);
     if (outputLevel.get(gpio) === level) return;
     outputLevel.set(gpio, level);
     const input = wires.get(gpio);
@@ -169,7 +177,7 @@ createInterface({ input: process.stdin }).on('line', (line: string) => {
     case 'now': return answer({ now_ms: nowMs() });
     case 'sleep': return at(nowMs() + args.ms, () => answer({ now_ms: nowMs() }));
     case 'adc': mcu.adc.channelValues[args.ch] = args.raw; return answer();
-    case 'pin': mcu.gpio[args.gpio].setInputValue(!!args.value); return answer();
+    case 'pin': held.add(args.gpio); mcu.gpio[args.gpio].setInputValue(!!args.value); return answer();
     case 'wire': wire(args.pairs); return answer();
     case 'pins': return answer({
       levels: Object.fromEntries(outputLevel),

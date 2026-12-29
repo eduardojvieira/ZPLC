@@ -12,17 +12,30 @@ adds the whole run against the firmware application on native_sim, from a folder
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
+import re
+import sys
+import tempfile
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"  # a tripwire: nothing in this process may open a port
 
 import bench as benches  # noqa: E402
+import hil_devices  # noqa: E402
+import hil_record  # noqa: E402
+import hil_steps  # noqa: E402
+import run_chain  # noqa: E402
+import serial_bench  # noqa: E402
+import zplc_boards  # noqa: E402  (hil_steps puts its folder on the path)
 from hil_ports import DeviceRefused, PortError  # noqa: E402
+from test_hil_bench import Clock, FakeBoard, fake_compile  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -136,6 +149,637 @@ class SerialBenchTests(Quiet):
             self.assertIn("rpi_pico.uf2", self.said[0])
         with self.assertRaises(benches.Unsupported):  # the ESP32-S3 has no BOOTSEL: it is written before the run
             self.bench(hands=("bootsel",), board="esp32s3_devkitc").flash(Path("esp32s3_devkitc.bin"))
+
+
+class PinBoard(FakeBoard):
+    """The fake board of test_hil_bench.py with the HIL image on it: it knows its commit and its I/O description, it reads the
+    level of its own pins, and it switches the resistor of an input. `defects` names what is wrong with it."""
+
+    kind = "serial"
+
+    def __init__(self, clock, board="rpi_pico", defects=(), **identity):
+        super().__init__(clock, defects)
+        self.board, self.port = BOARDS[board], "/dev/ttyACM0"
+        self.numbers = {c["id"]: zplc_boards.hal_numbering(self.board)[c["id"]] for c in self.board["io"]["channels"] if c["kind"] == "digital"}
+        self.usb = identity.pop("usb", "old device stack")
+        self.identity = {"version": "2.1.0", "commit": COMMIT, "dirty": False, "board": self.board["zephyr_board"], "abi_major": 2, "abi_minor": 0,
+                         "draft_counter": 1, "options_hash": "126d7c2b", "options": OPTIONS, **identity}
+        self.is_open, self.there, self.commands = False, True, []
+        self.pulled, self.pulled_at, self.pressed = None, 0.0, False
+
+    # the port --------------------------------------------------------------------------------------
+    def open(self, port):
+        if not self.there:
+            raise PortError("no port")
+        self.port, self.is_open = port, True
+        self._rx.clear()
+        return self
+
+    def close(self):
+        self.is_open = False
+        self.drop_line()
+
+    def write(self, data):
+        if not (self.is_open and self.there):
+            raise OSError("the port is gone")
+        return super().write(data)
+
+    def drop_line(self):
+        super().drop_line()
+        if not {"no-line-state", "resistor-stays"} & self.defects:
+            self.pulled = None
+
+    def power_cycle(self, cause="power_on"):
+        super().power_cycle("software" if "not-a-power-cut" in self.defects else cause)
+        self.pulled = None
+
+    # the pins --------------------------------------------------------------------------------------
+    def tick(self):
+        super().tick()
+        if self.pulled and self.now() - self.pulled_at >= 5000 and "resistor-stays" not in self.defects:
+            self.pulled = None
+
+    def high(self, name):
+        """The level that the chip reads at the pin of a channel."""
+        if name.startswith("DO"):
+            on = self.outputs() >> int(name[2:]) & 1
+            if "do2-moves-do3" in self.defects and name == "DO3":
+                on |= self.outputs() >> 2 & 1
+            if "pin-stays-on" in self.defects and name == "DO0" and self.state != "running":
+                on = 1
+            return bool(on) and not ("do1-dead" in self.defects and name == "DO1")
+        held = {"di2-dead": "DI2", "di4-held": "DI4"}
+        if self.pulled and self.pulled[0] == name and not any(held[defect] == name for defect in self.defects & set(held)):
+            return self.pulled[1] == "up"
+        return not (self.pressed and name == "DI4")
+
+    def inputs(self):
+        bits = sum(1 << int(name[2:]) for name in self.numbers if name.startswith("DI") and not self.high(name))
+        if "input-image-frozen" in self.defects:
+            bits = 0
+        found = bytearray(32)
+        found[0] = bits
+        volts = {"AI3": 5.1 / 3, "AI4": 0.706 if "hot-chip" not in self.defects else 0.6}
+        for channel in self.board["io"]["channels"]:
+            if channel["kind"] == "analog":
+                at = zplc_boards.parse_address(channel["address"]).byte
+                found[at : at + 2] = round(volts.get(channel["id"], 0.2) / 3.3 * 4095).to_bytes(2, "little")
+        return bytes(found)
+
+    def levels(self):
+        mask = lambda names: f"{sum(1 << self.numbers[name] for name in names):08x}"  # noqa: E731
+        outputs, inputs = ([name for name in self.numbers if name.startswith(kind)] for kind in ("DO", "DI"))
+        raw = [name for name in self.numbers if self.high(name)]
+        image = [n for n in outputs if self.outputs() >> int(n[2:]) & 1] + [n for n in inputs if self.inputs()[0] >> int(n[2:]) & 1]
+        up = [n for n in inputs if not (self.pulled and self.pulled[0] == n and self.pulled[1] == "down")]
+        return json.dumps({
+            "t": "pins", "one_instant": True, "uptime_ms": int(self.now() - self.boot), "outputs": len(outputs), "channels": len(self.numbers), "image": mask(image),
+            "level": mask([n for n in outputs if n in raw] + [n for n in inputs if n not in raw]), "raw": mask(raw), "unread": mask([]), "pull_up": mask(up),
+            "pull_down": mask([n for n in inputs if n not in up]), "switched": mask([self.pulled[0]] if self.pulled else []),
+        }, separators=(",", ":")) + "\r\n"
+
+    # the shell -------------------------------------------------------------------------------------
+    def answer(self, line):
+        self.commands.append(line)
+        words = line.split()
+        if words[:3] == ["zplc", "pin", "levels"]:
+            self.tick()
+            return self.levels()
+        if words[:3] == ["zplc", "pin", "pull"]:
+            self.tick()
+            if self.state != "running":
+                return "ERROR: no program is running, and only a scan reads an input\r\n"
+            self.pulled, self.pulled_at = None if words[4] == "profile" else (words[3], words[4]), self.now()
+            self.session, self.last_frame = True, self.now()
+            return f"OK: {words[3]} pull-{words[4]} for 5000 ms at most, or until a stop or the end of the session\r\n"
+        if words[:2] == ["zplc", "version"]:
+            return f"ZPLC Runtime v2.1.0\r\nImage:   HIL image\r\nUSB:     {self.usb}\r\n"
+        if words[:3] == ["zplc", "sys", "build"]:
+            return json.dumps(self.identity) + "\r\n"
+        if words[:3] == ["zplc", "sys", "io"]:
+            said = run_chain.board_io(self.board)
+            return json.dumps({"schema": 1, "board_id": self.board["board_id"], **{k: said[k] for k in ("hash", "channels", "input_bytes", "output_bytes")}}) + "\r\n"
+        if words[:3] == ["zplc", "sys", "info"]:
+            return json.dumps({"board": self.board["ide_id"], "board_profile": self.board["ide_id"], "zephyr_version": "4.5.1", "wifi_ip": "192.168.1.50"}) + "\r\n"
+        if words[:4] == ["zplc", "dbg", "force", "set"] and len(self.forces) >= 8 and int(words[4], 0) not in self.forces and "ninth-force-taken" not in self.defects:
+            return "ERROR: Force table full\r\n"
+        if words[:2] == ["zplc", "stop"]:
+            if "stop-is-deaf" in self.defects:
+                return "OK: Scheduler stopped\r\n"
+            if "stop-keeps-forces" not in self.defects:
+                self.forces.clear()
+            if "resistor-stays" not in self.defects:
+                self.pulled = None
+        if words[:4] == ["zplc", "dbg", "force", "clear_all"] and "force-stuck" in self.defects:
+            return "OK: Cleared all force entries\r\n"
+        said = super().answer(line)
+        if words[:2] == ["zplc", "stop"] and "force-stuck" in self.defects:
+            self.forces = {0x2100: b"\x01"}
+        return said
+
+
+class Owner:
+    """Somebody who may be at the board: does the pauses in `does` some seconds after they are announced."""
+
+    def __init__(self, clock, device, does=()):
+        self.clock, self.device, self.does, self.plan, self.said = clock, device, does, [], []
+        self.others: list = []
+
+    def say(self, text):
+        self.said.append(text)
+        now = self.clock.ms / 1000
+        if text.startswith("PAUSE power") and "power" in self.does:
+            self.plan = [(now + 4, "out"), (now + 9, "in")]
+        if text.startswith("PAUSE button") and "button" in self.does:
+            self.plan = [(now + 3, "press"), (now + 5, "let go")]
+
+    def act(self):
+        while self.plan and self.clock.ms / 1000 >= self.plan[0][0]:
+            what = self.plan.pop(0)[1]
+            if what == "out":
+                self.device.there = self.device.is_open = False
+            if what == "in":
+                self.device.there = True
+                self.device.power_cycle()
+            if what in ("press", "let go"):
+                self.device.pressed = what == "press"
+
+    def lister(self):
+        self.act()
+        return ([(self.device.port, *USB[self.device.board["ide_id"]], "")] if self.device.there else []) + self.others
+
+
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+OPTIONS = "HARDWARE_WATCHDOG=y,HARDWARE_WATCHDOG_TIMEOUT_MS=1000,HIL_IMAGE=y,HIL_PINS=y,RETAIN_PERSIST=y"
+USB = {"rpi_pico": (0x2E8A, 0x000A), "esp32s3_devkitc": (0x303A, 0x1001)}
+
+
+class MadeFolder(serial_bench.Folder):
+    """A folder as `pack` makes it, with the compiled programs of the fake board in place of real ones."""
+
+    def __init__(self, root, usb=("old device stack", "new device stack")):
+        (root / "images").mkdir(parents=True, exist_ok=True)
+        images = []
+        for ide_id, suffix in (("rpi_pico", "uf2"), ("esp32s3_devkitc", "bin")):
+            for stack in usb if ide_id == "rpi_pico" else ("no device stack in this image",):
+                name = ide_id + ("-usb-next" if stack.startswith("new") else "")
+                (root / f"images/{name}.{suffix}").write_bytes(name.encode())
+                images.append({"name": name, "board": ide_id, "file": f"images/{name}.{suffix}", "sha256": hashlib.sha256(name.encode()).hexdigest(), "commit": COMMIT,
+                               "dirty": False, "options_hash": "126d7c2b", "options": OPTIONS, "board_target": BOARDS[ide_id]["zephyr_board"], "usb": stack})
+        files = {f.relative_to(root).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in root.rglob("*") if f.is_file() and f.name != serial_bench.MANIFEST_NAME}
+        (root / serial_bench.MANIFEST_NAME).write_text(json.dumps({"schema": 1, "commit": COMMIT, "images": images, "files": files}))
+        super().__init__(root)
+
+    def use_programs(self):
+        return None
+
+
+class ShortChain(serial_bench.SerialChain):
+    """The whole run, but for the steps that need a compiler or the plant protocol: the native simulator runs those for real below."""
+
+    def fixture_step(self):
+        return "stand-in"
+
+    def plant_mode(self):
+        return "stand-in"
+
+    def store_times(self):
+        return "stand-in"
+
+
+class RunCase(Quiet):
+    """A run on a fake board, with a clock that only the waits move, and no terminal to ask."""
+
+    def setUp(self):
+        self.clock = Clock()
+        at = lambda: self.clock.ms / 1000  # noqa: E731
+
+        def sleep(seconds):
+            self.clock.ms += max(seconds, 0.001) * 1000
+            self.owner.act()
+            self.slept(self.clock.ms / 1000)
+
+        self.slept = lambda now: None
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root, self.records = Path(work.name) / "folder", Path(work.name) / "records"
+        no_prompt = mock.Mock(side_effect=AssertionError("the bench asked something"))
+        for patch in (
+            mock.patch("time.sleep", sleep), mock.patch("time.monotonic", at), mock.patch("time.time", at), mock.patch("builtins.input", no_prompt),
+            mock.patch.object(hil_steps, "compile_program", fake_compile), mock.patch.object(hil_steps, "compile_file", lambda *_: list(b"PROG:idle:{}")),
+            mock.patch.object(hil_devices, "SerialTransport", lambda port, *_: self.device.open(port)),
+            mock.patch.object(run_chain, "SerialTransport", lambda port, *_: self.device.open(port)),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def bench_run(self, *argv, board="rpi_pico", defects=(), does=(), device=None, folder=None, chain_class=ShortChain, say=None, exception=EXCEPTION, others=()):
+        self.device = device or PinBoard(self.clock, board, defects)
+        self.owner = Owner(self.clock, self.device, does)
+        self.owner.others = list(others)
+        args = serial_bench.parse(["run", board, *(f"--{key}={value}" for key, value in (exception or {}).items()), "--out", str(self.records), *argv])
+        made = benches.SerialBench
+
+        def bench(*given, **kw):  # the same bench, on the ports and the clock of the fake
+            return made(*given, **kw, lister=self.owner.lister, clock=time.monotonic, sleep=time.sleep)
+
+        bench.HANDS = made.HANDS
+        with mock.patch.object(benches, "SerialBench", bench):
+            code = serial_bench.run(args, say=say or self.owner.say, folder=folder or MadeFolder(self.root), chain_class=chain_class, check_serial=lambda *_: None)
+        written = [path for path in self.records.glob("*.json") if path.name.count(".") == 1] if self.records.is_dir() else []
+        self.record = json.loads(written[0].read_text()) if written else None
+        self.steps = {s["id"]: s for s in self.record["steps"]} if self.record else {}
+        return code
+
+    def result(self, step):
+        return self.steps[step]["result"], self.steps[step].get("detail", "")
+
+    def evidence(self):
+        found = list(self.records.glob("*.evidence.json"))
+        return json.loads(found[0].read_text()) if found else None
+
+    def assertLeftSafe(self):
+        self.assertNotEqual(self.device.state, "running")
+        self.assertEqual((self.device.forces, self.device.pulled), ({}, None))
+        self.assertTrue(any(line.startswith("The board is stopped, with no force left") for line in self.owner.said), self.owner.said[-6:])
+
+
+class WholeRunTests(RunCase):
+    def test_a_sound_pico_passes_and_its_record_is_serial_hil(self):
+        self.assertEqual(self.bench_run("--hands", "power", does=("power",)), 0, self.owner.said[-12:])
+        self.assertEqual(self.record["result"], "pass")
+        self.assertEqual((self.record["evidence"], self.record["evidence_level"], self.record["exception"]), ("serial-hil", "serial-hil", EXCEPTION))
+        self.assertEqual(hil_record.validate(self.record), [])
+        self.assertEqual(self.record["firmware"]["image_sha256"], hashlib.sha256(b"rpi_pico").hexdigest())
+        for step in ("output-pins", "input-pins", "internal-analogs", "ninth-force", "stop-with-much-output", "watchdog-reset-time", "power-cycle-retain", "scan-jitter-10min"):
+            self.assertEqual(self.steps[step]["result"], "pass", self.steps[step])
+        flat = self.evidence()
+        self.assertEqual((flat["evidence_level"], flat["result"], flat["zephyr_version"]), ("serial-hil", "pass", "4.5.1"))
+        level = zplc_boards.support_level_from_records("rpi-pico-rp2040", [("r.json", flat)])["level"]
+        self.assertEqual(level, "serial-hil")
+        self.assertLeftSafe()
+
+    def test_nothing_of_it_says_that_a_person_did_or_saw_anything(self):
+        self.bench_run()
+        for text in (json.dumps(self.record["steps"]), json.dumps(self.evidence())):
+            for word in ("human-hil", '"confirmed', '"person"', '"hardware"'):
+                self.assertNotIn(word, text)
+
+    def test_a_sound_esp32s3_passes_with_what_its_board_does_not_have_said_as_not_run(self):
+        device = PinBoard(self.clock, "esp32s3_devkitc", ("no-line-state",), usb="no device stack in this image")
+        self.assertEqual(self.bench_run(board="esp32s3_devkitc", device=device), 0, self.owner.said[-12:])
+        self.assertEqual(self.result("internal-analogs")[0], "skipped")
+        self.assertEqual(self.result("input-on-board")[0], "pass")
+        self.assertEqual(self.steps["stop-and-link-loss-safe"]["measurements"]["released_by"], "idle time")
+        self.assertEqual(self.steps["input-pins"]["measurements"]["resistor_ends"]["link_ended_by"], "time")
+        self.assertIsNotNone(self.evidence())
+        self.assertLeftSafe()
+
+    def test_no_name_no_address_and_no_folder_of_anybody_is_written(self):
+        with mock.patch.dict(os.environ, {"USER": "someoneelse"}):
+            self.device = PinBoard(self.clock)
+            self.device.identity["version"] = "2.1.0"
+            whole = self.device.answer
+            self.device.answer = lambda line: "[00:00:01.000,000] <inf> net: 192.168.1.50 for someoneelse in /home/someoneelse/x\r\n" + whole(line)
+            self.bench_run("--steps", "output-pins", device=self.device)
+        text = "".join(path.read_text() for path in self.records.iterdir())
+        for word in ("192.168.1.50", "someoneelse", "/home/"):
+            self.assertNotIn(word, text)
+
+
+class StartTests(RunCase):
+    """What stops a run before anything is opened: exit status 2, no record, and not one byte sent."""
+
+    def refused(self, words, *argv, **kw):
+        self.assertEqual(self.bench_run(*argv, **kw), 2)
+        self.assertIn(words, self.err.getvalue())
+        self.assertIn("Nothing was started", self.err.getvalue())
+        self.assertEqual((self.device.commands, self.device.is_open, self.record), ([], False, None))
+        self.err.seek(0)
+        self.err.truncate()
+
+    def test_without_the_text_of_the_exception(self):
+        self.refused("who runs it", exception=None)
+        self.refused("date", exception={**EXCEPTION, "date": "today"})
+
+    def test_with_no_port_or_with_two(self):
+        self.refused("more than one port", others=[("/dev/ttyACM1", *USB["rpi_pico"], "")])
+        device = PinBoard(self.clock)
+        device.there = False
+        self.refused("no port", device=device)
+
+    def test_with_a_folder_that_is_not_as_pack_made_it(self):
+        (self.root / "tools").mkdir(parents=True)
+        (self.root / "tools/a.py").write_text("1")
+        folder = MadeFolder(self.root)
+        (self.root / "tools/a.py").write_text("2")
+        self.refused("changed: tools/a.py", folder=folder)
+        (self.root / "tools/a.py").write_text("1")
+        (self.root / "extra.py").write_text("")
+        self.refused("extra.py", folder=folder)
+        (self.root / "extra.py").unlink()
+        (self.root / "images/rpi_pico.uf2").unlink()
+        self.refused("missing: images/rpi_pico.uf2", folder=folder)
+        self.refused("not a folder made by", folder=serial_bench.Folder(self.root / "images"))
+
+    def test_with_words_or_numbers_that_mean_nothing(self):
+        self.refused("no step is called", "--steps", "output-pins,everything")
+        self.refused("no pause is called", "--hands", "power,feet")
+        self.refused("has no image", "--image", "esp32s3_devkitc")
+        for option in ("--frames", "--deploys", "--jitter-s", "--pause-s"):
+            self.refused("at least 1", option, "0")
+        self.refused("--image", "--hands", "bootsel")
+
+    def test_a_board_that_does_not_run_an_image_of_the_folder_gets_nothing_that_changes_it(self):
+        for changes, words in (
+            ({"commit": "f" * 40}, "f" * 40), ({"dirty": True}, "with changes"), ({"options_hash": "00000000"}, "00000000"), ({"usb": "no device stack in this image"}, "no device stack"),
+            ({"board": "rp2040_zero/rp2040"}, "rp2040_zero"), ({"options": "RETAIN_PERSIST=y"}, "does not run the HIL image"),
+        ):
+            with self.subTest(changes=changes):
+                device = PinBoard(self.clock, usb=changes.pop("usb", "old device stack"))
+                device.identity.update(changes)
+                self.assertEqual(self.bench_run(device=device), 1)
+                self.assertIn(words, self.result("handshake")[1])
+                self.assertEqual([c for c in device.commands if re.match(r"zplc (start|stop|reset|load|data|pin pull|link|dbg force|config)", c)], [])
+                self.assertIn("nothing was sent that changes the board", self.owner.said[-3])
+                self.assertIsNone(self.evidence())
+                for path in self.records.iterdir():
+                    path.unlink()
+
+    def test_the_image_that_was_asked_for_is_the_one_that_must_run(self):
+        self.assertEqual(self.bench_run("--image", "rpi_pico-usb-next"), 1)
+        self.assertIn("USB: old device stack", self.result("handshake")[1])
+
+
+class StepsFindTheirFaultTests(RunCase):
+    """Each step on a board that has the fault it is there to find: it fails, says which, and the board is left stopped."""
+
+    def fails(self, step, defect, words, board="rpi_pico"):
+        self.assertEqual(self.bench_run("--steps", step, board=board, defects=(defect,)), 1)
+        result, detail = self.result(step)
+        self.assertEqual(result, "fail", detail)
+        self.assertRegex(detail, words)
+        self.assertIsNone(self.evidence())
+
+    def test_an_output_that_does_not_go_on(self):
+        self.fails("output-pins", "do1-dead", "DO1.*did not go on")
+
+    def test_an_output_that_moves_another(self):
+        self.fails("output-pins", "do2-moves-do3", "switching DO2 also moved DO3")
+
+    def test_an_input_that_does_not_follow_its_resistor(self):
+        self.fails("input-pins", "di2-dead", "DI2: its pin did not follow")
+
+    def test_an_input_that_the_program_does_not_see(self):
+        self.fails("input-pins", "input-image-frozen", r"DI0: %IX did not change")
+
+    def test_a_resistor_that_does_not_come_back(self):
+        self.fails("input-pins", "resistor-stays", "still switched after its time")
+
+    def test_a_chip_that_measures_nonsense(self):
+        self.fails("internal-analogs", "hot-chip", "AI4, the temperature of the chip")
+
+    def test_a_ninth_force_that_is_taken(self):
+        self.fails("ninth-force", "ninth-force-taken", "ninth force was not refused")
+
+    def test_forces_that_outlive_their_link(self):
+        self.fails("ninth-force", "link-loss-keeps-forces", "stayed when the link was lost")
+
+    def test_a_pin_that_stays_on_when_the_image_is_off(self):
+        """The image says off and the pin is on: this is what the bench exists to see."""
+        self.assertEqual(self.bench_run(defects=("pin-stays-on",)), 1)
+        self.assertRegex(self.result("stop")[1], "the image and the pin differ at DO0")
+        self.assertEqual(self.steps["output-pins"]["result"], "skipped", "the first failure ends the run")
+        self.assertRegex(self.owner.said[-3], "MAY BE RUNNING.*DO0: on at the pin")
+
+    def test_a_restart_that_was_not_a_power_cut(self):
+        self.assertEqual(self.bench_run("--steps", "power-cycle-retain", "--hands", "power", does=("power",), defects=("not-a-power-cut",)), 1)
+        self.assertIn("not a power cut", self.result("power-cycle-retain")[1])
+
+
+class PauseTests(RunCase):
+    def test_a_pause_that_nobody_was_asked_for_is_a_step_that_was_not_run(self):
+        self.assertEqual(self.bench_run("--steps", "power-cycle-retain,output-pins"), 0)
+        self.assertEqual(self.result("power-cycle-retain")[0], "skipped")
+        self.assertNotIn("PAUSE", " ".join(self.owner.said))
+
+    def test_a_pause_that_nobody_did_is_a_step_that_was_not_run(self):
+        self.assertEqual(self.bench_run("--steps", "power-cycle-retain", "--hands", "power", "--pause-s", "30"), 1, "nothing that was asked for ran")
+        self.assertEqual(self.result("power-cycle-retain")[0], "skipped")
+        self.assertIn("nobody did it", self.result("power-cycle-retain")[1])
+        self.assertNotIn("power-cycle-retain", self.record["coverage"]["done"])
+        self.assertLeftSafe()
+
+    def test_the_button_of_the_board_when_its_resistor_cannot_move_it(self):
+        kw = {"board": "esp32s3_devkitc", "device": None, "defects": ("di4-held",)}
+        for does, hands, expected in (((), (), "skipped"), (("button",), ("--hands", "button"), "pass"), ((), ("--hands", "button"), "skipped")):
+            with self.subTest(does=does, hands=hands):
+                kw["device"] = PinBoard(self.clock, "esp32s3_devkitc", ("di4-held",), usb="no device stack in this image")
+                self.bench_run("--steps", "input-on-board", *hands, does=does, **kw)
+                self.assertEqual(self.result("input-on-board")[0], expected, self.result("input-on-board")[1])
+                for path in self.records.iterdir():
+                    path.unlink()
+
+
+class NoEvidenceTests(RunCase):
+    def test_a_run_that_is_not_the_whole_bench_writes_no_evidence(self):
+        for argv in (("--steps", "output-pins"), ("--jitter-s", "60"), ("--frames", "500"), ("--deploys", "4")):
+            with self.subTest(argv=argv):
+                self.assertEqual(self.bench_run(*argv), 0, self.owner.said[-4:])
+                self.assertIsNone(self.evidence())
+                self.assertIn("no evidence record", self.owner.said[-1])
+                for path in self.records.iterdir():
+                    path.unlink()
+
+    def test_a_step_that_was_asked_for_and_did_not_run_is_never_a_pass(self):
+        class Without(ShortChain):
+            def atomic_write(self):
+                raise benches.Unsupported("the device does not carry the device link")
+
+        self.assertEqual(self.bench_run(chain_class=Without), 1)
+        self.assertEqual(self.record["result"], "incomplete")
+        self.assertIsNone(self.evidence())
+        self.assertIn("atomic-write", " ".join(self.owner.said[-2:]))
+
+
+    def test_a_record_that_does_not_fit_is_kept_and_is_evidence_of_nothing(self):
+        class Wrong(ShortChain):
+            def atomic_write(self):
+                self.measure(confirmed_by="person")
+
+        self.assertEqual(self.bench_run(chain_class=Wrong), 1)
+        self.assertEqual(len(list(self.records.glob("*.refused.json"))), 1)
+        self.assertEqual((self.record, self.evidence()), (None, None))
+
+
+class HoweverItEndsTests(RunCase):
+    """The board is left stopped, with no force and every resistor as its profile says, or the run says that it may not be."""
+
+    def interrupt_at(self, seconds):
+        start, armed = self.clock.ms / 1000, [True]
+
+        def slept(now):
+            if armed and now - start >= seconds:
+                armed.clear()
+                raise KeyboardInterrupt
+
+        self.slept = slept
+
+    def test_ctrl_c_in_the_middle_of_a_step(self):
+        self.interrupt_at(120)
+        self.assertEqual(self.bench_run("--steps", "scan-jitter-10min"), 1)
+        self.assertEqual(self.result("scan-jitter-10min")[0], "error")
+        self.assertLeftSafe()
+
+    def test_ctrl_c_with_a_force_and_a_resistor_on(self):
+        class Cut(ShortChain):
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                self.force(0x1000, 1)
+                self.pull("DI0", "down")
+                assert self.tester.ser.forces and self.tester.ser.pulled
+                raise KeyboardInterrupt
+
+        self.bench_run(chain_class=Cut)
+        self.assertEqual(self.steps["input-pins"]["result"], "skipped")
+        self.assertLeftSafe()
+
+    def test_ctrl_c_between_two_steps_still_writes_the_record(self):
+        class Cut(ShortChain):
+            def not_run(self, *args):
+                raise KeyboardInterrupt
+
+        self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Cut), 1)
+        self.assertEqual(self.record["result"], "fail")
+        self.assertLeftSafe()
+
+    def test_an_error_that_nobody_expected(self):
+        class Broken(ShortChain):
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                return {}["nothing"]
+
+        self.assertEqual(self.bench_run(chain_class=Broken), 1)
+        self.assertEqual(self.result("output-pins")[0], "error")
+        self.assertLeftSafe()
+
+    def test_a_terminal_that_goes_away(self):
+        """Over SSH the pipe of the output closes with the connection, and no signal comes: the next line that is printed fails."""
+        def say(text):
+            self.owner.said.append(text)
+            if "output-pins" in text:
+                raise BrokenPipeError
+
+        out, err = sys.stdout, sys.stderr
+        try:
+            self.assertEqual(self.bench_run(say=say), 1)
+        finally:
+            sys.stdout, sys.stderr = out, err
+        self.assertEqual(self.record["result"], "fail")
+        self.assertEqual((self.device.state, self.device.forces), ("idle", {}))
+
+    def test_a_port_that_goes_away_and_comes_back(self):
+        class Lost(ShortChain):
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                self.force(0x1000, 1)
+                self.tester.ser.is_open = False
+                self.tester.send("zplc status --json")
+
+        self.assertEqual(self.bench_run(chain_class=Lost), 1)
+        self.assertLeftSafe()
+
+    def test_a_port_that_never_comes_back_says_that_the_program_may_be_running(self):
+        class Lost(ShortChain):
+            def output_pins(self):
+                self.tester.ser.there = False
+                self.tester.send("zplc status --json")
+
+        self.assertEqual(self.bench_run(chain_class=Lost), 1)
+        self.assertEqual(self.result("release")[0], "fail")
+        self.assertIn("THE PROGRAM MAY BE RUNNING", self.result("release")[1])
+
+    def test_a_board_that_is_not_as_it_must_be_left_is_told(self):
+        for defect, words in (("force-stuck", "1 forces are left"), ("stop-is-deaf", "the board says that it is running")):
+            with self.subTest(defect=defect):
+                self.device = None
+                self.bench_run("--steps", "output-pins", "--keep-going", defects=(defect,))
+                self.assertEqual(self.record["result"], "fail")
+                self.assertEqual(self.result("release")[0], "fail")
+                self.assertIn(words, self.result("release")[1])
+                for path in self.records.iterdir():
+                    path.unlink()
+
+    def test_another_board_at_the_port_is_not_touched(self):
+        """The one that ran is gone, and another one with the same identifiers was connected: not one command that changes it."""
+        case = self
+
+        class Swapped(ShortChain):
+            def output_pins(self):
+                case.other = PinBoard(case.clock, commit="e" * 40)
+                case.device = case.owner.device = case.other
+                self.reconnect()
+
+        self.assertEqual(self.bench_run(chain_class=Swapped), 1)
+        self.assertIn("another board", self.result("output-pins")[1])
+        self.assertEqual([c for c in self.other.commands if re.match(r"zplc (start|stop|reset|load|data|pin pull|link|dbg force|config)", c)], [])
+        self.assertIn("MAY BE RUNNING", self.result("release")[1])
+
+
+class FlashTests(RunCase):
+    """The one command that writes an image: on the one board that matches, and it is no part of a run."""
+
+    def flash(self, board="esp32s3_devkitc", others=(), code=0, exception=EXCEPTION, esptool=object(), folder=None):
+        self.device = PinBoard(self.clock, board)
+        self.owner, self.launched = Owner(self.clock, self.device), []
+        self.owner.others = list(others)
+        made = benches.SerialBench
+        bench = lambda *given, **kw: made(*given, **kw, lister=self.owner.lister)  # noqa: E731
+        bench.HANDS = made.HANDS
+
+        def launch(command, **_):
+            self.launched.append(command)
+            return mock.Mock(returncode=code)
+
+        args = serial_bench.parse(["flash", board, *(f"--{key}={value}" for key, value in (exception or {}).items())])
+        with mock.patch.object(benches, "SerialBench", bench), mock.patch("importlib.util.find_spec", lambda name: esptool):
+            return serial_bench.flash(args, self.owner.say, folder or MadeFolder(self.root), launch=launch, check_serial=lambda *_: None)
+
+    def test_it_writes_the_image_of_the_folder_on_the_one_port(self):
+        self.assertEqual(self.flash(), 0)
+        (command,) = self.launched
+        self.assertEqual(command[1:-1], ["-m", "esptool", "--chip", "esp32s3", "--port", "/dev/ttyACM0", "write-flash", "0x0"])
+        self.assertEqual(Path(command[-1]).name, "esp32s3_devkitc.bin")
+
+    def test_with_two_ports_or_none_it_writes_nothing(self):
+        for others, words in (([("/dev/ttyACM1", *USB["esp32s3_devkitc"], "")], "more than one port"), (None, "no port")):
+            with self.subTest(words=words):
+                if others is None:
+                    with mock.patch.object(Owner, "lister", lambda _: []):
+                        self.assertEqual(self.flash(), 2)
+                else:
+                    self.assertEqual(self.flash(others=others), 2)
+                self.assertEqual(self.launched, [])
+                self.assertIn(words, self.err.getvalue())
+
+    def test_what_else_it_refuses(self):
+        self.assertEqual(self.flash(exception=None), 2)
+        self.assertEqual(self.launched, [])
+        self.assertEqual(self.flash(esptool=None), 2)
+        self.assertIn("esptool", self.err.getvalue())
+        self.assertEqual(self.flash(board="rpi_pico"), 2)
+        self.assertIn("BOOTSEL", self.err.getvalue())
+        folder = MadeFolder(self.root)
+        (self.root / "images/esp32s3_devkitc.bin").write_bytes(b"another image")
+        self.assertEqual(self.flash(folder=folder), 2)
+        self.assertEqual(self.launched, [])
+
+    def test_a_write_that_failed_is_not_a_board_that_was_written(self):
+        self.assertEqual(self.flash(code=2), 1)
+        self.assertIn("NOT WRITTEN", self.owner.said[-1])
 
 
 if __name__ == "__main__":
