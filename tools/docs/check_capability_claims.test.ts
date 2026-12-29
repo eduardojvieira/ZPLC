@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -187,7 +187,8 @@ describe('capability claims: what the public text says ZPLC can do is backed by 
       place('records/s.json', JSON.stringify({ ...record('serial-hil'), board_id: 'serial' }));
       place('records/p.json', JSON.stringify({ ...record('hardware'), board_id: 'person' }));
       const library = 'firmware/zephyr/scripts/zplc_boards.py';
-      place(library, readFileSync(new URL(`../../${library}`, import.meta.url), 'utf8'));
+      place(library, '');
+      cpSync(new URL(`../../${library}`, import.meta.url), join(root, library)); // the check runs it
       expect(boardEvidence(root)).toEqual({ hilBoards: ['person'], recordRefs: ['records/p.json'], serialRefs: ['records/s.json'] });
     } finally {
       rmSync(root, { recursive: true, force: true });

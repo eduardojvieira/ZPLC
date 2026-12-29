@@ -125,7 +125,8 @@ export function sentencesOf(text: string): Array<{ line: number; sentence: strin
     // the targets of the links of the block: what a sentence cites, which the words of a link do not say
     const cites = [...raw.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!);
     const prose = raw
-      .replace(/`[^`]*`/g, (code) => (code === '`serial-hil`' ? ' serial-hil ' : ' ')) // code is a name; this one is a level, and it is kept
+      // code is a name, and it goes; this one is a level, and it is kept
+      .replace(/`[^`]*`/g, (code) => (code === '`serial-hil`' ? ' serial-hil ' : ' '))
       .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // a link keeps its words
       .replace(/https?:\/\/\S+/g, ' ')
       .replace(/[*_>#]+/g, ' ');
