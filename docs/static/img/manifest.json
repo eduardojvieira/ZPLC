@@ -317,20 +317,20 @@
     {
       "file": "whats-new/plant-colour-separation-en.png",
       "step": "The labelled machine image of the colour separation scene (en)",
-      "sha256": "7377a20c8ce47c632d38734db8eb605bfb1ad4d959e69a491e42e398bd89d4fe",
-      "bytes": 165837,
+      "sha256": "928abbf44d0e5932216b294c8bc6ef39951965d2ff58de810be1121c656367c4",
+      "bytes": 128910,
       "width": 988,
-      "height": 1246,
-      "commit": "4eb891e07eb7250c1e5731a0727594a4cba71f39"
+      "height": 1274,
+      "commit": "c45b470e89212b9d8677e454f43c83387ce2a8b9"
     },
     {
       "file": "whats-new/plant-colour-separation-es.png",
       "step": "The labelled machine image of the colour separation scene (es)",
-      "sha256": "e55691b556f3cd660a2a2689980e874df4c6657ef74bcac5e542b2be11674ef5",
-      "bytes": 166284,
+      "sha256": "994cb14bd19d4b27f124de8e71083d6967285330405db769e44d00577f8451e5",
+      "bytes": 132204,
       "width": 988,
-      "height": 1246,
-      "commit": "4eb891e07eb7250c1e5731a0727594a4cba71f39"
+      "height": 1274,
+      "commit": "c45b470e89212b9d8677e454f43c83387ce2a8b9"
     },
     {
       "file": "editors/st-en.png",
