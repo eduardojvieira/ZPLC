@@ -36,6 +36,8 @@ type Place = Omit<NameFit, 'scale'>;
 const STILL: Place = { along: 0, up: 0, stem: 0 };
 
 const HOLDER = /^tag-(stay|stem|arm|drop|body)/;
+/** Where a tank empties: the water that falls there says that it does, and a sign leaves it seen as it leaves another name. */
+const EMPTIES = /^(drain-well|outlet-drop)$/;
 /** The way a plate runs in the world: along x (0) or along z (2). */
 const across = ({ min, max }: Solid): 0 | 2 => (max[0] - min[0] >= max[2] - min[2] ? 0 : 2);
 /** Where a plate is looked at, to tell how much of it is seen: from one end to the other, high and low. */
@@ -209,7 +211,7 @@ export function fitNames(
       };
       // One that is before another name must hide no more of it when it grows or goes elsewhere; from higher up, a twentieth of it at the
       // most.
-      const names = others.filter(({ slot }) => PLATE.test(slot) && !HOLDER.test(slot)).map(pointsOf);
+      const names = others.filter(({ slot }) => (PLATE.test(slot) && !HOLDER.test(slot)) || EMPTIES.test(slot)).map(pointsOf);
       const behind = eyes.map((eye) => names.filter((points) => blocks(points[points.length >> 1]!, eye, grown(region, NEAR))));
       const leaves = (at: Solid, before: Solid): boolean =>
         eyes.every((eye, i) =>

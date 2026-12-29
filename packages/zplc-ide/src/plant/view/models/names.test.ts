@@ -118,6 +118,36 @@ describe('PL-20 the names are read from where a scene opens', () => {
     expect(cut).toEqual([]);
   }, 240_000);
 
+  // In the view of a lesson the sign of StackLight1 grew over the outlet of the tank and the water that falls into its drain.
+  it('PL-23 no sign that grows hides where a tank empties', () => {
+    const hidden: string[] = [];
+    let looked = 0;
+    for (const id of ['timed-tank', 'tank-level-control'])
+      for (const [width, height] of [
+        [1280, 720],
+        [507, 256],
+      ] as const) {
+        const { made, now, at } = open(id, width, height);
+        for (const [part, solids] of now)
+          for (const solid of solids.filter(({ slot }) => /^(drain-well|outlet-drop)$/.test(slot))) {
+            looked += 1;
+            const points = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((u) =>
+              [0.1, 0.5, 0.9].map((v) => solid.min.map((from, i) => from + (i === 1 ? v : u) * (solid.max[i]! - from)) as unknown as Vec3),
+            );
+            const lost = (all: ReadonlyMap<string, readonly Solid[]>) => {
+              const signs = [...all].flatMap(([other, those]) =>
+                other === part ? [] : those.filter(({ slot }) => slot.startsWith('tag')),
+              );
+              return points.filter((point) => signs.some((sign) => blocks(point, at, sign))).length;
+            };
+            const more = lost(now) - lost(made);
+            if (more > 0) hidden.push(`${id} ${width}: ${more} of ${points.length} points of ${solid.slot}`);
+          }
+      }
+    expect(hidden).toEqual([]);
+    expect(looked).toBeGreaterThan(3);
+  }, 60_000);
+
   it('a stop, a sensor and a pusher whose place something hides have their name where it is read', () => {
     const lost: string[] = [];
     for (const [id, name] of [
