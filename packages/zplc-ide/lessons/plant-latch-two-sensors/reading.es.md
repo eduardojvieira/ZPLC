@@ -2,7 +2,7 @@
 
 Esta estación lleva una caja desde el comienzo de una cinta hasta su extremo usando solo dos sensores ópticos. A diferencia de la primera estación, no hay pulsador ni emisor: la caja ya está sobre la cinta delante de `EyeA`, y la cinta debe llevarla a través del tramo vacío hasta que `EyeB` la vea y la detenga.
 
-![La escena de retención entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. Una caja de cartón está en el extremo izquierdo de la cinta delante de un sensor óptico difuso llamado EyeA sobre un poste detrás de la cinta. Más a la derecha, un segundo sensor óptico difuso llamado EyeB está detrás de la cinta mirando a través de ella. Cada componente cableado tiene una etiqueta con su nombre, su tipo y su señal; la caja no tiene señal.](images/machine.es.png)
+![La escena del biestable entre dos sensores como la abre la vista 3D. La cinta transportadora Belt1 está sobre patas y cruza la imagen en ángulo. En su principio, a la derecha y más lejos, hay una caja de cartón sobre la cinta, delante del sensor óptico difuso EyeA. Cerca del otro extremo, a la izquierda y a menor distancia, un segundo sensor óptico difuso, EyeB, envía una línea roja fina de puntos a través de la cinta. Los dos sensores están en el riel cercano. Cuatro etiquetas dan a cada componente su nombre y su tipo, y a la cinta y a los sensores también su variable y su señal.](images/machine.es.png)
 
 La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 

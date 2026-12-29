@@ -108,6 +108,24 @@ describe('PL-05 the opening view', () => {
     expect(lost).toEqual([]);
   }, 120_000);
 
+  // A column of the gantry stood before Belt1, and the head of the start button before Infeed: the view stays, the name moves.
+  it('PL-20 the name of a belt goes out from behind what hides it from the place where the scene is looked at', () => {
+    const lost: string[] = [];
+    for (const [id, name] of [
+      ['three-axis-palletizing', 'Belt1'],
+      ['layer-palletizer', 'Infeed'],
+    ] as const) {
+      const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const rest = rehearse(scene)!;
+      const plan = planScene(rest.parts, rest.strokes);
+      const opened = openingView(rest, snapshotBounds(rest)!, ASPECT, scene.cameras[0]);
+      const at = cameraPosition(opened);
+      plan.turnTo([at[0] - opened.target[0], at[1] - opened.target[1], at[2] - opened.target[2]], at);
+      if (!platesRead(opened, rest).includes(name)) lost.push(`${id}: ${name}`);
+    }
+    expect(lost).toEqual([]);
+  }, 60_000);
+
   it('PL-20 a plate is read when it is turned to the camera, near enough and with nothing in front', async () => {
     const { snapshot } = await load('belt-to-sensor');
     const fit = (azimuthDeg: number, distance = 4) => ({

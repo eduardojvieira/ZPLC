@@ -247,6 +247,61 @@ describe('PL-07 what is merged and what is not looked at again draws as if every
     expect(told).toBeGreaterThan(0); // there are scenes where the strokes decide
   }, 180_000);
 
+  it('PL-11 a machine drawn as several parts keeps them together as it moves: the scene at rest is only its layout', async () => {
+    const run = async (id: string, check: (core: Awaited<ReturnType<typeof createPlantCore>>, box: Box) => void) => {
+      const scene = sceneOf(id);
+      const core = await createPlantCore(scene);
+      const view = open(scene, false);
+      try {
+        check(core, (snapshot, part, slot) => {
+          view.renderer.setSnapshot(snapshot);
+          drawFrame();
+          const found: THREE.Object3D[] = [];
+          view.world().traverseVisible((o) => {
+            if ((o.userData as { slot?: string }).slot === slot && (o.parent?.userData as { id?: string } | undefined)?.id === part)
+              found.push(o);
+          });
+          expect([part, slot, found.length]).toEqual([part, slot, 1]);
+          return new THREE.Box3().setFromObject(found[0]!);
+        });
+      } finally {
+        core.dispose();
+        view.renderer.dispose();
+      }
+    };
+    type Box = (snapshot: PlantSnapshot, part: string, slot: string) => THREE.Box3;
+
+    await run('layer-palletizer', (core, box) => {
+      const head = core.snapshot().parts.find((p) => p.part === 'layer-palletizer')!;
+      const chain = () => box(core.snapshot(), head.id, 'chain-x-bend').min.x;
+      const [name, bendAtRest] = [head.name, chain()];
+      for (const command of [{}, { yPlus: true }, { yPlus: false, xPlus: true }, { xPlus: false, yMinus: true }]) {
+        core.apply(Object.fromEntries(Object.entries(command).map(([key, on]) => [`${name}.${key}`, on])));
+        core.advance(600);
+        const now = core.snapshot();
+        const [mast, foot] = [box(now, `${head.id}-beam`, 'column'), box(now, head.id, 'mast-foot')];
+        const apart = [(mast.min.x + mast.max.x - foot.min.x - foot.max.x) / 2, mast.min.y - foot.max.y];
+        expect(apart.map((v) => Math.round(v * 1000) + 0)).toEqual([0, 0]);
+      }
+      expect(Number(core.snapshot().parts.find((p) => p.id === head.id)!.state.x)).toBeGreaterThan(0.2);
+      expect(chain() - bendAtRest).toBeGreaterThan(0.1); // the chain of the X axis is pulled along, half as far as the head
+    });
+
+    await run('balanced-production-line', (core, box) => {
+      const rest = core.snapshot();
+      const machine = rest.parts.find((p) => p.part === 'machining-centre')!;
+      const working = (fraction: number): PlantSnapshot => ({
+        ...rest,
+        parts: rest.parts.map((view) => {
+          if (view.id === machine.id) return { ...view, state: { ...view.state, busy: true, fraction: fraction / 10 } };
+          return view.part === 'machining-door' ? { ...view, state: { ...view.state, fraction } } : view;
+        }),
+      });
+      const tool = (fraction: number) => box(working(fraction), machine.id, 'tool').min.y;
+      expect(tool(0) - tool(1)).toBeGreaterThan(0.03); // the head comes down on the workpiece as the doors close
+    });
+  }, 60_000);
+
   it('a look that changes while the plant is paused shows at once: the still arrows of high contrast and of reduced motion', async () => {
     const scene = sceneOf('merge-lines'); // several belts: their arrows are merged, and leave the merged mesh again
     const core = await createPlantCore(scene);

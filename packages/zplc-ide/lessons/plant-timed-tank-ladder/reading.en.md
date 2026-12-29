@@ -2,7 +2,7 @@
 
 This station is a batch process tank: liquid enters through a top inlet valve, waits in the tank, and leaves through a bottom outlet valve. Real plants use timed batch tanks for rinsing, dosing and soaking, where a timer either sets how long a valve stays open or limits how long the program waits for a level switch.
 
-![The timed-tank scene seen from the front. A tall clear tank on four feet stands in the centre, with an inlet valve on the upper left pipe and a drain valve on the lower right pipe. On the left, a control pedestal holds a green start button in front and a red mushroom emergency stop on a yellow base behind it. On the right stands a three-lamp stack light on a post. Callout boxes show each part's name, kind and wired signals.](images/machine.en.png)
+![The timed-tank scene as the 3D view opens it. A tall clear tank stands on short feet in the centre, with a level scale from 0 to 1 up its front. An inlet valve is on the pipe at its top, and a drain valve on the pipe at its foot, which ends over a grating in the floor. On the left, one long panel carries a green push button at its near end and, at its far end, a red mushroom emergency stop on a yellow base. On the right, closer, stands a stack light with three lamps on a post. Four labels give each part its name, its kind and its variables and signals.](images/machine.en.png)
 
 The station has four parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 

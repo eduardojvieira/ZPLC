@@ -64,10 +64,18 @@ export interface ModelContext {
    * strokes of what moves, in `layout.ts`, and comes in `layout` and `gate`.
    */
   parts?: readonly PartView[];
+  /** The part views of this moment, for a machine that publishes several and has to draw one where another is; else they are `parts`. */
+  now?: readonly PartView[];
   /** What a belt has because of what stands round it (`layout.ts`); without it a belt shows no motor. */
   layout?: BeltLayout;
   /** Where an emitter has the rails of its belt, when a gate has room over them (`layout.ts`). */
   gate?: Gate;
+  /** How its name plates are shown to who opens the scene, by the plate (`names.ts`). */
+  names?: ReadonlyMap<string, NameFit>;
+  /** What an emitter has of the belt under it (`layout.ts`). */
+  zone?: Zone;
+  /** Where a bin stands for the conveyor that feeds it (`layout.ts`); without it, it is a closed box of its declared size. */
+  bin?: BinPlace;
   /** Which of its ways a stop or a pusher stands, or a sensor lays its cable, for what is round it (`layout.ts`). */
   way?: number;
   /** Where along a conveyor, from its middle, a stop has its cylinder between the legs: no brace of theirs goes there (`layout.ts`). */
@@ -82,6 +90,8 @@ export interface ModelContext {
   spotColour?: 'red' | 'blue';
   /** The way from the scene to who looks at it when it opens: what is there to be read is on that side. */
   eye?: Vec3;
+  /** The place where they stand, once the opening view is known: a sign at the edge of the picture is seen from another side. */
+  from?: Vec3;
 }
 
 /** Where a belt is driven from: which end (0: from its middle), which side the gearbox is on, and the way of its cable. */
@@ -106,6 +116,39 @@ export interface BeltLayout {
 export interface Gate {
   width: number;
   rail: number;
+}
+
+/**
+ * A name plate beside the one that is made: how many times as large (0: it is not drawn), how far it is moved, the stem it then stands on
+ * (0: none), and whether an arm holds it out from its post.
+ */
+export interface NameFit {
+  scale: number;
+  along: number;
+  up: number;
+  stem: number;
+  arm?: boolean;
+}
+
+/**
+ * The belt under an emitter, in the emitter's frame: how far the flat of its band goes, how far down it is, and, where no gate has room,
+ * the name of the emitter on the rails of that belt.
+ */
+export interface Zone {
+  min: readonly [x: number, z: number];
+  max: readonly [x: number, z: number];
+  down: number;
+  plates: readonly Piece[];
+}
+
+/**
+ * Where a bin stands, in its frame, and the side its goods come in by, off a conveyor with its `top` and the foot of its frame there.
+ * `over`: it stands round the end of the conveyor, whose legs are where its floor would be; `perched`: on the rails of that end, narrower.
+ */
+export interface BinPlace {
+  min: readonly [x: number, z: number];
+  max: readonly [x: number, z: number];
+  mouth: { side: 'n' | 's' | 'w' | 'e'; top: number; under: number; over: boolean; perched: boolean };
 }
 
 export type ModelBuilder = (view: PartView, context: ModelContext) => Piece[];
@@ -569,5 +612,44 @@ export function pluggedCable(id: string, at: Vec3, aim: Aim, path: readonly Vec3
       q,
     ),
     cable(id, [placedPoint([0, 0, nut + plug - radius], at, q), placedPoint([0, 0, nut + plug + 4 * radius], at, q), ...path], radius),
+  ];
+}
+
+/** A size without the noise of the sums it comes from: a shape that differs in the last digit would be made again at every step. */
+export const tidy = (v: number): number => Math.round(v * 1e6) / 1e6;
+
+/**
+ * The telescope of a vertical axis: a housing on the carriage, its bottom `clear` above the bottom of the head at the top of the stroke,
+ * and as many stages as keep the travel of each within `stage`. A stage stays `hold` inside the one before; `lip` staggers their ends.
+ */
+export const TELESCOPE = { size: 0.104, clear: 0.14, stage: 0.3, hold: 0.06, lip: 0.006, slide: 0.044, step: 0.014, cover: 0.03 } as const;
+
+/** The housing of a telescope: how high its two ends are, how many stages come out of it, and how far each goes. */
+export interface Telescope {
+  bottom: number;
+  top: number;
+  count: number;
+  reach: number;
+}
+export function mastOf({ base, strokeY }: { base: number; strokeY: number }): Telescope {
+  const mast = TELESCOPE;
+  const count = Math.max(1, Math.ceil(strokeY / mast.stage - 1e-9));
+  const reach = tidy(strokeY / count);
+  const bottom = base + strokeY + mast.clear;
+  return { bottom, top: bottom + tidy(reach + mast.hold + 0.01), count, reach };
+}
+
+/** What comes out of that housing, `out` metres of the stroke now: its stages, and the last one, `last` long, that stands at `foot`. */
+export function telescopeStages({ bottom, count, reach }: Telescope, out: number, foot: number, last: number): Piece[] {
+  const mast = TELESCOPE;
+  const tall = tidy(reach + mast.hold);
+  return [
+    ...Array.from({ length: count - 1 }, (_, i) => {
+      const k = i + 1;
+      const wide = tidy(mast.slide + mast.step * (count - k));
+      const end = bottom - mast.lip * k - (out * k) / count;
+      return piece(`stage-${k}`, box([wide, tall, wide], 0.003), [0, end + tall / 2, 0], 'steel');
+    }),
+    piece('slide', slotted(mast.slide, mast.slide, last, 'y'), [0, foot + last / 2, 0], 'frame'),
   ];
 }

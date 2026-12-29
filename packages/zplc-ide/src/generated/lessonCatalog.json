@@ -8155,7 +8155,7 @@
     },
     {
       "id": "plant-latch-two-sensors",
-      "version": 10,
+      "version": 11,
       "order": 122,
       "module": 12,
       "level": "advanced",
@@ -8255,7 +8255,7 @@
     },
     {
       "id": "plant-counted-queue",
-      "version": 12,
+      "version": 13,
       "order": 123,
       "module": 12,
       "level": "advanced",
@@ -8371,7 +8371,7 @@
     },
     {
       "id": "plant-timed-tank",
-      "version": 15,
+      "version": 16,
       "order": 131,
       "module": 13,
       "level": "advanced",
@@ -8501,7 +8501,7 @@
     },
     {
       "id": "plant-tank-level-scaling",
-      "version": 11,
+      "version": 12,
       "order": 132,
       "module": 13,
       "level": "advanced",
@@ -8664,7 +8664,7 @@
     },
     {
       "id": "plant-tank-pid",
-      "version": 14,
+      "version": 15,
       "order": 133,
       "module": 13,
       "level": "advanced",
@@ -8826,7 +8826,7 @@
     },
     {
       "id": "plant-tank-pid-fbd",
-      "version": 11,
+      "version": 12,
       "order": 134,
       "module": 13,
       "level": "advanced",
@@ -8988,7 +8988,7 @@
     },
     {
       "id": "plant-buffer-release",
-      "version": 13,
+      "version": 14,
       "order": 141,
       "module": 14,
       "level": "advanced",
@@ -9129,7 +9129,7 @@
     },
     {
       "id": "plant-merge-lines",
-      "version": 14,
+      "version": 15,
       "order": 142,
       "module": 14,
       "level": "advanced",
@@ -9275,7 +9275,7 @@
     },
     {
       "id": "plant-belt-transfer",
-      "version": 11,
+      "version": 12,
       "order": 151,
       "module": 15,
       "level": "advanced",
@@ -9455,7 +9455,7 @@
     },
     {
       "id": "plant-assembler",
-      "version": 16,
+      "version": 17,
       "order": 152,
       "module": 15,
       "level": "advanced",
@@ -9651,7 +9651,7 @@
     },
     {
       "id": "plant-assembler-numeric",
-      "version": 14,
+      "version": 15,
       "order": 153,
       "module": 15,
       "level": "advanced",
@@ -9854,7 +9854,7 @@
     },
     {
       "id": "plant-layer-palletizer",
-      "version": 14,
+      "version": 15,
       "order": 154,
       "module": 15,
       "level": "advanced",
@@ -10040,7 +10040,7 @@
     },
     {
       "id": "plant-xyz-palletizing",
-      "version": 17,
+      "version": 18,
       "order": 155,
       "module": 15,
       "level": "advanced",
@@ -10533,7 +10533,7 @@
     },
     {
       "id": "plant-weight-sorting",
-      "version": 12,
+      "version": 14,
       "order": 163,
       "module": 16,
       "level": "advanced",
@@ -10681,7 +10681,7 @@
     },
     {
       "id": "plant-height-chain",
-      "version": 12,
+      "version": 13,
       "order": 164,
       "module": 16,
       "level": "advanced",
@@ -10851,7 +10851,7 @@
     },
     {
       "id": "plant-height-turntable",
-      "version": 13,
+      "version": 14,
       "order": 165,
       "module": 16,
       "level": "advanced",
@@ -11033,7 +11033,7 @@
     },
     {
       "id": "plant-vision-sorting",
-      "version": 10,
+      "version": 11,
       "order": 166,
       "module": 16,
       "level": "advanced",
@@ -11165,7 +11165,7 @@
     },
     {
       "id": "plant-three-level-lifts",
-      "version": 11,
+      "version": 12,
       "order": 171,
       "module": 17,
       "level": "advanced",
@@ -11350,7 +11350,7 @@
     },
     {
       "id": "plant-lift-stacking",
-      "version": 9,
+      "version": 10,
       "order": 172,
       "module": 17,
       "level": "advanced",
@@ -11510,7 +11510,7 @@
     },
     {
       "id": "plant-warehouse",
-      "version": 14,
+      "version": 15,
       "order": 173,
       "module": 17,
       "level": "advanced",
@@ -11709,7 +11709,7 @@
     },
     {
       "id": "plant-production-line",
-      "version": 12,
+      "version": 13,
       "order": 174,
       "module": 17,
       "level": "advanced",
@@ -11885,7 +11885,7 @@
     },
     {
       "id": "plant-estop-interlocks",
-      "version": 14,
+      "version": 15,
       "order": 181,
       "module": 18,
       "level": "advanced",
@@ -12071,7 +12071,7 @@
     },
     {
       "id": "plant-manual-auto",
-      "version": 14,
+      "version": 15,
       "order": 182,
       "module": 18,
       "level": "advanced",
@@ -12292,7 +12292,7 @@
     },
     {
       "id": "plant-fault-actions",
-      "version": 15,
+      "version": 16,
       "order": 183,
       "module": 18,
       "level": "advanced",
@@ -12568,7 +12568,7 @@
     },
     {
       "id": "plant-change-scene",
-      "version": 9,
+      "version": 10,
       "order": 192,
       "module": 19,
       "level": "advanced",
@@ -12819,7 +12819,7 @@
     },
     {
       "id": "plant-latch-two-sensors-ladder",
-      "version": 10,
+      "version": 11,
       "order": 1122,
       "module": 12,
       "level": "advanced",
@@ -12919,7 +12919,7 @@
     },
     {
       "id": "plant-counted-queue-ladder",
-      "version": 12,
+      "version": 13,
       "order": 1123,
       "module": 12,
       "level": "advanced",
@@ -13035,7 +13035,7 @@
     },
     {
       "id": "plant-timed-tank-ladder",
-      "version": 13,
+      "version": 14,
       "order": 1131,
       "module": 13,
       "level": "advanced",
@@ -13165,7 +13165,7 @@
     },
     {
       "id": "plant-tank-level-scaling-ladder",
-      "version": 11,
+      "version": 12,
       "order": 1132,
       "module": 13,
       "level": "advanced",
@@ -13328,7 +13328,7 @@
     },
     {
       "id": "plant-merge-lines-ladder",
-      "version": 12,
+      "version": 13,
       "order": 1142,
       "module": 14,
       "level": "advanced",
@@ -13474,7 +13474,7 @@
     },
     {
       "id": "plant-belt-transfer-ladder",
-      "version": 13,
+      "version": 14,
       "order": 1151,
       "module": 15,
       "level": "advanced",
@@ -13799,7 +13799,7 @@
     },
     {
       "id": "plant-weight-sorting-ladder",
-      "version": 13,
+      "version": 15,
       "order": 1163,
       "module": 16,
       "level": "advanced",
@@ -13947,7 +13947,7 @@
     },
     {
       "id": "plant-height-chain-ladder",
-      "version": 13,
+      "version": 14,
       "order": 1164,
       "module": 16,
       "level": "advanced",
@@ -14117,7 +14117,7 @@
     },
     {
       "id": "plant-estop-interlocks-ladder",
-      "version": 14,
+      "version": 15,
       "order": 1181,
       "module": 18,
       "level": "advanced",
@@ -14303,7 +14303,7 @@
     },
     {
       "id": "plant-manual-auto-ladder",
-      "version": 15,
+      "version": 16,
       "order": 1182,
       "module": 18,
       "level": "advanced",
@@ -14630,7 +14630,7 @@
     },
     {
       "id": "plant-change-scene-ladder",
-      "version": 9,
+      "version": 10,
       "order": 1192,
       "module": 19,
       "level": "advanced",

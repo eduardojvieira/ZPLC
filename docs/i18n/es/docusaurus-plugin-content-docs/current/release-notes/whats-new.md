@@ -12,6 +12,32 @@ Esta página describe ZPLC 2.1. Dice qué agrega 2.1 a 2.0, los pasos para pasar
 registro completo de cada cambio está en `CHANGELOG.md` en el repositorio, y las [notas de versión](./index.md) recogen
 las notas de cada versión.
 
+## Seguridad con la placa
+
+Estas son las razones para grabar el firmware 2.1.0 en una placa que usted usa:
+
+- **Un forzado que podía quedarse puesto.** El firmware de 2.0.0 y 2.0.1 podía dejar encendida una salida forzada
+  después de liberarla, cuando el programa escribía otro bit del mismo byte, y guardaba el valor forzado de una variable retenida.
+  En 2.1 una liberación que encuentra un ciclo ocupado se reintenta y cuenta solo cuando se completó, un forzado tras ocho
+  anteriores y un Detener conserva su dueño, los bits que comparten un byte se fuerzan y se liberan juntos, se avisa una
+  liberación que hace la placa y un forzado no puede caer en otro programa. Un cable no libera un forzado: la placa suelta
+  los forzados de una sesión tras 30 s sin actividad, y ZPLC mantiene viva la sesión mientras está conectado.
+- **Un Detener que se podía perder.** En el enlace serie, Detener sale de inmediato, no espera detrás de otro comando y se
+  vuelve a enviar hasta que la placa lo confirma, por hasta 30 s; después de 2 s sin confirmación ZPLC dice que el programa
+  puede seguir en ejecución. Detener interrumpe una carga y dice si la placa conservó su programa o que no se sabe.
+  Mientras Detener no termina, Ejecutar, un forzado y una escritura se rechazan y no se ejecutan después. Con el enlace con
+  tramas, Detener también detiene la placa mientras otra computadora la tiene abierta. Un Detener reemplazado por otro ya
+  no muestra un error, y una consola cuya salida no se lee ya no retiene el ciclo ni la liberación de forzados de la placa.
+- **Un programa que corría tras una carga fallida.** Una carga cuenta como buena solo cuando la placa dice que tiene todos
+  los bytes; en 2.0.1 una carga que perdía bytes podía terminar como hecha. En una placa cuyo firmware lo informa, el
+  diálogo de carga muestra el tamaño y el CRC-32 del programa que la placa tiene. **Salida** conserva el
+  motivo de una carga fallida. Después de una conexión nueva, **Ejecutar** inicia el programa que la placa ya tiene cuando
+  es la compilación actual, sin una carga nueva; con firmware anterior a 2.1.0, cargue una vez después de cada conexión.
+- **Una línea que llega completa.** En el shell de texto, un forzado, una liberación, una escritura, un punto de
+  interrupción o una dirección Modbus llegan a la placa solo después de que la placa muestra la línea completa tal como se
+  escribió; una línea dañada se vuelve a escribir. Cuando ZPLC se conecta o empieza una carga, primero limpia una línea
+  que otro programa dejó escrita en el shell.
+
 ## La planta
 
 Una planta es un modelo de una máquina pequeña contra el que se ejecuta su programa: cintas, piezas, sensores, pulsadores,
@@ -50,8 +76,10 @@ estructurado o escalera), y cuatro rutas:
 
 Una lección con planta tiene una página de la máquina: una imagen de su escena con cada componente nombrado y cada señal
 conectada, como la de arriba. **Comprobar** ejecuta su programa guardado contra el escenario de la lección y publica la
-ejecución en la pestaña **Resultados de las pruebas** sin salir de la lección. El [esquema del curso](../learn/course-outline.md)
-lista todas las lecciones.
+ejecución en la pestaña **Resultados de las pruebas** sin salir de la lección. Rechaza más programas equivocados, y dice
+el número que vio cuando uno está mal; algunas comprobaciones son más estrictas, así que un programa anterior que pasaba
+puede fallar si vuelve a pulsar **Comprobar**, mientras que una lección que usted aprobó sigue aprobada. El
+[esquema del curso](../learn/course-outline.md) lista todas las lecciones.
 
 ## El entorno de trabajo
 
@@ -64,9 +92,9 @@ lista todas las lecciones.
 - **El marco de lectura.** Una lección con página de lectura la abre primero, sobre el banco de trabajo. **Practicar**
   cierra la página y dispone la lección junto al editor; **Disposición de la lección** vuelve a disponer el entorno de
   trabajo en cualquier momento.
-- **La actividad Planta.** La barra de actividades tiene una entrada **Planta** que lista los componentes y las señales de la
-  planta abierta. Los problemas de una escena están en la pestaña **Problemas** bajo Planta, y al elegir uno se selecciona
-  su componente.
+- **La actividad Planta.** La barra de actividades tiene una entrada **Planta** que lista las señales de la planta abierta,
+  y los componentes de una escena mientras usted la edita. Los problemas de una escena están en la pestaña **Problemas**
+  bajo Planta, y al elegir uno se selecciona su componente.
 - **El Inspector.** La barra lateral derecha contiene el Inspector, con el formulario del componente seleccionado de una
   escena.
 - **El engranaje.** El engranaje de la barra de comandos abre **Preferencias**. Los ajustes del proyecto se abren con
@@ -88,6 +116,18 @@ En el diagrama de bloques de función y en el diagrama de escalera, cada funció
 240 conversiones de tipo, de modo que un `REAL` se convierte con un bloque como `REAL_TO_INT`. Consulte
 [FBD](../languages/fbd.md) y [Ladder](../languages/ld.md).
 
+- **Ejecutar en una simulación es una sola acción.** Guarda el proyecto (o pregunta primero, como dice **Antes de ejecutar y
+  compilar**), lo compila cuando está desactualizado e inicia el programa, sin **Conectar**; el selector de destino elige
+  entre la simulación y la placa. Abrir otro proyecto o una lección detiene el programa que el anterior dejó en ejecución.
+- **Un bloque de escalera conserva la alimentación de su peldaño.** Guardar un parámetro como el preset de un temporizador
+  ya no desconecta la entrada de alimentación del bloque, de modo que compilaba y nunca arrancaba; `SR` y `RS` también
+  toman la alimentación del peldaño. **Propiedades del elemento** edita cada pin, un contacto puede leer cualquier salida
+  `BOOL` como `C1.QU`, y un peldaño en ejecución muestra su energía como una línea continua.
+- **La pestaña Traza y Observación.** Traza muestra hasta ocho entradas y salidas de su programa, con el tiempo desde el
+  inicio de la ejecución. El editor y **Observación** leen un valor según su tipo, y **Observación** nombra un miembro que
+  observar. **Buscar todas las referencias** e **Ir a la definición** funcionan en los cinco lenguajes, el mapeo de E/S y
+  la tabla de observación.
+
 ## IA y agentes
 
 - **`zplc-mcp` en el instalador.** El instalador de cada sistema incluye ahora el servidor MCP, y el panel MCP escribe su
@@ -100,7 +140,15 @@ En el diagrama de bloques de función y en el diagrama de escalera, cada funció
   en un punto de interrupción en cualquier lenguaje, la ejecutan paso a paso, fijan sus entradas y leen por nombre
   variables, miembros de bloques de función, pasos SFC y hechos de la planta.
 - **Trazas largas por partes.** `trace_get` responde los cambios, una ventana de muestras o un resumen por señal.
-- **El Asistente.** Mientras haya un proveedor de IA configurado, el Asistente es una vista de la barra lateral derecha.
+- **El Asistente.** Mientras haya un proveedor de IA configurado, el Asistente es una vista de la barra lateral derecha. Se
+  abre con contexto desde un problema, una prueba fallida, una lección o una selección, recuerda los últimos tres
+  intercambios, convierte en enlaces los lugares que nombra su respuesta, y tiene un botón **Probar la conexión**. Cuando
+  el proveedor rechaza una solicitud, ZPLC dice por qué, y un proveedor en su propia computadora no necesita clave. En una
+  lección da primero una pista y una solución solo cuando usted la pide con claridad, nunca mientras la opción de clase
+  oculta las soluciones.
+- **MCP para más clientes.** El servidor atiende a clientes de las revisiones de 2025 del protocolo, informa `audit` con
+  cada `execution`, y responde un escenario, una señal o un modo equivocado con los valores válidos. Tiene 26 herramientas
+  y 26 recursos.
 
 Un asistente y el servidor MCP nunca graban firmware, despliegan, fuerzan, inician ni detienen un programa, abren un puerto
 serie en crudo ni ejecutan una shell. Consulte [Usar un asistente de IA y MCP con seguridad](../guides/ai-and-mcp.md) y
@@ -109,6 +157,17 @@ serie en crudo ni ejecutan una shell. Consulte [Usar un asistente de IA y MCP co
 {/* capture-pending: whats-new/assistant-mcp-es.png (PUB-003) */}
 
 ## Placas
+
+El firmware 2.1.0 se compila con Zephyr 4.5.1, donde 2.0 usaba 4.4.2; las correcciones que trae por el puerto USB de la
+Arduino Opta y la GIGA, y un guardado seguro tras un reinicio en la Nucleo-H743ZI, son correcciones de Zephyr y no se
+midieron en una placa. En las placas RP2040 y la ESP32-S3 un hilo que desborda su pila ahora deja las salidas seguras y
+reinicia la placa en STOP. La ESP32-S3 tiene memoria para una sesión TLS y lee certificados firmados con SHA-384. Una
+conexión TLS verificada comprueba las fechas del certificado y una credencial de Azure necesita la hora, así que active el
+servidor de hora con `zplc ntp enable` (o `zplc ntp server <nombre>` en una planta sin salida a internet); `zplc ntp sync`
+se rechaza mientras corre un programa. `zplc config reset` olvida la red Wi-Fi y su contraseña, y un corte de energía
+mientras la Nucleo-H743ZI guarda ya no termina sus guardados (se mostró en una flash simulada, no en una placa). La
+STM32F746G Discovery usa su generador de números aleatorios de hardware, así que puede guardar una clave y ofrecer
+sesiones autenticadas; su puerto Modbus RTU (D0, D1 y D9) está en la referencia de placas.
 
 **Alimentar la placa desde la planta** conecta una planta con una placa conectada cuyo firmware ofrece E/S de planta, y
 solo cuando ZPLC sabe que la placa tiene la compilación abierta. La placa ejecuta el programa, la planta le da las
@@ -130,16 +189,27 @@ placa tiene todavía un registro de hardware aprobado. Consulte [E/S de planta](
    lugar. También dejan de compilar algunos diagramas: un elemento de escalera al que no llega ningún cable en una rama dentro
    de otra rama, una variable local de FBD con una dirección, y un cable de FBD a una entrada que el bloque no lee. La
    aritmética con `DATE`, los desplazamientos de un `REAL` o un `BOOL` y un valor inicial entre comillas en la lista de
-   instrucciones también dejan de compilar. Consulte [Pasar desde 2.0](./index.md#pasar-desde-20) en las notas de la
-   versión.
-2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, y necesita la
+   instrucciones también dejan de compilar. Si el proyecto tiene un archivo `src/globals.gvl` de un proyecto nuevo de
+   2.0.1, Compilar advierte que no lo lee: mueva su bloque `VAR_GLOBAL` a un archivo de texto estructurado de `src`, como
+   `src/globals.st` ([Proyectos](../ide/projects.md)); ZPLC no cambia el archivo `.gvl`. Consulte
+   [Pasar desde 2.0](./index.md#pasar-desde-20) en las notas de la versión.
+2. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. El primer arranque con el
+   firmware nuevo y la primera carga de un programa compilado con 2.1 los descartan una vez cada uno, aunque el programa no
+   haya cambiado. Para perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
+3. Grabe el firmware de la placa de 2.1.0, desde su imagen de versión o una compilación de este árbol
+   ([Grabar el firmware](../guides/flash-firmware.md)). Los ajustes y los certificados de una placa que ejecutaba la
+   2.0.1 se conservan. Después cargue la compilación nueva antes de iniciar el programa, como dice el paso 2.
+4. Si la placa usa TLS verificado (MQTT, AWS o Azure), active el servidor de hora después de grabar: `zplc ntp enable`,
+   también `zplc ntp server <nombre>` en una planta sin salida a internet, y después `zplc config save`, para que la placa
+   lo conserve tras un reinicio. Una conexión TLS verificada comprueba las fechas del
+   certificado y una placa no crea una credencial de Azure sin la hora; `zplc ntp sync` se rechaza mientras corre un
+   programa. TLS está apagado en la Nucleo-H743ZI y la Arduino Opta hasta que su generador aleatorio tenga un registro en
+   la placa.
+5. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, y necesita la
    traza completa, llame a `trace_get` con `mode: "full"`.
-3. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`: el valor
+6. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`: el valor
    cambia y la compilación no da ningún error. Ahora se convierten como lo hace una variable `INT` (`LEN`, `FIND`,
    `STRCMP`) o `DINT` (`UPTIME`, `CYCLE_TIME`); en 2.0, `r := LEN(s)` daba un valor cercano a cero.
-4. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. La primera carga de un
-   programa compilado con 2.1 los descarta una vez, aunque el programa no haya cambiado, y el firmware nuevo también. Para
-   perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
 
 La lista completa de cambios incompatibles está en `CHANGELOG.md`.
 

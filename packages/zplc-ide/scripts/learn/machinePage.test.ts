@@ -223,6 +223,21 @@ describe('label layout', () => {
     expect(layoutProblems(layout)).toEqual([]);
   });
 
+  // In the first view of a scene the lid bin stood behind a belt: its line ended on the belt.
+  it('ends the leader line of a part on the part, where another one stands before its position', () => {
+    const { seenPoint } = labelLayout;
+    const rect = { x: 100, y: 100, w: 90, h: 60 };
+    const inside = (x: number, y: number) => x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+    // Nothing before it: its own position. Its left two thirds hidden: a point of the last third, off its edge. All of it hidden: its
+    // position.
+    expect(seenPoint([145, 130], rect, inside)).toEqual([145, 130]);
+    const [x, y] = seenPoint([110, 130], rect, (px, py) => inside(px, py) && px > 160);
+    expect([x > 162, x < 172, Math.abs(y - 130) < 3]).toEqual([true, true, true]);
+    expect(seenPoint([145, 130], rect, () => false)).toEqual([145, 130]);
+    // Only a line of it is seen, with no inside: a point of that line.
+    expect(seenPoint([110, 130], rect, (px, py) => inside(px, py) && px > 186)[0]).toBeGreaterThan(186);
+  });
+
   it('lays out a part with no position without a leader line', () => {
     const layout = layoutLabels([box('a', [100, 100]), box('hidden', null)], frame);
     expect(layout.labels.find((label) => label.id === 'hidden')!.leader).toBeNull();
