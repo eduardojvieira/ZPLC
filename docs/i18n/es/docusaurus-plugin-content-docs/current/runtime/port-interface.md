@@ -175,7 +175,7 @@ El programa, la memoria retentiva, la configuración y las credenciales se guard
 | Puerto | Pruebas | Cómo ejecutarlas |
 | --- | --- | --- |
 | Host POSIX | `test_hal_posix_persist`, `test_program_store`, `test_retain` | `bun run test:core` (CMake y ctest, con los sanitizadores en CI) |
-| Zephyr (`native_sim`, QEMU) | `zplc.hal_persist_keys`, `zplc.program_store`, `zplc.program_store_nvs`, `zplc.retain_persist` | `bun run test:firmware` (Twister en `native_sim` de 64 y 32 bits, `qemu_cortex_m3` y `qemu_cortex_m0`) |
+| Zephyr (`native_sim`, QEMU) | `zplc.hal_persist_keys`, `zplc.persist_torn_write`, `zplc.program_store`, `zplc.program_store_nvs`, `zplc.retain_persist` | `bun run test:firmware` (Twister en `native_sim` de 64 y 32 bits, `qemu_cortex_m3` y `qemu_cortex_m0`) |
 | WebAssembly | `packages/zplc-ide/src/runtime/wasmPortSuites.test.ts`, `packages/zplc-ide/src/runtime/wasmRetain.test.ts` | `bun tools/wasm-core/suites.ts` (las suites C del núcleo, compiladas con la HAL de WebAssembly) y los archivos `wasm*.test.ts` de `bun run test:ide` (con clang y lld; CI los instala) |
 | FreeRTOS (simulador POSIX) | `test_program_store`, `test_retain`, `test_hal_freertos` | `bash tools/freertos/test.sh` (CMake y ctest de la compilación FreeRTOS, que descarga FreeRTOS-Kernel en un commit fijado; CI lo ejecuta en el job `freertos-port`) |
 
