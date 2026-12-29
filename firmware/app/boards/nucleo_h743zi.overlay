@@ -10,9 +10,9 @@
  * Flash layout (IO-008). The STM32H743ZI has 2 MB of internal flash in two banks of 1 MB, erased in sectors of
  * 128 KB, and no external flash on this board. The upstream board DTS lays out MCUboot partitions and a one-sector
  * storage_partition at 0x20000, inside the image this firmware links at 0 (no MCUboot is built). It is replaced by:
- *   - slot0_partition, 512 KB at 0 (sectors 0-3 of bank 1): the image (CONFIG_USE_DT_CODE_PARTITION), which is
- *     about 354 KB against the 371 KB of its size budget (tools/firmware-test/size-budget.json). The linker stops an
- *     image that would grow into the stores.
+ *   - slot0_partition, 512 KB at 0 (sectors 0-3 of bank 1): the image (CONFIG_USE_DT_CODE_PARTITION); its size
+ *     and its budget are in tools/firmware-test/size-budget.json. The linker stops an image that would grow into the
+ *     stores.
  *   - storage_partition, 1152 KB at 0x80000 (9 sectors, bank 1 and bank 2): LittleFS, the settings file and the
  *     certificate files. A LittleFS block is a 128 KB sector: two for the root directory, two for the certificates
  *     directory, one per certificate file (three), one for the settings file and one free to rewrite a file.
@@ -29,7 +29,6 @@
 };
 
 /delete-node/ &boot_partition;
-/delete-node/ &storage_partition;
 /delete-node/ &slot0_partition;
 /delete-node/ &slot1_partition;
 /delete-node/ &scratch_partition;
@@ -37,16 +36,19 @@
 &flash0 {
 	partitions {
 		slot0_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
 			label = "image-0";
 			reg = <0x00000000 DT_SIZE_K(512)>;
 		};
 
 		storage_partition: partition@80000 {
+			compatible = "zephyr,mapped-partition";
 			label = "storage";
 			reg = <0x00080000 DT_SIZE_K(1152)>;
 		};
 
 		zplc_nvs_partition: partition@1a0000 {
+			compatible = "zephyr,mapped-partition";
 			label = "zplc-nvs";
 			reg = <0x001a0000 DT_SIZE_K(384)>;
 		};

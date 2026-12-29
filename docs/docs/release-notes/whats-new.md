@@ -28,6 +28,10 @@ unsaved work, as a program does.
 
 {/* capture-pending: whats-new/plant-3d-en.png (PUB-003) */}
 
+import PlantMotion from '@site/src/components/PlantMotion';
+
+<PlantMotion />
+
 Read more in [The plant](../plant/index.md), the [shipped scenes](../plant/scenes.md) and the [parts reference](../plant/parts.md).
 
 ## The course
@@ -48,7 +52,8 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
 ## The workbench
 
 - **The Guide.** An open lesson is the **Lesson** view of the right sidebar, beside the editor, with its stages, its hints
-  and **Check**. The Reflect stage opens once the lesson passes or you choose to see the solution.
+  and **Check**. The Reflect stage opens once the lesson passes or you choose to see the solution. The Guide saves the
+  last stage you had open in a small private file, so the assistant and `zplc://lesson/current` can read it.
 - **The course outline.** With no lesson open, the Learn activity shows the **Course outline**
   and filters its lessons by title or id.
 - **The reading frame.** A lesson with a reading page opens it first, over the workbench. **Practice** closes the page
@@ -93,8 +98,9 @@ shell. See [Use an AI assistant and MCP safely](../guides/ai-and-mcp.md) and [MC
 
 ## Boards
 
-**Feed the board from the plant** connects a plant to a connected board whose firmware offers plant I/O: the board runs
-the program, the plant supplies the inputs its plant map binds and takes the board's output image, and only the pins are
+**Feed the board from the plant** connects a plant to a connected board whose firmware offers plant I/O, and only when
+ZPLC knows that the board holds the open build. The board runs the program, the plant supplies the inputs its plant map
+binds and takes the board's output image, and only the pins are
 held, so the program can still command other devices over Modbus or MQTT. The mode survives a layout, theme, language or
 density change; closing the plant, the project or the window asks first, and minimizing the window ends it, with the
 program stopped and the outputs safe. It is tested with a fake board, the native simulator

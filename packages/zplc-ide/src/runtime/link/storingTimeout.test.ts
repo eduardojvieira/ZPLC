@@ -142,6 +142,7 @@ async function board(program: Uint8Array, commitMs: number | null) {
         signature_required: 0,
       }),
     SESSION_OPEN: () => encodeResponse('SESSION_OPEN', { session_id: 1, idle_timeout_s: 30, authenticated: 0 }),
+    FORCE_LIST: () => encodeResponse('FORCE_LIST', { count: 0, entries: new Uint8Array() }),
     PROGRAM_BEGIN: () => encodeResponse('PROGRAM_BEGIN', { chunk_max: 256 }),
     PROGRAM_CHUNK: () => encodeResponse('PROGRAM_CHUNK', { received: program.length }),
     PROGRAM_COMMIT: () => encodeResponse('PROGRAM_COMMIT', { size: program.length, crc32: crc32(program), generation: 1 }),

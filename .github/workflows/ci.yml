@@ -492,9 +492,9 @@ jobs:
             "${VENV_DIR}/bin/west" init -l "${GITHUB_WORKSPACE}/zplc"
           fi
           "${VENV_DIR}/bin/west" update
-          test "$(git -C "${GITHUB_WORKSPACE}/zephyr" rev-parse HEAD)" = "dccb09599635bdff17633fa7e9dab014b91dce90"
-          "${VENV_DIR}/bin/west" zephyr-export
+          test "$(git -C "${GITHUB_WORKSPACE}/zephyr" rev-parse HEAD)" = "4e66dbffab0d56bca34990519c5d1cdcc98dcf36"
           "${VENV_DIR}/bin/west" packages pip --install --ignore-venv-check
+          "${VENV_DIR}/bin/west" zephyr-export
           if [ ! -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/arm-zephyr-eabi" ] || [ ! -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/xtensa-espressif_esp32s3_zephyr-elf" ]; then
             "${VENV_DIR}/bin/west" sdk install --version 1.0.1 --install-dir "${ZEPHYR_SDK_INSTALL_DIR}" --gnu-toolchains arm-zephyr-eabi xtensa-espressif_esp32s3_zephyr-elf --personal-access-token "${ZPLC_WEST_SDK_GITHUB_TOKEN}"
           fi
@@ -648,9 +648,9 @@ jobs:
             "${VENV_DIR}/bin/west" init -l "${GITHUB_WORKSPACE}/zplc"
           fi
           "${VENV_DIR}/bin/west" update
-          test "$(git -C "${GITHUB_WORKSPACE}/zephyr" rev-parse HEAD)" = "dccb09599635bdff17633fa7e9dab014b91dce90"
-          "${VENV_DIR}/bin/west" zephyr-export
+          test "$(git -C "${GITHUB_WORKSPACE}/zephyr" rev-parse HEAD)" = "4e66dbffab0d56bca34990519c5d1cdcc98dcf36"
           "${VENV_DIR}/bin/west" packages pip --install --ignore-venv-check
+          "${VENV_DIR}/bin/west" zephyr-export
           if [ ! -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/arm-zephyr-eabi" ] || [ ! -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/xtensa-espressif_esp32s3_zephyr-elf" ]; then
             "${VENV_DIR}/bin/west" sdk install --version 1.0.1 --install-dir "${ZEPHYR_SDK_INSTALL_DIR}" --gnu-toolchains arm-zephyr-eabi xtensa-espressif_esp32s3_zephyr-elf --personal-access-token "${ZPLC_WEST_SDK_GITHUB_TOKEN}"
           fi
@@ -761,6 +761,8 @@ jobs:
           python3 tools/hil/test_plant_io_bench.py
           python3 tools/ci/test_check_hal_contract.py
           python3 tools/ci/check_hal_contract.py
+          python3 tools/ci/test_check_print_under_lock.py
+          python3 tools/ci/check_print_under_lock.py
           python3 tools/hil/test_validate_release_evidence.py
           python3 tools/docs/test_validate_docs_pages.py
           python3 tools/docs/validate_docs_pages.py

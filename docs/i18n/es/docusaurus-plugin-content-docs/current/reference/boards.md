@@ -67,13 +67,13 @@ Flash y RAM de `firmware/app` por placa, de la tabla de memoria del enlazador en
 
 | Board ID | Flash (KiB) | Flash budget (KiB) | RAM (KiB) | RAM budget (KiB) | Work (KiB) | RETAIN (KiB) | Code (KiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `rpi-pico-rp2040` | 184.1 | 193.5 | 178.4 | 187.5 | 8.0 | 4.0 | 24.0 |
-| `arduino-giga-r1-m7` | 212.8 | 223.5 | 229.9 | 241.5 | 8.0 | 4.0 | 44.0 |
-| `esp32-s3-devkitc` | 987.0 | 1031.0 | 2381.1 | 2493.0 | 2.0 | 1.0 | 8.0 |
-| `stm32f746g-disco` | 297.7 | 312.8 | 209.7 | 220.2 | 8.0 | 4.0 | 16.0 |
-| `nucleo-h743zi` | 353.3 | 371.2 | 397.1 | 417.0 | 8.0 | 4.0 | 44.0 |
-| `arduino-opta-wifi-m7` | 372.5 | 391.2 | 392.4 | 412.2 | 8.0 | 4.0 | 32.0 |
-| `waveshare-rp2040-zero` | 168.5 | 177.0 | 174.5 | 183.2 | 8.0 | 4.0 | 24.0 |
+| `rpi-pico-rp2040` | 188.7 | 198.2 | 184.9 | 193.2 | 8.0 | 4.0 | 24.0 |
+| `arduino-giga-r1-m7` | 227.1 | 238.5 | 241.6 | 253.8 | 8.0 | 4.0 | 44.0 |
+| `esp32-s3-devkitc` | 1067.6 | 1121.0 | 2552.4 | 2611.2 | 2.0 | 1.0 | 8.0 |
+| `stm32f746g-disco` | 322.3 | 338.5 | 224.4 | 234.8 | 8.0 | 4.0 | 16.0 |
+| `nucleo-h743zi` | 383.8 | 403.0 | 415.7 | 431.5 | 8.0 | 4.0 | 44.0 |
+| `arduino-opta-wifi-m7` | 401.2 | 421.5 | 410.1 | 425.8 | 8.0 | 4.0 | 32.0 |
+| `waveshare-rp2040-zero` | 177.7 | 186.8 | 181.7 | 190.0 | 8.0 | 4.0 | 24.0 |
 
 ## Detalle por placa
 
@@ -205,6 +205,12 @@ Flash y RAM de `firmware/app` por placa, de la tabla de memoria del enlazador en
 | DO0 | salida | digital | `%QX0.0` | PI1 (LD1 green) |  | devicetree | 0 | On-board LED; not a field output. |
 | DI0 | entrada | digital | `%IX0.0` | PI11 (user button) |  | devicetree |  | On-board user button. |
 
+#### Puertos de bus de campo
+
+| Puerto | Protocolo | UART | TX | RX | Ubicación | Eléctrico |
+| --- | --- | --- | --- | --- | --- | --- |
+| RTU0 | modbus-rtu | `usart6` | PC6 (D1) | PC7 (D0) | conector Arduino: D1 (TX), D0 (RX) y D9 (habilitación del transmisor, PA15) | UART de lógica de 3.3 V, no RS-485 ni RS-232: conecte un transceptor RS-485 de 3.3 V (un módulo de la clase MAX3485) con sus pines DE y RE en D9, que está en alto mientras la placa transmite. Nunca conecte niveles RS-232 a estos pines. |
+
 ### STM32 Nucleo-H743ZI
 
 - **Board ID:** `nucleo-h743zi`
@@ -263,7 +269,7 @@ Flash y RAM de `firmware/app` por placa, de la tabla de memoria del enlazador en
 
 #### Sin mapear
 
-- `I1 to I8 (field inputs)`: the pin documentation of the Arduino Opta field inputs is not established (OA-13); the board devicetree defines no digital input alias for them
+- `I1 to I8 (field inputs)`: el devicetree de la placa describe estos bornes como canales analógicos (a0 a a7, en ADC1, ADC2 y ADC3) y esta imagen no los lee
 
 ### Waveshare RP2040-Zero
 

@@ -14,12 +14,12 @@
         "ram": ["RAM"]
       },
       "measured": {
-        "flash": 188524,
-        "ram": 182720
+        "flash": 193264,
+        "ram": 189368
       },
       "budget": {
-        "flash": 198144,
-        "ram": 192000
+        "flash": 203008,
+        "ram": 197888
       }
     },
     "arduino-giga-r1-m7": {
@@ -29,12 +29,12 @@
         "ram": ["RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 217920,
-        "ram": 235460
+        "flash": 232524,
+        "ram": 247436
       },
       "budget": {
-        "flash": 228864,
-        "ram": 247296
+        "flash": 244224,
+        "ram": 259840
       }
     },
     "esp32-s3-devkitc": {
@@ -44,12 +44,12 @@
         "ram": ["iram0_0_seg", "dram0_0_seg", "ext_dram_seg", "rtc_slow_seg"]
       },
       "measured": {
-        "flash": 1010708,
-        "ram": 2438200
+        "flash": 1093204,
+        "ram": 2613664
       },
       "budget": {
-        "flash": 1055744,
-        "ram": 2552832
+        "flash": 1147904,
+        "ram": 2673920
       }
     },
     "stm32f746g-disco": {
@@ -59,12 +59,12 @@
         "ram": ["RAM", "SRAM0", "DTCM"]
       },
       "measured": {
-        "flash": 304836,
-        "ram": 214756
+        "flash": 330016,
+        "ram": 229748
       },
       "budget": {
-        "flash": 320256,
-        "ram": 225536
+        "flash": 346624,
+        "ram": 240384
       }
     },
     "nucleo-h743zi": {
@@ -74,12 +74,12 @@
         "ram": ["BACKUP_SRAM", "RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 361816,
-        "ram": 406628
+        "flash": 392988,
+        "ram": 425716
       },
       "budget": {
-        "flash": 380160,
-        "ram": 427008
+        "flash": 412672,
+        "ram": 441856
       }
     },
     "arduino-opta-wifi-m7": {
@@ -89,12 +89,12 @@
         "ram": ["RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 381432,
-        "ram": 401820
+        "flash": 410864,
+        "ram": 419892
       },
       "budget": {
-        "flash": 400640,
-        "ram": 422144
+        "flash": 431616,
+        "ram": 435968
       }
     },
     "waveshare-rp2040-zero": {
@@ -104,17 +104,17 @@
         "ram": ["RAM"]
       },
       "measured": {
-        "flash": 172576,
-        "ram": 178696
+        "flash": 181972,
+        "ram": 186096
       },
       "budget": {
-        "flash": 181248,
-        "ram": 187648
+        "flash": 191232,
+        "ram": 194560
       }
     }
   },
   "toolchain": {
-    "zephyr": "dccb09599635bdff17633fa7e9dab014b91dce90 (Zephyr 4.4.2)",
+    "zephyr": "4e66dbffab0d56bca34990519c5d1cdcc98dcf36 (Zephyr 4.5.1)",
     "sdk": "Zephyr SDK 1.0.1",
     "arm": "arm-zephyr-eabi-gcc 14.3.0",
     "xtensa": "xtensa-espressif_esp32s3_zephyr-elf-gcc (SDK 1.0.1)",

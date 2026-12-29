@@ -195,6 +195,11 @@ def main() -> int:
         )
         check("io" not in handshake, "the handshake does not carry the I/O identity")
 
+        # RT-013: the start opens cloud connections on the main thread, which must not outrank the scan (2 here) or it stands still.
+        threads = shell.run("kernel thread list")
+        start = re.search(r"\bmain\b[^\n]*\n[^\n]*priority: (-?\d+)", threads)
+        check(start is not None and int(start.group(1)) == 8, "the thread that starts the services has the priority of the communication threads")
+
         # RT-021, RT-019: why the processor was reset is a command of its own, and after any reset the runtime is in STOP.
         reset = json.loads(shell.run("zplc sys reset --json"))
         check(set(reset) == RESET_KEYS and reset["schema"] == 1, "zplc sys reset --json reports the reset cause and the fault")

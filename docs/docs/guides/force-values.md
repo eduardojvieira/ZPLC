@@ -71,13 +71,17 @@ zplc dbg force clear_all
 
 `zplc dbg force set` holds an address at the bytes you give, in hexadecimal, and overrides the program's own assignments. `zplc stop` clears the force table. Never leave a force on a controller that nobody is watching.
 
+ZPLC offers a force by name and a value edit in **Watch** only when it knows that the board holds the build of the open map. When it does not, the Force box and the Value cell are disabled, and the hint of the Force box says which case it is: the board holds another program (deploy this build); ZPLC does not yet know which program the board holds (build again or close the Terminal so that ZPLC asks again, and do not deploy to find out); or the firmware does not say which program it holds (only deploying this build in this connection lets you force its variables by name). A force that the table already shows can still be released. ZPLC also reads no **Watch** or editor value from the board through the map of the open build in that case. When the board itself releases a force, one notice adds up the names of the forces released so far, says that the board released them and that from then on the program drove them, and stays until you close it or another board is connected. A force from before a new connection that this board does not hold is told as such, and a name leaves the notice when you force the variable again.
+
 A force always belongs to a session. A force typed at the console opens the session of the console's link, or joins the one the ZPLC application holds on it, and it ends with that session:
 
 - when the session is closed or taken over;
 - after the idle time (`CONFIG_ZPLC_PROTO_SESSION_IDLE_S`, 30 s by default; another force command counts as activity);
-- at once when the link is lost.
+- at once when the link is lost and the driver reports it (on USB CDC ACM, when DTR falls).
 
-On a USB CDC ACM console (the Raspberry Pi Pico) the device sees the link go when DTR falls, which happens when the computer closes the port or the cable is pulled. A console that reports no line (the ESP32-S3 USB-Serial/JTAG port, a plain UART) is released by the idle time. While another link holds the session, the force is refused.
+On a USB CDC ACM console (the Raspberry Pi Pico) the device sees the link go when DTR falls, which happens when the computer closes the port. Disconnecting the cable also closes the port normally, but with a second supply on the board the Pico USB driver reports the disconnection as a suspend and keeps DTR present: the device does not see the line lost, and the force ends only by the idle time (30 s by default). A console that reports no line (the ESP32-S3 USB-Serial/JTAG port, a plain UART) is released by the idle time. While another link holds the session, the force is refused.
+
+The board lets go of the forces of a session after 30 s without activity (`CONFIG_ZPLC_PROTO_SESSION_IDLE_S`, 30 s by default). While ZPLC is connected to firmware that speaks the device link, ZPLC keeps the session alive, so a force stays until you release it or the session ends. Pulling a cable is never a way to release a force: the board may still hold it until the idle time or until the link ends in a way that the board sees. With that firmware, if ZPLC connects again and the board still holds forces from before, ZPLC does not open a new session over them: a force, a write or the release of one force is refused, and the message says to release all forces and try again. **Stop**, **Reset**, **Deploy** and **Release all forces** still go through.
 
 ## What a release gives back
 
@@ -99,15 +103,15 @@ The simulation of ZPLC 2.0.0 and 2.0.1 does the same in both cases.
 
 ## What is verified, and what is not
 
-| Part                                                                                                              | Verified                                                                                                                    | Level                       |
-| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| A force holds a value against the program and against an outside write                                            | C and Zephyr tests, and a journey in the real application                                                                   | Host and `native_sim`       |
-| Forces are kept by pause and step, and cleared by stop and by a fault                                             | Tests of the scheduler                                                                                                      | Host, `native_sim` and QEMU |
-| A console force ends with its session: close, takeover, idle time, a falling line; the output follows the program | Engine and core tests; the device-link test of the real image (DTR cannot be lowered there)                                 | Host and `native_sim`       |
-| After a release, no bit keeps the forced value unless the program computed with it                                | Core tests with random programs and forces, and every way to write a bit in the five languages, with the bytes of 2.0.1 too | Host                        |
-| DTR on the Pico's USB port ends the session                                                                       | Not run on a board                                                                                                          | None                        |
-| An input of a program can be set or forced by its own name                                                        | Journey 37 in the real application                                                                                          | Host                        |
-| The effect of a force on a physical pin                                                                           | Not tested                                                                                                                  | None                        |
+| Part                                                                                                                | Verified                                                                                                                    | Level                       |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| A force holds a value against the program and against an outside write                                              | C and Zephyr tests, and a journey in the real application                                                                   | Host and `native_sim`       |
+| Forces are kept by pause and step, and cleared by stop and by a fault                                               | Tests of the scheduler                                                                                                      | Host, `native_sim` and QEMU |
+| A console force ends with its session: close, takeover, idle time, a falling line; the output follows the program   | Engine and core tests; the device-link test of the real image (DTR cannot be lowered there)                                 | Host and `native_sim`       |
+| After a release, no bit keeps the forced value unless the program computed with it                                  | Core tests with random programs and forces, and every way to write a bit in the five languages, with the bytes of 2.0.1 too | Host                        |
+| A falling DTR on the Pico USB port ends the session; a suspend with a second supply keeps DTR up and waits for idle | Not run on a board                                                                                                          | None                        |
+| An input of a program can be set or forced by its own name                                                          | Journey 37 in the real application                                                                                          | Host                        |
+| The effect of a force on a physical pin                                                                             | Not tested                                                                                                                  | None                        |
 
 ## See also
 

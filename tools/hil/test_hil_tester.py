@@ -8,12 +8,14 @@ one command late: the flaky fixtures, force results and restart verdicts of the 
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
 import signal
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -324,6 +326,125 @@ class LeftStopped(unittest.TestCase):
             with self.assertRaises(zplc_tester.StopError) as raised:
                 self.tool(board).start_and_wait(0)
         self.assertIn("THE PROGRAM MAY BE RUNNING", str(raised.exception))
+
+
+class StopConfirmation(unittest.TestCase):
+    """Only a known stopped state of the top-level object confirms the stop; every other word sends Stop again."""
+
+    def attempt(self, answer):
+        class Board(RunningBoard):
+            kind = "serial"
+
+            def __init__(self):
+                super().__init__()
+                self.running, self.stops = True, 0
+
+            def handle(self, line):
+                if line == "zplc stop":
+                    self.stops += 1
+                    return "zplc stp: command not found\r\n"
+                if line == "zplc status --json":
+                    return answer + "\r\n"
+                return super().handle(line)
+
+        board, ticks = Board(), iter(range(100))
+        stopped = zplc_tester.leave_stopped(ZPLCTester(transport=board), None, 3, lambda: next(ticks), lambda _: None)
+        return stopped, board.running, board.stops
+
+    def test_only_idle_error_and_uninit_are_stopped(self):
+        for word in ("idle", "error", "uninit"):
+            with self.subTest(state=word):
+                self.assertEqual(self.attempt('{"state":"%s"}' % word)[:2], (True, True))
+
+    def test_any_other_word_or_none_or_the_wifi_state_is_not_known_and_stop_is_sent_again(self):
+        for answer in ('{"state":"running"}', '{"state":"paused"}', '{"state":"runing"}', '{"stae":"running"}',
+                       '{"state":"stopped"}', '{"wifi":{"state":"idle"}}', 'not json'):
+            with self.subTest(answer=answer):
+                stopped, running, stops = self.attempt(answer)
+                self.assertEqual((stopped, running), (False, True))
+                self.assertGreater(stops, 1, "Stop is sent again while the state is not known")
+
+
+class SecondCtrlC(unittest.TestCase):
+    def test_the_first_ctrl_c_leaves_the_words_on_the_terminal(self):
+        # its terminal is still there: the line that says how the board was left has to be seen
+        before = {number: signal.getsignal(number) for number in [*zplc_tester.ENDS, signal.SIGINT]}
+        for number, handler in before.items():
+            self.addCleanup(signal.signal, number, handler)
+        out, errors = sys.stdout, sys.stderr
+        try:
+            zplc_tester.end_like_ctrl_c()
+            with self.assertRaises(KeyboardInterrupt):
+                os.kill(os.getpid(), signal.SIGINT)
+                time.sleep(1)
+            seen = sys.stdout is out and sys.stderr is errors
+        finally:
+            sys.stdout, sys.stderr = out, errors
+        self.assertTrue(seen, "the first Ctrl+C sent every later line to /dev/null")
+
+    def test_a_second_ctrl_c_during_stop_says_it_is_in_progress_and_does_not_cut_it(self):
+        original = signal.getsignal(signal.SIGINT)
+        self.addCleanup(signal.signal, signal.SIGINT, original)
+        zplc_tester.end_like_ctrl_c()
+
+        class Board(RunningBoard):
+            def __init__(self):
+                super().__init__()
+                self.running, self.signalled = True, False
+
+            def handle(self, line):
+                if line == "zplc stop" and not self.signalled:
+                    self.signalled = True
+                    os.kill(os.getpid(), signal.SIGINT)
+                return super().handle(line)
+
+        board, ticks = Board(), iter(range(100))
+        with mock.patch.object(sys, "stderr", io.StringIO()) as errors:
+            stopped = zplc_tester.leave_stopped(ZPLCTester(transport=board), None, 3, lambda: next(ticks), lambda _: None)
+        self.assertTrue(stopped)
+        self.assertFalse(board.running)
+        self.assertIn("Stop is in progress", errors.getvalue())
+
+
+    def test_a_ctrl_c_while_the_port_closes_does_not_lose_the_answer(self):
+        before = {number: signal.getsignal(number) for number in [*zplc_tester.ENDS, signal.SIGINT]}
+        for number, handler in before.items():
+            self.addCleanup(signal.signal, number, handler)
+        zplc_tester.end_like_ctrl_c()
+
+        class Closing(ZPLCTester):
+            def close(self):
+                os.kill(os.getpid(), signal.SIGINT)
+                time.sleep(0.01)
+                super().close()
+
+        board, ticks = RunningBoard(), iter(range(100))
+        board.running = True
+        with mock.patch.object(sys, "stderr", io.StringIO()):
+            stopped = zplc_tester.leave_stopped(None, lambda: Closing(transport=board), 3, lambda: next(ticks), lambda _: None)
+        self.assertTrue(stopped)
+
+
+class RawSerialToolsClearLine(unittest.TestCase):
+    def test_each_raw_serial_script_clears_the_line_before_its_first_newline(self):
+        import test_comm_security as security  # noqa: PLC0415
+        import test_modbus_tcp as modbus  # noqa: PLC0415
+        from hil_devices import SPOIL_LINE  # noqa: PLC0415
+
+        for module in (modbus, security):
+            with self.subTest(script=module.__name__):
+                class Recorder:
+                    def __init__(self):
+                        self.writes = []
+
+                    def write(self, data):
+                        self.writes.append(data)
+                        return len(data)
+
+                ser = Recorder()
+                with mock.patch.object(module, "send_cmd", lambda *_, **__: ["ZPLC Runtime v1"]):
+                    module.wait_for_shell_ready(ser, timeout_s=1)
+                self.assertEqual(ser.writes[:1], [SPOIL_LINE], "cleared before the first bare CR")
 
 
 class ModbusScript(unittest.TestCase):
@@ -705,7 +826,7 @@ class FixtureCleanup(unittest.TestCase):
             def send(self, command, **options):
                 self.calls.append(command)
                 if command == "zplc status --json":
-                    return '{"state":"stopped"}'
+                    return '{"state":"idle"}'
                 return "OK: done"
 
         tester = Tester()

@@ -56,9 +56,23 @@
 };
 
 &usart6 {
+	pinctrl-0 = <&usart6_tx_pc6 &usart6_rx_pc7>;
+	pinctrl-names = "default";
+	status = "okay";
+
 	modbus0: modbus0 {
 		compatible = "zephyr,modbus-serial";
 		de-gpios = <&gpioa 15 GPIO_ACTIVE_HIGH>;
 		status = "okay";
 	};
+};
+
+/* The hardware random number generator, which the board files leave off: keys, nonces and the MAC address come from it. */
+&rng {
+	status = "okay";
+};
+
+/* The board files put SPI2 on PI1, which is DO0 here (the green LED). */
+&spi2 {
+	status = "disabled";
 };

@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/merge-lines. Do not edit. >>> */}
 
-{/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
+{/* capture-pending: plant/scenes/merge-lines.webp (SR-18) */}
 
 Two feeder lines each load three boxes and meet at one merge zone. The program grants the zone to one line at a time, line A first. The blade closes again behind the box, so no second box follows it, and the grant ends when the box has left the zone.
 

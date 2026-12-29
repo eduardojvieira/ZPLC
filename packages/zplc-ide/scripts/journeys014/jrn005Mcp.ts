@@ -8,13 +8,14 @@
  * ZPLC_NATIVE_SIM_BIN.
  */
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { LEARN_POLICY_FILENAME } from '../../shared/learnPolicyModel';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { assert } from '../run-desktop-smoke';
-import { css, journeyExecutable, type App } from '../journeyApp';
+import { css, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
 import { connectMcp, type McpClient } from './mcpClient';
+import { assertInstalledServerReady, journeyMcp } from './mcpServer';
 import { persona, type Persona } from './persona';
 import { stepShot } from './stepCapture';
 import { editorText, text } from './support';
@@ -35,22 +36,6 @@ const noticeFor = (app: App, you: Persona, name: string) =>
     async () => ((await app.text()).includes(you.ui('studio.notice.externalUpdated', { name })) ? true : undefined),
     30_000,
   );
-
-/** The zplc-mcp the packaged app carries (electron-builder `extraResources`), or undefined on a development run. */
-function installedMcp(): string | undefined {
-  const executable = journeyExecutable();
-  if (!executable) return undefined;
-  const resources = process.platform === 'darwin' ? join(dirname(executable), '..', 'Resources') : join(dirname(executable), 'resources');
-  return join(resources, 'zplc-mcp', process.platform === 'win32' ? 'zplc-mcp.exe' : 'zplc-mcp');
-}
-
-/** The installed zplc-mcp says it is ready with no ZPLC_NATIVE_SIM_BIN: it finds the runtime its installer put beside it. */
-function assertInstalledServerReady(server: string, workspace: string): void {
-  const env = { ...process.env };
-  delete env.ZPLC_NATIVE_SIM_BIN;
-  const report = JSON.parse(Bun.spawnSync([server, '--workspace', workspace, '--self-check'], { env }).stdout.toString() || '{}');
-  assert(report.ready === true, `The installed zplc-mcp is not ready: ${JSON.stringify(report.problems ?? report).slice(0, 400)}`);
-}
 
 async function layOut(root: string): Promise<{ userData: string; st: string; ld: string }> {
   const userData = join(root, 'agent-user-data');
@@ -207,8 +192,7 @@ export const journeysJrn005Mcp: Journey[] = [
       const { userData, st, ld } = await layOut(root);
       // on a packaged app every step goes through the zplc-mcp the installer carries, as a person starts it at step 6: with no
       // ZPLC_NATIVE_SIM_BIN, so it runs the runtime installed beside it; a development run starts the source entry
-      const command = installedMcp();
-      const env = command ? { ZPLC_NATIVE_SIM_BIN: undefined } : { ZPLC_NATIVE_SIM_BIN: runtime };
+      const { command, env } = journeyMcp(runtime);
       const clients: McpClient[] = [];
       try {
         // --- ST, over the 2025-11-25 handshake, with Studio open on the same folder --------------------------------

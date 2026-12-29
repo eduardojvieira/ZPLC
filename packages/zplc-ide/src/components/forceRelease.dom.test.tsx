@@ -9,7 +9,10 @@ import { setupDom, stubProjectLoader } from '../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
+const { useBoardProgram } = await import('../store/boardProgram');
 const { useDebugControllerForces } = await import('../hooks/useDebugControllerForces');
+
+const DEBUG_MAP = { pou: {} } as never;
 
 // the runtime holds one force per address, as the native and the serial adapters do
 const held = new Set<number>();
@@ -31,7 +34,7 @@ function Harness({ onApi }: { onApi: (api: Api) => void }) {
     vmState: 'running',
     forcesUnconfirmed: false,
     watchVariables: [],
-    debugMap: null,
+    debugMap: DEBUG_MAP,
     forcesEpoch: 0,
   });
   useEffect(() => onApi(forces), [forces, onApi]);
@@ -44,7 +47,9 @@ const release = (path: string) => dom.act(() => api().toggleForceValue(path, 0x1
 
 function start() {
   held.clear();
-  dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, forcedValues: new Map(), forcesUnconfirmed: false } } as never);
+  dom.patchStore(useIDEStore, {
+    debug: { ...useIDEStore.getState().debug, debugMap: DEBUG_MAP, forcedValues: new Map(), forcesUnconfirmed: false },
+  } as never);
   dom.render(
     <Harness
       onApi={(api) => {
@@ -58,7 +63,10 @@ describe('COM-029 a change of the forces that fails on a board', () => {
   const unconfirmed = () => useIDEStore.getState().debug.forcesUnconfirmed;
   const failing = (error: Error) => {
     const fail = () => Promise.reject(error);
-    adapterRef.current = { ...adapter, type: 'serial', forceValue: fail, clearForcedValue: fail, clearAllForcedValues: fail } as never;
+    const serial = { ...adapter, type: 'serial', forceValue: fail, clearForcedValue: fail, clearAllForcedValues: fail } as never;
+    const deploy = useBoardProgram.getState().beginDeploy(serial);
+    useBoardProgram.getState().finishDeploy(deploy, serial, DEBUG_MAP);
+    adapterRef.current = serial;
   };
   const changes = [
     () => dom.act(() => api().toggleForceValue('B', 0x20, true, 'BOOL', true)),

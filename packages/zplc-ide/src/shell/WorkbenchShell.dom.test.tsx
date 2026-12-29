@@ -1381,6 +1381,57 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     }
   });
 
+  const stageCleared = () => {
+    const previous = (window as unknown as { electronAPI?: Record<string, unknown> }).electronAPI;
+    const cleared: number[] = [];
+    (window as unknown as { electronAPI?: Record<string, unknown> }).electronAPI = {
+      ...(previous ?? {}),
+      lessonStage: {
+        report: async () => null,
+        clear: async () => {
+          cleared.push(1);
+          return null;
+        },
+      },
+    };
+    return {
+      cleared,
+      restore: () => {
+        (window as unknown as { electronAPI?: Record<string, unknown> }).electronAPI = previous;
+      },
+    };
+  };
+
+  it('AIX-002 closing the lesson removes the saved stage', async () => {
+    setWidth(1440);
+    const bridge = stageCleared();
+    try {
+      await mount();
+      await openLesson();
+      expect(bridge.cleared).toEqual([]);
+      await dom.act(async () => useLearnUi.setState({ workspace: null }));
+      await dom.settle();
+      expect(bridge.cleared.length).toBe(1);
+    } finally {
+      bridge.restore();
+    }
+  });
+
+  it('AIX-002 opening a project that is not a lesson removes the saved stage', async () => {
+    setWidth(1440);
+    const bridge = stageCleared();
+    try {
+      await mount();
+      await openLesson();
+      expect(bridge.cleared).toEqual([]);
+      await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 }));
+      await dom.settle();
+      expect(bridge.cleared.length).toBe(1);
+    } finally {
+      bridge.restore();
+    }
+  });
+
   it('XR-10 the hide of the lesson is not saved from the small window either', async () => {
     setWidth(1366);
     await mount();

@@ -1,0 +1,26 @@
+.languages {
+  display: none;
+}
+
+@media (max-width: 996px) {
+  .languages {
+    display: flex;
+    gap: var(--zplc-space-5);
+    font-size: var(--zplc-text-sm);
+  }
+
+  .languages a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    color: var(--zplc-ink-2);
+  }
+
+  .languages a[aria-current] {
+    color: var(--zplc-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+}

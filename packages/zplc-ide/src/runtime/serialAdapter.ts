@@ -399,12 +399,41 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     await this.changeForces('force clear_all');
   }
 
+  /** The signature and count of the list that the last status pass showed, or null before the first. */
+  private lastForces: string | null = null;
+  private lastForcesCount: number | null = null;
+
+  protected async readForcedValues(): Promise<WatchForceEntry[]> {
+    return parseForcedValues(await this.sendJsonCommand('zplc dbg force list'));
+  }
+
+  /** Returns whether the count of the answer differs from the last list this adapter knew. */
+  protected noteForceCount(count: number): boolean {
+    const changed = this.lastForcesCount !== null && count !== this.lastForcesCount;
+    this.lastForcesCount = count;
+    return changed;
+  }
+
+  protected noteForces(entries: WatchForceEntry[], notify: boolean): boolean {
+    const signature = entries
+      .map((entry) => `${entry.address.toString(16)}=${entry.bytesHex.toUpperCase()}`)
+      .sort()
+      .join(',');
+    const changed = this.lastForces !== null && signature !== this.lastForces;
+    this.lastForces = signature;
+    this.lastForcesCount = entries.length;
+    if (notify && changed) this.events.onForcesMayHaveChanged?.();
+    return changed;
+  }
+
   async listForcedValues(): Promise<WatchForceEntry[]> {
     if (!this._connected) {
       throw new Error('Not connected');
     }
 
-    return parseForcedValues(await this.sendJsonCommand('zplc dbg force list'));
+    const entries = await this.readForcedValues();
+    this.noteForces(entries, false);
+    return entries;
   }
 
   async getOPI(offset: number): Promise<number> {
@@ -440,7 +469,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     }
 
     const status = await this.getStatus();
-    const forceEntries = await this.listForcedValues();
+    const forceEntries = await this.readForcedValues();
+    this.noteForces(forceEntries, true);
     const snapshot = normalizeSerialRuntimeSnapshot(status, forceEntries);
     this.events.onRuntimeSnapshot?.(snapshot);
     return snapshot;

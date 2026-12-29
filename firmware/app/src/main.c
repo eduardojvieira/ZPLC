@@ -271,6 +271,16 @@ static int run_legacy_mode(void) {
       k_msleep(100);
       continue;
     }
+    int scan_failed = 0;
+    int scan_result = 0;
+    int vm_error = 0;
+    bool warn_deadline = false;
+    unsigned misses = 0U;
+    unsigned miss_limit = 0U;
+    bool log_run = false;
+    uint32_t scan_cycle = 0U;
+    uint8_t run_opi = 0U;
+
     /* A pending step is meaningful only while paused. */
     if (runtime_state == ZPLC_STATE_RUNNING) {
       step_requested = 0;
@@ -278,7 +288,6 @@ static int run_legacy_mode(void) {
     if (runtime_state == ZPLC_STATE_RUNNING || (runtime_state == ZPLC_STATE_PAUSED && step_requested != 0)) {
       const bool stepping = runtime_state == ZPLC_STATE_PAUSED;
       zplc_sched_scan_report_t report;
-      int scan_result;
 
       tick_start = zplc_hal_tick();
       if (stepping) {
@@ -294,19 +303,22 @@ static int run_legacy_mode(void) {
 
       if (scan_result < 0) {
         /* The image was reset and the pins driven safe by the core before it returned. */
-        zplc_hal_log("[ERR] Cycle %u: scan failed %d (VM error %d)\n", cycle_count, scan_result, zplc_core_get_error());
+        scan_failed = 1;
+        vm_error = zplc_core_get_error();
         runtime_state = ZPLC_STATE_ERROR;
       } else if (report.paused != 0U) {
         /* A breakpoint or a step: the pins are safe, the image and the forces stay (RT-017). */
         runtime_state = ZPLC_STATE_PAUSED;
       }
       if (report.warning_task >= 0) {
-        zplc_hal_log("[WARN] Cycle %u: deadline missed (%u of %u in a row)\n", cycle_count,
-                     (unsigned)single_task.slot[0].consecutive_misses, (unsigned)single_task.core.miss_limit);
+        warn_deadline = true;
+        misses = (unsigned)single_task.slot[0].consecutive_misses;
+        miss_limit = (unsigned)single_task.core.miss_limit;
       }
-
+      scan_cycle = cycle_count;
       if (cycle_count % 50 == 0) {
-        zplc_hal_log("[RUN] Cycle %u: OPI[0]=%u\n", cycle_count, (uint8_t)zplc_core_get_opi(0));
+        log_run = true;
+        run_opi = (uint8_t)zplc_core_get_opi(0);
       }
 
       cycle_count++;
@@ -315,6 +327,17 @@ static int run_legacy_mode(void) {
       scan_interval_ms = legacy_scan_interval_ms;
     }
     k_mutex_unlock(&legacy_runtime_lock);
+
+    /* The scan locks are free before a line is printed: a cable that goes out must not stop the scan or Stop. */
+    if (scan_failed) {
+      zplc_hal_log("[ERR] Cycle %u: scan failed %d (VM error %d)\n", scan_cycle, scan_result, vm_error);
+    }
+    if (warn_deadline) {
+      zplc_hal_log("[WARN] Cycle %u: deadline missed (%u of %u in a row)\n", scan_cycle, misses, miss_limit);
+    }
+    if (log_run) {
+      zplc_hal_log("[RUN] Cycle %u: OPI[0]=%u\n", scan_cycle, run_opi);
+    }
 
     if (!executed_cycle) {
       (void)k_sem_take(&legacy_runtime_wake, K_FOREVER);
@@ -501,6 +524,18 @@ static int boot_fieldbus(void) {
 #endif
 }
 
+#ifdef CONFIG_MQTT_LIB
+BUILD_ASSERT(CONFIG_MAIN_STACK_SIZE >= 8192, "boot_cloud() provisions on the thread of the start: it needs the stack of the cloud worker");
+#endif
+#if defined(CONFIG_XTENSA) && defined(CONFIG_NET_TCP_ISN_RFC6528)
+BUILD_ASSERT(CONFIG_NET_RX_STACK_SIZE >= 2560, "a TCP connection that comes in computes SHA-256 on the receive thread of the network");
+#endif
+BUILD_ASSERT(!IS_ENABLED(CONFIG_MBEDTLS_ENABLE_HEAP), "that heap has no lock: CONFIG_ZPLC_CRYPTO_HEAP_SIZE");
+#ifdef CONFIG_DNS_RESOLVER
+BUILD_ASSERT(CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE >= (IS_ENABLED(CONFIG_XTENSA) ? 2400 : 2048),
+             "a DNS answer with no address asks again there");
+#endif
+
 static int boot_cloud(void) {
 #ifdef CONFIG_MQTT_LIB
   int result;
@@ -574,7 +609,7 @@ static void services_thread_entry(void *arg1, void *arg2, void *arg3) {
   start_services();
 }
 
-K_THREAD_STACK_DEFINE(services_thread_stack, 4096);
+K_THREAD_STACK_DEFINE(services_thread_stack, CONFIG_MAIN_STACK_SIZE); /* what the main thread has where it starts them */
 static struct k_thread services_thread;
 #endif
 
@@ -608,6 +643,9 @@ int main(void) {
 
   /* ===== The services, and then the run loop ===== */
 #ifdef CONFIG_ZPLC_SCHEDULER
+  /* The person can press Run while the services start, and a TLS handshake computes for seconds: from here on this thread is one
+   * more of those that talk to the outside, below the scan (RT-013). */
+  k_thread_priority_set(k_current_get(), K_PRIO_PREEMPT(ZPLC_COMM_THREAD_PRIORITY));
   start_services();
   return run_scheduler_mode();
 #else

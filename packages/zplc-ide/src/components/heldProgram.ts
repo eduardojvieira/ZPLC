@@ -1,9 +1,9 @@
 import { ZPLC_CONSTANTS, readArtifact } from '@zplc/compiler';
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { crc32 } from '../runtime/link/frame';
+import type { HeldProgram } from '../store/boardProgram';
 
-/** What a board holds against the current build. `untold`: it cannot be known which program it holds. */
-export type HeldProgram = 'current' | 'other' | 'none' | 'untold';
+export type { HeldProgram } from '../store/boardProgram';
 
 /** What a board says of its program. */
 export type ToldProgram = { loaded: boolean; size: number; crc32: number };
@@ -30,4 +30,48 @@ export function compareHeldProgram(held: ToldProgram | null, artifact: Uint8Arra
   if (!held.loaded) return 'none';
   if (held.size !== artifact.length || held.crc32 !== crc32(artifact)) return 'other';
   return crcNamesTheProgram(artifact) ? 'current' : 'untold';
+}
+
+/** Runs `pass` once now, and again every 150 ms until it says the answer is in; returns a stop function. */
+export function repeatUntilAnswered(pass: () => Promise<boolean>): () => void {
+  let cancelled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let waiting = false;
+  const hidden = () => typeof document !== 'undefined' && document.hidden;
+  const stopWaiting = () => {
+    if (!waiting || typeof document === 'undefined') return;
+    document.removeEventListener('visibilitychange', onVisible);
+    waiting = false;
+  };
+  const onVisible = () => {
+    if (cancelled || hidden()) return;
+    stopWaiting();
+    timer = setTimeout(() => void run(), 0);
+  };
+  const waitForVisible = () => {
+    if (waiting || typeof document === 'undefined') return;
+    waiting = true;
+    document.addEventListener('visibilitychange', onVisible);
+  };
+  const run = async () => {
+    if (cancelled) return;
+    if (hidden()) {
+      waitForVisible();
+      return;
+    }
+    if (await pass()) return;
+    if (cancelled) return;
+    if (hidden()) {
+      waitForVisible();
+      return;
+    }
+    timer = setTimeout(() => void run(), 150);
+  };
+  if (hidden()) waitForVisible();
+  else timer = setTimeout(() => void run(), 0);
+  return () => {
+    cancelled = true;
+    if (timer !== undefined) clearTimeout(timer);
+    stopWaiting();
+  };
 }

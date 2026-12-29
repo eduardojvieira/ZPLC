@@ -122,10 +122,10 @@ default 250; the validator's own `--max-gap-ms` replaces it), or when a physical
 unconfirmed. Known firmware answers it reports by name: ENTER is refused with `RANGE` when the response cannot fit the
 negotiated payload, and a frame from a session that does not own the mode answers `STATE`.
 
-The three sequences (each announced, each confirmed by typing `yes`): **mirror off** (outputs toggle, the LED stays
-off), **mirror on** (the LED follows the outputs), **link loss** (mirroring stays on; the script keeps streaming, you
+The three sequences (each announced, each confirmed by typing `yes`): **mirror off** (outputs toggle, the LEDs stay
+off), **mirror on** (the LEDs light and blink with the echo program), **link loss** (mirroring stays on; the script keeps streaming, you
 pull the USB cable, it waits ten seconds, you plug it back; it then reads `zplc sched status --json` and the output image,
-which must be `idle` and all zero, and you confirm the LED went off when the cable came out and is off now). The frames go on while the first three questions are
+which must be `idle` and all zero, and you confirm the LEDs went off when the cable came out and are off now). The frames go on while the first three questions are
 open, because the board leaves the mode half a second after the last one. The script
 reads `uptime_ms` from `zplc sys info --json` before the mode and after the replug, and the validator refuses the run if
 the board restarted while the cable was out. [BENCH-2.1.md](BENCH-2.1.md) has the full run sheet for the two learner boards.
@@ -162,8 +162,10 @@ port, the six runs, what the person sees at each prompt, the evidence files and 
    ```
 
    ```bash
-   bun packages/zplc-ide/src/cli/index.ts compile echo.st --output echo.zplc
-   python3 tools/hil/inspect_zplc.py echo.zplc   # the identity must be "first in the file"
+   for board in esp32s3_devkitc rpi_pico; do
+     python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); import hil_steps; open(sys.argv[3], "wb").write(bytes(hil_steps.compile_file(sys.argv[1], sys.argv[2])))' echo.st "$board" "echo-$board.zplc"
+     python3 tools/hil/inspect_zplc.py "echo-$board.zplc"   # the identity must be "first in the file"
+   done
    ```
 
 3. Run the bench once per board and frame period (20 ms, then 10 ms and 50 ms: the latency evidence at three frame
@@ -171,9 +173,9 @@ port, the six runs, what the person sees at each prompt, the evidence files and 
    identifiers of the board, or from `--port`:
 
    ```bash
-   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program echo.zplc \
+   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program echo-esp32s3_devkitc.zplc \
      --frames 5000 --frame-ms 20 --out specs/012-zplc-2-1-plant-simulation/evidence/plant-io-esp32s3-usb-serial.json
-   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program echo.zplc \
+   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program echo-rpi_pico.zplc \
      --frames 5000 --frame-ms 20 --out specs/012-zplc-2-1-plant-simulation/evidence/plant-io-pico-usb-serial.json
    ```
 
@@ -239,11 +241,12 @@ log says when it was not written and why. Adding it to `evidence_refs` of the bo
 
 ### Open: the forces after 30 s of silence on the ESP32-S3
 
-On 2026-12-25 the chain ran on the emulated ESP32-S3 (QEMU), and its step `stop-and-link-loss-safe` failed: the forces of the console were still on after
-the link was lost and 30 s of silence. It failed in the same way before and after the check of the echo (`checked_line.py`). CI does not run `run_chain.py` on an
-emulator, so nothing there shows it. It is not known if a real board does the same: step **B9** of [`BENCH-2.1.md`](BENCH-2.1.md) must pass for the
-ESP32-S3, with a force of ZPLC and nothing dangerous connected to the outputs, and the step of the chain on the real board looks at it with a force of the
-console.
+On 2026-12-25 the chain ran on the emulated ESP32-S3 (QEMU), and its step `stop-and-link-loss-safe` looked like it failed: the forces of the console were still on
+after the link was lost and "30 s of silence". That was the host's wait: QEMU's clock ran at a tenth to a third of the host's, so the 33 s the old step waited
+were 3 to 11 s on the board. The step now waits on the board's own uptime (`wait_board`); on the firmware program in real time the force was released after 30.2 s.
+No board has run it yet: step **B9** of [`BENCH-2.1.md`](BENCH-2.1.md) must pass for the ESP32-S3, with a force of ZPLC and only the LEDs on the outputs. B9 waits
+40 s on both boards, and a pass does not prove that a pulled cable always releases a force: never use the cable to release one. The step of the chain on the real
+board looks at it with a force of the console.
 
 ## What a person must do
 

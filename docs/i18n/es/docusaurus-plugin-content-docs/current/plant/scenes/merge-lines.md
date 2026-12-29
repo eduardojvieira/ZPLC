@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/merge-lines. Do not edit. >>> */}
 
-{/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
+{/* capture-pending: plant/scenes/merge-lines.webp (SR-18) */}
 
 Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de fusión. El programa concede la zona a una línea a la vez, primero la línea A. El tope vuelve a cerrar el paso detrás de la caja, para que ninguna otra la siga, y la concesión termina cuando la caja salió de la zona.
 

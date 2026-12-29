@@ -3888,7 +3888,7 @@ void zplc_proto_log(zplc_proto_dev_t *dev, uint8_t level, const char *text);
 void zplc_proto_link_line(zplc_proto_link_t *link, int up);
 ```
 
-**Source summary:** The line under a serial link, for a port whose transport reports it (the DTR of a USB CDC ACM port, which falls when the host closes the port or the cable goes): a fall from up to down is a lost link (zplc_proto_link_lost), and the session of the link ends at once. A port that cannot tell never calls it; the idle time is then the one end of a silent session.
+**Source summary:** The line under a serial link, for a port whose transport reports it (the DTR of a USB CDC ACM port, which falls when the host closes the port, and when the cable goes if the driver says so): a fall from up to down is a lost link (zplc_proto_link_lost), and the session of the link ends at once. A port that cannot tell never calls it; the idle time is then the one end of a silent session.
 
 **Parameters**
 
@@ -3944,6 +3944,22 @@ int zplc_proto_session_is_open(const zplc_proto_dev_t *dev);
 | Name | Type | Source description |
 | --- | --- | --- |
 | `dev` | `const zplc_proto_dev_t *` | — |
+
+#### `zplc_proto_dev_watch_idle`
+
+```c
+int zplc_proto_dev_watch_idle(zplc_proto_dev_t *dev);
+```
+
+**Source summary:** The port could not take its lock and checks whether the session is idle.
+
+Reading the session's last activity needs no port lock. When the idle time has passed, every force is cleared through ops->force_clear_all (under the scheduler lock of the port) and the session is marked; the engine ends it, with nothing owned, on its next call under the port lock. Returns 1 when the forces were released and the session marked, 0 otherwise (no idle session, or force_clear_all busy).
+
+**Parameters**
+
+| Name | Type | Source description |
+| --- | --- | --- |
+| `dev` | `zplc_proto_dev_t *` | — |
 
 #### `zplc_proto_session_end`
 

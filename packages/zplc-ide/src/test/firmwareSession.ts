@@ -18,6 +18,7 @@ import { crc32 } from '../runtime/link/frame';
 import type { MessageName } from '../runtime/link/protocol.generated';
 import { SerialAdapter } from '../runtime/serialAdapter';
 import { SPOIL_LINE, checkedLine } from '../runtime/shellText';
+import { BoardStillForcesError } from '../runtime/sharedByte';
 import { shellLine } from './shellLine';
 import { runChecked } from '../runtime/checkedCommand';
 import { damaged, plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
@@ -95,6 +96,141 @@ describe('a session with the real firmware on native_sim, not a physical board',
     const recorded = JSON.parse(readFileSync(LINK_ANSWERS, 'utf8')) as { programs: LinkPrograms; answers: Record<string, string> };
     expect(await askLinkQuestions(board.port, recorded.programs)).toEqual(recorded.answers);
   });
+
+  it('force: on the text link a board release found at a status pass tells the page to read the list again', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const adapter = new SerialAdapter();
+    adapter.disableAutoPolling = true;
+    await adapter.connect();
+    let count = 0;
+    adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    await adapter.forceValue(0x1000, new Uint8Array([1]));
+    await adapter.getRuntimeSnapshot();
+    expect(count).toBe(0);
+    await adapter.sendRaw('zplc dbg force clear 0x1000\r\n');
+    const end = Date.now() + 3000;
+    while (count === 0 && Date.now() < end) {
+      await Bun.sleep(50);
+      await adapter.getRuntimeSnapshot();
+    }
+    expect(count).toBeGreaterThan(0);
+    expect(await adapter.listForcedValues()).toEqual([]);
+    await adapter.disconnect();
+  });
+
+  it('force: a deploy on a board that still holds old forces passes and clears them', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const first = new FramedSerialAdapter();
+    first.disableAutoPolling = true;
+    await first.connect();
+    expect(first.framed).toBe(true);
+    await first.loadProgram(
+      compiled('Lamp := TRUE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    await first.forceValue(0x1000, new Uint8Array([0]));
+    board.unplug();
+    await until('ZPLC sees the cable out', () => !first.connected);
+    plugIn(board.port);
+    const second = new FramedSerialAdapter();
+    second.disableAutoPolling = true;
+    await second.connect();
+    expect(second.framed).toBe(true);
+    await second.loadProgram(
+      compiled('Lamp := FALSE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    expect(await second.listForcedValues()).toEqual([]);
+    await second.disconnect();
+  });
+
+  it('force: after a lost link the board still holds its forces, and a new force is refused until they are released', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const first = new FramedSerialAdapter();
+    first.disableAutoPolling = true;
+    await first.connect();
+    expect(first.framed).toBe(true);
+    await first.loadProgram(
+      compiled('Lamp := TRUE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    await first.start();
+    await first.forceValue(0x1000, new Uint8Array([0]));
+    board.unplug();
+    await until('ZPLC sees the cable out', () => !first.connected);
+    plugIn(board.port);
+    const second = new FramedSerialAdapter();
+    second.disableAutoPolling = true;
+    await second.connect();
+    expect(second.framed).toBe(true);
+    expect((await second.listForcedValues()).map((entry) => entry.bytesHex)).toEqual(['00']);
+    const error = await second.forceValue(0x1000, new Uint8Array([1])).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error).toBeInstanceOf(BoardStillForcesError);
+    expect(error?.message).toContain('still holds 1 force');
+    let count = 0;
+    second.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    await second.clearAllForcedValues();
+    expect(await second.listForcedValues()).toEqual([]);
+    expect(count).toBeGreaterThan(0);
+    await second.forceValue(0x1000, new Uint8Array([1]));
+    expect((await second.listForcedValues()).map((entry) => entry.bytesHex)).toEqual(['01']);
+    await second.disconnect();
+  });
+
+  it('session: a framed force stays while the Terminal is open past 30 s, kept by the keepalive', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    adapter.linkRequestTimeoutMs = 1200;
+    await adapter.connect();
+    expect(adapter.framed).toBe(true);
+    await adapter.loadProgram(
+      compiled('Lamp := TRUE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    await adapter.start();
+    await adapter.forceValue(0x1000, new Uint8Array([0]));
+    adapter.setPassthroughMode(true);
+    await Bun.sleep(32_000);
+    expect((await adapter.listForcedValues()).map((entry) => entry.bytesHex)).toEqual(['00']);
+    expect((await adapter.peek(0x1000, 1))[0]).toBe(0);
+    await adapter.disconnect();
+  }, 50_000);
+
+  it('COM-029 a lost character of the hello is tried again, and the board is used on the framed link', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    const wire = damaged(board.port);
+    let hurt = false;
+    wire.on.typed = (text) => {
+      if (hurt || !text.startsWith('zplc link ')) return text;
+      hurt = true;
+      return text.replace('zplc link 5', 'zplc link ');
+    };
+    plugIn(wire.line);
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    adapter.linkRequestTimeoutMs = 1200;
+    await adapter.connect();
+    expect(hurt).toBe(true);
+    expect(adapter.framed).toBe(true);
+    await adapter.disconnect().catch(() => undefined);
+  }, 20_000);
 
   it('FLW-003 a board with another program of the same size is not taken for one with the current build', async () => {
     folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
@@ -566,6 +702,30 @@ describe('a session with the real firmware on native_sim, not a physical board',
       on.typed = (text) => (text === '\r' && (lost += 1) === 1 ? '' : text);
       await expect(forceLamp(adapter)).rejects.toThrow('confirmation failed');
       expect(await boardOf(adapter)).toEqual(quiet);
+      await forceLamp(adapter);
+      expect(await boardOf(adapter)).toEqual(lampForced);
+      await adapter.disconnect();
+    });
+
+    it('Stop: a force abandoned between its text and its Enter on the open link is cleared and never runs', async () => {
+      const { adapter, on, release } = await start();
+      on.hold = true;
+      const from = board!.typed().length;
+      const force = forceLamp(adapter).then(
+        () => 'done',
+        (error: Error) => error.name,
+      );
+      const end = Date.now() + 2000;
+      while (!board!.typed().slice(from).includes('force set') && Date.now() < end) await Bun.sleep(2);
+      await Bun.sleep(30);
+      const stop = adapter.stop();
+      while (!board!.typed().slice(from).includes('zplc stop') && Date.now() < end) await Bun.sleep(2);
+      expect(board!.typed().slice(from)).toContain('zplc stop');
+      release();
+      await stop;
+      expect(await force).toBe('StopInterruptedError');
+      expect(await boardOf(adapter)).toEqual(quiet);
+      on.typed = (text) => text;
       await forceLamp(adapter);
       expect(await boardOf(adapter)).toEqual(lampForced);
       await adapter.disconnect();
@@ -1224,6 +1384,8 @@ describe('a session with the real firmware on native_sim, not a physical board',
     expect(adapter.framed).toBe(true);
     await adapter.stop();
     const link = (adapter as unknown as { link: DeviceLink }).link;
+    // With no session, Stop also goes by the text line, and that answer can come before any STOP frame is sent.
+    await (adapter as unknown as { ensureSession(link: DeviceLink): Promise<void> }).ensureSession(link);
     const request = link.request.bind(link);
     let secondStartedAt = 0;
     let afterSecond = 0;

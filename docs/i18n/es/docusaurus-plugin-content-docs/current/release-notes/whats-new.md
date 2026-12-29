@@ -29,6 +29,10 @@ Una escena editada y no guardada cuenta como trabajo sin guardar, igual que un p
 
 {/* capture-pending: whats-new/plant-3d-es.png (PUB-003) */}
 
+import PlantMotion from '@site/src/components/PlantMotion';
+
+<PlantMotion />
+
 Más información en [La planta](../plant/index.md), [Las escenas incluidas](../plant/scenes.md) y la
 [Referencia de componentes de la planta](../plant/parts.md).
 
@@ -53,7 +57,8 @@ lista todas las lecciones.
 
 - **La Guía.** Una lección abierta es la vista **Lección** de la barra lateral derecha, junto al editor, con sus etapas,
   sus pistas y **Comprobar**. La etapa Reflexione se abre cuando la lección se aprueba o cuando usted elige ver la
-  solución.
+  solución. La Guía guarda en un archivo privado pequeño la última etapa que usted tuvo abierta, para que el asistente y
+  `zplc://lesson/current` puedan leerla.
 - **El índice del curso.** Sin una lección abierta, la actividad Aprender muestra el **Índice del curso** y filtra sus
   lecciones por título o id.
 - **El marco de lectura.** Una lección con página de lectura la abre primero, sobre el banco de trabajo. **Practicar**
@@ -105,9 +110,10 @@ serie en crudo ni ejecutan una shell. Consulte [Usar un asistente de IA y MCP co
 
 ## Placas
 
-**Alimentar la placa desde la planta** conecta una planta con una placa conectada cuyo firmware ofrece E/S de planta: la
-placa ejecuta el programa, la planta le da las entradas que enlaza su mapa de la planta y toma la imagen de salida de la
-placa, y solo se retienen los pines, así que el programa todavía puede mandar a otros equipos por Modbus o MQTT. El modo
+**Alimentar la placa desde la planta** conecta una planta con una placa conectada cuyo firmware ofrece E/S de planta, y
+solo cuando ZPLC sabe que la placa tiene la compilación abierta. La placa ejecuta el programa, la planta le da las
+entradas que enlaza su mapa de la planta y toma la imagen de salida de la placa, y solo se retienen los pines, así que el
+programa todavía puede mandar a otros equipos por Modbus o MQTT. El modo
 sobrevive a un cambio de disposición, tema, idioma o densidad; cerrar la planta, el proyecto o la ventana pregunta
 primero, y minimizar la ventana lo termina, con el programa detenido y las salidas seguras. Está probado con una placa
 simulada, el simulador nativo y las compilaciones para las placas. La prueba en una placa física espera su registro de

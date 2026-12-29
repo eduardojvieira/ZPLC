@@ -6095,6 +6095,11 @@ export const JOURNEYS: Journey[] = [
         [1920, 1080],
       ]) {
         await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await app.until(
+          `the window to be ${width} by ${height}`,
+          async () => (await app.eval<boolean>(`innerWidth === ${width} && innerHeight === ${height}`)) || undefined,
+        );
+        await pause(400); // the layout that follows a resize: the action bar moves with the height of the window
         await app.eval(`(document.querySelector('[data-learn-grade]').parentElement.scrollTop = 0)`);
         const again = await pressCheckOnce(app);
         assert(again.grade === 'failed', `The starter is not graded as failed again: ${JSON.stringify(again)}`);
@@ -8850,6 +8855,13 @@ export const JOURNEYS: Journey[] = [
         async () => (await app.eval<boolean>(`document.querySelector('[data-learn-grade="passed"]') !== null`)) || undefined,
         90_000,
       );
+      // the journey wrote the solution on the disk, so ZPLC says that the file changed outside: a person who types it sees no such notice,
+      // and it covers the Check button of the picture
+      const notice = css('[data-external-notice]');
+      await app.until('the notice of the file changed outside', async () => (await app.visible(notice)) || undefined);
+      // the notice also offers what changed and the text from before: the button that closes it is the last one
+      await app.click(css('[data-external-notice] > button:last-child'), 'the button that closes the notice');
+      await app.until('the notice to close', async () => !(await app.visible(notice)) || undefined);
       // the picture shows the grade: the lesson panel scrolls to it
       await app.eval(`document.querySelector('[data-learn-grade="passed"]').scrollIntoView({ block: 'center' })`);
       await app.until('the passed grade in view', async () => (await app.visible(css('[data-learn-grade="passed"]'))) || undefined);

@@ -64,6 +64,11 @@ Un dispositivo que se conecta a Azure IoT Hub, con aprovisionamiento y mensajes 
 }
 ```
 
+Con una clave de Azure guardada, la placa crea una credencial que vence `azureSasExpirySec` segundos después de la hora actual, así que
+tiene que saber la hora. El servidor de hora viene desactivado: actívelo en la Terminal con `zplc ntp enable`, y elija otro con
+`zplc ntp server <nombre>`. Sin la hora la placa no crea la credencial, lo dice en su registro y vuelve a pedir la hora en el siguiente
+intento de conexión.
+
 Un dispositivo que usa el aprovisionamiento de flota de AWS IoT con un certificado de reclamo:
 
 ```json zplc-fragment

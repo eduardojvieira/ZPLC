@@ -114,11 +114,13 @@ export class BoardDouble {
       this.stderrTail = (this.stderrTail + chunk.toString('utf8')).slice(-2000);
     });
     this.child.once('close', () => {
-      const last = this.stderrTail
+      const lines = this.stderrTail
         .split(/\r?\n/)
         .map((line) => line.trim())
-        .filter((line) => line !== '')
-        .at(-1);
+        .filter((line) => line !== '');
+      // The HAL logs its lifecycle on stderr on every run; the shutdown line after an error would hide why it stopped.
+      // Any other line of the HAL is a reason.
+      const last = lines.filter((line) => !line.startsWith('[HAL] POSIX HAL ')).at(-1) ?? lines.at(-1);
       if (!this.stopping && last !== undefined) this.transcript.push(`! ${last}`);
     });
     this.child.stdin.on('error', () => undefined); // the runtime may have refused --device-link and left its stdin closed

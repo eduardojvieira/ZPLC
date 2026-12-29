@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, jest } from 'bun:test';
 
 import { ConnectionManager } from './connectionManager';
 import { DeviceAdmissionError, DEVICE_ADMISSION_CODE } from './deviceHandshake';
 import { DeployInterruptedError } from './stopErrors';
 import { deployRefusalText, deployRefusalTitle } from './refusalText';
+import { SerialAdapter } from './serialAdapter';
+import { shellLine } from '../test/shellLine';
 import { translatorFor } from '../i18n';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
+import type { SerialConnection } from '../uploader/webserial';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -512,6 +515,296 @@ describe('ConnectionManager lifecycle', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(passes).toBe(1);
     await manager.disconnect();
+  });
+
+  it('reads the status once after a line of the Terminal, without showing its command or answer there', async () => {
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      _dataListeners: new Set(),
+      _reader: null,
+      _readerTask: null,
+      port: { close: async () => undefined },
+    } as unknown as SerialConnection;
+    let machine = 'idle';
+    const type = shellLine(
+      (text) => (connection._rxBuffer += text),
+      (line, reply) => {
+        if (line === 'zplc start') {
+          machine = 'running';
+          reply('OK: Scheduler started\r\n');
+        } else if (line === 'zplc stop') {
+          machine = 'idle';
+          reply('OK: Scheduler stopped\r\n');
+        } else if (line === 'zplc status --json') reply(`{"state":"${machine}","uptime_ms":1,"stats":{"cycles":1}}\r\n`);
+      },
+    );
+    connection.writer = {
+      write: async (data: Uint8Array) => type(new TextDecoder().decode(data)),
+      releaseLock: () => undefined,
+    } as unknown as SerialConnection['writer'];
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    (manager as unknown as { connectionPublished: boolean }).connectionPublished = true;
+    const states: string[] = [];
+    manager.onStatusUpdate((status) => states.push(status.state));
+    manager.enablePassthrough();
+    await manager.sendRaw('zplc start\r\n');
+    const end = Date.now() + 2000;
+    while (!states.includes('running') && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(states).toContain('running');
+    expect(adapter.state).toBe('running');
+    expect(connection._rxBuffer).toContain('OK: Scheduler started');
+    expect(connection._rxBuffer).not.toContain('zplc status --json');
+    expect(connection._rxBuffer).not.toContain('"state"');
+    await manager.sendRaw('zplc stop\r\n');
+    const stopEnd = Date.now() + 2000;
+    while (!states.includes('idle') && Date.now() < stopEnd) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(states.at(-1)).toBe('idle');
+    expect(adapter.state).toBe('idle');
+    await manager.disconnect();
+  });
+
+  it('sends the spoil line before the status read of the Terminal', async () => {
+    const writes: string[] = [];
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      _dataListeners: new Set(),
+      _reader: null,
+      _readerTask: null,
+      port: { close: async () => undefined },
+    } as unknown as SerialConnection;
+    const type = shellLine(
+      (text) => (connection._rxBuffer += text),
+      (line, reply) => {
+        if (line === 'zplc status --json') reply('{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n');
+      },
+    );
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        const text = new TextDecoder().decode(data);
+        writes.push(text);
+        type(text);
+      },
+      releaseLock: () => undefined,
+    } as unknown as SerialConnection['writer'];
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    const status = await adapter.readStatusAfterTerminalLine(2000);
+    expect(status?.state).toBe('running');
+    const spoil = writes.findIndex((text) => text.includes('\x15\x15zzz"'));
+    const statusWrite = writes.findIndex((text) => text.includes('zplc status --json'));
+    expect(spoil).toBeGreaterThanOrEqual(0);
+    expect(spoil).toBeLessThan(statusWrite);
+  });
+
+  it('puts back the answer of the person that came after the wait, before the echo of the status read', async () => {
+    const writes: string[] = [];
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          writes.push(text);
+          if (text.includes('zplc config save')) return;
+          if (text.includes('zplc status --json')) {
+            timer = setTimeout(() => {
+              connection._rxBuffer +=
+                'zplc config save\r\nOK: Config saved\r\n' +
+                '\x1b[J\x1b[Jzzz"\r\nnot terminated: "\r\n\x1b[1;32mzplc:~$ \x1b[m' +
+                'zplc status --json\r\n{"state":"running","uptime_ms":1,"stats":{"cycles":1}}\r\n' +
+                '\x1b[1;32mzplc:~$ \x1b[m';
+            }, 20);
+          }
+        },
+      },
+    } as unknown as SerialConnection;
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { connection: SerialConnection; _connected: boolean };
+    internals.connection = connection;
+    internals._connected = true;
+    try {
+      await adapter.sendRaw('zplc config save\r\n');
+      const status = await adapter.readStatusAfterTerminalLine(2000);
+      expect(status?.state).toBe('running');
+      expect(adapter.state).toBe('running');
+      expect(connection._rxBuffer).toContain('OK: Config saved');
+      expect(connection._rxBuffer).not.toContain('zplc status --json');
+      expect(connection._rxBuffer).not.toContain('"state"');
+      expect(connection._rxBuffer).not.toContain('not terminated');
+      const spoil = writes.findIndex((text) => text.includes('\x15\x15zzz"'));
+      const statusWrite = writes.findIndex((text) => text.includes('zplc status --json'));
+      expect(spoil).toBeGreaterThanOrEqual(0);
+      expect(spoil).toBeLessThan(statusWrite);
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  });
+
+  it('R6 starts no automatic pass while the page is hidden and one pass after it has been shown for 500 ms', async () => {
+    jest.useFakeTimers();
+    const listeners = new Set<() => void>();
+    const fakeDocument = {
+      hidden: true,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.add(listener);
+      },
+      removeEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.delete(listener);
+      },
+    };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: fakeDocument });
+    let passes = 0;
+    const adapter = createAdapter({
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'idle', uptime_ms: 0, stats: { cycles: 0 } };
+      },
+    });
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    const internals = manager as unknown as { connectionPublished: boolean; _systemInfo: unknown; startPolling: () => void };
+    internals.connectionPublished = true;
+    internals._systemInfo = validSystemInfo();
+    adapter.connected = true;
+    try {
+      internals.startPolling();
+      jest.advanceTimersByTime(6000);
+      expect(passes).toBe(0);
+
+      fakeDocument.hidden = false;
+      listeners.forEach((listener) => listener());
+      jest.advanceTimersByTime(499);
+      expect(passes).toBe(0);
+      jest.advanceTimersByTime(1);
+      expect(passes).toBe(1);
+      await Promise.resolve();
+      expect(passes).toBe(1);
+      await manager.disconnect();
+    } finally {
+      jest.useRealTimers();
+      if (previousDocument === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, 'document', previousDocument);
+    }
+  });
+
+  it('P4 stops the automatic passes of a page hidden while they already run', async () => {
+    jest.useFakeTimers();
+    const listeners = new Set<() => void>();
+    const fakeDocument = {
+      hidden: false,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.add(listener);
+      },
+      removeEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.delete(listener);
+      },
+    };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: fakeDocument });
+    let passes = 0;
+    const adapter = createAdapter({
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'idle', uptime_ms: 0, stats: { cycles: 0 } };
+      },
+    });
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    const internals = manager as unknown as { connectionPublished: boolean; _systemInfo: unknown; startPolling: () => void };
+    internals.connectionPublished = true;
+    internals._systemInfo = validSystemInfo();
+    adapter.connected = true;
+    try {
+      internals.startPolling();
+      jest.advanceTimersByTime(1000);
+      for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
+      expect(passes).toBe(1);
+
+      fakeDocument.hidden = true;
+      listeners.forEach((listener) => listener());
+      jest.advanceTimersByTime(5000);
+      expect(passes).toBe(1);
+      await manager.disconnect();
+    } finally {
+      jest.useRealTimers();
+      if (previousDocument === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, 'document', previousDocument);
+    }
+  });
+
+  it('P3 a page shown briefly 12 times starts no pass, and one shown for 600 ms starts one', async () => {
+    jest.useFakeTimers();
+    const listeners = new Set<() => void>();
+    const fakeDocument = {
+      hidden: true,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.add(listener);
+      },
+      removeEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') listeners.delete(listener);
+      },
+    };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: fakeDocument });
+    let passes = 0;
+    const adapter = createAdapter({
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'idle', uptime_ms: 0, stats: { cycles: 0 } };
+      },
+    });
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    const internals = manager as unknown as { connectionPublished: boolean; _systemInfo: unknown };
+    internals.connectionPublished = true;
+    internals._systemInfo = validSystemInfo();
+    adapter.connected = true;
+    const show = (visible: boolean) => {
+      fakeDocument.hidden = !visible;
+      listeners.forEach((listener) => listener());
+    };
+    try {
+      for (let round = 1; round <= 12; round += 1) {
+        show(true);
+        jest.advanceTimersByTime(round * 8);
+        show(false);
+        jest.advanceTimersByTime(2500);
+      }
+      expect(passes).toBe(0);
+      show(true);
+      jest.advanceTimersByTime(600);
+      expect(passes).toBe(1);
+      // the passes run now: covered for long and shown for 60 ms, their next tick must not come as soon as the page is shown
+      for (let round = 0; round < 100; round += 1) {
+        for (let turn = 0; turn < 20; turn += 1) await Promise.resolve(); // the pass before ends
+        show(false);
+        jest.advanceTimersByTime(2000 + round * 55);
+        show(true);
+        jest.advanceTimersByTime(60);
+      }
+      expect(passes).toBe(1);
+      jest.advanceTimersByTime(600);
+      expect(passes).toBe(2);
+      await manager.disconnect();
+    } finally {
+      jest.useRealTimers();
+      if (previousDocument === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, 'document', previousDocument);
+    }
   });
 
   it('does not publish an in-flight poll after passthrough is enabled', async () => {

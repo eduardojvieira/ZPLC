@@ -59,7 +59,7 @@ async function readyToolchainRoot() {
   await writeFile(join(root, 'firmware', 'app', 'CMakeLists.txt'), 'cmake_minimum_required(VERSION 3.20.0)');
   await writeFile(
     join(root, 'west.yml'),
-    'manifest:\n  projects:\n    - name: zephyr\n      revision: dccb09599635bdff17633fa7e9dab014b91dce90\n',
+    'manifest:\n  projects:\n    - name: zephyr\n      revision: 4e66dbffab0d56bca34990519c5d1cdcc98dcf36\n',
   );
   const boards = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'].map((ide_id) => ({
     board_id: ide_id,
@@ -82,7 +82,7 @@ async function readyToolchainRoot() {
     python3: 'Python 3.12.0',
     cmake: 'cmake version 3.30.0',
     ninja: '1.12.0',
-    git: 'dccb09599635bdff17633fa7e9dab014b91dce90',
+    git: '4e66dbffab0d56bca34990519c5d1cdcc98dcf36',
   })) {
     const args =
       command === 'git'
@@ -112,7 +112,7 @@ async function firmwareBuildRoot(blocking = false) {
   await writeFile(join(root, 'firmware', 'app', 'CMakeLists.txt'), 'cmake_minimum_required(VERSION 3.20.0)');
   await writeFile(
     join(root, 'west.yml'),
-    'manifest:\n  projects:\n    - name: zephyr\n      revision: dccb09599635bdff17633fa7e9dab014b91dce90\n',
+    'manifest:\n  projects:\n    - name: zephyr\n      revision: 4e66dbffab0d56bca34990519c5d1cdcc98dcf36\n',
   );
   const boards = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'].map((ide_id) => ({
     board_id: `${ide_id}-board`,
@@ -134,7 +134,7 @@ async function firmwareBuildRoot(blocking = false) {
     python3: 'Python 3.12.0',
     cmake: 'cmake version 3.30.0',
     ninja: '1.12.0',
-    git: 'dccb09599635bdff17633fa7e9dab014b91dce90',
+    git: '4e66dbffab0d56bca34990519c5d1cdcc98dcf36',
   })) {
     const args =
       command === 'git'

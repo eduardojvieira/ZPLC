@@ -37,7 +37,8 @@ repository.
   assistant and the MCP server still never flash, deploy, force, start or stop a program, open a raw serial port or run a
   shell.
 - **Feed the board from the plant.** The **Online** menu and a button of the plant document work with a connected board
-  whose firmware offers plant I/O. The command asks first, names the inputs that keep reading their terminals, and says
+  whose firmware offers plant I/O, and only when ZPLC knows that the board holds the open build. The command asks first,
+  names the inputs that keep reading their terminals, and says
   that only the pins are held, not Modbus or MQTT; the board runs the program, the plant supplies the inputs its plant
   map binds and takes the board's output image. The status bar shows the mode with its mirroring mark and response time,
   and beside it the way back to the plant and **Stop**. The layout, theme, language and density do not end the mode;
@@ -140,24 +141,66 @@ repository.
   value forced, the **Watch** list can be scrolled to its row, and the message of a value that could not be written stays
   on screen. In Spanish the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes
   and its force errors read in Spanish.
+- **A force cannot land on another program on a board.** In 2.0.1, forcing a variable on a connected board used the
+  address from the build open in ZPLC even when the board ran another program, and **Watch** could show values read by
+  that build's map. ZPLC now refuses a force by name unless it knows the board holds the build of the debug map, and
+  says why: the board holds another program, ZPLC does not yet know which one it holds, or the firmware does not say.
+  The Force box and the Value cell are disabled, and the hint of the
+  Force box gives the reason and what to do; a shown force can still be released.
+- **A force the board releases is reported.** In 2.0.1 a force the board released could stay in the table without a
+  notice. The notice now adds up the names, says that from then on the program drove them, and stays until you
+  close it or connect another board.
+- **A force after eight earlier ones and a Stop is still released.** In 2.0.1, after eight forces and a Stop, the
+  next force had no owner on the board and was never released.
+- **Forces belong to a session with the board.** With firmware that speaks the device link, if the link is lost while
+  the board holds forces, ZPLC does not open
+  a new session over them: a force, a write or the release of one force is refused and says to release all forces and
+  try again, while **Stop**, **Reset**, **Deploy** and **Release all forces** go through.
+- **The board keeps the 30 s idle time.** With firmware that speaks the device link, ZPLC keeps its session alive
+  while it is connected, also with the Terminal open or the window hidden. The board lets go of a session's forces after 30 s without
+  activity; pulling a cable is never a way to release a force, and on a Raspberry Pi Pico with a second supply the
+  board can wait for that 30 s. In 2.0.1 ZPLC opened a new session over forces the board still held, and a session
+  could end under a force when the Terminal stayed open.
 - **Stop goes first.** On a board connected by the serial port, Stop does not wait behind another command: it goes out at
   once, and ZPLC sends it again until the board confirms it, for up to 30 s. After 2 s without a confirmation, ZPLC says
   that the program may still be running. In 2.0.1 a damaged Stop was sent once and waited behind the other commands.
   Stop interrupts a deploy, and ZPLC says whether the board keeps the program it had or that it does not know. While a
   Stop is not finished, Run, a force or a write is refused with a message and does not run later. With the framed link,
   Stop also stops the board while another computer has it open; before, ZPLC refused it as in use.
+- A Stop replaced by another no longer shows an error, a Stop that the board confirms clears an earlier Stop failure,
+  and the notice that ZPLC waits for Stop or Reset ends when the link ends. After each line in the Terminal, ZPLC reads
+  the board status once without showing it in the Terminal, so the toolbar and Stop follow what the line changed.
 - On the text shell link, a force, a release, a write, a breakpoint or a Modbus address reaches the board only after the
   board shows the whole line as it was typed. In 2.0.1 one damaged character of the cable could act on another address or
   with another value, and ZPLC said OK. A line that did not arrive whole is typed again; if it still does not, ZPLC says
-  that nothing changed and asks you to check the cable and try again.
+  that nothing changed and asks you to check the cable and try again. When ZPLC connects or begins an upload, it clears a
+  line another program left typed on the shell before typing its own; in 2.0.1 it sent bare newlines that could run that line.
+- On a board, a force release or leaving Plant I/O mode that meets a busy scan is retried until it goes, and a force
+  counts as released only when it has gone; a console whose output is not read no longer holds the scan or blocks the
+  board from releasing its forces after 30 s. The ESP32-S3 shell can receive a whole device-link line.
 - An upload counts as good only when the board says that it has every byte; in 2.0.1 an upload that lost bytes could
   still end as done. On a board whose firmware reports it, the deploy dialog shows the size and CRC-32 of the program the
   board holds, and whether that is the build you are deploying or a program that will be replaced; a firmware older than
   2.1.0 says that it does not report it.
 - After a new connection, **Run** starts the program that the board already holds when it is the current build, with no
   new deploy. If it is not, ZPLC says why and offers Deploy. With firmware older than 2.1.0, deploy once after each
-  connection.
+  connection. ZPLC tries the exchange with firmware that offers the device link three times before it falls back to the
+  text shell.
 - The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
+- **`zplc-hil` stops the board or says it could not.** It repeats Stop and force release until the board confirms
+  them, warns in capitals when the program may still be running, and stops the board on SIGINT (Ctrl+C), SIGTERM and
+  SIGHUP (not on Windows). It handles the first Ctrl+C at a terminal, clears a line left typed before its first
+  command, keeps a scenario's input forces during long runs, voids a run whose inputs changed, and refuses firmware
+  built for another board, a dirty image or another commit. On a board it refuses a scenario with ticks of 100 ms or
+  less and more than 12 s. On Linux and macOS it opens the port with Node, which has to be installed, because Bun
+  crashes there. In 2.0.1 it crashed on Linux when it opened a port, sent Stop once, could lose forced inputs after 30
+  s, accepted a record for another board, and did not handle the first Ctrl+C.
+- **The HIL bench tools are safer.** They compile each program for its board's memory, confirm a stop only on a known
+  stopped state, lock the serial port and limit its writes, bind plant evidence to the board and a clean firmware
+  commit, check the output folder before a run, count only accepted store answers and say when a run proves nothing,
+  stop a compared program when the terminal closes or is killed, wait for link loss on the board's clock, and describe
+  the echo LEDs as lighting and blinking. In 2.0.1 they could compile a program for another memory size, take a paused
+  or unknown state for stopped, and share the port without a write limit; the plant I/O bench tool is new in 2.1.
 
 ### The plant
 
@@ -209,6 +252,9 @@ repository.
 - The Ladder rungs of a reading page and of its try-it lab fit their column: empty cells narrow, so the coil is in view
   without scrolling sideways.
 - Long quiz answers wrap inside their box, and the hint of an on/off switch sits under its label.
+- The lesson guide saves the last stage you had open in a small private file (the lesson id and stage key only), so the
+  assistant and `zplc://lesson/current` can read it; it stays while the lesson is open, also after you close ZPLC, and
+  is removed when the lesson closes or another project opens. Hidden solutions are unchanged.
 
 ### The workbench
 
@@ -222,7 +268,7 @@ repository.
   `Ctrl+Shift+-` on macOS), the editor area can be split in two groups or a document maximised, and the navigator creates
   programs, function blocks, functions, data types, global variables and tasks by name, and renames, moves, duplicates
   and deletes them there; 2.0 did this only for files, in the Files mode. **Reset the layout** puts the regions back as
-  at the first start.
+  at the first start and drops a sidebar width saved a moment before the reset.
 - Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. In 2.0 that
   could happen when the Explorer was reading the project at the same moment.
 - Opening a declaration, a problem or a search result just after a file of the project was written goes to its place. Before,
@@ -292,8 +338,8 @@ repository.
   self-check** says it is ready, without setting `ZPLC_NATIVE_SIM_BIN`.
 - `workspace_write` writes programs, `zplc.json`, scenarios and plant files only after they pass the check
   `workspace_check_write` runs; no tool deletes or renames a file.
-- An AI agent also reads the scene, the plant map, the scenarios, the goal of the open lesson and the file formats: the
-  MCP server has 26 tools and 26 resources, where 2.0 had 15 of each.
+- An AI agent also reads the scene, the plant map, the scenarios, the goal and last open stage of the lesson and the
+  file formats: the MCP server has 26 tools and 26 resources, where 2.0 had 15 of each.
 - Six `debug_*` tools run a private debug session: an agent stops at a breakpoint in any of the five languages, steps,
   sets inputs or plant actions and reads variables, function block members, SFC steps and plant facts by name; two
   sessions at most, each stopped after 300 s idle or when the client disconnects.

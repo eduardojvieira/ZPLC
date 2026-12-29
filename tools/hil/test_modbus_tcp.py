@@ -90,6 +90,7 @@ except ImportError:
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checked_line import close_line, is_checked, send_line, strip_mark, told, told_answer  # noqa: E402
+from hil_devices import SPOIL_LINE  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, end_like_ctrl_c, leave_stopped, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
@@ -147,7 +148,7 @@ def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:
     start = time.time()
     seen: list[str] = []
     while time.time() - start < timeout_s:
-        ser.write(b"\r\n")
+        ser.write(SPOIL_LINE)
         out = send_cmd(ser, "zplc version", wait=0.5, max_read_s=2.0)
         if any("ZPLC Runtime v" in line for line in out):
             return
@@ -538,6 +539,7 @@ def main() -> int:
     )
     ser.dtr = False
     ser.rts = False
+    ser.write(SPOIL_LINE)
     time.sleep(0.5)
     ser.reset_input_buffer()
     started = False
