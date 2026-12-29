@@ -133,6 +133,10 @@ export function hilTraceProblems(config: Map<string, string>, identity: BuildIde
     problems.push('the build sets CONFIG_ZPLC_HIL_IMAGE=y: the HIL image of the record run is never shipped (RT-020)');
   if (/(?:^|,)HIL_IMAGE=y(?:,|$)/.test(identity.options))
     problems.push('the identity of the build lists HIL_IMAGE=y among its options: the HIL image is never shipped (RT-020)');
+  // The pin probe reads the pins and switches the resistor of an input for the bench by serial port, on that image only.
+  if (config.get('CONFIG_ZPLC_HIL_PINS') === 'y')
+    problems.push('the build sets CONFIG_ZPLC_HIL_PINS=y: the pin probe of the HIL image is never shipped');
+  if (/(?:^|,)HIL_PINS=y(?:,|$)/.test(identity.options)) problems.push('the identity of the build lists HIL_PINS=y among its options');
   return problems;
 }
 
@@ -422,7 +426,16 @@ print(json.dumps({b["ide_id"]: library.support_level(b, root)["level"] for b in 
 export function evidenceLevels(root = ROOT): Record<string, EvidenceLevel> {
   const run = Bun.spawnSync(['python3', '-B', '-c', LEVELS_SCRIPT, root], { stdout: 'pipe', stderr: 'pipe' });
   if (run.exitCode !== 0) throw new Error(`the support levels could not be derived: ${run.stderr.toString().trim()}`);
-  return JSON.parse(run.stdout.toString()) as Record<string, EvidenceLevel>;
+  const levels = JSON.parse(run.stdout.toString()) as Record<string, string>;
+  return Object.fromEntries(Object.entries(levels).map(([id, level]) => [id, manifestLevel(level)]));
+}
+
+/**
+ * The level that the manifest of a release gives a board. ZPLC reads the manifest and refuses one with a level it does not
+ * know, and it knows two: a board at `serial-hil` (a program ran it, and nobody watched) is given the lower one.
+ */
+export function manifestLevel(level: string): EvidenceLevel {
+  return level === 'human-hil' ? level : 'cross-build';
 }
 
 function loadBoards(root = ROOT): BoardEntry[] {

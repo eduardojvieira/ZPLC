@@ -35,6 +35,7 @@ El nivel de host no demuestra que un pin maneje una carga, que un temporizador m
 | `python3 tools/hil/run_all_hil_tests.py`                                                                      | Los scripts de nivel de opcode. Necesitan una imagen de firmware que imprima la traza HIL.                                                                                                          |
 | `python3 tools/hil/verify_compilation.py`                                                                     | Compila cada fixture y cada proyecto de referencia. Sin dispositivo.                                                                                                                                |
 | `python3 tools/hil/plant_io_bench.py --board <id> --transport usb-serial --program <archivo> --out <archivo>` | Alimenta una placa con un patrón de prueba fijo en el [modo E/S de planta](../plant/io-mode.md) y registra los tiempos. Vea [El modo E/S de planta en el banco](#el-modo-es-de-planta-en-el-banco). |
+| `python3 tools/hil/serial_bench.py run <placa> --by <función> --order <orden> --date <fecha>`                 | Prueba una placa por su puerto serie sin nadie presente, con una excepción escrita del dueño del proyecto. Consulte [Una ejecución sin nadie en el banco](#una-ejecución-sin-nadie-en-el-banco).    |
 
 `<placa>` es el `ide_id` de la placa en `firmware/app/boards/boards.json`, por ejemplo `rpi_pico`.
 
@@ -48,12 +49,13 @@ Las herramientas eligen el puerto en este orden: `--port`, luego la variable de 
 
 Cada registro declara además su nivel de evidencia:
 
-| Nivel                | Lo produce                                                           | Sube un nivel de soporte |
-| -------------------- | -------------------------------------------------------------------- | ------------------------ |
-| `hardware`           | El banco de una persona                                              | Sí                       |
-| `emulated`           | El banco emulado, con el emulador, su versión y el hash de su parche | Nunca                    |
-| `community-reported` | El informe de un usuario                                             | Nunca                    |
-| ninguno              | Un sustituto                                                         | Nunca                    |
+| Nivel                | Lo produce                                                                  | Sube un nivel de soporte                 |
+| -------------------- | --------------------------------------------------------------------------- | ---------------------------------------- |
+| `hardware`           | El banco de una persona                                                     | Sí                                       |
+| `serial-hil`         | Un programa en una placa real, sin nadie mirando, con una excepción escrita | Solo a `serial-hil`, nunca a `human-hil` |
+| `emulated`           | El banco emulado, con el emulador, su versión y el hash de su parche        | Nunca                                    |
+| `community-reported` | El informe de un usuario                                                    | Nunca                                    |
+| ninguno              | Un sustituto                                                                | Nunca                                    |
 
 ### Estado de salida
 
@@ -257,6 +259,18 @@ Ninguna placa tiene todavía evidencia de hardware del [modo E/S de planta](../p
 El registro JSON contiene el viaje de ida y vuelta y el intervalo entre respuestas, los conteos de **tardíos** y **rechazados** de la placa, cómo terminó el modo, y las tres comprobaciones con quién las confirmó. `tools/hil/validate_plant_io_evidence.py` rechaza uno incompleto. La hoja de ejecución tiene también los pasos que prueban en la misma placa la acción **Alimentar la placa desde la planta** de la aplicación ZPLC.
 
 El único registro que existe es el ensayo en el simulador nativo que cita la [página de E/S de planta](../plant/io-mode.md#qué-se-ha-demostrado), y no es evidencia de hardware.
+
+## Una ejecución sin nadie en el banco
+
+La regla de esta página es que una persona inicia cada acción sobre una placa. El dueño del proyecto puede escribir una excepción para una sesión y para placas determinadas. `tools/hil/serial_bench.py` es la única herramienta para ese caso, y sus registros tienen un nivel propio, `serial-hil`: se ejecutó en la placa real y se comprobó por el puerto serie, con el nivel leído por el propio chip; nadie midió la salida desde afuera. [Capacidades y evidencia](../reference/capabilities-evidence.md) define el nivel.
+
+- **Necesita el texto de la excepción**: quién la ejecuta, por qué orden y con qué fecha. Los tres datos quedan en el registro. No hace ninguna pregunta, así que no pasa por la guarda que le pide a una persona la identidad de la placa.
+- **Sigue solo con una única placa.** Un solo puerto tiene los identificadores USB de la placa, y la placa dice que ejecuta una imagen de la carpeta que la herramienta creó desde un commit limpio. Antes de eso no envía nada que cambie la placa.
+- **Lee los pines desde adentro del chip.** La imagen HIL configura cada salida como salida y entrada a la vez, y cambia la resistencia interna de una entrada para que cambie sin nada conectado. El firmware publicado no tiene ninguno de los dos comandos.
+- **Lo que necesita manos se anuncia como una pausa**, por ejemplo un corte de corriente. La herramienta no le pregunta a nadie si se hizo. Ve que el puerto desaparece y vuelve, y después la placa dice qué la reinició y qué imagen ejecuta. Una pausa que nadie hizo es un paso que no se ejecutó, nunca un paso aprobado.
+- **Termine como termine, la placa queda detenida**, sin forzados, con cada entrada como indica su perfil y con cada salida apagada en su pin. La herramienta le pregunta a la placa cada una de esas cosas y dice la respuesta. Si la placa no lo confirma, la herramienta avisa en mayúsculas que el programa puede estar en marcha.
+
+No muestra que el pin del chip sea el que indica la serigrafía de la placa, qué recibe una carga conectada a una salida, ni qué hacen los pines entre un reinicio y la primera respuesta del firmware. Los comandos, los pasos y lo que prueba cada uno están en `tools/hil/README.md`.
 
 ## Simulación y hardware (HIL-015)
 

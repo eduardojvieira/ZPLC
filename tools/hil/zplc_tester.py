@@ -183,10 +183,21 @@ def status_state(text: str) -> str | None:
 
 ENDS = [getattr(signal, name) for name in ("SIGHUP", "SIGTERM") if hasattr(signal, name)]
 _STOPPING = False
+_ENDED = False
+
+
+def ended_once() -> KeyboardInterrupt:
+    """What to raise when the tool was told to end. From here on a closed terminal or a `kill` raises nothing more: the tool is on its way
+    to the stop, and a second one would cut it there. Ctrl+C still does, until the stop is in progress."""
+    global _ENDED
+    _ENDED = True
+    return KeyboardInterrupt()
 
 
 def end_like_ctrl_c() -> None:
-    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first."""
+    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first, and only once (`ended_once`)."""
+    global _ENDED
+    _ENDED = False
 
     def ended(number, _frame):
         if number == signal.SIGINT and _STOPPING:
@@ -194,52 +205,71 @@ def end_like_ctrl_c() -> None:
             return
         if number not in (signal.SIGTERM, signal.SIGINT):  # the terminal is gone: a print to it would be one more error on the way to the stop
             sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
-        raise KeyboardInterrupt
+        if number == signal.SIGINT or not _ENDED:
+            raise ended_once()
 
     for number in [*ENDS, signal.SIGINT]:
         signal.signal(number, ended)
+
+
+@contextmanager
+def stopping():
+    """While a stop is in progress, a terminal that closes and a `kill` do not cut it, and a second Ctrl+C is told that it is in progress (`end_like_ctrl_c`)."""
+    global _STOPPING
+    before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
+    was_stopping, _STOPPING = _STOPPING, True
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
+        _STOPPING = was_stopping
 
 
 def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> bool:
     """Send STOP until the board says that no program runs, for about `seconds`. True when it said so.
 
     `again` opens the port once more and gives a new tester: after a pulled cable the old one never works again. The first try can
-    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C is told that the stop is in progress and does not cut it
-    (`end_like_ctrl_c`), nor does a terminal that closes meanwhile.
+    end a line that was cut half way, so one refusal is not the end. Nothing cuts it half way (`stopping`).
+
+    The stop is the first thing that goes through a port that `again` opened: nothing here asks who is there. That is the tool of a
+    person, who looks at the board and named its port. Where nobody looks (serial_bench.py) `again` asks first, and then:
+
+        the image of the run answers        its tester comes back, and the stop goes
+        nothing answers, or too late        the same: silence is no other board, and a program that goes on is worse than one stop too many
+        another image answers               `again` closes the port and raises, so that board gets nothing. It is tried again for the
+                                            time that is left, and then the answer is False: the program of the run was not seen to stop
     """
-    global _STOPPING
-    before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
-    was_stopping, _STOPPING = _STOPPING, True
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     end, opened = clock() + seconds, None
-    try:
-        while True:
-            with suppress(Exception):  # whatever the port does, the program is still to be stopped
-                if tester is None:
-                    tester = opened = again()
-                tester.send("zplc stop", timeout=3.0)
-                if status_state(tester.send("zplc status --json", timeout=3.0)) in STOPPED_STATES:
-                    return True
-            if clock() >= end:
-                return False
-            if again is not None:
+    with stopping():  # around the close of the port too: a Ctrl+C there would lose the line that says how the board was left
+        try:
+            while True:
+                with suppress(Exception):  # whatever the port does, the program is still to be stopped
+                    if tester is None:
+                        tester = opened = again()
+                    tester.send("zplc stop", timeout=3.0)
+                    if status_state(tester.send("zplc status --json", timeout=3.0)) in STOPPED_STATES:
+                        return True
+                if clock() >= end:
+                    return False
+                if again is not None:
+                    with suppress(Exception):
+                        tester.close()
+                    tester = None
+                sleep(1)
+        except KeyboardInterrupt:
+            return False
+        finally:
+            if opened is not None:
                 with suppress(Exception):
-                    tester.close()
-                tester = None
-            sleep(1)
-    except KeyboardInterrupt:
-        return False
-    finally:
-        if opened is not None:
-            with suppress(Exception):
-                opened.close()
-        for number, handler in before.items():
-            signal.signal(number, handler)
-        _STOPPING = was_stopping  # last: a Ctrl+C while the port closes would lose the line that says how the board was left
+                    opened.close()
 
 
 def note_cleanup_errors(error: BaseException, errors: list[BaseException]) -> None:
-    """Keep the body error as the one read, with the cleanup errors noted after it."""
+    """Keep the body error as the one read, with the cleanup errors noted after it. A Ctrl+C or a `kill` that came while the cleanup
+    stopped the program ends the run all the same: `ended` takes no second `kill`, so a note would leave a run that nobody can end.
+    What was wrong is said first, because an end by Ctrl+C says only "interrupted", and it may be that the program is running."""
     if not errors:
         return
     note = "cleanup: " + "; ".join(str(item) for item in errors)
@@ -247,6 +277,10 @@ def note_cleanup_errors(error: BaseException, errors: list[BaseException]) -> No
         error.add_note(note)
     text = str(error)
     error.args = (f"{text}; {note}" if text else note,)
+    if any(isinstance(item, KeyboardInterrupt) for item in errors):
+        with suppress(OSError, ValueError):  # the terminal may be gone
+            print(error, file=sys.stderr)
+        raise KeyboardInterrupt from error
 
 
 PIECE = 16  # bytes a `data` command carries: its line fits the buffer of the shell
@@ -437,19 +471,19 @@ class ZPLCTester:
         except json.JSONDecodeError:
             return {}
 
-    def build_identity(self) -> dict:
+    def build_identity(self, timeout: float = 5.0) -> dict:
         """Which firmware image this is (REL-023): the object of `zplc sys build --json`, or the one `zplc version` prints.
 
         {} when the image reports neither (an older image, or a device that shows nothing): the record then says it does not know.
         """
-        match = re.search(r"\{.*\}", self.send("zplc sys build --json"), re.DOTALL)
+        match = re.search(r"\{.*\}", self.send("zplc sys build --json", timeout=timeout), re.DOTALL)
         try:
             found = json.loads(match.group(0)) if match else {}
         except json.JSONDecodeError:
             found = {}
         if isinstance(found, dict) and set(found) == set(IDENTITY_KEYS):
             return found
-        return parse_identity_text(self.send("zplc version"))
+        return parse_identity_text(self.send("zplc version", timeout=timeout))
 
     def io_identity(self) -> dict:
         """Which board I/O description the image was built from (IO-004): `zplc sys io --json`, else the line `zplc sys io` prints; {} when it reports none."""

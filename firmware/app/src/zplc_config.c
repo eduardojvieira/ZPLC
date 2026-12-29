@@ -132,7 +132,7 @@ static struct {
   /* Wi-Fi credentials */
   char wifi_ssid[64];
   char wifi_pass[64];
-  uint8_t wifi_security; /* 0=open, 1=WEP, 2=WPA/WPA2-PSK, 3=WPA2-EAP */
+  uint8_t wifi_security; /* the wifi_security_type of Zephyr: 0 is an open network, 1 is WPA2-PSK */
   /* Time synchronization */
   bool ntp_enabled;
   char ntp_server[64];
@@ -649,6 +649,10 @@ static void zplc_config_set_defaults(void) {
     memset(config.modbus_tag_override_addr, 0, sizeof(config.modbus_tag_override_addr));
     k_mutex_unlock(&modbus_tag_override_lock);
   }
+  /* A board that changes hands does not take the network of its last owner with it. */
+  memset(config.wifi_ssid, 0, sizeof(config.wifi_ssid));
+  memset(config.wifi_pass, 0, sizeof(config.wifi_pass));
+  config.wifi_security = 0U;
   config.ntp_enabled = false;
   strncpy(config.ntp_server, "pool.ntp.org", sizeof(config.ntp_server));
   strncpy(config.mqtt_group_id, "ZPLC", sizeof(config.mqtt_group_id));

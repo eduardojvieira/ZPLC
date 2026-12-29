@@ -69,6 +69,10 @@ class HilImageRule(unittest.TestCase):
         self.assertTrue(any("HIL_IMAGE=y" in h.read_text() for h in headers), "its build options say HIL_IMAGE=y")
         self.assertIn("CONFIG_ZPLC_RETAIN_PERSIST=y", config, "with RETAIN persistence on, for the RETAIN step")
         self.assertTrue(any("RETAIN_PERSIST=y" in h.read_text() for h in headers), "which its build options say too")
+        self.assertIn("CONFIG_ZPLC_HIL_PINS=y", config, "with the pin probe of the bench by serial port")
+        self.assertTrue(any("HIL_PINS=y" in h.read_text() for h in headers), "which its build options say, so that a release refuses it")
+        self.assertNotIn("HIL_PINS", (work / "plain" / "zephyr" / ".config").read_text(), "and a shipped configuration does not even name")
+        self.assertIn(b"old device stack", (work / "hil-image" / "zephyr" / "zephyr.elf").read_bytes(), "and it says which USB stack it has")
         self.assertIn(VERSION_LINE, (work / "hil-image" / "zephyr" / "zephyr.elf").read_bytes(),
                       "and the image carries the line `zplc version` prints for it")
 

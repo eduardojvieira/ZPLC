@@ -7,7 +7,7 @@ channels of the board.
 
 The support level of a board is derived from the evidence records the entry references
 (`evidence_refs`), by `firmware/zephyr/scripts/zplc_boards.py`; it is never a field to set.
-It is `cross-build` or `human-hil`. A board with no passing record that names the
+It is `cross-build`, `serial-hil` or `human-hil`. A board with no passing record that names the
 firmware version, the commit and the image hash is `cross-build`, which is build
 evidence only: not device, HIL, persistence, network, timing or production qualification.
 The levels and the table of boards are on `docs/docs/reference/capabilities-evidence.md`,

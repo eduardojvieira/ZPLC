@@ -49,7 +49,7 @@ import generate_protocol as proto  # noqa: E402
 import hil_record  # noqa: E402
 from hil_ports import DeviceRefused, require_board_serial_port, resolve_port  # noqa: E402
 from inspect_zplc import identity_of, proof_problem  # noqa: E402
-from validate_plant_io_evidence import problems_of  # noqa: E402
+from validate_plant_io_evidence import REAL_BOARD, problems_of  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, end_like_ctrl_c, leave_stopped, status_state  # noqa: E402
 
 DEFINITION = proto.load()
@@ -71,6 +71,7 @@ BOARDS = HERE.parents[1] / "firmware" / "app" / "boards" / "boards.json"
 TARGETS = {entry["ide_id"]: entry["zephyr_board"] for entry in json.loads(BOARDS.read_text(encoding="utf-8"))}
 LOSS_WAIT_S = 10
 BACK_S = 30  # how long a port that went away is waited for
+INTERRUPTED = "interrupted by the person"
 START_S = 10  # RUN and PLANT_ENTER can take longer than a frame: a late answer is not a lost one
 
 
@@ -298,7 +299,7 @@ class Bench:
         tester = self.tester = self.open_tester()
         kind = getattr(tester, "kind", "fake")
         evidence["device"] = {"kind": kind}
-        if args.level == "hil":
+        if args.level in REAL_BOARD:
             try:
                 self.check_device(kind, getattr(getattr(tester, "ser", None), "port", None))
             except DeviceRefused:
@@ -310,7 +311,7 @@ class Bench:
         firmware = hil_record.firmware_identity(tester.build_identity())
         evidence["firmware"] = {**{k: v for k, v in firmware.items() if k in ("commit", "version", "dirty", "board_target")},
                                 "version_output": tester.send("zplc version").strip()}
-        if args.level == "hil":
+        if args.level in REAL_BOARD:
             try:
                 require_firmware_identity(firmware, args.board, evidence["repository"].get("commit"))
             except RefusedStart:
@@ -364,9 +365,20 @@ class Bench:
             self.physical_mirror(link, plant_id, phase, evidence)
             if all(step["confirmed"] for step in evidence["physical"]) and self.physical_loss(tester, link, plant_id, evidence):
                 return
-        else:
-            self.stream(link, plant_id, 2)  # the rehearsal: nobody to confirm anything
+        elif self.unattended(link, plant_id, evidence):
+            return
         self.exit_mode(link, evidence)
+
+    def unattended(self, link, plant_id, evidence) -> bool:
+        """What a run with nobody there does after its frames; True when it ended the mode itself. The rehearsal does nothing: nobody can confirm anything."""
+        self.stream(link, plant_id, 2)
+        return False
+
+    def measured(self) -> dict:
+        s = self.stats
+        return {"rtt_ms": percentiles(s["rtt"]), "gap_ms": percentiles(s["gap"]), "frames_sent": s["sent"], "frames_ok": s["ok"],
+                "late": self.late, "rejected": self.rejected, "timeouts": s["timeouts"], "refused": s["refused"],
+                "applied_seq": {"regressions": s["regressions"], "max_lag": s["max_lag"]}, "echo_mismatches": s["echo_mismatches"]}
 
     def exit_mode(self, link, evidence) -> None:
         """The person's exit: the program stops and the outputs go safe."""
@@ -475,6 +487,31 @@ class Bench:
         return True
 
 
+def new_evidence(args, repository: dict) -> dict:
+    return {"schema": 1, "level": args.level, "board": args.board, "transport": args.transport, "date": hil_record.now(),
+            "repository": repository, "tools": {**hil_record.tool_versions(), "bench": "1"},
+            "run": {"frames": args.frames, "frame_ms": args.frame_ms, "timeout_ms": args.timeout_ms, "phase_s": args.phase_s}}
+
+
+def complete(bench: Bench, evidence: dict) -> dict:
+    """Run the bench, and leave the board stopped and the evidence whole in every end. A start that was refused goes up: nothing ran."""
+    try:
+        bench.run(evidence)
+    except (DeviceRefused, RefusedStart):
+        raise
+    except KeyboardInterrupt:
+        evidence["run"]["stopped_by"] = INTERRUPTED
+    except BenchError as error:
+        evidence["run"]["stopped_by"] = str(error)
+    except Exception as error:  # every end writes its evidence
+        evidence["run"]["stopped_by"] = f"the port failed: {error}" if isinstance(error, OSError) else f"{type(error).__name__}: {error}"
+    evidence["run"]["left"] = bench.leave()
+    evidence["measurements"] = bench.measured()
+    evidence["limits"] = {"max_gap_ms": bench.args.max_gap_ms}
+    evidence.setdefault("physical", [])
+    return evidence
+
+
 def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=print, check_device=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--board", required=True, help="the IDE board id, for example esp32s3_devkitc or rpi_pico")
@@ -529,33 +566,18 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
             if args.level == "hil":
                 check_device("serial", port)
             return ZPLCTester(port=port, board=args.board)
-    evidence = {"schema": 1, "level": args.level, "board": args.board, "transport": args.transport, "date": hil_record.now(),
-                "repository": hil_record.repository_state(), "tools": {**hil_record.tool_versions(), "bench": "1"},
-                "run": {"frames": args.frames, "frame_ms": args.frame_ms, "timeout_ms": args.timeout_ms, "phase_s": args.phase_s}}
+    evidence = new_evidence(args, hil_record.repository_state())
     bench = Bench(args, open_tester, ask, clock, sleep, say, check_device=check_device)
     try:
-        bench.run(evidence)
+        complete(bench, evidence)
     except (DeviceRefused, RefusedStart) as error:
         return fail(str(error))
-    except KeyboardInterrupt:
-        evidence["run"]["stopped_by"] = "interrupted by the person"
-    except BenchError as error:
-        evidence["run"]["stopped_by"] = str(error)
-    except Exception as error:  # every end writes its evidence
-        evidence["run"]["stopped_by"] = f"the port failed: {error}" if isinstance(error, OSError) else f"{type(error).__name__}: {error}"
-    evidence["run"]["left"] = bench.leave()
-    s = bench.stats
-    evidence["measurements"] = {"rtt_ms": percentiles(s["rtt"]), "gap_ms": percentiles(s["gap"]), "frames_sent": s["sent"], "frames_ok": s["ok"],
-                                "late": bench.late, "rejected": bench.rejected, "timeouts": s["timeouts"], "refused": s["refused"],
-                                "applied_seq": {"regressions": s["regressions"], "max_lag": s["max_lag"]}, "echo_mismatches": s["echo_mismatches"]}
-    evidence["limits"] = {"max_gap_ms": args.max_gap_ms}
-    evidence.setdefault("physical", [])
     try:
         say(evidence["run"]["left"])
     finally:
         args.out.write_text(json.dumps(evidence, indent=2) + "\n")
     problems = problems_of(evidence)
-    for problem in problems if evidence["run"].get("stopped_by") != "interrupted by the person" else []:
+    for problem in problems if evidence["run"].get("stopped_by") != INTERRUPTED else []:
         say(f"FAIL  {problem}")
     say(f"{'PASSED' if not problems else 'FAILED'}: {args.out}  (late counts every board scan that found no new frame; it is information, not an error)")
     return 1 if problems else 0

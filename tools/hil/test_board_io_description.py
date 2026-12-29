@@ -613,7 +613,7 @@ class WatchdogProfileTests(unittest.TestCase):
         for entry in json.loads(MANIFEST.read_text()):
             self.assertEqual([], boards_lib.validate_watchdog(entry, ROOT), entry["board_id"])
             self.assertIs(False, entry["watchdog"]["enabled"], entry["board_id"])
-            self.assertEqual([], entry["evidence_refs"], f"{entry['board_id']} has a record: its watchdog must be on")
+            self.assertNotEqual("human-hil", boards_lib.support_level(entry, ROOT)["level"], f"{entry['board_id']} has a record that a person made: its watchdog must be on")
 
     def test_a_profile_without_a_record_may_not_enable_it(self) -> None:
         errors = boards_lib.validate_watchdog(self.board(self.watchdog(enabled=True)), None)

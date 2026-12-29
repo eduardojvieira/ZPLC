@@ -52,6 +52,28 @@ describe('the run record (HIL-009)', () => {
     expect(validate({ ...record(), emulator }).join(' ')).toContain('emulator');
   });
 
+  test('a run that a program made on a real board is serial-hil: it says its exception, and nobody confirmed it', () => {
+    const exception = { by: 'the coordinator', order: 'bench by serial port, version 2', date: '2026-12-28' };
+    const serial = { ...record(), evidence: 'serial-hil', evidence_level: 'serial-hil', exception };
+    const { exception: _exception, ...without } = serial;
+    expect(validate(serial)).toEqual([]);
+    expect(validate(without).join(' ')).toContain('exception');
+    expect(validate({ ...serial, exception: { ...exception, date: 'yesterday' } }).join(' ')).toContain('exception.date');
+    for (const [evidence, evidence_level] of [
+      ['serial-hil', 'hardware'],
+      ['hardware', 'serial-hil'],
+      ['emulated', 'serial-hil'],
+      ['fake', 'serial-hil'],
+    ])
+      expect(validate({ ...serial, evidence, evidence_level }).join(' ')).toContain('evidence_level');
+    expect(validate({ ...record(), exception }).join(' ')).toContain('$.exception');
+    expect(validate({ ...serial, device: { reported_board: 'rpi_pico', link: 'fake' } }).join(' ')).toContain('$.device.link');
+    const steps = [{ ...record().steps[0]!, confirmed_at: '2026-12-28T10:00:00Z' }];
+    expect(validate({ ...serial, steps }).join(' ')).toContain('$.steps[0].confirmed_at: nobody watched');
+    const measured = [{ ...record().steps[0]!, measurements: { confirmed_by: 'person' } }];
+    expect(validate({ ...serial, steps: measured }).join(' ')).toContain('nobody confirmed it');
+  });
+
   test('a missing field, an unknown one, a closed list and a hash shape are refused', () => {
     const { operator: _operator, ...without } = record();
     expect(validate(without)).toContain('$: operator is required');

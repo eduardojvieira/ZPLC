@@ -177,6 +177,8 @@ class PicoBench:
         self.ready = threading.Event()
         self.next_id = 0
         self.boots = 0
+        self.reset: dict | None = None  # the event of the watchdog reset that the next boot follows
+        self.before_ms = 0.0  # the simulated time of the boots that a watchdog ended: the clock of the bench does not go back
 
     # the process ---------------------------------------------------------------------------------------------
     def start(self, write_image: bool) -> None:
@@ -191,8 +193,9 @@ class PicoBench:
             "emu": str(emu_dir()), "flash": str(self.flash_file), "uf2": str(self.image) if write_image else None,
             "hooks": elf_symbols(self.image.with_name("zephyr.elf"), FLASH_HOOKS),
             "wiring": self.wired, "pullups": [gpio_of(c["pin"]) for c in channels(self.board, "digital", "input")],
-            "cdcFd": self.cdc[0], "rtuFd": self.rtu[0], "log": str(self.log_file), "realtime": True,
+            "cdcFd": self.cdc[0], "rtuFd": self.rtu[0], "log": str(self.log_file), "realtime": True, "watchdog": self.reset,
         }
+        self.reset = None
         self.ready.clear()
         self.boots += 1
         with self.log_file.open("a") as log:
@@ -218,6 +221,8 @@ class PicoBench:
             elif message.get("event") == "settled":
                 self.ready.set()
             elif message.get("event"):
+                if message["event"] == "watchdog":
+                    self.reset, self.before_ms = message, self.before_ms + message["t_ms"]
                 self.events.append(message)
 
     def alive(self) -> bool:
@@ -230,10 +235,16 @@ class PicoBench:
         waiting = self.replies[self.next_id] = queue.Queue()
         self.process.stdin.write(json.dumps({"id": self.next_id, "cmd": cmd, **args}) + "\n")
         self.process.stdin.flush()
-        try:
-            reply = waiting.get(timeout=timeout)
-        except queue.Empty as error:
-            raise RuntimeError(f"the emulated Pico did not answer {cmd} within {timeout:.0f} s") from error
+        end = time.monotonic() + timeout
+        while True:
+            try:
+                reply = waiting.get(timeout=0.2)
+                break
+            except queue.Empty as error:
+                if not self.alive():
+                    return {}  # the chip reset while it waited: whoever asked looks at the time, or asks again
+                if time.monotonic() > end:
+                    raise RuntimeError(f"the emulated Pico did not answer {cmd} within {timeout:.0f} s") from error
         if "error" in reply:
             raise RuntimeError(reply["error"])
         return reply
@@ -243,6 +254,7 @@ class PicoBench:
             self.process.kill()
             self.process.wait()
             self.process = None
+        self.reset = None  # a power cut leaves nothing of the reset before it
 
     # the bench -----------------------------------------------------------------------------------------------
     def port(self) -> str:
@@ -288,10 +300,14 @@ class PicoBench:
         self.request("adc", ch=adc_of(found["pin"]), raw=round(max(0.0, min(1.0, fraction)) * 4095))
 
     def now_ms(self) -> float:
-        return self.request("now")["now_ms"]
+        while "now_ms" not in (reply := self.request("now")):
+            pass
+        return self.before_ms + reply["now_ms"]
 
     def sleep(self, seconds: float) -> None:
-        self.request("sleep", timeout=max(60.0, seconds * 20), ms=seconds * 1000)
+        end = self.now_ms() + seconds * 1000
+        while (rest := end - self.now_ms()) > 0:
+            self.request("sleep", timeout=max(60.0, seconds * 20), ms=rest)
 
     def drive(self, channel: str, active: bool) -> None:
         """Press (active) or release a button on a digital input: an active-low switch to GND."""

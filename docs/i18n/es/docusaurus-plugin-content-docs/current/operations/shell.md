@@ -65,7 +65,7 @@ west build -b <board> firmware/app -- -DEXTRA_CONF_FILE=diagnostic.conf
 - `zplc config get` muestra la configuración. Una contraseña, una clave o un nombre de usuario aparece como `(set)` o `(not set)`, y ningún comando ni línea de registro imprime su valor.
 - `zplc config set <clave> <valor>` cambia un ajuste en memoria.
 - `zplc config save` escribe cada ajuste que informa `config get`, y las anulaciones del mapeo Modbus, en el almacén no volátil que usa el programa. Imprime `OK: Config saved` solo después de escribir todas las entradas. Si no, imprime `ERROR: Failed to save config: <código>` y termina con ese código, donde `-134` significa que el firmware no guarda ajustes.
-- `zplc config reset` pone los valores por defecto en memoria y los guarda, así que también rigen después del próximo reinicio.
+- `zplc config reset` pone los valores por defecto en memoria y los guarda, así que también rigen después del próximo reinicio. Olvida los nombres, las contraseñas y las claves de la configuración, incluida la red Wi-Fi; reinicie la placa para salir de una red a la que ya se unió. Un certificado que usted cargó se borra con `zplc cert erase`.
 
 Un dispositivo que nunca se configuró tiene MQTT apagado, sin broker, y TLS con certificado verificado cuando se enciende MQTT ([Valores por defecto seguros](../runtime/connectivity.md#valores-por-defecto-seguros)). `zplc config set mqtt_security 1` desactiva la verificación. Una imagen de versión la rechaza con `ERROR: this firmware cannot turn TLS certificate verification off`. Una imagen compilada con `CONFIG_ZPLC_MQTT_ALLOW_INSECURE_TLS=y` la acepta, imprime una advertencia y muestra `tls-verify: OFF` en `zplc mqtt status` y en `zplc status` mientras siga activa.
 

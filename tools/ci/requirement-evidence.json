@@ -1756,7 +1756,8 @@
   "IO-015": [
     {"kind":"unit","ref":"packages/zplc-ide/src/boards/supportLevel.test.ts","test":"support level derived from evidence records (IO-015)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/cli/toolApi.test.ts","test":"derives the support level of a board from the evidence records it references (IO-015)"},
-    {"kind":"unit","ref":"tools/hil/test_board_io_description.py","test":"SupportLevelTests","note":"Python unit test run by the docs-and-truth job of ci.yml; it is not in the scanned file kinds. The level is derived from evidence records and no hand-set field exists; no record exists yet."}
+    {"kind":"unit","ref":"tools/hil/test_board_io_description.py","test":"SupportLevelTests","note":"Python unit test run by the docs-and-truth job of ci.yml; it is not in the scanned file kinds. The level is derived from evidence records and no hand-set field exists; no record exists yet."},
+    {"kind":"py-test","ref":"tools/hil/test_hil_serial_level.py","test":"HIL-009, IO-015: the level of a record that a program made on a real board, and what it never becomes"}
   ],
   "IO-016": [
     {"kind":"unit","ref":"tools/ci/port-conformance.test.ts","test":"lists in the FreeRTOS leg every suite that the FreeRTOS build registers, except the check of its runner (IO-016)"},
@@ -3532,7 +3533,8 @@
     {"kind":"unit","ref":"packages/zplc-hil/tests/record.test.ts","test":"the run record (HIL-009)","partial":true,"note":"the record is written, validated against its schema and shared by the Python and TypeScript tools; no hardware record exists yet, and the support level of the manifest is not yet derived from the records"},
     {"kind":"unit","ref":"tools/hil/test_hil_record.py","test":"IdentityTests","partial":true,"note":"the firmware fields are read from the real keys of zplc sys build --json, fed with the output of the generated formatter for the host runtime and for the Pico with and without the overlay; no hardware record exists yet and the manifest support level is not derived from records; run by the typescript job of ci.yml, step 'Test the HIL tools and the HIL package', on fake devices and the native runtime; no serial port is opened"},
     {"kind":"unit","ref":"tools/hil/test_hil_record.py","test":"SchemaTests","partial":true,"note":"the record is validated against the schema that the TypeScript tool reads too; no hardware record exists yet; run by the typescript job of ci.yml, step 'Test the HIL tools and the HIL package', on fake devices and the native runtime; no serial port is opened"},
-    {"kind":"py-test","ref":"tools/hil/test_hil_record.py","test":"HIL-009: a run record is machine-readable, carries its evidence level, and is committed after the image it tested"}
+    {"kind":"py-test","ref":"tools/hil/test_hil_record.py","test":"HIL-009: a run record is machine-readable, carries its evidence level, and is committed after the image it tested"},
+    {"kind":"py-test","ref":"tools/hil/test_hil_serial_level.py","test":"HIL-009, IO-015: the level of a record that a program made on a real board, and what it never becomes"}
   ],
   "HIL-010": [
     {"kind":"unit","ref":"tools/ci/hw-software-review.test.ts","test":"the software review of the hardware requirements (HIL-001, HIL-002, HIL-010, RT-025, COM-016, IO-006, DOC-004)"},

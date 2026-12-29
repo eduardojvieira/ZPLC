@@ -520,6 +520,13 @@ static int cmd_zplc_version(const struct shell *sh, size_t argc, char **argv) {
   /* RT-020: the image a hardware record is made on says so, so it is never taken for a shipped one */
   shell_print(sh, "Image:   HIL image, hardware watchdog on for a record run (RT-020); never shipped");
 #endif
+#ifdef CONFIG_ZPLC_HIL_PINS
+  /* the option hash covers the options of ZPLC alone, so two bench images that differ in the USB stack need this line */
+  shell_print(sh, "USB:     %s",
+              IS_ENABLED(CONFIG_USB_DEVICE_STACK_NEXT) ? "new device stack"
+              : IS_ENABLED(CONFIG_USB_DEVICE_STACK)    ? "old device stack"
+                                                       : "no device stack in this image");
+#endif
   return 0;
 }
 
@@ -2966,6 +2973,17 @@ static int cmd_ntp_server(const struct shell *sh, size_t argc, char **argv) {
 static int cmd_ntp_sync(const struct shell *sh, size_t argc, char **argv) {
   ARG_UNUSED(argc);
   ARG_UNUSED(argv);
+  if (!zplc_config_get_ntp_enabled()) {
+    shell_error(sh, "ERROR: the time server is off (zplc ntp enable)");
+    return -EPERM;
+  }
+#ifdef CONFIG_ZPLC_SCHEDULER
+  /* Stop comes by this thread, and the server can take 12 s to answer. */
+  if (zplc_sched_get_state() == ZPLC_SCHED_STATE_RUNNING) {
+    shell_error(sh, "ERROR: a program is running; stop it first, because Stop would wait for the time server");
+    return -EBUSY;
+  }
+#endif
   shell_print(sh, "Triggering NTP re-sync...");
   int ret = zplc_time_resync();
   if (ret == 0) {
@@ -4759,6 +4777,159 @@ static void console_force_end(uint8_t change, uint16_t address, bool changed) {
   k_mutex_unlock(&link_mutex);
 }
 
+#ifdef CONFIG_ZPLC_HIL_PINS
+/* ---- The pin probe of the HIL image (zplc_hil_pins.h; never in a shipped image) --------------------------------------
+ *
+ * `zplc pin levels` only reads. `zplc pin pull` changes what the program reads at an input, which is what a force does,
+ * so it has the owner of a force: the session of the shell's link, opened or joined by the command and refused while
+ * another link holds it (COM-020). It ends with that session, whatever ends it. Two bounds need no session: a stop, a
+ * pause and a fault give the resistor back in the scheduler, and the time below does it on a console that reports no
+ * line (the ESP32-S3 USB-Serial/JTAG) long before the idle time of the session, also when a print is stuck on the port. */
+#include <zplc_hil_pins.h>
+
+#define PIN_PULL_MAX_MS 5000U
+#define PIN_PULL_WATCH_MS 20
+
+static void pin_pull_watch(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(pin_pull_work, pin_pull_watch);
+static volatile uint32_t pin_pull_since_ms;
+static volatile uint32_t pin_pull_session;
+
+/* On the system work queue, as the idle watch of the link: nothing that waits for the port runs there. */
+static void pin_pull_watch(struct k_work *work) {
+  bool over = k_uptime_get_32() - pin_pull_since_ms >= PIN_PULL_MAX_MS || zplc_sched_get_state() != ZPLC_SCHED_STATE_RUNNING;
+  zplc_hil_pins_t pins;
+
+  ARG_UNUSED(work);
+  /* A lock that is busy says nothing of the session: the next look does, and the time is the bound. */
+  if (!over && k_mutex_lock(&link_mutex, K_NO_WAIT) == 0) {
+    over = zplc_proto_session_is_open(&link_dev) == 0 || link_dev.session_id != pin_pull_session;
+    k_mutex_unlock(&link_mutex);
+  }
+  if (over) {
+    zplc_hil_pins_restore();
+    return;
+  }
+  if (zplc_hil_pins_read(&pins) == 0 && pins.switched != 0U) {
+    (void)k_work_reschedule(&pin_pull_work, K_MSEC(PIN_PULL_WATCH_MS));
+  }
+}
+
+static const zplc_io_channel_t *pin_channel(const char *id) {
+  for (size_t i = 0U; i < zplc_io_channel_count(); i++) {
+    const zplc_io_channel_t *channel = zplc_io_channel_at(i);
+
+    if (channel->kind == ZPLC_IO_KIND_DIGITAL && strcmp(channel->id, id) == 0) {
+      return channel;
+    }
+  }
+  return NULL;
+}
+
+/* `--json`: one line, printed in one call so that no other output lands inside it, with one bit per channel (the order
+ * is in zplc_hil_pins.h). Its length does not depend on the board: under 300 characters. The other form has a line per
+ * channel. */
+static int cmd_pin_levels(const struct shell *sh, size_t argc, char **argv) {
+  zplc_hil_pins_t pins;
+  int rc = zplc_hil_pins_read(&pins);
+
+  if (rc != 0) {
+    shell_error(sh, "ERROR: this board has more than 32 digital channels (%d)", rc);
+    return rc;
+  }
+  if (argc > 1 && strcmp(argv[1], "--json") == 0) {
+    shell_print(
+        sh,
+        "{\"t\":\"pins\",\"one_instant\":true,\"uptime_ms\":%u,\"outputs\":%u,\"channels\":%u,\"image\":\"%08x\","
+        "\"level\":\"%08x\",\"raw\":\"%08x\",\"unread\":\"%08x\",\"pull_up\":\"%08x\",\"pull_down\":\"%08x\",\"switched\":\"%08x\"}",
+        (unsigned int)pins.uptime_ms, (unsigned int)pins.outputs, (unsigned int)pins.channels, (unsigned int)pins.image,
+        (unsigned int)pins.level, (unsigned int)pins.raw, (unsigned int)pins.unread, (unsigned int)pins.pull_up,
+        (unsigned int)pins.pull_down, (unsigned int)pins.switched);
+    return 0;
+  }
+  shell_print(sh, "Image and pins at %u ms, all of one instant:", (unsigned int)pins.uptime_ms);
+  for (size_t i = 0U; i < zplc_io_channel_count(); i++) {
+    const zplc_io_channel_t *channel = zplc_io_channel_at(i);
+    const uint32_t bit = channel->kind == ZPLC_IO_KIND_DIGITAL ? BIT(channel->hal_channel) : 0U;
+
+    if (bit == 0U) {
+      continue;
+    }
+    if ((pins.unread & bit) != 0U) {
+      shell_print(sh, "  %-4s %-20s %-6s  image %u  pin not read", channel->id, channel->pin,
+                  channel->direction == ZPLC_IO_DIR_OUTPUT ? "output" : "input", (pins.image & bit) != 0U ? 1U : 0U);
+      continue;
+    }
+    shell_print(sh, "  %-4s %-20s %-6s  image %u  pin %u (%s)%s%s", channel->id, channel->pin,
+                channel->direction == ZPLC_IO_DIR_OUTPUT ? "output" : "input", (pins.image & bit) != 0U ? 1U : 0U,
+                (pins.level & bit) != 0U ? 1U : 0U, (pins.raw & bit) != 0U ? "high" : "low",
+                (pins.pull_up & bit) != 0U     ? "  pull-up"
+                : (pins.pull_down & bit) != 0U ? "  pull-down"
+                                               : "",
+                (pins.switched & bit) != 0U ? " (switched)" : "");
+  }
+  return 0;
+}
+
+static int cmd_pin_pull(const struct shell *sh, size_t argc, char **argv) {
+  const zplc_io_channel_t *channel = pin_channel(argv[1]);
+  zplc_hil_pull_t pull;
+  int rc;
+
+  ARG_UNUSED(argc);
+  if (strcmp(argv[2], "up") == 0) {
+    pull = ZPLC_HIL_PULL_UP;
+  } else if (strcmp(argv[2], "down") == 0) {
+    pull = ZPLC_HIL_PULL_DOWN;
+  } else if (strcmp(argv[2], "profile") == 0) {
+    pull = ZPLC_HIL_PULL_PROFILE;
+  } else {
+    shell_error(sh, "ERROR: the resistor is up, down or profile");
+    return -EINVAL;
+  }
+  if (channel == NULL) {
+    shell_error(sh, "ERROR: this board has no digital channel %s", argv[1]);
+    return -ENOENT;
+  }
+  /* Going back to the profile needs no session, as the release of a force does not. */
+  rc = console_force_begin(sh, pull != ZPLC_HIL_PULL_PROFILE);
+  if (rc != 0) {
+    return rc;
+  }
+  if (pull != ZPLC_HIL_PULL_PROFILE && zplc_sched_get_state() != ZPLC_SCHED_STATE_RUNNING) {
+    console_force_end(0U, 0U, false);
+    shell_error(sh, "ERROR: no program is running, and only a scan reads an input");
+    return -EPERM;
+  }
+  pin_pull_since_ms = k_uptime_get_32();
+  pin_pull_session = link_dev.session_id;
+  rc = zplc_hil_pin_pull(channel->hal_channel, pull);
+  (void)k_work_reschedule(&pin_pull_work, K_MSEC(PIN_PULL_WATCH_MS));
+  console_force_end(0U, 0U, false);
+
+  switch (rc) {
+  case 0:
+    break;
+  case -EPERM:
+    shell_error(sh, "ERROR: %s is an output: only the resistor of an input can be switched", channel->id);
+    return rc;
+  case -ENOTSUP:
+    shell_error(sh, "ERROR: the board profile gives %s no internal resistor", channel->id);
+    return rc;
+  default:
+    shell_error(sh, "ERROR: the resistor of %s was not switched (%d)", channel->id, rc);
+    return rc;
+  }
+  if (pull == ZPLC_HIL_PULL_PROFILE) {
+    shell_print(sh, "OK: %s has the resistor of its profile", channel->id);
+  } else {
+    shell_print(sh, "OK: %s pull-%s for %u ms at most, or until a stop or the end of the session", channel->id, argv[2],
+                (unsigned int)PIN_PULL_MAX_MS);
+  }
+  return 0;
+}
+#endif /* CONFIG_ZPLC_HIL_PINS */
+
 #elif defined(CONFIG_ZPLC_SCHEDULER) /* the force commands without the device link */
 
 /* No device link, no session: a force is refused (COM-020); a release is always allowed. */
@@ -5000,6 +5171,17 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 /* clang-format on */
 #endif
 
+#ifdef CONFIG_ZPLC_HIL_PINS
+/* tools/docs/source-parsers.ts reads this table line by line: the formatter leaves it as it is */
+/* clang-format off */
+SHELL_STATIC_SUBCMD_SET_CREATE(
+    sub_pin,
+    SHELL_CMD_ARG(levels, NULL, "Image bit and pin level of each digital channel [--json]", cmd_pin_levels, 1, 1),
+    SHELL_CMD_ARG(pull, NULL, "Switch the resistor of an input for a moment: pin pull <DIn> <up|down|profile>", cmd_pin_pull, 3, 0),
+    SHELL_SUBCMD_SET_END);
+/* clang-format on */
+#endif
+
 #ifdef CONFIG_ZPLC_HIL_DEBUG
 /* tools/docs/source-parsers.ts reads this table line by line: the formatter leaves it as it is */
 /* clang-format off */
@@ -5181,6 +5363,9 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 #endif
 #ifdef CONFIG_ADC
     SHELL_CMD(adc, &sub_adc, "ADC commands", NULL),
+#endif
+#ifdef CONFIG_ZPLC_HIL_PINS
+    SHELL_CMD(pin, &sub_pin, "Pin probe of the HIL image (never in a shipped one)", NULL),
 #endif
 #ifdef CONFIG_ZPLC_HIL_DEBUG
     SHELL_CMD(hil, &sub_hil, "HIL commands", NULL),

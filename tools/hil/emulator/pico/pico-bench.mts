@@ -3,7 +3,8 @@
 //   tsx pico-bench.mts '<json config>'      (started by tools/hil/emulator/bench_emulated.py, not by hand)
 //
 // Config: { emu: ZPLC_EMU_DIR, flash: flash file, uf2?: image to write first, hooks: {name: address},
-//           wiring: [[output gpio, input gpio], ...], pullups: [gpio, ...], cdcFd, rtuFd, log, realtime }
+//           wiring: [[output gpio, input gpio], ...], pullups: [gpio, ...], cdcFd, rtuFd, log, realtime,
+//           watchdog?: the event of the reset that this boot follows }
 //
 // - Flash: rp2040js has no SPI-NOR behind the SSI, so the image's flash_range_erase, flash_range_program and
 //   flash_write_partial are intercepted at the pico-sdk API and applied with NOR semantics to the flash file, at once:
@@ -11,7 +12,7 @@
 // - USB CDC ACM (the shell) and UART1 (Modbus RTU, GP4/GP5) are bridged to host ptys whose master side is cdcFd and
 //   rtuFd. The parent holds the slaves, so their paths outlive a power cycle.
 // - Wiring: each output pin drives its input pin (a 1 kOhm loopback): low when the output is low, else high. Inputs
-//   with no wire read their pull-up.
+//   with no wire read their resistor, and an output reads its own level.
 // - Control: JSON lines on stdin {id, cmd, ...}, answers {id, ...} and events {event, ...} as JSON lines on stdout:
 //     now                       -> {now_ms}            simulated time
 //     sleep {ms}                -> {now_ms}            answered when that much simulated time has passed
@@ -20,7 +21,7 @@
 //     wire {pairs}              -> {}                  connect output -> input pairs (the bench wiring step)
 //     pins                      -> {levels, funcsel}   output levels and function selects of GP0..GP29
 //     cut {at_ms?}              -> {}                  power cut at that simulated time (now when absent)
-//   events: ready (USB enumerated), shell (its prompt was printed), settled (then quiet for 300 ms), pin {gpio, level, t_ms} on every output change, watchdog (then the process ends, a reset).
+//   events: ready (USB enumerated), shell (its prompt was printed), settled (then quiet for 300 ms), pin {gpio, level, t_ms} on every output change, watchdog {reason} (then the process ends, a reset).
 import { createReadStream, createWriteStream, existsSync, openSync, readFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -81,11 +82,15 @@ mcu.core.executeInstruction = () => {
 // ---------------------------------------------------------------- pins and the bench wiring
 const wires = new Map<number, number>(); // output gpio -> input gpio
 const outputLevel = new Map<number, number>();
+const held = new Set<number>(); // input gpios that something outside holds: a wire, or the `pin` command
 const LOW = 0;
 const HIGH = 1;
+const PULL_UP = 3;
+const PULL_DOWN = 4;
 const wire = (pairs: number[][]) => {
   for (const [output, input] of pairs) {
     wires.set(output, input);
+    held.add(input);
     mcu.gpio[input].setInputValue(outputLevel.get(output) !== LOW);
   }
 };
@@ -93,6 +98,10 @@ for (const gpio of config.pullups) mcu.gpio[gpio].setInputValue(true); // switch
 for (let gpio = 0; gpio < 30; gpio++) {
   mcu.gpio[gpio].addListener((state: number) => {
     const level = state === LOW ? LOW : state === HIGH ? HIGH : -1; // -1: not driven
+    // As in the chip, the pad reads its own level: what it drives, or its resistor when nothing outside holds the pin.
+    // rp2040js leaves that out. The input buffer of the pad (its IE bit) still decides whether the core sees it.
+    if (level !== -1) mcu.gpio[gpio].setInputValue(level === HIGH);
+    else if (!held.has(gpio) && (state === PULL_UP || state === PULL_DOWN)) mcu.gpio[gpio].setInputValue(state === PULL_UP);
     if (outputLevel.get(gpio) === level) return;
     outputLevel.set(gpio, level);
     const input = wires.get(gpio);
@@ -103,11 +112,13 @@ for (let gpio = 0; gpio < 30; gpio++) {
 wire(config.wiring);
 
 // ---------------------------------------------------------------- watchdog, UART0 log, UART1 (Modbus RTU) bridge
-(mcu.peripherals[0x40058] as { onWatchdogTrigger: () => void }).onWatchdogTrigger = () => {
+const watchdog = mcu.peripherals[0x40058] as { onWatchdogTrigger: () => void; reason: number };
+watchdog.onWatchdogTrigger = () => {
   // rp2040js does not reset the chip: the bench starts a new process on the same flash file
-  emit({ event: 'watchdog', t_ms: nowMs() });
+  emit({ event: 'watchdog', t_ms: nowMs(), reason: watchdog.reason });
   die();
 };
+if (config.watchdog) watchdog.reason = config.watchdog.reason; // the register that says to the next boot what reset the chip
 mcu.uart[0].onByte = (byte: number) => log.write(String.fromCharCode(byte));
 mcu.uart[1].onByte = (byte: number) => ptyWrite(config.rtuFd, Uint8Array.of(byte));
 ptyReader(config.rtuFd).on('data', (data: string | Buffer) => { for (const byte of Buffer.from(data)) mcu.uart[1].feedByte(byte); });
@@ -137,12 +148,14 @@ const settle = () => {
 };
 // A real host sends an OUT packet only when it has data; rp2040js's USBCDC answers every armed OUT buffer at once,
 // with a zero-length packet when its FIFO is empty, and Zephyr's CDC ACM re-arms: an interrupt storm. Hold the read.
+// What the host sends waits here: the FIFO of USBCDC holds 512 bytes and drops the rest, and a frame of the device link
+// that carries a piece of a program is a longer line.
+const toBoard: number[] = [];
 let pendingRead: number | null = null;
 const outEndpoint = () => (cdc as unknown as { outEndpoint: number }).outEndpoint;
 const completeRead = () => {
-  if (pendingRead === null || cdc.txFIFO.itemCount === 0) return;
-  const chunk = new Uint8Array(Math.min(pendingRead, cdc.txFIFO.itemCount));
-  for (let i = 0; i < chunk.length; i++) chunk[i] = cdc.txFIFO.pull();
+  if (pendingRead === null || toBoard.length === 0) return;
+  const chunk = Uint8Array.from(toBoard.splice(0, pendingRead));
   pendingRead = null;
   mcu.usbCtrl.endpointReadDone(outEndpoint(), chunk);
 };
@@ -152,7 +165,7 @@ mcu.usbCtrl.onEndpointRead = (endpoint: number, size: number) => {
   completeRead();
 };
 ptyReader(config.cdcFd).on('data', (data: string | Buffer) => {
-  for (const byte of Buffer.from(data)) cdc.sendSerialByte(byte);
+  toBoard.push(...Buffer.from(data));
   completeRead();
 });
 
@@ -169,7 +182,7 @@ createInterface({ input: process.stdin }).on('line', (line: string) => {
     case 'now': return answer({ now_ms: nowMs() });
     case 'sleep': return at(nowMs() + args.ms, () => answer({ now_ms: nowMs() }));
     case 'adc': mcu.adc.channelValues[args.ch] = args.raw; return answer();
-    case 'pin': mcu.gpio[args.gpio].setInputValue(!!args.value); return answer();
+    case 'pin': held.add(args.gpio); mcu.gpio[args.gpio].setInputValue(!!args.value); return answer();
     case 'wire': wire(args.pairs); return answer();
     case 'pins': return answer({
       levels: Object.fromEntries(outputLevel),

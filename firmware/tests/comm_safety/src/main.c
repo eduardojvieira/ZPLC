@@ -261,6 +261,29 @@ ZTEST(comm_safety, test_no_command_prints_a_credential) {
   zassert_not_null(strstr(captured, "Config loaded"), "the capture back end saw the config log: '%s'", captured);
 }
 
+/* A board that changes hands: the reset takes the network with it, in memory and in the store. */
+ZTEST(comm_safety, test_a_reset_forgets_the_wifi_network_and_its_password) {
+  char ssid[64];
+  char pass[64];
+
+  zassert_ok(run("zplc config set wifi_ssid plant-floor"), "set");
+  zassert_ok(run("zplc config set wifi_pass PW-7f3a-wifi-password"), "set");
+  zassert_ok(run("zplc config set wifi_security 1"), "set");
+  zassert_ok(run("zplc config save"), "save");
+  zassert_ok(run("zplc config reset"), "reset");
+
+  for (int start = 0; start < 2; start++) {
+    zplc_config_get_wifi_ssid(ssid, sizeof(ssid));
+    zplc_config_get_wifi_pass(pass, sizeof(pass));
+    zassert_equal(ssid[0], '\0', "the name stays, start %d", start);
+    zassert_equal(pass[0], '\0', "the password stays, start %d", start);
+    zassert_equal(zplc_config_get_wifi_security(), 0U, "the security stays, start %d", start);
+    zassert_ok(run("zplc config get"), "config get");
+    zassert_not_null(strstr(out, "WiFi Password: (not set)"), "%s", out);
+    zassert_ok(zplc_config_init(), "the next start of the board");
+  }
+}
+
 /* ------------------------------------------------------------ COM-022 */
 
 ZTEST(comm_safety, test_raw_memory_command_exists_only_in_the_diagnostic_image) {

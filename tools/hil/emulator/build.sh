@@ -11,7 +11,9 @@
 # because Espressif QEMU models neither the USB-Serial/JTAG nor the SAR ADC, and
 # AI0 is built as optional (its converter is off), from a copy of the board's
 # entry in boards.json. Its I/O description hash therefore differs from the
-# shipped profile's, and the chain says so.
+# shipped profile's, and the chain says so. It is built without Wi-Fi: QEMU has
+# no radio, and with Zephyr 4.5.1 the start of the driver waits forever for the
+# calibration of one. So nothing about the network of this board is shown here.
 # =============================================================================
 set -euo pipefail
 trap 'echo "build.sh: the build failed; the end of its log:" >&2; tail -n 20 "${dir}.log" >&2' ERR
@@ -47,7 +49,7 @@ json.dump(board, open(sys.argv[2], "w"), indent=2)
 EOF
     (cd "${ZPLC_FW_WS}" && west blobs fetch hal_espressif) > "${dir}.blobs.log" 2>&1 || true
     (cd "${ZPLC_FW_WS}" && west build -p always -b esp32s3_devkitc/esp32s3/procpu zplc/firmware/app -d "${dir}" -- \
-      -DEXTRA_DTC_OVERLAY_FILE="${HERE}/esp32s3/qemu-only.overlay" -DZPLC_IO_DESCRIPTION="${description}") \
+      -DEXTRA_DTC_OVERLAY_FILE="${HERE}/esp32s3/qemu-only.overlay" -DZPLC_IO_DESCRIPTION="${description}" -DCONFIG_WIFI=n) \
       > "${dir}.log" 2>&1
     ;;
   *)

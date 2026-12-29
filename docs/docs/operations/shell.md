@@ -65,7 +65,7 @@ west build -b <board> firmware/app -- -DEXTRA_CONF_FILE=diagnostic.conf
 - `zplc config get` shows the configuration. A password, a key or a user name appears as `(set)` or `(not set)`, and no command and no log line prints its value.
 - `zplc config set <key> <val>` changes a setting in memory.
 - `zplc config save` writes every setting that `config get` reports, and the Modbus mapping overrides, to the non-volatile store the program uses. It prints `OK: Config saved` only after every entry was written. Otherwise it prints `ERROR: Failed to save config: <code>` and exits with that code, where `-134` means the firmware keeps no stored settings.
-- `zplc config reset` puts the defaults in memory and saves them, so they apply after the next reboot too.
+- `zplc config reset` puts the defaults in memory and saves them, so they apply after the next reboot too. It forgets the names, passwords and keys of the configuration, the Wi-Fi network included; restart the board to leave a network that it already joined. A certificate that you uploaded goes out with `zplc cert erase`.
 
 A device that was never configured has MQTT off, no broker, and TLS with a verified certificate when you turn MQTT on ([Secure defaults](../runtime/connectivity.md#secure-defaults)). `zplc config set mqtt_security 1` turns verification off. A release image refuses it with `ERROR: this firmware cannot turn TLS certificate verification off`. An image built with `CONFIG_ZPLC_MQTT_ALLOW_INSECURE_TLS=y` accepts it, prints a warning, and shows `tls-verify: OFF` in `zplc mqtt status` and `zplc status` for as long as it stays set.
 

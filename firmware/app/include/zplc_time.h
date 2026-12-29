@@ -60,6 +60,15 @@ int64_t zplc_time_get_unix_ms(void);
  */
 int zplc_time_resync(void);
 
+/**
+ * @brief The time, for a TLS session: asks for it when it is not known yet. It can wait for the network.
+ *
+ * Without the time every certificate looks as if it were not valid yet, and the session would end with an error that does not say why.
+ *
+ * @return 0 when the time is known, -EAGAIN when it is not (NTP is off, or no server answered).
+ */
+int zplc_time_require(void);
+
 #ifdef __cplusplus
 }
 #endif
