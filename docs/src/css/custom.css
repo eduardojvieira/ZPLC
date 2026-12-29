@@ -886,6 +886,12 @@ html:not(.plugin-pages) {
   max-width: var(--zplc-measure);
 }
 
+/* how many pages a tag has */
+.docs-wrapper main.col--offset-2 li > a > span {
+  background: var(--zplc-band);
+  color: var(--zplc-ink-2);
+}
+
 /* the results come some time after their page: the footer waits for them out of the window */
 .main-wrapper:has([class*="searchQueryInput"]) {
   min-height: 100vh;
@@ -904,7 +910,7 @@ article[class*="searchResultItem"] > h2 {
   max-width: 38em;
 }
 
-[class*="searchResultItemSummary"] {
+article > [class*="searchResultItemSummary"] {
   font-style: normal;
 }
 
