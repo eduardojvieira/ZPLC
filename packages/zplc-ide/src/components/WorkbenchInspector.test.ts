@@ -25,7 +25,7 @@ describe('presentWorkbenchInspector', () => {
       forces: '1 active force',
       evidence: '3 trace samples of the simulation',
     });
-    expect(result.evidence).toContain('POSIX');
+    expect(result.evidence).toContain('simulation');
     expect(result.evidence).not.toContain('HIL');
   });
 
