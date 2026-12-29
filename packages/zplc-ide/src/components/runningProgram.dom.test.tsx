@@ -22,6 +22,7 @@ const { debugMapOfSources } = await import('../store/builtProgram');
 const { runCommand } = await import('../commands/bus');
 const { publishVmInfo } = await import('../store/vmInfo');
 const { connectionManager } = await import('../runtime/connectionManager');
+const { clearReadFaults } = await import('../monitoring/readFaults');
 const { Toolbar } = await import('./Toolbar');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
 
@@ -99,6 +100,7 @@ afterEach(async () => {
   publishVmInfo(null);
   useNotifications.getState().clear();
   await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
+  clearReadFaults(); // the last poll of a session that ends leaves its variables without a value
 });
 
 const press = (key: 'toolbar.run.label' | 'toolbar.step.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>
