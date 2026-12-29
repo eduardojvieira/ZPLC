@@ -5,15 +5,9 @@
   "order": 122,
   "module": 12,
   "level": "advanced",
-  "prerequisites": [
-    "plant-belt-to-sensor"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-belt-to-sensor"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

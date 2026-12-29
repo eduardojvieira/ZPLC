@@ -5,15 +5,9 @@
   "order": 171,
   "module": 17,
   "level": "advanced",
-  "prerequisites": [
-    "plant-buffer-release"
-  ],
-  "languages": [
-    "SFC"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-buffer-release"],
+  "languages": ["SFC"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

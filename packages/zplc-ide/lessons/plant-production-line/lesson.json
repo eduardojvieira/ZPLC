@@ -5,16 +5,9 @@
   "order": 174,
   "module": 17,
   "level": "advanced",
-  "prerequisites": [
-    "function-block-pump-pair",
-    "plant-lift-stacking"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["function-block-pump-pair", "plant-lift-stacking"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

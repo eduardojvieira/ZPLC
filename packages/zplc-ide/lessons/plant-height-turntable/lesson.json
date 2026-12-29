@@ -5,15 +5,9 @@
   "order": 165,
   "module": 16,
   "level": "advanced",
-  "prerequisites": [
-    "plant-height-chain"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-height-chain"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

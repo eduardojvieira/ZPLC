@@ -5,15 +5,9 @@
   "order": 151,
   "module": 15,
   "level": "advanced",
-  "prerequisites": [
-    "plant-counted-queue"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-counted-queue"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

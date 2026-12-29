@@ -5,16 +5,9 @@
   "order": 123,
   "module": 12,
   "level": "advanced",
-  "prerequisites": [
-    "plant-latch-two-sensors",
-    "edge-counter-pulses"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-latch-two-sensors", "edge-counter-pulses"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

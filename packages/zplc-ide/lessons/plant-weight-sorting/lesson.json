@@ -5,16 +5,9 @@
   "order": 163,
   "module": 16,
   "level": "advanced",
-  "prerequisites": [
-    "plant-colour-separation",
-    "plant-tank-level-scaling"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-colour-separation", "plant-tank-level-scaling"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {
