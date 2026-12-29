@@ -455,6 +455,24 @@ class WholeRunTests(RunCase):
         self.assertIsNotNone(self.evidence())
         self.assertLeftSafe()
 
+    def test_a_run_writes_in_its_records_folder_and_nowhere_else(self):
+        """The order gives it one folder of the computer of the boards. The plant mode needs its program as a file."""
+        written, whole = [], Path.write_bytes
+
+        def told(path, data):
+            written.append(path)
+            return whole(path, data)
+
+        class Plant(ShortChain):
+            plant_mode = serial_bench.SerialChain.plant_mode
+
+        folder = MadeFolder(self.root)
+        with mock.patch.object(Path, "write_bytes", told):
+            self.bench_run("--steps", "plant-mode", chain_class=Plant, folder=folder)
+        self.assertEqual([path.name for path in written], ["echo.zplc"])
+        self.assertTrue(written[0].is_relative_to(self.records), written)
+        self.assertEqual({path.suffix for path in self.records.iterdir()}, {".json"}, "and it does not stay there")
+
     def test_no_name_no_address_and_no_folder_of_anybody_is_written(self):
         with mock.patch.dict(os.environ, {"USER": "someoneelse"}):
             self.device = PinBoard(self.clock)

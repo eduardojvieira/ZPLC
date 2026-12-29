@@ -727,8 +727,9 @@ class SerialChain(run_chain.Chain):
 
     def plant_mode(self):
         self.deploy_program("echo")
-        args = self.run_args
-        with tempfile.TemporaryDirectory(prefix="zplc-bench-") as directory:
+        args, out = self.run_args, records_of(self.run_args, self.folder)
+        out.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="echo-", dir=out) as directory:  # a run writes in that folder and nowhere else
             program = Path(directory) / "echo.zplc"
             program.write_bytes(bytes(hil_steps.compile_program("echo", self.board["ide_id"])[0]))
             if problem := inspect_zplc.proof_problem(program):
@@ -992,6 +993,10 @@ def run(args, say=print, bench=None, folder: Folder | None = None, chain_class=S
     return write(chain, args, folder, code, tell)
 
 
+def records_of(args, folder: Folder) -> Path:
+    return Path(args.out) if args.out else folder.root / (RECORDS if folder.manifest else "build/hil-records")
+
+
 def write(chain: SerialChain, args, folder: Folder, code: int, say) -> int:
     """The record, the file of the plant mode beside it, and the flat record for boards.json when the run is the whole bench on a real board."""
     record = chain.record
@@ -1009,7 +1014,7 @@ def write(chain: SerialChain, args, folder: Folder, code: int, say) -> int:
     else:
         summary, reason = hil_record.evidence_summary(record, f"{stem}.json")
     record["logs"].append({"name": "evidence-record", "text": f"written: {stem}.evidence.json" if summary else f"not written: {reason}"})
-    out = Path(args.out) if args.out else folder.root / (RECORDS if folder.manifest else "build/hil-records")
+    out = records_of(args, folder)
     try:
         path = hil_record.write_record(hil_record.without_names(record), out)
     except ValueError as error:  # what a run saw is never lost, but a record that does not fit is evidence of nothing
