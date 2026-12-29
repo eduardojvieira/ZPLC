@@ -71,6 +71,7 @@ BOARDS = HERE.parents[1] / "firmware" / "app" / "boards" / "boards.json"
 TARGETS = {entry["ide_id"]: entry["zephyr_board"] for entry in json.loads(BOARDS.read_text(encoding="utf-8"))}
 LOSS_WAIT_S = 10
 BACK_S = 30  # how long a port that went away is waited for
+INTERRUPTED = "interrupted by the person"
 START_S = 10  # RUN and PLANT_ENTER can take longer than a frame: a late answer is not a lost one
 
 
@@ -486,6 +487,31 @@ class Bench:
         return True
 
 
+def new_evidence(args, repository: dict) -> dict:
+    return {"schema": 1, "level": args.level, "board": args.board, "transport": args.transport, "date": hil_record.now(),
+            "repository": repository, "tools": {**hil_record.tool_versions(), "bench": "1"},
+            "run": {"frames": args.frames, "frame_ms": args.frame_ms, "timeout_ms": args.timeout_ms, "phase_s": args.phase_s}}
+
+
+def complete(bench: Bench, evidence: dict) -> dict:
+    """Run the bench, and leave the board stopped and the evidence whole in every end. A start that was refused goes up: nothing ran."""
+    try:
+        bench.run(evidence)
+    except (DeviceRefused, RefusedStart):
+        raise
+    except KeyboardInterrupt:
+        evidence["run"]["stopped_by"] = INTERRUPTED
+    except BenchError as error:
+        evidence["run"]["stopped_by"] = str(error)
+    except Exception as error:  # every end writes its evidence
+        evidence["run"]["stopped_by"] = f"the port failed: {error}" if isinstance(error, OSError) else f"{type(error).__name__}: {error}"
+    evidence["run"]["left"] = bench.leave()
+    evidence["measurements"] = bench.measured()
+    evidence["limits"] = {"max_gap_ms": bench.args.max_gap_ms}
+    evidence.setdefault("physical", [])
+    return evidence
+
+
 def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=print, check_device=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--board", required=True, help="the IDE board id, for example esp32s3_devkitc or rpi_pico")
@@ -540,30 +566,18 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
             if args.level == "hil":
                 check_device("serial", port)
             return ZPLCTester(port=port, board=args.board)
-    evidence = {"schema": 1, "level": args.level, "board": args.board, "transport": args.transport, "date": hil_record.now(),
-                "repository": hil_record.repository_state(), "tools": {**hil_record.tool_versions(), "bench": "1"},
-                "run": {"frames": args.frames, "frame_ms": args.frame_ms, "timeout_ms": args.timeout_ms, "phase_s": args.phase_s}}
+    evidence = new_evidence(args, hil_record.repository_state())
     bench = Bench(args, open_tester, ask, clock, sleep, say, check_device=check_device)
     try:
-        bench.run(evidence)
+        complete(bench, evidence)
     except (DeviceRefused, RefusedStart) as error:
         return fail(str(error))
-    except KeyboardInterrupt:
-        evidence["run"]["stopped_by"] = "interrupted by the person"
-    except BenchError as error:
-        evidence["run"]["stopped_by"] = str(error)
-    except Exception as error:  # every end writes its evidence
-        evidence["run"]["stopped_by"] = f"the port failed: {error}" if isinstance(error, OSError) else f"{type(error).__name__}: {error}"
-    evidence["run"]["left"] = bench.leave()
-    evidence["measurements"] = bench.measured()
-    evidence["limits"] = {"max_gap_ms": args.max_gap_ms}
-    evidence.setdefault("physical", [])
     try:
         say(evidence["run"]["left"])
     finally:
         args.out.write_text(json.dumps(evidence, indent=2) + "\n")
     problems = problems_of(evidence)
-    for problem in problems if evidence["run"].get("stopped_by") != "interrupted by the person" else []:
+    for problem in problems if evidence["run"].get("stopped_by") != INTERRUPTED else []:
         say(f"FAIL  {problem}")
     say(f"{'PASSED' if not problems else 'FAILED'}: {args.out}  (late counts every board scan that found no new frame; it is information, not an error)")
     return 1 if problems else 0

@@ -263,6 +263,12 @@ def compile_file(source: str | Path, board: str) -> list[int]:
             return _build(project, board, path.name, FIXTURE_INTERVAL_MS, path.name, virtual)
 
 
+def overrun_values(options: dict) -> dict:
+    """What the overrun program needs: turns of its loop for half the instruction budget that the image reports."""
+    budget = int(options.get("VM_CYCLE_INSTRUCTION_BUDGET") or VM_BUDGET_DEFAULT)
+    return {"iterations": budget // (2 * OVERRUN_ITERATION_COST)}
+
+
 def _signed32(values: list[int]) -> int:
     return int.from_bytes(bytes(values), "little", signed=True)
 
@@ -587,10 +593,9 @@ class BenchSteps:
 
     def overrun_fault(self):
         options = self.record["firmware"].get("build_options") or {}
-        budget = int(options.get("VM_CYCLE_INSTRUCTION_BUDGET") or VM_BUDGET_DEFAULT)
-        iterations = budget // (2 * OVERRUN_ITERATION_COST)
-        self.measure(instruction_budget=budget, iterations=iterations)
-        return self._fault_leaves_outputs_off("overrun", "deadline_miss", iterations=iterations)
+        values = overrun_values(options)
+        self.measure(instruction_budget=int(options.get("VM_CYCLE_INSTRUCTION_BUDGET") or VM_BUDGET_DEFAULT), **values)
+        return self._fault_leaves_outputs_off("overrun", "deadline_miss", **values)
 
     def fatal_fault(self):
         return self._fault_leaves_outputs_off("fault", "vm_fault")
