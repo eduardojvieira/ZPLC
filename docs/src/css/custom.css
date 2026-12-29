@@ -475,7 +475,7 @@ html:not(.plugin-pages) {
   font-size: 1.0625rem;
 }
 
-.markdown > :is(p, ul, ol, blockquote, .alert) {
+.markdown > :is(p, ul, ol, blockquote, .alert, .firmware-flasher) {
   max-width: var(--zplc-measure);
 }
 

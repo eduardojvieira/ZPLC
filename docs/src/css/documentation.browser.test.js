@@ -31,6 +31,8 @@ const PAGES = {
   'code in JSON': 'docs/reference/plant-map-file/',
   'a diagram wider than a phone': 'docs/architecture/',
   'notes and warnings': 'docs/safety-and-limitations/',
+  'a first paragraph that is shorter in its own font': 'docs/runtime/persistence/',
+  'a page with a tool in it': 'docs/guides/flash-firmware/',
   'the scenes': 'docs/plant/scenes/',
   'a scene': 'docs/plant/scenes/colour-separation/',
   'a lesson': 'docs/learn/lessons/first-blink-simulation/',
