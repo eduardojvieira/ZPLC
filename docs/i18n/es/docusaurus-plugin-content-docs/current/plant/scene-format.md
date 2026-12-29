@@ -55,7 +55,7 @@ Cada componente tiene estas claves:
 | `rotationYDeg` | Un número, el giro sobre el eje vertical, en grados.                                                                                                                                                   |
 | `config`       | Los ajustes del componente. Cada valor es un número, un texto o verdadero o falso. El componente decide los nombres y los rangos.                                                                      |
 
-Cada cámara tiene `name`, `position` y `target`. La posición y el objetivo son tres números. La primera cámara es con la que se abre la escena: la vista 3D conserva su dirección y ajusta la distancia y el objetivo a toda la escena y al tamaño del panel. Cualquier otra cámara se muestra tal como está escrita.
+Cada cámara tiene `name`, `position` y `target`. La posición y el objetivo son tres números. La primera cámara es una preferencia para la vista con la que se abre la escena: la vista 3D se abre desde el lado en que quedan tapados menos sensores y mandos, usa la primera cámara para decidir entre lados que muestran lo mismo, y ajusta la distancia y el objetivo a toda la escena y al tamaño del panel. Cualquier otra cámara se muestra tal como está escrita.
 
 ## schemaVersion
 
