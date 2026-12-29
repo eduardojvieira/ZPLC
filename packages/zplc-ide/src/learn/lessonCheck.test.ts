@@ -65,6 +65,26 @@ describe('the instants the Observe stage names (CS-07)', () => {
   });
 });
 
+describe('the grade record of a numeric condition (LRN-026)', () => {
+  itNative(
+    'keeps the observed value of a wrong scaling program in the failed assertion',
+    async () => {
+      const pkg = loadLessonPackages().packages.find((entry) => entry.manifest.id === 'ld-analog-scaling')!;
+      const wrong = pkg.checks!.wrong.find((check) => check.intent.startsWith('divides by 4096'))!;
+      const root = join(workRoot, 'numeric-ld-analog-scaling');
+      cpSync(join(PROJECTS, pkg.manifest.starter.project), root, { recursive: true });
+      for (const [file, content] of Object.entries(wrong.files)) writeFileSync(join(root, file), content);
+      const result = await lessonCheck(root, pkg.manifest.id, { clock: clock('2026-10-10T12:00:00.000Z') });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.record.result).toBe('failed');
+      const failure = result.record.failedAssertions.find(({ expected }) => 'AnalogLevel.Level' in expected);
+      expect(failure).toMatchObject({ expected: { 'AnalogLevel.Level': 100 }, observed: { 'AnalogLevel.Level': 99 } });
+    },
+    60_000,
+  );
+});
+
 describe('lesson check (LRN-022, LRN-023, LRN-026)', () => {
   itNative(
     'the panel grades the real recorded run of the starter as failed and lists its failed assertions',

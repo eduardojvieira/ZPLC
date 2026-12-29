@@ -113,7 +113,7 @@ function compileLessonProject(workspace: WorkspaceProject): {
 }
 
 /** What a run of a lesson hands the grade record: either a finished run, or the evidence of why there is none. */
-type LessonRunAssertions = Array<{ kind: string; passed: boolean; atMs?: number; checks?: ObservedAssertion['checks'] }>;
+type LessonRunAssertions = Array<{ kind: string; passed: boolean; atMs?: number; index?: number; checks?: ObservedAssertion['checks'] }>;
 type LessonRun =
   | { finished: false; evidence: ToolEvidence }
   | {
@@ -303,7 +303,8 @@ async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uin
   const finished = result.ok || (codes.length > 0 && codes.every((code) => code === 'SCENARIO_ASSERTION_FAILED'));
   if (!finished || !zplc || !traceArtifact) return { finished: false, evidence: result.evidence };
   let trace: TraceSample[] = [];
-  let assertions: LessonRunAssertions = result.preview?.scenarios[0]?.assertions ?? [];
+  const previewAssertions = result.preview?.scenarios[0]?.assertions ?? [];
+  let assertions: LessonRunAssertions = previewAssertions;
   try {
     const full = JSON.parse(new TextDecoder().decode(result.traceFile)) as {
       scenarios?: Array<{ id?: unknown; trace?: TraceSample[]; assertions?: LessonRunAssertions }>;
@@ -311,7 +312,14 @@ async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uin
     const run = full.scenarios?.find((entry) => entry.id === lesson.scenario.id);
     if (run?.trace && run.assertions) {
       trace = run.trace;
-      assertions = run.assertions;
+      // The recorded trace keeps its 2.0 assertion shape; the failure checks are in the preview and belong with the record.
+      const checksByIndex = new Map<number, NonNullable<ObservedAssertion['checks']>>();
+      for (const assertion of previewAssertions)
+        if (assertion.checks && assertion.index !== undefined) checksByIndex.set(assertion.index, assertion.checks);
+      assertions = run.assertions.map((assertion, index) => {
+        const checks = checksByIndex.get(index);
+        return checks ? { ...assertion, checks } : assertion;
+      });
     }
   } catch {
     /* the preview holds the failing samples; the record then carries less of the trace */
