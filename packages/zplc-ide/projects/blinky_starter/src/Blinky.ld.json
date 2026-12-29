@@ -160,8 +160,6 @@
     "created": "2024-12-27",
     "modified": "2026-10-10",
     "iecStandard": "IEC 61131-3",
-    "notes": [
-      "tests/blinky-visual.scenario.json checks the 500 ms half periods."
-    ]
+    "notes": ["tests/blinky-visual.scenario.json checks the 500 ms half periods."]
   }
 }
