@@ -104,14 +104,6 @@ HEAD_SHA="$(git -C "${ZPLC_FW_WS}/zephyr" rev-parse HEAD)"
   "zephyr is at ${HEAD_SHA}, west.yml pins ${PIN}. Run 'west update' in ${ZPLC_FW_WS}."
 say "zephyr ${HEAD_SHA} matches the west.yml pin"
 
-# `west zephyr-export` writes the Zephyr package into ~/.cmake/packages, which
-# every other CMake project of this user can then find. ZEPHYR_BASE is exported
-# by env.sh, so the builds here do not need it. Opt in with ZPLC_FW_ZEPHYR_EXPORT=1.
-if [ "${ZPLC_FW_ZEPHYR_EXPORT:-0}" = "1" ]; then
-  say "west zephyr-export (writes ~/.cmake/packages)"
-  west zephyr-export
-fi
-
 # ------------------------------------------------------------ Python packages
 STAMP="${ZPLC_FW_WS}/.venv/.zplc-packages-${HEAD_SHA}"
 if [ ! -f "${STAMP}" ]; then
@@ -120,6 +112,15 @@ if [ ! -f "${STAMP}" ]; then
   : > "${STAMP}"
 else
   say "Zephyr's Python requirements already installed for this pin"
+fi
+
+# `west zephyr-export` writes the Zephyr package into ~/.cmake/packages, which
+# every other CMake project of this user can then find. ZEPHYR_BASE is exported
+# by env.sh, so the builds here do not need it. Opt in with ZPLC_FW_ZEPHYR_EXPORT=1.
+# It imports packages of the step above.
+if [ "${ZPLC_FW_ZEPHYR_EXPORT:-0}" = "1" ]; then
+  say "west zephyr-export (writes ~/.cmake/packages)"
+  west zephyr-export
 fi
 
 say "ready. Next:  tools/firmware-test/run.sh native"
