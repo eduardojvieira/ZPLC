@@ -563,6 +563,8 @@ unsigned long zplc_hal_persist_test_operation_count(void) { return persist_opera
 
 int zplc_hal_persist_test_failure_triggered(void) { return persist_failure_triggered ? 1 : 0; }
 
+void zplc_hal_persist_test_restart(void) { nvs_initialized = false; }
+
 /* True when the operation about to run is the one that fails, or comes after the power cut. */
 static bool persist_operation_fails(void) {
   persist_operation_count++;
@@ -657,6 +659,40 @@ static uint16_t key_to_nvs_id(const char *key) {
   return program_chunk_id(key);
 }
 
+#if defined(CONFIG_ZMS)
+/**
+ * @brief Put the place of the next data behind what a power cut left of a record that was being written.
+ *
+ * ZMS looks for the last entry of its table and writes the next data after the data of that entry. The blocks that a cut
+ * record had already written have no entry, and the flash of the STM32H7 refuses a block that is not erased: every later
+ * save would fail, at every start. NVS skips such blocks in its mount, ZMS does not. Nothing is erased or moved here; the
+ * garbage collection gets the bytes back. A block that cannot be read (its ECC is broken) counts as not erased.
+ */
+static int skip_torn_record(struct zms_fs *fs) {
+  const size_t size = fs->flash_parameters->write_block_size;
+  const off_t sector = fs->offset + (off_t)(fs->data_wra >> 32) * (off_t)fs->sector_size;
+  uint8_t block[32];
+
+  if (size > sizeof(block)) {
+    return -ENOTSUP;
+  }
+  /* From the table down: the first block found that is not erased is the last one of the torn record. */
+  for (uint64_t at = fs->ate_wra; at > fs->data_wra; at -= size) {
+    bool erased = flash_read(fs->flash_device, sector + (off_t)(uint32_t)(at - size), block, size) == 0;
+
+    for (size_t index = 0U; erased && index < size; index++) {
+      erased = block[index] == fs->flash_parameters->erase_value;
+    }
+    if (!erased) {
+      zplc_hal_log("[HAL] ZMS: skipped a record cut at %u bytes\n", (unsigned)(at - fs->data_wra));
+      fs->data_wra = at;
+      break;
+    }
+  }
+  return 0;
+}
+#endif
+
 /**
  * @brief Ensure NVS is initialized.
  */
@@ -689,6 +725,11 @@ static int ensure_nvs_init(void) {
 
   /* Mount NVS */
   ret = zplc_kv_mount(&nvs_handle);
+#if defined(CONFIG_ZMS)
+  if (ret == 0) {
+    ret = skip_torn_record(&nvs_handle);
+  }
+#endif
   if (ret != 0) {
     zplc_hal_log("[HAL] NVS mount failed: %d\n", ret);
     return ret;

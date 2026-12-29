@@ -347,6 +347,9 @@ and version when the release is cut (see `RELEASING.md`).
 - A board that loses its network lease no longer reports the address it had.
 - The STM32F746G Discovery uses its hardware random number generator, so it can hold a key and offer authenticated sessions.
   Its Modbus RTU port (D0, D1 and D9) is in the board reference; it was built and not named.
+- On the Nucleo-H743ZI, a power cut while the board saves no longer ends its saves. In 2.0.1 a cut in the middle of a record
+  left what was stored readable and refused every later deploy, setting and RETAIN save until a programmer erased the flash.
+  Shown on a simulated flash with the same blocks and sectors, not on a board.
 
 ### Breaking changes
 

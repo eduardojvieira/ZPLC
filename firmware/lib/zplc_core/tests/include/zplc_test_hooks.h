@@ -79,6 +79,8 @@ unsigned long zplc_hal_persist_test_parent_sync_attempts(void);
 
 #ifdef CONFIG_ZTEST
 
+/** @brief The next persistence operation mounts the store from what the flash holds, as the next start of a board does. */
+void zplc_hal_persist_test_restart(void);
 /** @brief One-shot failure of the next shutdown GPIO safe-off write. */
 void zplc_hal_test_fail_next_safe_off(void);
 
