@@ -18,10 +18,12 @@ Three checks per user:
   (a) its partition is its own: no other user shares or overlaps it, and it overlaps no other partition;
   (b) it is whole erase blocks of its flash, at least two of them, and the erase block is one the user can mount
       (NVS refuses a sector above 64 KB);
-  (c) it does not overlap the image slot, the flash range the linker may fill with the image
-      (CONFIG_FLASH_LOAD_OFFSET and CONFIG_FLASH_LOAD_SIZE on the `zephyr,flash` device). A size of 0 is a slot the
-      linker does not bound; it is held to the flash budget of the board (tools/firmware-test/size-budget.json),
-      which the size check fails an image above, and runs to the end of the flash for a board without a budget.
+  (c) it does not overlap the image slot, the flash range the linker may fill with the image. A build that links into
+      a mapped code partition (CONFIG_FLASH_USES_MAPPED_PARTITION, Zephyr 4.5) has that partition as its slot. The
+      others say it in CONFIG_FLASH_LOAD_OFFSET and CONFIG_FLASH_LOAD_SIZE, on the `zephyr,flash` device. A size of 0
+      is a slot the linker does not bound; it is held to the flash budget of the board
+      (tools/firmware-test/size-budget.json), which the size check fails an image above, and runs to the end of the
+      flash for a board without a budget. A build that says neither fails: its slot is not known.
 
 A board whose failure is known and owned elsewhere is listed in storage-partitions-open.json with the checks that
 fail. The list only shrinks: a listed check that passes fails the run until its entry is removed.
@@ -109,13 +111,26 @@ def read_config(text: str) -> dict[str, str]:
     return dict(re.findall(r'^(CONFIG_\w+)=(.*)$', text, flags=re.M))
 
 
+def is_mapped(node: "Node | None") -> bool:
+    return node is not None and "zephyr,mapped-partition" in node.strings("compatible")
+
+
+def is_partition(node: Node) -> bool:
+    """A partition says it itself (zephyr,mapped-partition, Zephyr 4.5) or the node that groups it does (fixed-partitions)."""
+    grouped = node.parent is not None and "fixed-partitions" in node.parent.strings("compatible")
+    return bool(node.cells("reg")) and (is_mapped(node) or grouped)
+
+
 class Partition:
     def __init__(self, node: Node) -> None:
         container = node.parent
         assert container is not None and container.parent is not None
+        self.label = node.labels[0] if node.labels else node.name
+        if is_mapped(container):
+            # its address is one of the outer partition, and no supported board has one
+            raise ValueError(f"{self.label} is a partition inside another partition, which this check does not read")
         address_cells = (container.cells("#address-cells") or [1])[0]
         reg = node.cells("reg")
-        self.label = node.labels[0] if node.labels else node.name
         self.node, self.device = node, container.parent
         self.offset = sum(cell << (32 * index) for index, cell in enumerate(reversed(reg[:address_cells])))
         self.size = sum(cell << (32 * index) for index, cell in enumerate(reversed(reg[address_cells:])))
@@ -159,9 +174,7 @@ def check_build(dts_text: str, config_text: str, flash_budget: int | None = None
     fails an image above it."""
     tree, config = parse_dts(dts_text), read_config(config_text)
     by_label = {label: node for node in tree.walk() for label in node.labels}
-    partitions = [Partition(node) for node in tree.walk()
-                  if node.parent is not None and "fixed-partitions" in node.parent.strings("compatible")
-                  and node.cells("reg")]
+    partitions = [Partition(node) for node in tree.walk() if is_partition(node)]
     failures: dict[str, list[str]] = {"a": [], "b": [], "c": []}
 
     users: list[tuple[str, str, int | None]] = []  # user, partition label, largest erase block it can mount
@@ -176,9 +189,21 @@ def check_build(dts_text: str, config_text: str, flash_budget: int | None = None
     chosen = next((node for node in tree.children if node.name == "chosen"), Node("chosen", [], None))
     flash = by_label.get(chosen.props.get("zephyr,flash", [""])[0].lstrip("&"))
     code = by_label.get(chosen.props.get("zephyr,code-partition", [""])[0].lstrip("&"))
-    slot_start = int(config.get("CONFIG_FLASH_LOAD_OFFSET", "0"), 0)
-    slot_size = int(config.get("CONFIG_FLASH_LOAD_SIZE", "0"), 0)
-    slot_note = ""
+    slot_start, slot_size, slot_note = 0, 0, ""
+    if config.get("CONFIG_FLASH_USES_MAPPED_PARTITION") == "y":
+        slot = next((partition for partition in partitions if partition.node is code), None)
+        if slot is None:
+            failures["c"].append("the build links into a mapped code partition that its devicetree does not have")
+        else:
+            flash, slot_start, slot_size = slot.device, slot.offset, slot.size
+    elif "CONFIG_FLASH_LOAD_OFFSET" in config:
+        slot_start = int(config["CONFIG_FLASH_LOAD_OFFSET"], 0)
+        slot_size = int(config.get("CONFIG_FLASH_LOAD_SIZE", "0"), 0)
+    else:
+        failures["c"].append("the build does not say where its image starts: neither a mapped code partition nor "
+                             "CONFIG_FLASH_LOAD_OFFSET")
+    if flash is None and not failures["c"]:
+        failures["c"].append("the build does not say in which flash its image is: it chooses no zephyr,flash")
     if slot_size:
         slot_end = slot_start + slot_size
     elif flash_budget:

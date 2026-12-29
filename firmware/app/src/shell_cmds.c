@@ -107,7 +107,7 @@ static int dbg_read(uint16_t addr, uint8_t *out, uint16_t size) {
 #define CPU_FREQ_MHZ (clock_get_hz(clk_sys) / 1000000)
 #else
 /* Use Zephyr's portable runtime clock API for all other SoCs (ESP32-S3, STM32, etc.) */
-#include <zephyr/sys_clock.h>
+#include <zephyr/sys/clock.h>
 #define CPU_FREQ_MHZ (sys_clock_hw_cycles_per_sec() / 1000000U)
 #endif
 

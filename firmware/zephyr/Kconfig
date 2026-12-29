@@ -273,6 +273,16 @@ config ZPLC_COMM_THREAD_PRIORITY
       threads run at the lowest application priority unless the build
       overrides them, and the same rule is checked against the override.
 
+config ZPLC_CRYPTO_HEAP_SIZE
+    int "Bytes of the heap of Mbed TLS and PSA Crypto (0: the heap of the C library)"
+    depends on MBEDTLS && !MBEDTLS_ENABLE_HEAP
+    default 0
+    help
+      The application gives the library a heap of the kernel, which has a
+      lock. The allocator of the library itself (MBEDTLS_ENABLE_HEAP) has
+      none, and the MQTT thread, the start and the cloud worker use it at
+      the same time. On the ESP32-S3 this heap is in the PSRAM.
+
 # -----------------------------------------------------------------------------
 # Multitask Scheduler Configuration
 # -----------------------------------------------------------------------------
