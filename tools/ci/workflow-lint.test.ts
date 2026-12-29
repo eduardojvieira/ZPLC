@@ -225,7 +225,9 @@ describe('the workflow lint', () => {
     const step = (name: string, ...commands: string[]) =>
       `      - name: ${name}\n        run: |\n${commands.map((command) => `          ${command}\n`).join('')}`;
     const withSteps = (...steps: string[]) => lintWith('release.yml', '      - run: make\n', steps.join(''));
-    const early = ['release.yml job build step "Export": runs west zephyr-export before west packages pip --install, whose packages it imports'];
+    const early = [
+      'release.yml job build step "Export": runs west zephyr-export before west packages pip --install, whose packages it imports',
+    ];
     expect(withSteps(step('Export', EXPORT))).toEqual(early);
     expect(withSteps(step('Export', EXPORT), step('Packages', PACKAGES))).toEqual(early);
     expect(withSteps(step('Export', EXPORT, PACKAGES))).toEqual(early);

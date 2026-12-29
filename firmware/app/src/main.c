@@ -530,6 +530,7 @@ BUILD_ASSERT(CONFIG_MAIN_STACK_SIZE >= 8192, "boot_cloud() provisions on the thr
 #if defined(CONFIG_XTENSA) && defined(CONFIG_NET_TCP_ISN_RFC6528)
 BUILD_ASSERT(CONFIG_NET_RX_STACK_SIZE >= 2560, "a TCP connection that comes in computes SHA-256 on the receive thread of the network");
 #endif
+BUILD_ASSERT(!IS_ENABLED(CONFIG_MBEDTLS_ENABLE_HEAP), "that heap has no lock: CONFIG_ZPLC_CRYPTO_HEAP_SIZE");
 #ifdef CONFIG_DNS_RESOLVER
 BUILD_ASSERT(CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE >= (IS_ENABLED(CONFIG_XTENSA) ? 2400 : 2048),
              "a DNS answer with no address asks again there");
@@ -642,6 +643,9 @@ int main(void) {
 
   /* ===== The services, and then the run loop ===== */
 #ifdef CONFIG_ZPLC_SCHEDULER
+  /* The person can press Run while the services start, and a TLS handshake computes for seconds: from here on this thread is one
+   * more of those that talk to the outside, below the scan (RT-013). */
+  k_thread_priority_set(k_current_get(), K_PRIO_PREEMPT(ZPLC_COMM_THREAD_PRIORITY));
   start_services();
   return run_scheduler_mode();
 #else

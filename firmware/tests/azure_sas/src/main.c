@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <stdint.h>
 
+#include <mbedtls/platform.h>
 #include <zephyr/ztest.h>
 
 #include "zplc_azure_sas.h"
@@ -44,6 +45,22 @@ ZTEST(azure_sas, test_invalid_arguments_clear_valid_output) {
   zassert_equal(zplc_azure_sas_generate(NULL, "zplc-001", "c2VjcmV0", 60U, wrapper_token, sizeof(wrapper_token)), -EINVAL,
                 "invalid wrapper arguments");
   zassert_equal(wrapper_token[0], '\0', "wrapper failure clears output");
+}
+
+/* The library takes its memory from the heap with a lock (zplc_crypto_heap.c), of the size that the board gives it. */
+ZTEST(azure_sas, test_the_library_uses_the_heap_of_the_application) {
+  uint8_t *piece = mbedtls_calloc(4, 256);
+
+  zassert_not_null(piece);
+  for (size_t i = 0; i < 1024; i++) {
+    zassert_equal(piece[i], 0U);
+  }
+  zassert_is_null(mbedtls_calloc(1, CONFIG_ZPLC_CRYPTO_HEAP_SIZE), "the heap of the application has an end");
+  mbedtls_free(piece);
+  piece = mbedtls_calloc(1, CONFIG_ZPLC_CRYPTO_HEAP_SIZE - 1024);
+  zassert_not_null(piece, "what was freed can be taken again");
+  mbedtls_free(piece);
+  mbedtls_free(NULL);
 }
 
 ZTEST_SUITE(azure_sas, NULL, NULL, NULL, NULL, NULL);
