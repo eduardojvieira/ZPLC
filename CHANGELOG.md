@@ -338,6 +338,8 @@ and version when the release is cut (see `RELEASING.md`).
 - The boards with a network have room for the answer to a host name that is an alias with no address, and the ESP32-S3 also for
   the first TCP connection that comes in and for the Azure and AWS provisioning at the start. In 2.0.1 these could take more
   stack than their threads had.
+- The ESP32-S3 has memory for a TLS session. In 2.0.1 none could open there, so MQTT with TLS, Azure and AWS ended with an
+  error at the first step. The memory was checked on an emulated core; no connection was made from a board.
 - A board that loses its network lease no longer reports the address it had.
 - The STM32F746G Discovery uses its hardware random number generator, so it can hold a key and offer authenticated sessions.
   Its Modbus RTU port (D0, D1 and D9) is in the board reference; it was built and not named.
