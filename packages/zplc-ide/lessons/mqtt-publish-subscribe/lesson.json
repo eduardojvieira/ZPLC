@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "mqtt-publish-subscribe",
-  "version": 12,
+  "version": 13,
   "order": 28,
   "module": 10,
   "level": "advanced",

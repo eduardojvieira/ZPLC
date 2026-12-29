@@ -6672,7 +6672,7 @@
     },
     {
       "id": "mqtt-publish-subscribe",
-      "version": 12,
+      "version": 13,
       "order": 28,
       "module": 10,
       "level": "advanced",
@@ -6753,7 +6753,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the broker of the simulation running.",
-              "checkpoint": "The scenario contains 7 assertions. They check the connection, the subscription, the message sent, and that Heard comes ON after Send and stays ON, with no failure on the way. No block fails and no other message arrives in this scenario, so it does not show whether Failed would turn ON or whether another message would be ignored."
+              "checkpoint": "The scenario contains 7 assertions. They check the connection, the subscription, the message sent, and that Heard comes ON after Send and stays ON, with no failure on the way. They cannot check that Heard comes from the message received: a Heard that copies Pub.DONE passes too, so check that statement in your program yourself. No block fails and no other message arrives in this scenario, so it does not show whether Failed would turn ON or whether another message would be ignored."
             },
             {
               "key": "observe",
@@ -6815,7 +6815,7 @@
               "key": "run",
               "title": "Ejecute",
               "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el broker de la simulación en marcha.",
-              "checkpoint": "El escenario contiene 7 aserciones. Revisan la conexión, la suscripción, el mensaje enviado, y que Heard pase a ON después de Send y siga en ON, sin ningún error en el camino. En este escenario ningún bloque falla y no llega otro mensaje, así que no muestra si Failed pasaría a ON ni si otro mensaje se ignoraría."
+              "checkpoint": "El escenario contiene 7 aserciones. Revisan la conexión, la suscripción, el mensaje enviado, y que Heard pase a ON después de Send y siga en ON, sin ningún error en el camino. No pueden revisar que Heard venga del mensaje recibido: un Heard que copia Pub.DONE también aprueba, así que revise usted esa instrucción en su programa. En este escenario ningún bloque falla y no llega otro mensaje, así que no muestra si Failed pasaría a ON ni si otro mensaje se ignoraría."
             },
             {
               "key": "observe",
