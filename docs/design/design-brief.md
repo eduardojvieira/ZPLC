@@ -107,8 +107,10 @@ The same type, colours and rhythm (SR-22), in `docs/src/css/custom.css` and with
   names it: a title or a first paragraph with one line less in Inter than in its fallback would move everything under it.
 - **A table is a data sheet**: 2 px of ink under its head, 1 px between its rows, no box and no stripes.
 - **Code** has the colours of the editor of the application. Structured Text has a grammar here
-  (`docs/src/theme/prism-include-languages.js`), because the highlighter of the theme has none.
-- **A diagram** keeps its words at 13 px, whatever the window, and takes its colours from the tokens in both looks.
+  (`docs/src/theme/prism-include-languages.js`), because the highlighter of the theme has none. `>=` and `<>` are drawn as the two
+  signs that a person types.
+- **A diagram** keeps its words at 13 px, whatever the window, and takes its colours from the tokens in both looks. Its place is kept
+  until it is drawn (`docs/src/theme/Mermaid`).
 - **A note** has a 1 px frame and a title in the colour of its state, in sentence case.
 - **A link in a text is underlined**; in a list of links, such as the sidebar, it is not.
 - Under 1280 px the contents of the page go above its text: a third column would leave the text too narrow.
