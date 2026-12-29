@@ -186,10 +186,7 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
   it('keeps the 2.1.0 notes and changelog in step with the tree: numeric scenarios, firmware and the time server', () => {
     const unreleased = unreleasedSection(text('CHANGELOG.md'));
     expect(unreleased).not.toContain('A scenario checks only the `BOOL` outputs');
-    for (const file of [
-      'docs/docs/release-notes/index.md',
-      'docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/index.md',
-    ]) {
+    for (const file of ['docs/docs/release-notes/index.md', 'docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/index.md']) {
       const page = text(file);
       expect({ file, zephyr: page.includes('Zephyr 4.5.1') }).toEqual({ file, zephyr: true });
       expect({ file, ntp: page.includes('zplc ntp enable') }).toEqual({ file, ntp: true });
@@ -220,7 +217,8 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
         beforePlant: true,
       });
       const section = content.slice(start, plant);
-      for (const term of page.terms) expect({ file: page.file, term, found: section.includes(term) }).toEqual({ file: page.file, term, found: true });
+      for (const term of page.terms)
+        expect({ file: page.file, term, found: section.includes(term) }).toEqual({ file: page.file, term, found: true });
     }
     const page = text('docs/docs/release-notes/whats-new.md');
     expect(page).toContain('Zephyr 4.5.1');
@@ -244,7 +242,11 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
       return content.slice(content.indexOf('## Pasar desde 2.0'), content.indexOf('## Límites conocidos'));
     });
     const sections = [
-      { where: 'CHANGELOG.md', section: migration, steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable'] },
+      {
+        where: 'CHANGELOG.md',
+        section: migration,
+        steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable'],
+      },
       ...englishPages.map((section, index) => ({
         where: `English page ${index + 1}`,
         section,
@@ -259,7 +261,10 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
     for (const { where, section, steps } of sections) {
       expect({ where, gvl: section.includes('.gvl') }).toEqual({ where, gvl: true });
       const positions = steps.map((step) => section.indexOf(step));
-      expect({ where, ordered: positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1]!)) }).toEqual({
+      expect({
+        where,
+        ordered: positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1]!)),
+      }).toEqual({
         where,
         ordered: true,
       });

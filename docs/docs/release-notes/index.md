@@ -444,6 +444,7 @@ A 2.0.1 project opens in 2.1 as it is: what changes is in the build, in `trace_g
    If the project has a `src/globals.gvl` file from a new project of 2.0.1, Build warns that it does not read it: move
    its `VAR_GLOBAL` block into a Structured Text file of `src`, such as `src/globals.st` ([Projects](../ide/projects.md));
    ZPLC does not change the `.gvl` file.
+
 2. Write down the retained values you need before you flash the firmware or deploy. The first start with the new firmware
    and the first deploy of a program built with 2.1 each discard them once, even with no change in the program. To lose
    them only once, flash the firmware and deploy the new build before you start the program.

@@ -482,6 +482,7 @@ de la placa.
    Si el proyecto tiene un archivo `src/globals.gvl` de un proyecto nuevo de 2.0.1, Compilar advierte que no lo lee:
    mueva su bloque `VAR_GLOBAL` a un archivo de texto estructurado de `src`, como `src/globals.st`
    ([Proyectos](../ide/projects.md)); ZPLC no cambia el archivo `.gvl`.
+
 2. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. El primer arranque con el
    firmware nuevo y la primera carga de un programa compilado con 2.1 los descartan una vez cada uno, aunque el programa
    no haya cambiado. Para perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el
