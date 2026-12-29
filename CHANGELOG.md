@@ -347,6 +347,7 @@ and version when the release is cut (see `RELEASING.md`).
   ESP32-S3 also reads certificates signed with SHA-384.
 - `zplc ntp sync` is refused while a program runs, because Stop would wait for the time server, and says when the server is
   off. In 2.0.1 it answered that the time was -1.
+- `zplc config reset` forgets the Wi-Fi network and its password too. In 2.0.1 they stayed on the ESP32-S3.
 - A plant frame answers the outputs of the sequence that it names, also when a scan runs in the middle.
 - The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle and Stop
   answers. The memory of the crypto library has a lock, which two connections at once need.
