@@ -11,6 +11,7 @@ const { useLearnProgress } = await import('../learn/progressState');
 const { LESSON_INDEX, lessonContentStatus, loadLessonContent, resetLessonContent, setLessonContentReader } =
   await import('../learn/lessonCatalog');
 const { fullLessonContent, installFullLessonContent } = await import('../test/lessonContent');
+const { isCommandBound } = await import('../commands/bus');
 const { LearnPanel } = await import('./LearnPanel');
 const { Guide } = await import('./guide/Guide');
 const { LearnReadingView } = await import('./LearnReadingView');
@@ -101,6 +102,31 @@ describe('the lesson texts that could not load', () => {
     }
     release(fullLessonContent());
     await loading;
+  });
+
+  it('the Guide without texts keeps no stage and lists no Check; with them, both come', async () => {
+    const calls: string[] = [];
+    const lessonStage = {
+      report: async (stage: { lessonId: string; stage: string }) => void calls.push([stage.lessonId, stage.stage].join(' ')),
+      clear: async () => void calls.push('clear'),
+    };
+    const before = window.electronAPI;
+    window.electronAPI = { ...before, lessonStage } as never;
+    try {
+      prepare();
+      await failLoad();
+      setLessonContentReader(async () => fullLessonContent());
+      const view = dom.render(<Guide />);
+      expect(calls).toEqual(['clear']);
+      expect(isCommandBound('learn.check')).toBe(false);
+      await view.user.click(dom.screen.getByRole('button', { name: dom.t('learn.content.retry') }));
+      await dom.waitFor(() => expect(isCommandBound('learn.check')).toBe(true));
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toMatch(new RegExp(['^', lesson.id, ' [a-z-]+$'].join('')));
+      view.unmount();
+    } finally {
+      window.electronAPI = before;
+    }
   });
 
   it('a retry installs the texts and brings the lesson back', async () => {

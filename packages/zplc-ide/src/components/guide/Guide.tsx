@@ -110,7 +110,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const runCheck = () => {
     if (!lessonCheck.running(lesson.id)) void lessonCheck.run(lesson.id);
   };
-  useGuideCheckCommand(runCheck);
+  useGuideCheckCommand(contentStatus === 'ready' ? runCheck : null);
   // The end of a check is brought to the top of the Guide, wherever the person was reading: a jump, so nothing moves under reduced motion,
   // and the focus stays where it is. It is announced here once; a check that gave no grade is announced by its own status line.
   const settled = lessonCheck.settled(lesson.id);

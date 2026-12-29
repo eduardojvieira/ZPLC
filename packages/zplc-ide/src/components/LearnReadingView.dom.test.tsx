@@ -27,7 +27,8 @@ const { useGuideCommands } = await import('../commands/bind/guide');
 // come first, and deleting it here would strip the real page for every later test of the process.
 const WITH = LESSON_INDEX.lessons[0]!;
 const WITHOUT = LESSON_INDEX.lessons.find(({ id }) => id === 'pedestrian-crossing-states')!;
-const original = WITH.reading;
+/** The lessons are shared by every test file of the process: each page that a test here writes or takes away is put back. */
+const originals = LESSON_INDEX.lessons.map((lesson) => [lesson, lesson.reading] as const);
 const PAGE = { en: '## Hello page\n\nA paragraph.', es: '## Página de hola\n\nUn párrafo.', files: {}, images: [] };
 
 /** The shell in small: the panel beside the editor, the home and the reading view over it. */
@@ -60,7 +61,7 @@ beforeEach(() => {
   } as never);
 });
 afterEach(() => {
-  (WITH as { reading?: unknown }).reading = original;
+  for (const [lesson, reading] of originals) (lesson as { reading?: unknown }).reading = reading;
 });
 
 const open = async (id: string, locale?: 'es') => {
