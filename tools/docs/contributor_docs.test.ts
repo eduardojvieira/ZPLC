@@ -196,6 +196,38 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
     }
   });
 
+  it('opens What is new in 2.1 with safety on a board, before the plant, in both languages', () => {
+    for (const page of [
+      {
+        file: 'docs/docs/release-notes/whats-new.md',
+        heading: '## Safety with a board',
+        plant: '## The plant',
+        terms: ['force', 'Stop', 'deploy'],
+      },
+      {
+        file: 'docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/whats-new.md',
+        heading: '## Seguridad con la placa',
+        plant: '## La planta',
+        terms: ['forzado', 'Detener', 'carga'],
+      },
+    ]) {
+      const content = text(page.file);
+      const start = content.indexOf(page.heading);
+      const plant = content.indexOf(page.plant);
+      expect({ file: page.file, start, beforePlant: start >= 0 && start < plant }).toEqual({
+        file: page.file,
+        start: expect.any(Number),
+        beforePlant: true,
+      });
+      const section = content.slice(start, plant);
+      for (const term of page.terms) expect({ file: page.file, term, found: section.includes(term) }).toEqual({ file: page.file, term, found: true });
+    }
+    const page = text('docs/docs/release-notes/whats-new.md');
+    expect(page).toContain('Zephyr 4.5.1');
+    expect(page).toContain('zplc ntp enable');
+    expect(text('docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/whats-new.md')).toContain('zplc ntp enable');
+  });
+
   it('prints the breaking changes, the migration and the limits in the notes of a release', () => {
     const unreleased = unreleasedSection(changelog);
     const parts = changelogParts(unreleased.replace(/^## Unreleased$/m, '## 2.0.0-rc.4 - 2026-10-20'), '2.0.0-rc.4');

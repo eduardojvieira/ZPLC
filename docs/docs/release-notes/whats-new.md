@@ -12,6 +12,31 @@ This page describes ZPLC 2.1. It says what 2.1 adds to 2.0, the steps to move fr
 full record of each change is in `CHANGELOG.md` in the repository, and the [release notes](./index.md) carry the notes of
 each release.
 
+## Safety with a board
+
+These are the reasons to flash the 2.1.0 firmware on a board you use:
+
+- **A force that could stay on.** The firmware of 2.0.0 and 2.0.1 could keep a forced output on after you released it,
+  when the program wrote another bit of the same byte, and it stored the forced value of a retained variable. In 2.1 a
+  release that meets a busy scan is tried again and counts only when it has gone, a force after eight earlier ones and a
+  Stop keeps its owner, bits that share a byte are forced and released together, a release the board makes is reported,
+  and a force cannot land on another program. A cable does not release a force: the board lets go of a session's forces
+  after 30 s without activity, and ZPLC keeps the session alive while it is connected.
+- **A Stop that could be missed.** On the serial link, Stop goes out at once, does not wait behind another command, and is
+  sent again until the board confirms it, for up to 30 s; after 2 s without a confirmation ZPLC says that the program may
+  still be running. Stop interrupts a deploy and says whether the board kept its program or that it does not know. While
+  Stop is not finished, Run, a force and a write are refused and do not run later. With the framed device link, Stop also
+  stops the board while another computer has it open. A Stop replaced by another no longer shows an error, and a console
+  whose output is not read no longer holds the scan or the board's release of forces.
+- **A program that ran after a failed deploy.** An upload counts as good only when the board says that it has every byte;
+  in 2.0.1 an upload that lost bytes could still end as done. On a board whose firmware reports it, the deploy dialog
+  shows the size and CRC-32 of the program the board holds. **Output** keeps the reason of a failed deploy. After a new
+  connection, **Run** starts the program the board already holds when it is the current build, with no new deploy; with
+  firmware older than 2.1.0, deploy once after each connection.
+- **A line that arrives whole.** On the text shell, a force, a release, a write, a breakpoint or a Modbus address reaches
+  the board only after the board shows the whole line as it was typed; a damaged line is typed again. When ZPLC connects
+  or begins an upload, it clears a line another program left typed on the shell first.
+
 ## The plant
 
 A plant is a model of a small machine that your program runs against: belts, items, sensors, buttons, lamps, pushers,
@@ -47,7 +72,9 @@ Ladder), and four paths:
 
 A lesson of a plant has a machine page: a picture of its scene with every part named and every signal wired, like the one
 above. **Check** runs your saved program against the scenario of the lesson and publishes the run to the **Test results**
-tab without leaving the lesson. The [course outline](../learn/course-outline.md) lists every lesson.
+tab without leaving the lesson. It refuses more wrong programs, and names the number it saw when one is wrong; some checks
+are stricter, so an old program that passed may fail if you press **Check** again, while a lesson you passed stays passed.
+The [course outline](../learn/course-outline.md) lists every lesson.
 
 ## The workbench
 
@@ -79,6 +106,16 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
 In Function Block Diagram and Ladder, every function of the compiler is a block, the 240 type conversions included, so a
 `REAL` is converted with a block such as `REAL_TO_INT`. See [FBD](../languages/fbd.md) and [Ladder](../languages/ld.md).
 
+- **Run in a simulation is one action.** It saves the project (or asks first, as **Before running and building** says),
+  builds it when out of date and starts the program, with no **Connect**; the target selector chooses the simulation or
+  the board. Opening another project or a lesson stops the program the old one left running.
+- **A Ladder block keeps its rung power.** Saving a parameter such as a timer preset no longer disconnects the block's
+  power input so that it builds and never starts; `SR` and `RS` take rung power too. **Element properties** edits every
+  pin, a contact can read any `BOOL` output such as `C1.QU`, and a running rung shows its power as one continuous line.
+- **The Trace tab and Watch.** Trace shows up to eight inputs and outputs of your program, with the time from the start
+  of the run. The editor and **Watch** read a value by its type, and **Watch** names a member to watch. **Find all
+  references** and **Go to definition** work across the five languages, the I/O mapping and the Watch table.
+
 ## AI and agents
 
 - **`zplc-mcp` in the installer.** The installer of each system now carries the MCP server, and the MCP panel writes its
@@ -90,7 +127,13 @@ In Function Block Diagram and Ladder, every function of the compiler is a block,
 - **Debugging in a private simulation.** Six `debug_*` tools start a session of the agent's own, stop it at a breakpoint in
   any language, step it, set its inputs and read variables, function block members, SFC steps and plant facts by name.
 - **Long traces in pieces.** `trace_get` answers the changes, a window of samples or a summary per signal.
-- **The Assistant.** While an AI provider is configured, the Assistant is a view of the right sidebar.
+- **The Assistant.** While an AI provider is configured, the Assistant is a view of the right sidebar. It opens with
+  context from a problem, a failed test, a lesson or a selection, remembers the last three exchanges, turns the places its
+  answer names into links, and has a **Test connection** button. When the provider refuses a request, ZPLC says why, and a
+  provider on your own computer needs no key. In a lesson it gives a hint first and a solution only when you ask plainly,
+  never while the classroom setting hides solutions.
+- **MCP for more clients.** The server answers clients of the 2025 revisions of the protocol, reports `audit` with every
+  `execution`, and answers a wrong scenario, signal or mode with the valid values. It has 26 tools and 26 resources.
 
 An assistant and the MCP server never flash, deploy, force, start or stop a program, open a raw serial port or run a
 shell. See [Use an AI assistant and MCP safely](../guides/ai-and-mcp.md) and [MCP tools and resources](../reference/mcp.md).
@@ -98,6 +141,17 @@ shell. See [Use an AI assistant and MCP safely](../guides/ai-and-mcp.md) and [MC
 {/* capture-pending: whats-new/assistant-mcp-en.png (PUB-003) */}
 
 ## Boards
+
+The 2.1.0 firmware is built with Zephyr 4.5.1, where 2.0 used 4.4.2; the corrections it brings over the USB port of the
+Arduino Opta and the GIGA, and a safe store after a restart on the Nucleo-H743ZI, are corrections of Zephyr and not
+measured on a board. On the RP2040 boards and the ESP32-S3 a thread that overruns its stack now puts the outputs safe and
+restarts the board in STOP. The ESP32-S3 has memory for a TLS session and reads certificates signed with SHA-384.
+A verified TLS connection checks the certificate dates and an Azure credential needs the time, so turn the time server on
+with `zplc ntp enable` (or `zplc ntp server <name>` on a plant with no way to the internet); `zplc ntp sync` is refused
+while a program runs. `zplc config reset` forgets the Wi-Fi network and its password, and a power cut while the
+Nucleo-H743ZI saves no longer ends its saves (shown on a simulated flash, not on a board). The STM32F746G Discovery uses
+its hardware random number generator, so it can hold a key and offer authenticated sessions; its Modbus RTU port (D0, D1
+and D9) is in the board reference.
 
 **Feed the board from the plant** connects a plant to a connected board whose firmware offers plant I/O, and only when
 ZPLC knows that the board holds the open build. The board runs the program, the plant supplies the inputs its plant map
