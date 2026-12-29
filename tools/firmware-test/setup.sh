@@ -32,11 +32,11 @@ need cmake "Zephyr 4.5 needs cmake 3.28 or newer"
 need ninja "install ninja"
 need dtc "install the device tree compiler"
 need gperf "install gperf"
-need python3 "Zephyr needs Python 3.10 or newer"
+need python3 "Zephyr 4.5 needs Python 3.12 or newer"
 
-python3 -I - <<'PY' || die "Python 3.10 or newer is required"
+python3 -I - <<'PY' || die "Python 3.12 or newer is required"
 import sys
-sys.exit(0 if sys.version_info >= (3, 10) else 1)
+sys.exit(0 if sys.version_info >= (3, 12) else 1)
 PY
 
 # native_sim/native (32-bit) needs a 32-bit C runtime. Missing it is not fatal:

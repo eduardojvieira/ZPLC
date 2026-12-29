@@ -333,8 +333,8 @@ and version when the release is cut (see `RELEASING.md`).
 - The board firmware is built with Zephyr 4.5.1, where 2.0 used 4.4.2. It corrects lost characters in long answers over the
   USB port of the Arduino Opta and the GIGA, and a store that could be written at a wrong place after a restart on the
   Nucleo-H743ZI. These are corrections of Zephyr, not measured on a board by this project.
-- On the Raspberry Pi Pico, the RP2040-Zero and the ESP32-S3, a thread that overruns its stack stops the firmware instead of
-  writing over another one. The STM32 boards had this protection.
+- On the Raspberry Pi Pico, the RP2040-Zero and the ESP32-S3, the firmware notices a thread that overran its stack: the outputs
+  go safe and the board starts again in STOP. The STM32 boards stop such a thread before it writes past the end, as in 2.0.1.
 - The boards with a network have room for the answer to a host name that is an alias with no address, and the ESP32-S3 also for
   the first TCP connection that comes in and for the Azure and AWS provisioning at the start. In 2.0.1 these could take more
   stack than their threads had.

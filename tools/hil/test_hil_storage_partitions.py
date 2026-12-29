@@ -239,6 +239,11 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(found["c"], ["the build does not say where its image starts: neither a mapped code partition nor "
                                       "CONFIG_FLASH_LOAD_OFFSET"])
 
+    def test_a_build_that_chooses_no_flash_fails(self) -> None:
+        tree = dts(SLOT0 + partition("storage_partition", 0x0, 0x40000)).replace("\t\tzephyr,flash = &flash0;", "")
+        _, found = check.check_build(tree, config("CONFIG_FILE_SYSTEM_LITTLEFS=y"))
+        self.assertEqual(found["c"], ["the build does not say in which flash its image is: it chooses no zephyr,flash"])
+
     def test_io_008_c_a_mapped_image_slot_with_no_code_partition_fails(self) -> None:
         tree = mapped(dts(self.OPTA_SLOT, partition("storage_partition", 0x700000, 0x700000), code="&nothing"))
         self.assertEqual(self.failures(tree, mapped_config("CONFIG_NVS=y"))["c"],

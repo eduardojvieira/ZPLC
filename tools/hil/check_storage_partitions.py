@@ -202,6 +202,8 @@ def check_build(dts_text: str, config_text: str, flash_budget: int | None = None
     else:
         failures["c"].append("the build does not say where its image starts: neither a mapped code partition nor "
                              "CONFIG_FLASH_LOAD_OFFSET")
+    if flash is None and not failures["c"]:
+        failures["c"].append("the build does not say in which flash its image is: it chooses no zephyr,flash")
     if slot_size:
         slot_end = slot_start + slot_size
     elif flash_budget:

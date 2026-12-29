@@ -18,7 +18,7 @@ Everything here is host, simulator or build evidence. A passing run does not sho
 | Need             | Detail                                                                                                                                                                     |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Machine          | Linux on x86-64 with about 15 GB free: the pinned Zephyr workspace is about 6.6 GB (measured with `du`, without build outputs), the Zephyr SDK about 7 GB installed whole. |
-| Tools            | `git`, `cmake` 3.28 or newer, `ninja`, `dtc`, `gperf`, `python3` 3.10 or newer and a C compiler.                                                                           |
+| Tools            | `git`, `cmake` 3.28 or newer, `ninja`, `dtc`, `gperf`, `python3` 3.12 or newer and a C compiler.                                                                           |
 | 32-bit modes     | The 32-bit C runtime: `lib32-glibc` and `lib32-gcc-libs` on Arch, `gcc-multilib` on Debian and Ubuntu.                                                                     |
 | Zephyr SDK 1.0.1 | The `arm-zephyr-eabi` toolchain and the SDK host tools, which carry `qemu-system-arm`. The ESP32-S3 size row also needs `xtensa-espressif_esp32s3_zephyr-elf`.             |
 | Network          | The first time only, for `west update`.                                                                                                                                    |
