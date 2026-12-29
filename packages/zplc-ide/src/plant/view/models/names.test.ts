@@ -207,32 +207,37 @@ describe('PL-20 the names are read from where a scene opens', () => {
     expect(hidden).toEqual([]);
   }, 120_000);
 
-  it('PL-11 a plate that grew or went elsewhere is in nothing that it was not in as it was made, in a wide view and in the one of a lesson', () => {
-    const wrong: string[] = [];
-    let changed = 0;
-    for (const id of IDS)
-      for (const [width, height] of [
-        [1280, 720],
-        [507, 256],
-      ] as const) {
-        const { rest, made, now } = open(id, width, height);
-        const moving = rest.strokes.flatMap((view) =>
-          solidsOf(view, partModel(view, contextOf(view, rest.parts)) ?? []).filter(({ slot }) => !slot.startsWith('tag')),
-        );
-        for (const [part, solids] of now)
-          for (const plate of solids.filter(({ slot }) => PLATE.test(slot))) {
-            const was = made.get(part)!.find(({ slot }) => slot === plate.slot);
-            if (was && was.min.every((v, i) => Math.abs(v - plate.min[i]!) < 1e-9)) continue;
-            changed += 1;
-            for (const other of [...[...now].flatMap(([k, all]) => (k === part ? [] : all)), ...moving]) {
-              if (other.part === part) continue;
-              const [depth, before] = [depthOf(plate, other), was ? depthOf(was, other) : 0];
-              if (depth > Math.max(0.004, before + 1e-6))
-                wrong.push(`${id} ${width}: ${part}.${plate.slot} in ${other.part}.${other.slot}`);
+  it(
+    'PL-11 a plate that grew or went elsewhere is in nothing that it was not in as it was made, in a wide view and in the one of a ' +
+      'lesson',
+    () => {
+      const wrong: string[] = [];
+      let changed = 0;
+      for (const id of IDS)
+        for (const [width, height] of [
+          [1280, 720],
+          [507, 256],
+        ] as const) {
+          const { rest, made, now } = open(id, width, height);
+          const moving = rest.strokes.flatMap((view) =>
+            solidsOf(view, partModel(view, contextOf(view, rest.parts)) ?? []).filter(({ slot }) => !slot.startsWith('tag')),
+          );
+          for (const [part, solids] of now)
+            for (const plate of solids.filter(({ slot }) => PLATE.test(slot))) {
+              const was = made.get(part)!.find(({ slot }) => slot === plate.slot);
+              if (was && was.min.every((v, i) => Math.abs(v - plate.min[i]!) < 1e-9)) continue;
+              changed += 1;
+              for (const other of [...[...now].flatMap(([k, all]) => (k === part ? [] : all)), ...moving]) {
+                if (other.part === part) continue;
+                const [depth, before] = [depthOf(plate, other), was ? depthOf(was, other) : 0];
+                if (depth > Math.max(0.004, before + 1e-6))
+                  wrong.push(`${id} ${width}: ${part}.${plate.slot} in ${other.part}.${other.slot}`);
+              }
             }
-          }
-      }
-    expect([...new Set(wrong)]).toEqual([]);
-    expect(changed).toBeGreaterThan(100);
-  }, 240_000);
+        }
+      expect([...new Set(wrong)]).toEqual([]);
+      expect(changed).toBeGreaterThan(100);
+    },
+    240_000,
+  );
 });

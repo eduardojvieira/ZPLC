@@ -16,7 +16,9 @@ export interface Onlooker {
   fovDeg: number;
 }
 
-/** How tall capitals are asked for, in pixels; the tallest they are made, in metres, or it would be a poster; and the steps down from it. */
+/**
+ * How tall capitals are asked for, in pixels; the tallest they are made, in metres, or it would be a poster; and the steps down from it.
+ */
 const LETTERS = { pixels: 9, tallest: 0.05, step: 0.004 } as const;
 /** The room round a plate that grows, and how much of one must be seen for it to stay where it is. */
 const ROUND = 0.008;
@@ -88,7 +90,8 @@ export function withNames(pieces: Piece[], fits: ReadonlyMap<string, NameFit>): 
         at: [plate.at[0] + ox, plate.at[1] + oy, plate.at[2] + oz],
       };
     };
-    // One that went far out from its post is on an arm from there; one that went over its machine stands on a stem, from the foot of its old place.
+    // One that went far out from its post is on an arm from there; one that went over its machine stands on a stem, from the foot of its
+    // old place.
     if (arm) return [larger, held('tag-arm', [Math.abs(along) + 0.02, 0.016, 0.004], [along / 2, up, -0.0045])];
     if (stem === 0) return [larger];
     const low = shape.size[1] / 2;
@@ -96,7 +99,10 @@ export function withNames(pieces: Piece[], fits: ReadonlyMap<string, NameFit>): 
   });
 }
 
-/** Where a hidden plate may go: along the bar of a gate, down the post of a stop, over a sensor on a stem, beside a pusher, over a stack light. */
+/**
+ * Where a hidden plate may go: along the bar of a gate, down the post of a stop, over a sensor on a stem, beside a pusher, over a stack
+ * light.
+ */
 function placesOf(view: PartView, pieces: readonly Piece[], plate: Piece): Place[] {
   const [half, high] = plate.shape.kind === 'box' ? [plate.shape.size[0] / 2, plate.shape.size[1] / 2] : [0, 0];
   if (view.part === 'emitter') {
@@ -133,7 +139,9 @@ function pointsOfLetters(view: PartView, p: Piece): Vec3[][] {
   );
 }
 
-/** Whether a piece stands between two points of the world, as the box that it is in its own frame: a slanted one takes no more than that. */
+/**
+ * Whether a piece stands between two points of the world, as the box that it is in its own frame: a slanted one takes no more than that.
+ */
 function standsBetween({ pose }: PartView, p: Piece, from: Vec3, to: Vec3): boolean {
   const back = conjugate(p.q ?? [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]);
   const less = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
