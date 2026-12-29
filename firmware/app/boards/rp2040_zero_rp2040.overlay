@@ -50,12 +50,12 @@
 
 &flash0 {
     partitions {
-        compatible = "fixed-partitions";
         #address-cells = <1>;
         #size-cells = <1>;
 
         /* NVS storage: 128 KB at the end of the 2 MB flash, program and RETAIN persistence */
         storage_partition: partition@1e0000 {
+            compatible = "zephyr,mapped-partition";
             label = "storage";
             reg = <0x1e0000 0x20000>;
         };
@@ -71,4 +71,9 @@
     cdc_acm_uart0: cdc_acm_uart0 {
         compatible = "zephyr,cdc-acm-uart";
     };
+};
+
+/* The board files put SPI0 on GP3, which is DI0 here. */
+&spi0 {
+    status = "disabled";
 };

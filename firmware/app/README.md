@@ -134,11 +134,12 @@ Boards must define a `storage_partition` in their DeviceTree overlay:
 ```dts
 &flash0 {
     partitions {
-        compatible = "fixed-partitions";
         #address-cells = <1>;
         #size-cells = <1>;
+        ranges;
 
         storage_partition: partition@1e0000 {
+            compatible = "zephyr,mapped-partition";
             label = "storage";
             reg = <0x1e0000 0x20000>;  /* 128KB at end of the 2 MB flash (Raspberry Pi Pico) */
         };

@@ -219,6 +219,22 @@ describe('the workflow lint', () => {
     });
   });
 
+  it('names a job that exports Zephyr before the Python packages of Zephyr, in one step or in two', () => {
+    const PACKAGES = 'west packages pip --install --ignore-venv-check';
+    const EXPORT = 'west zephyr-export';
+    const step = (name: string, ...commands: string[]) =>
+      `      - name: ${name}\n        run: |\n${commands.map((command) => `          ${command}\n`).join('')}`;
+    const withSteps = (...steps: string[]) => lintWith('release.yml', '      - run: make\n', steps.join(''));
+    const early = [
+      'release.yml job build step "Export": runs west zephyr-export before west packages pip --install, whose packages it imports',
+    ];
+    expect(withSteps(step('Export', EXPORT))).toEqual(early);
+    expect(withSteps(step('Export', EXPORT), step('Packages', PACKAGES))).toEqual(early);
+    expect(withSteps(step('Export', EXPORT, PACKAGES))).toEqual(early);
+    expect(withSteps(step('Packages', PACKAGES), step('Export', EXPORT))).toEqual([]);
+    expect(withSteps(step('Export', PACKAGES, EXPORT))).toEqual([]);
+  });
+
   describe('Homebrew on the Intel macOS runner', () => {
     const jobOn = (runner: string, include: string, command = 'brew install llvm lld') =>
       lintWith(

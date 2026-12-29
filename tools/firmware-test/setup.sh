@@ -28,15 +28,15 @@ die() { printf 'setup: %s\n' "$*" >&2; exit 1; }
 # ---------------------------------------------------------------- host tools
 need() { command -v "$1" > /dev/null 2>&1 || die "missing host tool: $1 ($2)"; }
 need git "install git"
-need cmake "Zephyr needs cmake 3.20 or newer"
+need cmake "Zephyr 4.5 needs cmake 3.28 or newer"
 need ninja "install ninja"
 need dtc "install the device tree compiler"
 need gperf "install gperf"
-need python3 "Zephyr needs Python 3.10 or newer"
+need python3 "Zephyr 4.5 needs Python 3.12 or newer"
 
-python3 -I - <<'PY' || die "Python 3.10 or newer is required"
+python3 -I - <<'PY' || die "Python 3.12 or newer is required"
 import sys
-sys.exit(0 if sys.version_info >= (3, 10) else 1)
+sys.exit(0 if sys.version_info >= (3, 12) else 1)
 PY
 
 # native_sim/native (32-bit) needs a 32-bit C runtime. Missing it is not fatal:
@@ -104,14 +104,6 @@ HEAD_SHA="$(git -C "${ZPLC_FW_WS}/zephyr" rev-parse HEAD)"
   "zephyr is at ${HEAD_SHA}, west.yml pins ${PIN}. Run 'west update' in ${ZPLC_FW_WS}."
 say "zephyr ${HEAD_SHA} matches the west.yml pin"
 
-# `west zephyr-export` writes the Zephyr package into ~/.cmake/packages, which
-# every other CMake project of this user can then find. ZEPHYR_BASE is exported
-# by env.sh, so the builds here do not need it. Opt in with ZPLC_FW_ZEPHYR_EXPORT=1.
-if [ "${ZPLC_FW_ZEPHYR_EXPORT:-0}" = "1" ]; then
-  say "west zephyr-export (writes ~/.cmake/packages)"
-  west zephyr-export
-fi
-
 # ------------------------------------------------------------ Python packages
 STAMP="${ZPLC_FW_WS}/.venv/.zplc-packages-${HEAD_SHA}"
 if [ ! -f "${STAMP}" ]; then
@@ -120,6 +112,15 @@ if [ ! -f "${STAMP}" ]; then
   : > "${STAMP}"
 else
   say "Zephyr's Python requirements already installed for this pin"
+fi
+
+# `west zephyr-export` writes the Zephyr package into ~/.cmake/packages, which
+# every other CMake project of this user can then find. ZEPHYR_BASE is exported
+# by env.sh, so the builds here do not need it. Opt in with ZPLC_FW_ZEPHYR_EXPORT=1.
+# It imports packages of the step above.
+if [ "${ZPLC_FW_ZEPHYR_EXPORT:-0}" = "1" ]; then
+  say "west zephyr-export (writes ~/.cmake/packages)"
+  west zephyr-export
 fi
 
 say "ready. Next:  tools/firmware-test/run.sh native"

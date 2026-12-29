@@ -33,7 +33,7 @@ rm zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
 zephyr-sdk-1.0.1/setup.sh -h
 ```
 
-Son los pasos de [la documentación de Zephyr](https://docs.zephyrproject.org/4.4.0/develop/toolchains/zephyr_sdk.html#zephyr-sdk-installation), cuyo `setup.sh`, sin `-h`, pregunta qué instalar: las cadenas de herramientas ya vienen en este archivo. Sin el SDK, el script de ZPLC se detiene e imprime una línea `west sdk install`, que solo funciona cuando usted ya tiene `west` y un espacio de trabajo de Zephyr. Los scripts buscan el SDK en `~/zephyr-sdk-1.0.1`, o en la carpeta que indique `ZEPHYR_SDK_INSTALL_DIR`.
+Son los pasos de [la documentación de Zephyr](https://docs.zephyrproject.org/4.5.0/develop/toolchains/zephyr_sdk.html#zephyr-sdk-installation), cuyo `setup.sh`, sin `-h`, pregunta qué instalar: las cadenas de herramientas ya vienen en este archivo. Sin el SDK, el script de ZPLC se detiene e imprime una línea `west sdk install`, que solo funciona cuando usted ya tiene `west` y un espacio de trabajo de Zephyr. Los scripts buscan el SDK en `~/zephyr-sdk-1.0.1`, o en la carpeta que indique `ZEPHYR_SDK_INSTALL_DIR`.
 
 Después ejecute el script desde la raíz de su copia del repositorio. Crea o verifica el espacio de trabajo de Zephyr fuera del repositorio, en `~/zplc-zephyr-ws`. Defina `ZPLC_FW_WS` para usar otra carpeta.
 

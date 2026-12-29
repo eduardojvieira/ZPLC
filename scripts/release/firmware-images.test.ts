@@ -14,6 +14,7 @@ import {
   collectBoard,
   evidenceLevels,
   flashInfo,
+  loadAddress,
   hilTraceProblems,
   imageName,
   manifestName,
@@ -63,9 +64,33 @@ const header = (identity: Partial<BuildIdentity> = {}): string => {
   ].join('\n');
 };
 
+/** A 32-bit ELF with the load segments given as [address, bytes in the file], as the linker of a board writes them. */
+function fakeElf(...segments: Array<[address: number, bytes: number]>): Buffer {
+  const elf = Buffer.alloc(52 + segments.length * 32);
+  elf.write('\x7fELF\x01\x01\x01', 'latin1');
+  elf.writeUInt32LE(52, 28);
+  elf.writeUInt16LE(32, 42);
+  elf.writeUInt16LE(segments.length, 44);
+  segments.forEach(([address, bytes], index) => {
+    elf.writeUInt32LE(1, 52 + index * 32);
+    elf.writeUInt32LE(address, 52 + index * 32 + 12);
+    elf.writeUInt32LE(bytes, 52 + index * 32 + 16);
+  });
+  return elf;
+}
+
+const uf2 = (address: number): Buffer => {
+  const block = Buffer.alloc(512);
+  block.writeUInt32LE(0x0a324655, 0);
+  block.writeUInt32LE(address, 12);
+  return block;
+};
+
 interface FakeBuild {
   identity?: Partial<BuildIdentity>;
   config?: string;
+  /** Where the UF2 says that it goes, when it is not where the image was linked. */
+  uf2Address?: number;
   omit?: string[];
   runners?: string;
 }
@@ -86,14 +111,10 @@ function fakeBuild(entry: BoardEntry, options: FakeBuild = {}): string {
   mkdirSync(gen, { recursive: true });
   mkdirSync(join(dir, 'zephyr'), { recursive: true });
   writeFileSync(join(gen, 'zplc_fw_identity.h'), header({ board: entry.zephyr_board.split('/')[0]!, ...options.identity }));
-  const base = soc === 'rp2040' ? '0x10000000' : soc === 'esp32s3' ? '0x0' : '0x8000000';
-  const offset = entry.ide_id.startsWith('arduino') ? '0x40000' : soc === 'rp2040' ? '0x100' : '0';
+  const load = soc === 'rp2040' ? 0x10000000 : soc === 'esp32s3' ? 0 : entry.ide_id.startsWith('arduino') ? 0x8040000 : 0x8000000;
   writeFileSync(
     join(dir, 'zephyr', '.config'),
-    options.config ??
-      `CONFIG_BOARD_TARGET="${
-        entry.zephyr_board
-      }"\nCONFIG_FLASH_BASE_ADDRESS=${base}\nCONFIG_FLASH_LOAD_OFFSET=${offset}\n# CONFIG_ZPLC_HIL_DEBUG is not set\n`,
+    options.config ?? `CONFIG_BOARD_TARGET="${entry.zephyr_board}"\n# CONFIG_ZPLC_HIL_DEBUG is not set\n`,
   );
   const runners =
     options.runners ??
@@ -106,7 +127,9 @@ function fakeBuild(entry: BoardEntry, options: FakeBuild = {}): string {
           : RUNNERS.st!);
   writeFileSync(join(dir, 'zephyr', 'runners.yaml'), runners);
   for (const file of ['zephyr.uf2', 'zephyr.bin', 'zephyr.elf']) {
-    if (!(options.omit ?? []).includes(file)) writeFileSync(join(dir, 'zephyr', file), `${entry.ide_id} ${file}`);
+    if ((options.omit ?? []).includes(file)) continue;
+    const head = file.endsWith('.elf') ? fakeElf([load, 64]) : file.endsWith('.uf2') ? uf2(options.uf2Address ?? load) : Buffer.alloc(0);
+    writeFileSync(join(dir, 'zephyr', file), Buffer.concat([head, Buffer.from(`${entry.ide_id} ${file}`)]));
   }
   return dir;
 }
@@ -188,18 +211,12 @@ describe('the files of each board (REL-022)', () => {
 });
 
 describe('how an image is flashed, from the build that made it (REL-022, REL-025)', () => {
-  const config = (text: string) => parseConfig(text);
-
   test('a UF2 image carries its own addresses and is copied to the boot drive', () => {
-    expect(flashInfo(config('CONFIG_FLASH_BASE_ADDRESS=0x10000000\nCONFIG_FLASH_LOAD_OFFSET=0x100'), RUNNERS.rp2040!, 'uf2')).toEqual({
-      runner: 'uf2',
-      address: null,
-      args: { 'board-id': 'RPI-RP2' },
-    });
+    expect(flashInfo(RUNNERS.rp2040!, 'uf2', 0x10000000)).toEqual({ runner: 'uf2', address: null, args: { 'board-id': 'RPI-RP2' } });
   });
 
   test('the ESP32-S3 image is written at the app address of the esp32 runner, without the paths of the build machine', () => {
-    const flash = flashInfo(config('CONFIG_FLASH_BASE_ADDRESS=0x0\nCONFIG_FLASH_LOAD_OFFSET=0x0'), RUNNERS.esp32s3!, 'bin')!;
+    const flash = flashInfo(RUNNERS.esp32s3!, 'bin', 0)!;
     expect(flash).toEqual({
       runner: 'esp32',
       address: '0x00000000',
@@ -208,17 +225,43 @@ describe('how an image is flashed, from the build that made it (REL-022, REL-025
     expect(JSON.stringify(flash)).not.toContain('/home');
   });
 
-  test('a DFU board is written at the flash base plus the load offset that clears its bootloader', () => {
-    expect(flashInfo(config('CONFIG_FLASH_BASE_ADDRESS=0x8000000\nCONFIG_FLASH_LOAD_OFFSET=0x40000'), RUNNERS.dfu!, 'bin')).toEqual({
+  test('a DFU board is written where its image was linked, clear of its bootloader', () => {
+    expect(flashInfo(RUNNERS.dfu!, 'bin', 0x8040000)).toEqual({
       runner: 'dfu-util',
       address: '0x08040000',
       args: { pid: '2341:0366', alt: '0', dfuse: 'true' },
     });
   });
 
-  test('an ELF is for a debugger and has no flash step; a build that names no address is refused', () => {
-    expect(flashInfo(config(''), RUNNERS.st!, 'elf')).toBeNull();
-    expect(() => flashInfo(config('CONFIG_FLASH_BASE_ADDRESS=0x8000000'), RUNNERS.st!, 'bin')).toThrow(/load offset/);
+  test('the load address is the lowest one that holds bytes of the image, in any order, and not one of RAM that is only cleared', () => {
+    expect(loadAddress(fakeElf([0x809dee4, 0x2224], [0x8040000, 0x5dee4], [0x1000, 0]))).toBe(0x8040000);
+    expect(loadAddress(fakeElf([0, 0x24], [0x20000, 0xae300]))).toBe(0);
+    expect(() => loadAddress(fakeElf([0x8000000, 0]))).toThrow(/loads nothing/);
+    expect(() => loadAddress(Buffer.from('zephyr.elf'))).toThrow(/not a 32-bit ELF/);
+  });
+
+  test('an ELF is for a debugger and has no flash step', () => {
+    expect(flashInfo(RUNNERS.st!, 'elf', 0x8000000)).toBeNull();
+  });
+
+  test('every board is published at the address its image was linked at, with a build that names no load offset (Zephyr 4.5)', () => {
+    const addresses = boards.map((entry) => {
+      const options = { version: '2.0.0-rc.4', commit: COMMIT, outDir: temp(), evidenceLevel: 'cross-build' as const };
+      const { images } = collectBoard({ board: entry, buildDir: fakeBuild(entry), ...options });
+      return [entry.ide_id.startsWith('arduino'), images[0]!.flash!.address];
+    });
+    expect(addresses.filter(([arduino]) => arduino).map(([, address]) => address)).toEqual(['0x08040000', '0x08040000']);
+    expect(new Set(addresses.filter(([arduino]) => !arduino).map(([, address]) => address))).toEqual(
+      new Set([null, '0x00000000', '0x08000000']),
+    );
+  });
+
+  test('a UF2 that would be written somewhere else than its image was linked at is refused', () => {
+    const pico = boards.find((entry) => entry.board_id === 'rpi-pico-rp2040')!;
+    const options = { version: '2.0.0-rc.4', commit: COMMIT, outDir: temp(), evidenceLevel: 'cross-build' as const };
+    expect(() => collectBoard({ board: pico, buildDir: fakeBuild(pico, { uf2Address: 0x100 }), ...options })).toThrow(
+      /zephyr\.uf2 starts at 0x00000100 and the image was linked at 0x10000000/,
+    );
   });
 });
 

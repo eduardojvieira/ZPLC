@@ -14,6 +14,7 @@
 //   - a step that builds the IDE on macOS or Windows with no earlier step that puts LLVM on $GITHUB_PATH;
 //   - a step that installs with Homebrew on an Intel macOS runner, which has no bottles any more and compiles from source;
 //   - a step that sets up Bun and does not name its file on GitHub: with a version, the approved action asks bun.sh;
+//   - a job that runs `west zephyr-export` before `west packages pip --install`: with Zephyr 4.5 the first imports packages of the second;
 //   - an env of a workflow, a job or a step that sets a variable that only `bun tools/ci/test-shards.ts env` may set.
 //
 // VF-006: a test does not match the text of a workflow, so these rules are a CI tool and not a test. The hosted run
@@ -90,9 +91,14 @@ export function lintWorkflows(workflows: Record<string, string>, longestShardMin
       const runners = JSON.stringify([job['runs-on'], job.strategy?.matrix]);
       const onIntelMac = /"macos-[\w.]+-(intel|large)"/.test(runners);
       let llvmOnPath = !/"(macos|windows)-/.test(runners); // the apt packages of the Linux jobs need no step for it
+      let commands = ''; // of the job, up to this step
       (job.steps ?? []).forEach((step, index) => {
         const at = `${file} job ${id} step "${step.name ?? index + 1}"`;
         envSets(step.env, `${at}: env`);
+        commands += `\n${step.run ?? ''}`;
+        // Zephyr 4.5: every Zephyr job of run 52535447255 ended here with "No module named 'jsonschema'"
+        if (/west"? zephyr-export/.test(step.run ?? '') && !/west"? packages pip --install[^]*west"? zephyr-export/.test(commands))
+          problems.push(`${at}: runs west zephyr-export before west packages pip --install, whose packages it imports`);
         if (step.uses?.startsWith('oven-sh/setup-bun@') && !BUN_FILE.test(String(step.with?.['bun-download-url'] ?? '')))
           problems.push(`${at}: must take Bun 1.3.14 from GitHub, with bun-download-url and no bun-version`);
         const options = { ...workflow.env, ...job.env, ...step.env }.NODE_OPTIONS;

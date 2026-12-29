@@ -471,8 +471,10 @@ def validate_fieldbus(board: dict[str, Any], root: Path | None = None) -> list[s
             errors.append(
                 f"{where}: {port['source']} does not enable {port['uart']} with a {FIELDBUS_PROTOCOLS[port['protocol']]} child"
             )
-        group = re.search(r"pinctrl-0\s*=\s*<\s*&(\w+)", body)
-        muxed = _pinctrl_groups(text).get(group.group(1), set()) if group else set()
+        listed = re.search(r"pinctrl-0\s*=\s*([^;]*);", body)
+        groups = _pinctrl_groups(text)
+        muxed = {gpio for label in re.findall(r"&(\w+)", listed.group(1) if listed else "")
+                 for gpio in groups.get(label, _gpio_of_stm32_group(label))}
         if muxed != set(pins.values()):
             errors.append(f"{where}: the pinctrl of {port['uart']} in {port['source']} is not on {port['tx']} and {port['rx']}")
     if root is not None:
@@ -483,6 +485,12 @@ def validate_fieldbus(board: dict[str, Any], root: Path | None = None) -> list[s
                     for gpio in sorted(gpios) if gpio in taken
                 )
     return errors
+
+
+def _gpio_of_stm32_group(label: str) -> set[tuple[str, int]]:
+    """The GPIO that the name of an STM32 pinctrl group ends with: usart6_tx_pc6 is PC6."""
+    match = re.search(r"_p([a-k])(\d+)$", label)
+    return {(f"gpio{match.group(1)}", int(match.group(2)))} if match else set()
 
 
 def _pinctrl_groups(text: str) -> dict[str, set[tuple[str, int]]]:

@@ -169,8 +169,23 @@ const RUNNER_ARGUMENTS: Record<string, readonly string[]> = {
 
 const hex = (value: number): string => `0x${value.toString(16).padStart(8, '0')}`;
 
-/** Which runner writes this image and where, from the build's own `.config` and `runners.yaml`. */
-export function flashInfo(config: Map<string, string>, runnersYaml: string, format: ImageFormat): FlashInfo | null {
+/**
+ * The flash address of the first byte of an image: the lowest load address of its ELF, where the linker put it. Zephyr 4.5 has no
+ * CONFIG_FLASH_LOAD_OFFSET on a board with mapped partitions, and a wrong address writes over the bootloader of an Opta or a GIGA.
+ */
+export function loadAddress(elf: Buffer): number {
+  if (elf.length < 52 || elf.toString('latin1', 0, 4) !== '\x7fELF' || elf[4] !== 1) throw new Error('zephyr.elf is not a 32-bit ELF file');
+  const table = elf.readUInt32LE(28);
+  const size = elf.readUInt16LE(42);
+  const loaded = Array.from({ length: elf.readUInt16LE(44) }, (_, index) => table + index * size)
+    .filter((at) => elf.readUInt32LE(at) === 1 && elf.readUInt32LE(at + 16) > 0)
+    .map((at) => elf.readUInt32LE(at + 12));
+  if (loaded.length === 0) throw new Error('zephyr.elf loads nothing');
+  return Math.min(...loaded);
+}
+
+/** Which runner writes this image and where, from the build's own `runners.yaml` and the load address of its ELF. */
+export function flashInfo(runnersYaml: string, format: ImageFormat, load: number): FlashInfo | null {
   if (format === 'elf') return null;
   const runners = (Bun.YAML.parse(runnersYaml) ?? {}) as { 'flash-runner'?: string; args?: Record<string, string[]> };
   const runner = format === 'uf2' ? 'uf2' : runners['flash-runner'];
@@ -183,12 +198,7 @@ export function flashInfo(config: Map<string, string>, runnersYaml: string, form
   }
   if (format === 'uf2') return { runner, address: null, args };
   const app = args['esp-app-address'];
-  if (app !== undefined) return { runner, address: hex(Number(app)), args };
-  const base = Number(config.get('CONFIG_FLASH_BASE_ADDRESS') ?? Number.NaN);
-  const offset = Number(config.get('CONFIG_FLASH_LOAD_OFFSET') ?? Number.NaN);
-  if (!Number.isFinite(base) || !Number.isFinite(offset))
-    throw new Error('the build names neither an app address nor a flash base and load offset');
-  return { runner, address: hex(base + offset), args };
+  return { runner, address: hex(app === undefined ? load : Number(app)), args };
 }
 
 const sha256 = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -244,11 +254,18 @@ export function collectBoard(options: CollectOptions): BoardEntryFile {
   problems.push(...hilTraceProblems(config, identity));
   const planned = plannedFormats(board.zephyr_board);
   const runners = join(buildDir, 'zephyr', 'runners.yaml');
-  for (const { source } of planned) {
+  const elf = join(buildDir, 'zephyr', 'zephyr.elf');
+  for (const source of new Set([...planned.map((image) => image.source), 'zephyr.elf'])) {
     if (!existsSync(join(buildDir, 'zephyr', source))) problems.push(`the build produced no ${source}`);
   }
   if (!existsSync(runners)) problems.push('the build produced no runners.yaml');
   if (problems.length > 0) throw new Error(`${board.ide_id}: ${problems.join('; ')}`);
+  const load = loadAddress(readFileSync(elf));
+  if (planned.some(({ format }) => format === 'uf2')) {
+    // the first block of a UF2 names the address it is written to, 12 bytes in
+    const first = readFileSync(join(buildDir, 'zephyr', 'zephyr.uf2')).readUInt32LE(12);
+    if (first !== load) throw new Error(`${board.ide_id}: zephyr.uf2 starts at ${hex(first)} and the image was linked at ${hex(load)}`);
+  }
 
   mkdirSync(outDir, { recursive: true });
   const images: ImageEntry[] = planned.map(({ format, role, source }) => {
@@ -266,7 +283,7 @@ export function collectBoard(options: CollectOptions): BoardEntryFile {
       bytes: statSync(join(outDir, file)).size,
       evidenceLevel: options.evidenceLevel,
       learner: LEARNER_BOARDS.includes(board.ide_id),
-      flash: role === 'flash' ? flashInfo(config, readFileSync(runners, 'utf8'), format) : null,
+      flash: role === 'flash' ? flashInfo(readFileSync(runners, 'utf8'), format, load) : null,
     };
   });
   const entry: BoardEntryFile = { board: board.ide_id, build: identity, images };

@@ -11,12 +11,15 @@
 #include <string.h>
 
 #include <zephyr/kernel.h>
+#include <zephyr/net/net_if.h>
+#include <zephyr/net/net_ip.h>
 #include <zephyr/net/socket.h>
 #include <zephyr/ztest.h>
 
 #include <zplc_comm_dispatch.h>
 #include <zplc_core.h>
 #include <zplc_exchange.h>
+#include <zplc_hal.h>
 #include <zplc_isa.h>
 #include <zplc_loader.h>
 
@@ -405,6 +408,24 @@ static void session_up(void) {
   zassert_true(WAIT(ZPLC_COMM_FB_MQTT_CONNECT, con, DONE(con) == 1U, 30000), "the session comes up");
   con[0] = 0U;
   scan(ZPLC_COMM_FB_MQTT_CONNECT, con);
+}
+
+/* The end of a DHCP lease removes the address, and Zephyr leaves its bytes in the table of the interface.
+ * This runs first: a connection holds the address it uses. */
+ZTEST(mqtt_broker_double, test_0_an_address_that_was_removed_is_not_reported) {
+  struct net_if *iface = net_if_get_default();
+  struct net_in_addr address;
+  char text[NET_IPV4_ADDR_LEN];
+  zplc_hal_result_t after;
+
+  zassert_equal(zplc_hal_net_get_ip(text, sizeof(text)), ZPLC_HAL_OK);
+  zassert_ok(net_addr_pton(NET_AF_INET, text, &address), "%s", text);
+  zassert_true(net_if_ipv4_addr_rm(iface, &address));
+  after = zplc_hal_net_get_ip(text, sizeof(text));
+  zassert_not_null(net_if_ipv4_addr_add(iface, &address, NET_ADDR_MANUAL, 0));
+
+  zassert_not_equal(after, ZPLC_HAL_OK, "the board still says %s", text);
+  zassert_equal(text[0], '\0');
 }
 
 ZTEST(mqtt_broker_double, test_a_connect_reports_the_session) {

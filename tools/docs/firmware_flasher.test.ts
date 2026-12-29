@@ -3,7 +3,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
-import { flashInfo, imageName, parseConfig, plannedFormats } from '../../scripts/release/firmware-images';
+import { flashInfo, imageName, plannedFormats } from '../../scripts/release/firmware-images';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const flasher = await import(join(ROOT, 'docs/src/components/FirmwareFlasher/flasher'));
@@ -21,7 +21,7 @@ describe('browser flasher for the ESP32-S3 (REL-024): the manifest it builds', (
   });
 
   it('writes the merged image at the address that the release manifest names for it', () => {
-    const info = flashInfo(parseConfig('CONFIG_FLASH_BASE_ADDRESS=0x0\nCONFIG_FLASH_LOAD_OFFSET=0x0'), RUNNERS, 'bin')!;
+    const info = flashInfo(RUNNERS, 'bin', 0)!;
     expect(flasher.ESP32S3_OFFSET).toBe(Number(info.address));
     const manifest = flasher.buildFlashManifest({ version: '2.0.0', imageUrl: 'blob:https://example.test/abc' });
     expect(manifest.builds).toEqual([{ chipFamily: 'ESP32-S3', parts: [{ path: 'blob:https://example.test/abc', offset: 0 }] }]);

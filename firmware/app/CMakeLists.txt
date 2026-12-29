@@ -174,6 +174,10 @@ if(CONFIG_MQTT_LIB)
   )
 endif()
 
+if(CONFIG_ZPLC_CRYPTO_HEAP_SIZE GREATER 0)
+  target_sources(app PRIVATE src/zplc_crypto_heap.c)
+endif()
+
 if(CONFIG_SHELL)
   target_sources(app PRIVATE src/shell_cmds.c)
 endif()

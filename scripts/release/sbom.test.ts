@@ -29,7 +29,7 @@ const WEST = `manifest:
   projects:
     - name: zephyr
       url: https://github.com/zephyrproject-rtos/zephyr
-      revision: dccb09599635bdff17633fa7e9dab014b91dce90
+      revision: 4e66dbffab0d56bca34990519c5d1cdcc98dcf36
       import: true
   self:
     path: zplc
@@ -76,7 +76,7 @@ describe('buildSbom (REL-018)', () => {
 
   test('lists the workspace packages and the projects of the west manifest', () => {
     expect(byPurl.has('pkg:generic/%40fx/app@1.0.0')).toBe(true);
-    expect(byPurl.get('pkg:github/zephyrproject-rtos/zephyr@dccb09599635bdff17633fa7e9dab014b91dce90')?.name).toBe('zephyr');
+    expect(byPurl.get('pkg:github/zephyrproject-rtos/zephyr@4e66dbffab0d56bca34990519c5d1cdcc98dcf36')?.name).toBe('zephyr');
   });
 
   test('is the same bytes for the same inputs', () => {

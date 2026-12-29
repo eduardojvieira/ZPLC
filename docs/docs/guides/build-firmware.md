@@ -33,7 +33,7 @@ rm zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
 zephyr-sdk-1.0.1/setup.sh -h
 ```
 
-These are the steps of [the Zephyr documentation](https://docs.zephyrproject.org/4.4.0/develop/toolchains/zephyr_sdk.html#zephyr-sdk-installation), whose `setup.sh`, without `-h`, asks what to install: the toolchains are already in this archive. Without the SDK, the script of ZPLC stops and prints a `west sdk install` line, which works only when you already have `west` and a Zephyr workspace. The scripts look for the SDK in `~/zephyr-sdk-1.0.1`, or in the folder that `ZEPHYR_SDK_INSTALL_DIR` names.
+These are the steps of [the Zephyr documentation](https://docs.zephyrproject.org/4.5.0/develop/toolchains/zephyr_sdk.html#zephyr-sdk-installation), whose `setup.sh`, without `-h`, asks what to install: the toolchains are already in this archive. Without the SDK, the script of ZPLC stops and prints a `west sdk install` line, which works only when you already have `west` and a Zephyr workspace. The scripts look for the SDK in `~/zephyr-sdk-1.0.1`, or in the folder that `ZEPHYR_SDK_INSTALL_DIR` names.
 
 Then run the script from the root of your checkout. It creates or verifies the Zephyr workspace outside the repository, in `~/zplc-zephyr-ws`. Set `ZPLC_FW_WS` to use another folder.
 
