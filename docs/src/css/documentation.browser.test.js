@@ -324,6 +324,18 @@ test(
 );
 
 test(
+  'a sample of code draws the signs that a person types, and no joined one',
+  async () => {
+    await open(PAGES['a page of code'], 1440);
+    const joined = await cdp.evaluate(`[...document.querySelectorAll('.markdown :is(code, pre), .markdown pre .token')]
+      .filter((one) => /[<>=:]{2}/.test(one.textContent) && getComputedStyle(one).fontVariantLigatures !== 'none')
+      .map((one) => one.textContent.slice(0, 20))`);
+    expect(joined).toEqual([]);
+  },
+  LIMIT,
+);
+
+test(
   'a link inside a text is underlined',
   async () => {
     for (const page of [PAGES['a page of steps'], PAGES['notes and warnings'], PAGES['the first page']]) {

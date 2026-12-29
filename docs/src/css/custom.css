@@ -266,6 +266,8 @@ kbd,
 pre,
 samp {
   font-variant-numeric: tabular-nums slashed-zero;
+  /* a >= or a <> is drawn as the two signs that a person types, not as the joined one that the font has for it */
+  font-variant-ligatures: none;
 }
 
 /* an image drawn for one colour mode: the other one is hidden, and a lazy image that is hidden is not fetched */
