@@ -78,7 +78,7 @@ function namedTimesOf(lesson: LessonIndexEntry): number[] {
     const observe = text.stages.find((stage) => stage.key === 'observe');
     if (!observe) continue;
     for (const source of [observe.body, observe.checkpoint])
-      for (const match of source.matchAll(/((?:\d+\s*(?:,|and|to|a|y)\s*)*\d+)\s*ms\b/g))
+      for (const match of source.matchAll(/((?:(?:\d+\s*(?:,\s*(?:and\s+)?|\/\s*|[-–—]\s*))|\d+\s+(?:and|to|a|y)\s+)*\d+)\s+ms\b/g))
         for (const number of match[1]!.matchAll(/\d+/g)) times.add(Number(number[0]));
   }
   return [...times].sort((left, right) => left - right);
@@ -250,7 +250,7 @@ async function runSceneLesson(
 
 let runtimeVersionRead: { key: string; version: Promise<string> } | undefined;
 /** @internal Test-only seam: forget the cached runtime version read between cases. */
-export const __lessonCheckTestHooks = { resetRuntimeVersion: () => void (runtimeVersionRead = undefined) };
+export const __lessonCheckTestHooks = { resetRuntimeVersion: () => void (runtimeVersionRead = undefined), namedTimesOf };
 /** The version the native runtime reports in its hello; read once per runtime binary. */
 function nativeRuntimeVersion(environment: NodeJS.ProcessEnv): Promise<string> {
   const key = environment.ZPLC_NATIVE_SIM_BIN ?? '';

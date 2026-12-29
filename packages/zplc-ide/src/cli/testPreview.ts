@@ -86,12 +86,12 @@ function previewScenario(scenario: {
     const index = scenario.trace.findIndex((sample) => sample.atMs === atMs);
     return index < 0 ? [] : [index];
   });
-  // The table always shows the failures and the instants the lesson text names; it then keeps the instants the scenario names
-  // and where the outputs change when they fit beside the two ends. A group that does not fit is left out whole: even spacing
-  // then shows more of the run.
-  const required = [failureTimes, named, judged, changes].reduce((kept, group) => {
+  // The evidence contract allows 24 samples, so the table always keeps the instants the lesson text sends the learner to.
+  // It then keeps the failures when they fit, and the instants the scenario names and where the outputs change when the
+  // whole group fits beside the two ends; even spacing shows more of the run when a group does not fit.
+  const required = [named, failureTimes, judged, changes].reduce((kept, group) => {
     const wider = [...new Set([...kept, ...group])];
-    if (group === failureTimes || group === named) return wider;
+    if (group === named || group === failureTimes) return wider;
     return wider.length <= SAMPLE_CAP - 2 ? wider : kept;
   }, []);
   const sampleIndexes = selectIndexes(scenario.trace.length, SAMPLE_CAP, required);

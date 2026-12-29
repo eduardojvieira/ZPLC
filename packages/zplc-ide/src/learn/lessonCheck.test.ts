@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import { scenarioRun } from '../cli/toolApi';
 import { __lessonCheckTestHooks, lessonCheck } from './lessonCheck';
 import { LESSON_INDEX } from '../generated/lessonIndex';
+import { loadLessonPackages } from './lessonPackageFiles';
 
 /**
  * Grading a lesson (LRN-022, LRN-023, LRN-026), end to end on the native POSIX runtime: the program of a workspace is run
@@ -41,6 +42,27 @@ afterAll(() => {
   if (previousBinary === undefined) delete process.env.ZPLC_NATIVE_SIM_BIN;
   else process.env.ZPLC_NATIVE_SIM_BIN = previousBinary;
   rmSync(workRoot, { recursive: true, force: true });
+});
+
+describe('the instants the Observe stage names (CS-07)', () => {
+  it('names in the evidence table every instant the lesson text names there, in both languages', () => {
+    const packages = new Map(loadLessonPackages().packages.map((lesson) => [lesson.manifest.id, lesson]));
+    const mismatches: Array<{ id: string; named: number[]; extracted: number[] }> = [];
+    for (const entry of LESSON_INDEX.lessons) {
+      const lesson = packages.get(entry.id)!;
+      const named = new Set<number>();
+      for (const text of [lesson.texts.en, lesson.texts.es]) {
+        const observe = text.stages.find((stage) => stage.key === 'observe');
+        if (!observe) continue;
+        for (const source of [observe.body, observe.checkpoint])
+          for (const match of source.matchAll(/\{\{t:(\d+)\}\}/g)) named.add(Number(match[1]));
+      }
+      const expected = [...named].sort((left, right) => left - right);
+      const extracted = __lessonCheckTestHooks.namedTimesOf(entry);
+      if (JSON.stringify(extracted) !== JSON.stringify(expected)) mismatches.push({ id: entry.id, named: expected, extracted });
+    }
+    expect(mismatches).toEqual([]);
+  });
 });
 
 describe('lesson check (LRN-022, LRN-023, LRN-026)', () => {
