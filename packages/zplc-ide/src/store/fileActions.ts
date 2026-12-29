@@ -38,6 +38,7 @@ import { t } from '../i18n';
 
 let openFileIntent = 0;
 let fileTreeRefreshIntent = 0;
+let latestFileTreeRefresh: Promise<void> | undefined;
 
 const fileCreationReservations = new Set<string>();
 
@@ -92,14 +93,27 @@ export const createFileActions: StateCreator<
     if (!directoryHandle) return;
     const intent = ++fileTreeRefreshIntent;
 
-    try {
-      const read = await readDirectoryRecursive(directoryHandle);
+    const read = (async () => {
+      try {
+        const tree = await readDirectoryRecursive(directoryHandle);
+        const current = get();
+        if (fileTreeRefreshIntent !== intent || current.projectSession !== projectSession || current.directoryHandle !== directoryHandle)
+          return;
+        set({ fileTree: preserveExpansion(tree, current.fileTree) });
+      } catch (err) {
+        console.error('Failed to refresh file tree:', err);
+      }
+    })();
+    latestFileTreeRefresh = read;
+    await read;
+    // A caller that asked for the tree after a change needs the read that superseded this one, not a tree from before the change.
+    while (fileTreeRefreshIntent !== intent) {
       const current = get();
-      if (fileTreeRefreshIntent !== intent || current.projectSession !== projectSession || current.directoryHandle !== directoryHandle)
-        return;
-      set({ fileTree: preserveExpansion(read, current.fileTree) });
-    } catch (err) {
-      console.error('Failed to refresh file tree:', err);
+      if (current.projectSession !== projectSession || current.directoryHandle !== directoryHandle) return;
+      const latest: Promise<void> | undefined = latestFileTreeRefresh;
+      if (latest === undefined || latest === read) return;
+      await latest;
+      if (latestFileTreeRefresh === latest) return;
     }
   },
 

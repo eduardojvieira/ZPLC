@@ -11,11 +11,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build } from 'vite';
 
 import { createContentSecurityPolicy } from '../electron/security';
 import { startUpdateCheck } from '../src/ipc/updateCheckBridge';
 import { DEFAULT_SETTINGS } from '../src/utils/appSettings';
+import { buildPage } from './buildPage';
 import { builderFilePatterns, packagedByPatterns } from './electronBuilderFiles';
 
 interface ManifestChunk {
@@ -26,7 +26,6 @@ interface ManifestChunk {
 }
 
 const packageRoot = join(import.meta.dir, '..');
-const loaderPath = join(packageRoot, 'src/plant/ui/loadPlantEngine.ts');
 let outDir = '';
 let manifest: Record<string, ManifestChunk> = {};
 
@@ -52,41 +51,7 @@ const allChunks = (): string[] => [...new Set(Object.values(manifest).map((chunk
 
 beforeAll(async () => {
   outDir = mkdtempSync(join(tmpdir(), 'zplc-welcome-bundle-'));
-  // bun test sets NODE_ENV=test, and Vite then bundles the development builds of React. The checks below are about the
-  // renderer that ships, so the build runs as production, like `vite build` does.
-  const nodeEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = 'production';
-  try {
-    await build({
-      root: packageRoot,
-      plugins: [
-        {
-          name: 'plant-engine-fixture',
-          resolveId: (id) => (id === '\0plant-engine-fixture' ? id : null),
-          load: (id) =>
-            id === '\0plant-engine-fixture'
-              ? `import { loadPlantEngine } from ${JSON.stringify(loaderPath)}; globalThis.plantEngineFixture = loadPlantEngine;`
-              : null,
-        },
-      ],
-      configFile: join(packageRoot, 'vite.config.ts'),
-      mode: 'production',
-      logLevel: 'silent',
-      build: {
-        outDir,
-        emptyOutDir: true,
-        manifest: true,
-        sourcemap: true,
-        reportCompressedSize: false,
-        // Nothing in the app imports the plant engine yet (Task V4 does). A side-effecting second entry holds the loader so its
-        // chunk is built and measured; it is not reachable from index.html, so it is in no start chunk.
-        rollupOptions: { input: { index: join(packageRoot, 'index.html'), plantEngine: '\0plant-engine-fixture' } },
-      },
-    });
-  } finally {
-    if (nodeEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = nodeEnv;
-  }
+  await buildPage('production', outDir);
   manifest = JSON.parse(readFileSync(join(outDir, '.vite', 'manifest.json'), 'utf8')) as Record<string, ManifestChunk>;
 }, 240_000);
 
