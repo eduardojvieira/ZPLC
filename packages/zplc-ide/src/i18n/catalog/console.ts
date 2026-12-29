@@ -107,7 +107,7 @@ export const consoleEn = {
   'console.apiKey': 'API key',
   'console.storeKey': 'Store key',
   'console.clearKey': 'Clear key',
-  'console.nativePosixHostTrace': 'Simulation trace. Not board or HIL evidence.',
+  'console.nativePosixHostTrace': 'Simulation trace. Not hardware or HIL evidence.',
   'console.nativePosixHostTrace2': 'Simulation trace samples, newest first.',
   'console.watchNotRead': 'No value to show: Watch does not read an array or a WSTRING, or a type of the project inside a block ({type})',
   'console.traceSignalLimit': 'The table shows {shown} of the {total} inputs and outputs of the program. {watch} can show the others.',
@@ -351,7 +351,7 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.apiKey': 'Clave de API',
   'console.storeKey': 'Almacenar la clave',
   'console.clearKey': 'Borrar la clave',
-  'console.nativePosixHostTrace': 'Traza de la simulación. No es evidencia de placa ni de HIL.',
+  'console.nativePosixHostTrace': 'Traza de la simulación. No es evidencia de hardware ni de HIL.',
   'console.nativePosixHostTrace2': 'Muestras de traza de la simulación, las más recientes primero.',
   'console.watchNotRead':
     'Sin valor que mostrar: Observación no lee una matriz ni un WSTRING, ni un tipo del proyecto dentro de un bloque ({type})',

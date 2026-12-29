@@ -262,6 +262,12 @@ and version when the release is cut (see `RELEASING.md`).
 - The documentation gives the way from the install to the first plant lesson, with a time target of about 2 hours 15
   minutes. In Spanish, the navbar of the site shows "ZPLC" whole at 1024 px, and the search box, the search page, the
   color mode name, the admonition titles and the new-tab link label are translated.
+- The documentation has the design of the rest of the site: shorter lines, tables and notes that read better on a phone, a
+  diagram whose words can be read there, and code that shows `>=` and `<>` as the signs that you type.
+- The task of a lesson is in the Guide only, and no longer in the comments of its starter project. The simulation has one
+  name in the whole interface.
+- **Check** refuses more wrong programs: a division by 4096 or a missing limit in the analog scaling lesson, and a read block
+  started by the wrong signal in the Modbus lesson. When a number is wrong, it says which number it saw.
 - A 64-bit count (`LINT`, `ULINT` or `LWORD`) now shifts and rotates a value of 32 bits or less correctly.
 - Instruction List accepts `a: INT;` with no space before the colon, a text as an initial value, and negative numbers.
 - The Arduino Opta shows the Ethernet settings, not the Wi-Fi ones: its firmware has no Wi-Fi.

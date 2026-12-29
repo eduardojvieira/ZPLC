@@ -11513,7 +11513,7 @@
     },
     {
       "id": "simultaneous-branches-sfc",
-      "version": 6,
+      "version": 7,
       "order": 63,
       "module": 5,
       "level": "intermediate",
@@ -11585,7 +11585,7 @@
             {
               "key": "edit",
               "title": "Edit",
-              "body": "Correct this starter omission, save it, then press Check: The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; write the condition so the mixer starts once both branches are done, with the valve and the heater OFF.",
+              "body": "Correct this starter omission, save it, then press Check: The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF. Write the condition of that join.",
               "checkpoint": "Check reports the scenario of this lesson as passed."
             },
             {
@@ -11645,7 +11645,7 @@
             {
               "key": "edit",
               "title": "Edite",
-              "body": "Corrija el proyecto inicial, guárdelo y pulse Comprobar: El proyecto inicial inicia las dos ramas y las une a MIX, pero la condición de la unión es FALSE, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; escriba la condición para que el mezclador arranque cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF.",
+              "body": "Corrija el proyecto inicial, guárdelo y pulse Comprobar: El proyecto inicial inicia las dos ramas y las une a MIX, pero la condición de la unión es FALSE, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF. Escriba la condición de esa unión.",
               "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
             },
             {

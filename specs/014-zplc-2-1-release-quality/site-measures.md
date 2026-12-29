@@ -61,7 +61,8 @@ last corrections (the search box, the place of a diagram, the signs in code).
 
 **Every page.** After the change the 949 pages of the documentation, in both languages, were opened at 360, 768, 1024 and 1440 px (the
 first and the third in dark), and all their text was read: none is under WCAG 2.2 AA, nothing leaves the window, no layout shift reaches
-0.1. One line has 91 characters, in `plant/parts/process`.
+0.1 on a local network. On a slow one (1.6 Mbit/s) the font arrives after the first text, and 2 of 276 loads over 46 pages shift
+0.1 or more, 34 before; the worst is `runtime/persistence`, 0.358 at 768 px. One line has 91 characters, in `plant/parts/process`.
 
 **The pages with a diagram**, 13 in each language: a script draws it after the page, so its place is kept until then. The highest shift
 of the 26 is 0.065, at 768 px. One is still wider than its column at 1440 px and scrolls in its box: the Spanish `architecture`, 802 px

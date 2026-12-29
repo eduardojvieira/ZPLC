@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; write the condition so the mixer starts once both branches are done, with the valve and the heater OFF.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF. Write the condition of that join.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
