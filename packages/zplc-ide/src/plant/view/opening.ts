@@ -162,18 +162,27 @@ function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[]; nam
   return { occluders, targets, names };
 }
 
-/** Whether the segment from `a` to `b` passes through the box. */
-function crosses(a: Vec3, b: Vec3, { min, max }: Occluder): boolean {
-  let [from, to] = [0, 1];
+/**
+ * Whether the segment from `a` to `b` passes through the box, or touches it. It is asked some hundred thousand times: it makes no array.
+ */
+function crosses(a: Vec3, b: Vec3, box: Occluder): boolean {
+  let from = 0;
+  let to = 1;
   for (let i = 0; i < 3; i++) {
-    const d = b[i]! - a[i]!;
-    if (Math.abs(d) < 1e-9) {
-      if (a[i]! < min[i]! || a[i]! > max[i]!) return false;
+    const at = a[i]!;
+    const lo = box.min[i]!;
+    const hi = box.max[i]!;
+    const d = b[i]! - at;
+    if (d < 1e-9 && d > -1e-9) {
+      if (at < lo || at > hi) return false;
       continue;
     }
-    const [s, t] = [(min[i]! - a[i]!) / d, (max[i]! - a[i]!) / d];
-    from = Math.max(from, Math.min(s, t));
-    to = Math.min(to, Math.max(s, t));
+    const s = (lo - at) / d;
+    const t = (hi - at) / d;
+    const near = s < t ? s : t;
+    const far = s < t ? t : s;
+    if (near > from) from = near;
+    if (far < to) to = far;
     if (from > to) return false;
   }
   return true;

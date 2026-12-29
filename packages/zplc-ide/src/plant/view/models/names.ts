@@ -6,7 +6,7 @@
  * rest and the strokes of what moves. Pure.
  */
 import type { PartView, Vec3 } from '../../contracts';
-import { blocks, depthOf, grown, solidsOf, type Solid } from './clearance';
+import { before, blocks, depthOf, grown, roundAll, solidsOf, type Solid } from './clearance';
 import { box, conjugate, pieceExtent, rotate, type NameFit, type Piece } from './shared';
 
 /** Who looks at a scene when it opens: from where, how many pixels tall their picture is, and how many degrees it sees from top to foot. */
@@ -155,7 +155,7 @@ function standsBetween({ pose }: PartView, p: Piece, from: Vec3, to: Vec3): bool
 /** How each plate of a scene is shown to `who`, by part and by plate; one that is right as it is made is not in it. */
 export function fitNames(
   parts: readonly PartView[],
-  strokes: readonly PartView[],
+  moving: readonly Solid[],
   piecesOf: (view: PartView) => Piece[],
   who: Onlooker,
 ): Map<string, Map<string, NameFit>> {
@@ -163,12 +163,15 @@ export function fitNames(
   const models = new Map(parts.map((view) => [view.id, piecesOf(view)]));
   const stands = new Map(parts.map((view) => [view.id, solidsOf(view, models.get(view.id)!)]));
   const byId = new Map(parts.map((view) => [view.id, view]));
-  const moving = strokes.flatMap((view) => solidsOf(view, piecesOf(view)).filter(({ slot }) => !slot.startsWith('tag')));
   const perMetre = who.pixels / (2 * Math.tan((who.fovDeg * Math.PI) / 360));
   // An emitter stands for what feeds the line, and is no machine of it: its name takes the room that the others leave.
   for (const view of [...parts].sort((a, b) => Number(a.part === 'emitter') - Number(b.part === 'emitter'))) {
     const pieces = models.get(view.id)!;
     const fits = new Map<string, NameFit>();
+    const others = [...stands].flatMap(([other, solids]) => (other === view.id ? [] : solids));
+    const own = stands.get(view.id)!.filter(({ slot }) => !slot.startsWith('tag'));
+    const there = [...others, ...own];
+    const names = others.filter(({ slot }) => (PLATE.test(slot) && !HOLDER.test(slot)) || EMPTIES.test(slot)).map(pointsOf);
     for (const plate of pieces) {
       const id = plateOf(plate);
       const letters = id === undefined ? undefined : pieces.find(({ slot }) => slot === `${plate.slot}-text`)?.shape;
@@ -184,17 +187,25 @@ export function fitNames(
       const eyes = [0, 0.35, 0.8].map((rise): Vec3 => [who.at[0], who.at[1] + rise * Math.hypot(...to), who.at[2]]);
       const face = rotate(view.pose.q, rotate(plate.q ?? [0, 0, 0, 1], [0, 0, 1]));
       if (face[0] * to[0] + face[1] * to[1] + face[2] * to[2] <= 0) continue; // they see its back
-      const others = [...stands].flatMap(([other, solids]) => (other === view.id ? [] : solids));
-      const own = stands.get(view.id)!.filter(({ slot }) => !slot.startsWith('tag'));
       const region = grown(made, NEAR);
       const round = [...others, ...moving].filter((solid) => depthOf(region, solid) > 0);
       const mine = own.filter((solid) => depthOf(region, solid) > 0);
       // Of all that stands there, what can be between it and one of those places.
-      const between = eyes.map((eye) => [...others, ...own].filter((solid) => blocks(middle, eye, grown(solid, NEAR))));
+      const between = eyes.map((eye) => there.filter((solid) => blocks(middle, eye, solid, NEAR)));
       /** The share of it that is seen from there, past the other machines and its own. */
       const seen = (at: Solid, from = 0): number => {
         const points = pointsOf(at);
-        return points.filter((point) => !between[from]!.some((solid) => blocks(point, eyes[from]!, solid))).length / points.length;
+        const hiding = before(at, eyes[from]!, between[from]!);
+        return points.filter((point) => !hiding.some((solid) => blocks(point, eyes[from]!, solid))).length / points.length;
+      };
+      /** Whether as much of it as that is seen: it stops where too little is left to look at. */
+      const isSeen = (at: Solid, share: number, from: number): boolean => {
+        const points = pointsOf(at);
+        const hiding = before(at, eyes[from]!, between[from]!);
+        let left = points.length;
+        for (const point of points)
+          if (hiding.some((solid) => blocks(point, eyes[from]!, solid)) && --left / points.length < share) return false;
+        return left / points.length >= share;
       };
       const texts = pieces.filter((p) => p === plate || p.slot.startsWith(`${plate.slot}-text`));
       const hides = (solid: Solid, point: Vec3): boolean => {
@@ -204,20 +215,20 @@ export function fitNames(
       };
       /** Whether some of its letters are seen there and others are not: it would read as another name. */
       const isCut = (fit: NameFit): boolean => {
+        const hiding = before(solidOf(fit), who.at, between[0]!);
         const lost = withNames(texts, new Map([[id, fit]]))
           .flatMap((p) => pointsOfLetters(view, p))
-          .map((points) => 2 * points.filter((point) => between[0]!.some((solid) => hides(solid, point))).length > points.length);
+          .map((points) => 2 * points.filter((point) => hiding.some((solid) => hides(solid, point))).length > points.length);
         return lost.includes(true) && lost.includes(false);
       };
       // One that is before another name must hide no more of it when it grows or goes elsewhere; from higher up, a twentieth of it at the
       // most.
-      const names = others.filter(({ slot }) => (PLATE.test(slot) && !HOLDER.test(slot)) || EMPTIES.test(slot)).map(pointsOf);
-      const behind = eyes.map((eye) => names.filter((points) => blocks(points[points.length >> 1]!, eye, grown(region, NEAR))));
-      const leaves = (at: Solid, before: Solid): boolean =>
+      const behind = eyes.map((eye) => names.filter((points) => blocks(points[points.length >> 1]!, eye, region, NEAR)));
+      const leaves = (at: Solid, was: Solid): boolean =>
         eyes.every((eye, i) =>
           behind[i]!.every(
             (points) =>
-              points.filter((point) => blocks(point, eye, at) && !blocks(point, eye, before)).length <= (i === 0 ? 0 : points.length / 20),
+              points.filter((point) => blocks(point, eye, at) && !blocks(point, eye, was)).length <= (i === 0 ? 0 : points.length / 20),
           ),
         );
       // The name of a bin is on its wall, and never sticks out past it.
@@ -226,9 +237,13 @@ export function fitNames(
           ? Math.max(...own.map(({ min, max }) => (across(made) === 0 ? max[0] - min[0] : max[2] - min[2])))
           : Infinity;
       // It may bite into what it bites into as it is made, a bracket or a rail, and into nothing more.
-      const clear = (at: Solid, before: Solid): boolean =>
-        round.every((solid) => depthOf(grown(at, ROUND), solid) <= Math.max(0, depthOf(grown(before, ROUND), solid)) + 1e-6) &&
-        mine.every((solid) => depthOf(at, solid) <= Math.max(0, depthOf(before, solid)) + 1e-6);
+      const bitesNoMore = (at: Solid, was: Solid, solids: readonly Solid[]): boolean =>
+        solids.every((solid) => {
+          const depth = depthOf(at, solid);
+          return depth <= 1e-6 || depth <= Math.max(0, depthOf(was, solid)) + 1e-6;
+        });
+      const clear = (at: Solid, was: Solid): boolean =>
+        bitesNoMore(grown(at, ROUND), grown(was, ROUND), round) && bitesNoMore(at, was, mine);
       const largest = Math.min(LETTERS.tallest, (LETTERS.pixels * Math.hypot(...to)) / perMetre) / letters.height;
       const larger = (place: Place): NameFit | undefined => {
         const start = solidOf({ ...place, scale: 1 });
@@ -238,21 +253,22 @@ export function fitNames(
             for (const x of [0, 1, -1]) {
               const next = { ...place, scale, along: place.along + x * (scale - 1) * half, up: place.up + y * (scale - 1) * high };
               const at = solidOf(next);
-              const inSight = () => leaves(at, start) && shown.every((share, from) => seen(at, from) >= share);
+              const inSight = () => leaves(at, start) && shown.every((share, from) => isSeen(at, share, from));
               if (2 * half * scale <= widest && clear(at, start) && inSight()) return next;
             }
         return place === STILL ? undefined : { ...place, scale: 1 };
       };
       let fit: NameFit | undefined;
       if (seen(made) < SEEN || isCut({ ...STILL, scale: 1 })) {
-        const free = placesOf(view, pieces, plate)
-          .map((other) => ({ other, bodies: bodiesOf({ ...other, scale: 1 }) }))
+        const places = placesOf(view, pieces, plate).map((other) => ({ other, bodies: bodiesOf({ ...other, scale: 1 }) }));
+        // What stands anywhere near one of those places.
+        const reach = roundAll(places.flatMap(({ bodies }) => bodies));
+        const near = [...others, ...moving].filter((solid) => depthOf(reach, solid) > 0);
+        const free = places
           .filter(({ bodies: [at] }) => at!.min[1] > FLOOR && seen(at!) >= SEEN)
           .filter(({ bodies: [at, ...holds] }) =>
             // What holds it is bolted to its own machine.
-            [...others, ...moving].every((solid) =>
-              [at!, ...(solid.part === view.id ? [] : holds)].every((b) => depthOf(b, solid) <= TOUCH),
-            ),
+            near.every((solid) => [at!, ...(solid.part === view.id ? [] : holds)].every((b) => depthOf(b, solid) <= TOUCH)),
           )
           .filter(({ other, bodies }) => bodies.every((body) => leaves(body, made)) && !isCut({ ...other, scale: 1 }))
           .map(({ other, bodies }) => ({ other, far: Number(other.arm ?? false), share: seen(bodies[0]!) }));

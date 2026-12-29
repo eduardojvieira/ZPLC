@@ -81,7 +81,7 @@ export function showNames(parts: readonly PartView[], eye: Vec3, who: Onlooker):
   plan.names = new Map();
   plan.from = who.at;
   plan.turnTo(eye, who.at);
-  plan.names = fitNames(parts, plan.strokes, (view) => partModel(view, { ...contextOf(view, parts), eye }) ?? [], who);
+  plan.names = fitNames(parts, plan.moving, (view) => partModel(view, { ...contextOf(view, parts), eye }) ?? [], who);
 }
 const EYES: readonly Vec3[] = [
   [1, 0, -1],

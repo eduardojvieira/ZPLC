@@ -6,7 +6,7 @@
  * depends on the moment: nothing that is bolted down moves, comes or goes while the scene runs.
  */
 import type { PartView, Vec3 } from '../../contracts';
-import { blocks, depthOf, grown, publishedSolid, solidsOf, type Solid } from './clearance';
+import { blocks, depthOf, grown, publishedSolid, roundAll, solidsOf, type Solid } from './clearance';
 import { beltPlate, drivePieces, drivesOf, guideRoom, platesNearEnd, platesOf } from './conveyors';
 import { binPlace, gateRails, zoneOf } from './flow';
 import { TRAVELS, WAYS } from './pneumatics';
@@ -42,21 +42,16 @@ type Way = Pick<ModelContext, 'way' | 'stops' | 'bin'>;
 /** The pieces of a part, with everything it needs of the scene but a drive; `eye` as in ModelContext, or both ways without it. */
 export type Model = (view: PartView, eye?: Vec3, way?: Way) => Piece[] | null;
 
-/** The box round all of `solids`: what stays out of it touches none of them. */
-function round(solids: readonly Solid[]): Solid {
-  const [min, max] = [
-    [Infinity, Infinity, Infinity] as [number, number, number],
-    [-Infinity, -Infinity, -Infinity] as [number, number, number],
-  ];
-  for (const solid of solids)
-    for (const i of [0, 1, 2] as const) {
-      min[i] = Math.min(min[i], solid.min[i]);
-      max[i] = Math.max(max[i], solid.max[i]);
-    }
-  return { part: '', slot: '', min, max };
-}
+/** The bodies of a part as `model` draws it, or the box that it publishes. */
+const bodiesOf =
+  (model: Model) =>
+  (view: PartView): Solid[] => {
+    const pieces = model(view);
+    return pieces ? solidsOf(view, pieces) : [publishedSolid(view)];
+  };
+
 const nearTo = (solids: readonly Solid[], others: readonly Solid[]): Solid[] => {
-  const all = round(solids);
+  const all = roundAll(solids);
   return others.filter((other) => depthOf(all, other) > 0);
 };
 
@@ -116,9 +111,30 @@ export function roomOf(belt: PartView): Solid {
   return { ...rest, min: [min[0], -Infinity, min[2]], max };
 }
 
+/**
+ * What stands at every place of what moves, by machine. Most pieces of one stay where they are while another moves: such a piece is in it
+ * once. To model a machine all along its strokes is most of what a plan costs, and the names ask for the same (names.ts).
+ */
+function sweep(strokes: readonly PartView[], solidsAt: (view: PartView) => Solid[]): Map<string, Solid[]> {
+  const out = new Map<string, Solid[]>();
+  const firsts = new Map<string, readonly Solid[]>();
+  const same = (a: Vec3, b: Vec3): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  for (const view of strokes) {
+    const solids = solidsAt(view);
+    const first = firsts.get(view.id);
+    if (first) out.get(view.id)!.push(...solids.filter((s, i) => !first[i] || !same(s.min, first[i].min) || !same(s.max, first[i].max)));
+    else {
+      firsts.set(view.id, solids);
+      out.set(view.id, [...solids]);
+    }
+  }
+  return out;
+}
+
 function work(
   parts: readonly PartView[],
   strokes: readonly PartView[],
+  swept: ReadonlyMap<string, readonly Solid[]>,
   model: Model,
   gated: ReadonlyMap<string, Gate>,
   ways: Map<string, Way>,
@@ -128,10 +144,7 @@ function work(
   /** The belts with a side on which no place is free while a sensor may have its plate on either side of it. */
   const crowded: PartView[] = [];
   if (belts.length === 0) return { belts: out, zones: new Map(), turnTo: () => undefined };
-  const solidsAt = (view: PartView): Solid[] => {
-    const pieces = model(view);
-    return pieces ? solidsOf(view, pieces) : [publishedSolid(view)];
-  };
+  const solidsAt = bodiesOf(model);
   const stands = new Map<string, Solid[]>(parts.map((view) => [view.id, solidsAt(view)]));
   /** What moves, where it is at rest. */
   const rest = new Map(strokes.map(({ id }) => [id, stands.get(id) ?? []]));
@@ -143,9 +156,9 @@ function work(
   });
   const asked = belts.map(roomOf);
   // Most pieces of a machine stay where they are while one of them moves: each place is kept once.
-  for (const id of new Set(strokes.map((view) => view.id))) {
+  for (const [id, along] of swept) {
     const once = new Map<string, Solid>();
-    for (const places of [stands.get(id) ?? [], ...strokes.filter((view) => view.id === id).map(solidsAt)])
+    for (const places of [stands.get(id) ?? [], along])
       for (const place of places) {
         const solid = grown(place, ROOM);
         if (asked.some((all) => depthOf(all, solid) > 0))
@@ -326,8 +339,9 @@ export interface ScenePlan {
    * for the plates that had none.
    */
   turnTo(eye: Vec3, at?: Vec3): void;
-  /** Every place of what moves, and how the plates are shown to who looks, once that is known (`showNames` in index.ts). */
-  strokes: readonly PartView[];
+  /** What stands at every place of what moves, but for its name plates. */
+  moving: readonly Solid[];
+  /** How the plates are shown to who looks, once that is known (`showNames` in index.ts). */
   names: ReadonlyMap<string, ReadonlyMap<string, NameFit>>;
   /** Where who looks stands, as `from` of ModelContext. */
   from?: Vec3;
@@ -347,7 +361,9 @@ export function planOf(parts: readonly PartView[], model: Model, strokes: readon
   }
   const ways = standing(parts, model);
   const placed: Model = (view, eye) => model(view, eye, ways.get(view.id));
-  const plan: ScenePlan = { ...work(parts, strokes, placed, gates, ways), gates, ways, strokes, names: new Map() };
+  const swept = sweep(strokes, bodiesOf(placed));
+  const moving = [...swept.values()].flat().filter(({ slot }) => !slot.startsWith('tag'));
+  const plan: ScenePlan = { ...work(parts, strokes, swept, placed, gates, ways), gates, ways, moving, names: new Map() };
   PLANS.set(parts, plan);
   return plan;
 }
