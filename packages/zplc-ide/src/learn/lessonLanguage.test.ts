@@ -310,6 +310,8 @@ describe('LRN-029 the starter files do not repeat the task in English (WS-05)', 
           for (const [name, child] of Object.entries(value)) {
             if (name === 'comment' && typeof child === 'string') found.push(child);
             else if (name === 'description' && key === '') found.push(child as string);
+            else if (name === 'notes' && Array.isArray(child))
+              for (const note of child) if (typeof note === 'string') found.push(note);
             walk(child, name);
           }
         }
