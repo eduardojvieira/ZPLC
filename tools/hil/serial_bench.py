@@ -822,18 +822,24 @@ class SerialChain(run_chain.Chain):
 
     def release(self) -> None:
         """The last thing of every end, and nothing cuts it. It is over when the board says that all is as it must be left, or when
-        its time is: then it says what is not. A board that did not say who it is was not started, so it is not stopped either."""
-        problems, end = [], self.clock() + RELEASE_S
+        its time is: then it says what is not. A board that did not say who it is was not started, so it is not stopped either.
+
+        The clock is looked at before the port is opened again, never after: a port that came back always gets one more stop. And
+        a board that did not answer gets its port opened again once at least, however long the first try took."""
+        problems, end, opened = [], self.clock() + RELEASE_S, False
         with stopping():
             while self.known:
+                lost = False
                 try:
                     problems = self.not_as_left()
                 except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001  (whatever it is, the program is still to be stopped)
-                    problems = [f"the board could not be asked how it was left ({type(error).__name__}: {error})"]
+                    problems, lost = [f"the board could not be asked how it was left ({type(error).__name__}: {error})"], True
+                if not problems or self.clock() >= end and (opened or not lost):
+                    break
+                if lost:
+                    opened = True
                     with suppress(Exception, KeyboardInterrupt):
                         self.reconnect(5)
-                if not problems or self.clock() >= end:
-                    break
                 self.sleep(1)
         if not self.known:
             self.left = "Nothing was started, and nothing was sent that changes the board."

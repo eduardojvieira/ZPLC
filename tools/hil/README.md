@@ -256,9 +256,10 @@ After a reset the pins are in the reset state of the chip until the firmware set
 milliseconds of the board went by before the first look. A step in which the board restarted by itself fails, whatever it measured.
 
 **However it ends** (a failed step, an error, Ctrl+C, `kill`, a terminal or an SSH connection that closes, a port that goes away) the program is stopped, the forces are
-cleared, every input has the resistor of its profile and every output is off at its pin. The board is asked for each of those, for up to 30 s and through its port opened
-again, and one line says how it was left. **THE PROGRAM MAY BE RUNNING** in that line means that the board did not confirm it: take its power away. Only a `kill -9`, or a
-computer that loses its power, gets past this: then the program of that step goes on, and its forces end with the link.
+cleared, every input has the resistor of its profile and every output is off at its pin. The board is asked for each of those, for about
+30 s, and one line says how it was left. When it does not answer, its port is opened again, and a port that came back always gets one more stop,
+so a silent board takes about a minute. **THE PROGRAM MAY BE RUNNING** in that line means that the board did not confirm it: take its power
+away. Only a `kill -9`, or a computer that loses its power, gets past this: then the program of that step goes on, and its forces end with the link.
 
 The first failure ends the run. `--keep-going` runs the other steps as long as the board confirms each time that it was left as above, and `--steps` runs some of them. A run
 with steps left out, or with a shorter `--jitter-s`, `--frames` or `--deploys`, writes its record and no evidence of the board. A step that was asked for and did not run

@@ -722,6 +722,41 @@ class HoweverItEndsTests(RunCase):
         self.assertEqual(self.bench_run(chain_class=Lost), 1)
         self.assertLeftSafe()
 
+    def test_a_shell_that_answers_again_when_its_port_was_opened_once_more_is_stopped(self):
+        """A print that is stuck: nothing answers until the port is opened again, and then only after some seconds. The first try
+        takes 25 s of the 30, and more when `slow`: the port that came back still gets its stop."""
+        class Stuck(PinBoard):
+            mute, late = False, 0.0
+
+            def open(self, port):
+                if self.mute:
+                    self.mute, self.late = False, self.now() + back_after * 1000
+                return super().open(port)
+
+            def write(self, data):
+                gone = not (self.is_open and self.there)
+                return len(data) if not gone and (self.mute or self.now() < self.late) else super().write(data)
+
+        class Step(ShortChain):
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                self.tester.ser.mute = True
+                raise AssertionError("whatever ended the step")
+
+            def not_as_left(self):
+                if self.tester.ser.mute and slow:
+                    self.sleep(slow)
+                return super().not_as_left()
+
+        for back_after, slow in ((0, 0), (1.5, 0), (3, 0), (4.5, 0), (4.5, 20)):
+            with self.subTest(back_after=back_after, slow=slow):
+                self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Step, device=Stuck(self.clock)), 1)
+                self.assertLeftSafe()
+                self.assertEqual(self.result("release")[0], "pass")
+                for path in self.records.iterdir():
+                    path.unlink()
+
     def test_a_port_that_never_comes_back_says_that_the_program_may_be_running(self):
         class Lost(ShortChain):
             def output_pins(self):
