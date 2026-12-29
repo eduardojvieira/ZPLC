@@ -240,9 +240,17 @@ test(
   async () => {
     await open(PAGES['a wide table'], 390);
     const cut = await cdp.evaluate(`[...document.querySelectorAll('.markdown td > code')]
-      .filter((code) => /^\\w+$/.test(code.textContent) && code.getClientRects().length > 1)
+      .filter((code) => {
+        const letters = document.createRange();
+        letters.selectNodeContents(code);
+        return /^\\w+$/.test(code.textContent) && letters.getClientRects().length > 1;
+      })
       .map((code) => code.textContent)`);
     expect(cut).toEqual([]);
+    // and a long path does not make a column that the window cannot hold
+    await open(PAGES['a diagram wider than a phone'], 390);
+    const columns = await cdp.evaluate(`[...document.querySelectorAll('.markdown th')].map((one) => one.offsetWidth)`);
+    expect(Math.max(...columns)).toBeLessThan(230);
   },
   LIMIT,
 );

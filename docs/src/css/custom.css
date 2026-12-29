@@ -587,6 +587,13 @@ html:not(.plugin-pages) {
     min-width: 8.5rem;
     padding-right: var(--zplc-space-4);
   }
+
+  /* a name is whole; a long path breaks, or its column would be wider than the window */
+  .markdown :is(th, td) code {
+    display: inline-block;
+    max-width: 12.5rem;
+    overflow-wrap: break-word;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------------- code and diagrams */
