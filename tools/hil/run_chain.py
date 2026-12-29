@@ -205,8 +205,9 @@ class Chain(hil_steps.BenchSteps):
         except (DeviceError, PortError, CompileError, UploadError, OSError, RuntimeError) as error:
             entry["result"], entry["detail"] = "error", f"{type(error).__name__}: {error}"
             self.stop = self.ends_run(step_id)
-        except KeyboardInterrupt:
-            entry["result"], entry["detail"] = "error", "interrupted by the person"
+        except KeyboardInterrupt as end:
+            why = f", after this: {end.__cause__}" if end.__cause__ else ""  # the step had failed, and the end came in its cleanup
+            entry["result"], entry["detail"] = "error", f"interrupted by the person{why}"
             self.stop = True
         confirmation = getattr(self.bench, "last_confirmation", None)
         if confirmation:  # a person confirmed a bench action of this step by typing the board's identity

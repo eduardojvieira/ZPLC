@@ -840,6 +840,20 @@ class CleanupAndMark(unittest.TestCase):
         self.assertIn("zplc dbg force clear_all broke", str(raised.exception))
         self.assertEqual(calls, ["zplc stop", "zplc dbg force clear_all"])
 
+    def test_an_end_in_the_cleanup_says_first_that_the_program_may_be_running(self):
+        """Who waited 30 s for a board that takes no stop presses Ctrl+C in the cleanup: `cli` then says only that it was interrupted."""
+        def body():
+            try:
+                raise RuntimeError(f"{zplc_tester.MAY_BE_RUNNING}: the board did not confirm the stop")
+            except RuntimeError as error:
+                zplc_tester.note_cleanup_errors(error, [KeyboardInterrupt()])
+
+        with mock.patch.object(zplc_tester, "end_like_ctrl_c"), mock.patch("sys.stderr", io.StringIO()) as said, mock.patch("sys.stdout", io.StringIO()):
+            with self.assertRaises(SystemExit) as ended:
+                zplc_tester.cli(body)
+        self.assertNotEqual(ended.exception.code, 0)
+        self.assertIn(zplc_tester.MAY_BE_RUNNING, said.getvalue())
+
 
 class FixtureCleanup(unittest.TestCase):
     def test_a_fixture_stops_before_releasing_its_forces(self):

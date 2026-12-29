@@ -277,7 +277,7 @@ class SerialChain(run_chain.Chain):
         self.output_mask = sum(1 << self.channel[c["id"]] for c in self.digital("output"))
         self.known = False  # the board said that it runs an image of this folder: before that nothing is sent that changes it
         self.me: dict = {}  # and what it said, to know it again when its port was opened once more
-        self.named = True  # False when a port was opened again and what answers there did not say which image it is
+        self.named = True  # False from the moment its port is opened again until what answers there says which image it is
         self.uptime, self.restarts = 0, []  # the last one that it reported, and the causes of the restarts since the step began
         self.at = ""  # the step that runs
         self.left = ""
@@ -394,6 +394,7 @@ class SerialChain(run_chain.Chain):
     def reconnect(self, seconds: float = 30.0) -> None:
         """The port once more, for a step that goes on: only with the image of this run. A board that does not say what it is fails the
         step, and its port stays open for the stop that ends it."""
+        self.named = False  # until what answers there says it, however late
         super().reconnect(seconds)
         if self.known and not any(self.same_board(self.tester) for _ in range(3)):
             raise AssertionError("the board does not say which image it runs, now that its port was opened again")

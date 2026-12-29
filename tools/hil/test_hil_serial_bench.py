@@ -824,6 +824,7 @@ class HoweverItEndsTests(RunCase):
         sys.stdout, sys.stderr = out, err
         ids = [step["id"] for step in self.record["steps"] if step["result"] in ("pass", "fail")]
         self.assertEqual((ids[-1], self.result("output-pins")[0]), ("release", "error"))
+        self.assertIn("an output did not go on", self.result("output-pins")[1])
         self.assertNotIn("internal-analogs", ids, "a step ran after the kill")
         self.assertLeftSafe()
 
@@ -1135,7 +1136,39 @@ class HoweverItEndsTests(RunCase):
                     device.typed = []
                     self.bench_run("--steps", "output-pins", chain_class=Step, device=device)
                     self.assertIn("the port is gone", self.result("output-pins")[1])
-                    self.assertLeftSafe()
+                    if late is not None:
+                        self.assertLeftSafe()
+                        continue
+                    self.assertEqual((self.device.state, self.device.forces, self.device.pulled), ("idle", {}, None))
+                    self.assertEqual(self.result("release")[0], "fail", "it is stopped, and nobody can say that it is ours")
+                    self.assertIn("does not say which image it is", self.result("release")[1])
+
+    def test_another_board_that_is_slow_to_start_does_not_answer_for_ours(self):
+        """Ours went away with its program running. The other one says well who it is, but only 7 s after its port was opened."""
+        class Slow(PinBoard):
+            ready = None
+
+            def open(self, port):
+                self.ready = self.ready or self.now() + 7000
+                return super().open(port)
+
+            def write(self, data):
+                return super().write(data) if self.now() >= self.ready else len(data)
+
+        class Step(ShortChain):
+            def output_pins(chain):  # noqa: N805
+                chain.deploy_program("hold")
+                chain.tester.send("zplc start", wait_for="OK:")
+                self.ours, self.device.there, self.device.is_open = self.device, False, False
+                self.device = self.owner.device = Slow(self.clock, commit="e" * 40)
+                chain.tester.send("zplc status --json")
+
+            def ends_run(self, step_id):
+                return True
+
+        self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Step), 1)
+        self.assertEqual((self.ours.state, self.result("release")[0]), ("running", "fail"))
+        self.assertIn("MAY BE RUNNING", self.result("release")[1])
 
 
 class FlashTests(RunCase):
