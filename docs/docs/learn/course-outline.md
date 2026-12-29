@@ -250,7 +250,7 @@ Intermediate. Requires module: 4. Tracks: Simulation, Hardware.
 
 Programs grow. Once you work with data, functions, function blocks, structures, arrays and tasks keep a program readable and reusable.
 
-The lessons below cover user functions, function blocks, also called from Function Block Diagram, structures, arrays, loops and global variables; no graded lesson covers tasks yet, because a scenario runs one task.
+The lessons below cover user functions, function blocks, also called from Function Block Diagram, structures, arrays, loops and global variables; no graded lesson covers tasks yet.
 
 | Lesson                                                                                               | Status    | Languages | Tracks               | Plant | Minutes | Requires                                                      |
 | ---------------------------------------------------------------------------------------------------- | --------- | --------- | -------------------- | ----- | ------- | ------------------------------------------------------------- |

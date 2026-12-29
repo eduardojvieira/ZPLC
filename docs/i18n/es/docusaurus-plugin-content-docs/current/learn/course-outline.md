@@ -250,7 +250,7 @@ Intermedio. Requiere el módulo: 4. Modalidades: Simulación, Hardware.
 
 Los programas crecen. Cuando ya se trabaja con datos, las funciones, los bloques de función, las estructuras, los arreglos y las tareas mantienen un programa legible y reutilizable.
 
-Las lecciones siguientes cubren funciones de usuario, bloques de función, también llamados desde un diagrama de bloques de función, estructuras, arreglos, bucles y variables globales; todavía ninguna lección calificada cubre las tareas, porque un escenario ejecuta una sola tarea.
+Las lecciones siguientes cubren funciones de usuario, bloques de función, también llamados desde un diagrama de bloques de función, estructuras, arreglos, bucles y variables globales; todavía ninguna lección calificada cubre las tareas.
 
 | Lección                                                                                                            | Estado     | Lenguajes | Modalidades          | Planta | Minutos | Requiere                                                      |
 | ------------------------------------------------------------------------------------------------------------------ | ---------- | --------- | -------------------- | ------ | ------- | ------------------------------------------------------------- |
