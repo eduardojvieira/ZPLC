@@ -43,7 +43,7 @@
       "rotationYDeg": 0,
       "config": { "variant": "digital", "strokeXM": 1.6, "strokeYM": 1, "speedMps": 1.5, "accelMps2": 2, "columns": 2, "rows": 2 }
     },
-    { "id": "pallet", "part": "pallet", "name": "Pallet1", "position": [1.6, 0.075, 0], "rotationYDeg": 0, "config": {} },
+    { "id": "pallet", "part": "pallet", "name": "Pallet1", "position": [1.6, 0, 0], "rotationYDeg": 0, "config": {} },
     { "id": "start", "part": "push-button", "name": "StartButton", "position": [-1.5, 0.54, -0.7], "rotationYDeg": 0, "config": {} },
     { "id": "light", "part": "stack-light", "name": "StackLight1", "position": [1.6, 0, -0.9], "rotationYDeg": 0, "config": {} }
   ],
