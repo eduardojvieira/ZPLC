@@ -171,16 +171,27 @@ yet. See [Plant I/O mode](../plant/io-mode.md) and [Hardware support](../referen
    or `<` between two strings) now stops the build at its own line, and the message says what to write instead. Some
    diagrams stop building too: a Ladder element that no wire reaches in a branch inside another branch, an FBD local
    variable with an address, and an FBD wire to an input that the block does not read. The `DATE` arithmetic, the shifts of
-   a `REAL` or a `BOOL` and a quoted initial value in Instruction List stop building as well. See
-   [Moving from 2.0](./index.md#moving-from-20) in the release notes.
-2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs the
+   a `REAL` or a `BOOL` and a quoted initial value in Instruction List stop building as well. If the project has a
+   `src/globals.gvl` file from a new project of 2.0.1, Build warns that it does not read it: move its `VAR_GLOBAL` block
+   into a Structured Text file of `src`, such as `src/globals.st` ([Projects](../ide/projects.md)); ZPLC does not change
+   the `.gvl` file. See [Moving from 2.0](./index.md#moving-from-20) in the release notes.
+2. Write down the retained values you need before you flash the firmware or deploy. The first start with the new firmware
+   and the first deploy of a program built with 2.1 each discard them once, even with no change in the program. To lose
+   them only once, flash the firmware and deploy the new build before you start the program.
+3. Flash the board firmware of 2.1.0, from its release image or a build of this tree
+   ([Flash the firmware](../guides/flash-firmware.md)). On an ESP32-S3 that ran an earlier image, the first start of the
+   new firmware formats its settings storage: its stored program, retained values and settings keys are not carried over,
+   so deploy the program again and enter the settings again. Then deploy the new build before you start the program, as
+   step 2 says.
+4. If the board uses verified TLS (MQTT, AWS or Azure), enable the time server after you flash: `zplc ntp enable`, and
+   `zplc ntp server <name>` on a plant with no way to the internet. A verified TLS connection checks the dates of the
+   certificate and a board makes no Azure credential without the time; `zplc ntp sync` is refused while a program runs.
+   TLS is off on the Nucleo-H743ZI and the Arduino Opta until their random generator has a board record.
+5. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs the
    whole trace, call `trace_get` with `mode: "full"`.
-3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value
+6. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value
    changes and the build gives no error. They now convert as an `INT` (`LEN`, `FIND`, `STRCMP`) or a `DINT` (`UPTIME`,
    `CYCLE_TIME`) variable does; in 2.0, `r := LEN(s)` gave a value near zero.
-4. Write down the retained values you need before you flash the firmware or deploy. The first deploy of a program built
-   with 2.1 discards them once, even with no change in the program, and so does the new firmware. To lose them only once,
-   flash the firmware and deploy the new build before you start the program.
 
 The full list of breaking changes is in `CHANGELOG.md`.
 

@@ -228,6 +228,44 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
     expect(text('docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/whats-new.md')).toContain('zplc ntp enable');
   });
 
+  it('moves from 2.0.1 in order: project files, retained values, firmware and the time server', () => {
+    const onDisk = [text('CHANGELOG.md')];
+    const unreleased = unreleasedSection(onDisk[0]!);
+    const migration = unreleased.slice(unreleased.indexOf('### Migration'), unreleased.indexOf('### Known limits'));
+    const englishPages = ['docs/docs/release-notes/index.md', 'docs/docs/release-notes/whats-new.md'].map((file) => {
+      const content = text(file);
+      return content.slice(content.indexOf('## Moving from 2.0'), content.indexOf('## Known limits'));
+    });
+    const spanishPages = [
+      'docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/index.md',
+      'docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/whats-new.md',
+    ].map((file) => {
+      const content = text(file);
+      return content.slice(content.indexOf('## Pasar desde 2.0'), content.indexOf('## Límites conocidos'));
+    });
+    const sections = [
+      { where: 'CHANGELOG.md', section: migration, steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable'] },
+      ...englishPages.map((section, index) => ({
+        where: `English page ${index + 1}`,
+        section,
+        steps: ['Build the project', 'Write down the retained values', 'Flash the board firmware', 'zplc ntp enable'],
+      })),
+      ...spanishPages.map((section, index) => ({
+        where: `Spanish page ${index + 1}`,
+        section,
+        steps: ['Compile el proyecto', 'Anote los valores retentivos', 'Grabe el firmware de la placa', 'zplc ntp enable'],
+      })),
+    ];
+    for (const { where, section, steps } of sections) {
+      expect({ where, gvl: section.includes('.gvl') }).toEqual({ where, gvl: true });
+      const positions = steps.map((step) => section.indexOf(step));
+      expect({ where, ordered: positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1]!)) }).toEqual({
+        where,
+        ordered: true,
+      });
+    }
+  });
+
   it('prints the breaking changes, the migration and the limits in the notes of a release', () => {
     const unreleased = unreleasedSection(changelog);
     const parts = changelogParts(unreleased.replace(/^## Unreleased$/m, '## 2.0.0-rc.4 - 2026-10-20'), '2.0.0-rc.4');

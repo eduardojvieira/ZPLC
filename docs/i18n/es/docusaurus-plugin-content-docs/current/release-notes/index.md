@@ -431,8 +431,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ## Pasar desde 2.0
 
-Un proyecto de 2.0 se abre en 2.1 tal como está: lo que cambia está en la compilación y en `trace_get`, no en los
-archivos del proyecto.
+Un proyecto de 2.0.1 se abre en 2.1 tal como está: lo que cambia está en la compilación, en `trace_get` y en el firmware
+de la placa.
 
 1. Compile el proyecto. Una forma de cadena que 2.0 compilaba en un programa que hacía otra cosa ahora detiene la
    compilación en su propia línea, y el mensaje dice qué escribir en su lugar. Por ejemplo, una tres cadenas con
@@ -479,18 +479,32 @@ archivos del proyecto.
      tenía que leer una entrada o mover una salida, cambie su sección a Entrada o Salida; el programa entonces la lee o la
      mueve, así que revise antes la máquina.
 
-2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
+   Si el proyecto tiene un archivo `src/globals.gvl` de un proyecto nuevo de 2.0.1, Compilar advierte que no lo lee:
+   mueva su bloque `VAR_GLOBAL` a un archivo de texto estructurado de `src`, como `src/globals.st`
+   ([Proyectos](../ide/projects.md)); ZPLC no cambia el archivo `.gvl`.
+2. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. El primer arranque con el
+   firmware nuevo y la primera carga de un programa compilado con 2.1 los descartan una vez cada uno, aunque el programa
+   no haya cambiado. Para perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el
+   programa.
+3. Grabe el firmware de la placa de 2.1.0, desde su imagen de versión o una compilación de este árbol
+   ([Grabar el firmware](../guides/flash-firmware.md)). En una ESP32-S3 que ejecutaba una imagen anterior, el primer
+   arranque del firmware nuevo formatea su almacenamiento de ajustes: su programa guardado, los valores retentivos y las
+   claves de ajustes no se conservan, así que cargue el programa otra vez y escriba los ajustes otra vez. Después cargue la
+   compilación nueva antes de iniciar el programa, como dice el paso 2.
+4. Si la placa usa TLS verificado (MQTT, AWS o Azure), active el servidor de hora después de grabar: `zplc ntp enable`, y
+   `zplc ntp server <nombre>` en una planta sin salida a internet. Una conexión TLS verificada comprueba las fechas del
+   certificado y una placa no crea una credencial de Azure sin la hora; `zplc ntp sync` se rechaza mientras corre un
+   programa. TLS está apagado en la Nucleo-H743ZI y la Arduino Opta hasta que su generador aleatorio tenga un registro en
+   la placa.
+5. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
    `mode: "full"`. `mode: "full"` no acepta ninguna otra opción: una llamada que agrega `signals`, `watchSignals`,
    `limit`, `fromSample`, `fromMs`, `toMs` o `includeInputs` se rechaza con `MCP_INVALID_ARGUMENTS`.
-3. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`, o que calcula
+6. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`, o que calcula
    con uno: el valor cambia y la compilación no da ningún error. El `INT` de `LEN`, `FIND` y `STRCMP` se convierte ahora
    como lo hace una variable `INT`, y el `DINT` de `UPTIME` y `CYCLE_TIME` como lo hace una variable `DINT`. En 2.0 el
    entero se guardaba como los bits de un `REAL`, así que `r := LEN(s)` daba un valor cercano a cero. Un programa que
    dependía de ese valor ya estaba mal.
-4. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. La primera carga de un
-   programa compilado con 2.1 los descarta una vez, aunque el programa no haya cambiado, y el firmware nuevo también. Para
-   perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
 
 La lista completa de cambios incompatibles, con qué escribir en lugar de cada forma, está bajo `Breaking changes` en
 `CHANGELOG.md`.

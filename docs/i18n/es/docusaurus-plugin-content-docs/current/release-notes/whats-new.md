@@ -189,16 +189,28 @@ placa tiene todavía un registro de hardware aprobado. Consulte [E/S de planta](
    lugar. También dejan de compilar algunos diagramas: un elemento de escalera al que no llega ningún cable en una rama dentro
    de otra rama, una variable local de FBD con una dirección, y un cable de FBD a una entrada que el bloque no lee. La
    aritmética con `DATE`, los desplazamientos de un `REAL` o un `BOOL` y un valor inicial entre comillas en la lista de
-   instrucciones también dejan de compilar. Consulte [Pasar desde 2.0](./index.md#pasar-desde-20) en las notas de la
-   versión.
-2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, y necesita la
+   instrucciones también dejan de compilar. Si el proyecto tiene un archivo `src/globals.gvl` de un proyecto nuevo de
+   2.0.1, Compilar advierte que no lo lee: mueva su bloque `VAR_GLOBAL` a un archivo de texto estructurado de `src`, como
+   `src/globals.st` ([Proyectos](../ide/projects.md)); ZPLC no cambia el archivo `.gvl`. Consulte
+   [Pasar desde 2.0](./index.md#pasar-desde-20) en las notas de la versión.
+2. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. El primer arranque con el
+   firmware nuevo y la primera carga de un programa compilado con 2.1 los descartan una vez cada uno, aunque el programa no
+   haya cambiado. Para perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
+3. Grabe el firmware de la placa de 2.1.0, desde su imagen de versión o una compilación de este árbol
+   ([Grabar el firmware](../guides/flash-firmware.md)). En una ESP32-S3 que ejecutaba una imagen anterior, el primer
+   arranque del firmware nuevo formatea su almacenamiento de ajustes: su programa guardado, los valores retentivos y las
+   claves de ajustes no se conservan, así que cargue el programa otra vez y escriba los ajustes otra vez. Después cargue la
+   compilación nueva antes de iniciar el programa, como dice el paso 2.
+4. Si la placa usa TLS verificado (MQTT, AWS o Azure), active el servidor de hora después de grabar: `zplc ntp enable`, y
+   `zplc ntp server <nombre>` en una planta sin salida a internet. Una conexión TLS verificada comprueba las fechas del
+   certificado y una placa no crea una credencial de Azure sin la hora; `zplc ntp sync` se rechaza mientras corre un
+   programa. TLS está apagado en la Nucleo-H743ZI y la Arduino Opta hasta que su generador aleatorio tenga un registro en
+   la placa.
+5. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, y necesita la
    traza completa, llame a `trace_get` con `mode: "full"`.
-3. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`: el valor
+6. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`: el valor
    cambia y la compilación no da ningún error. Ahora se convierten como lo hace una variable `INT` (`LEN`, `FIND`,
    `STRCMP`) o `DINT` (`UPTIME`, `CYCLE_TIME`); en 2.0, `r := LEN(s)` daba un valor cercano a cero.
-4. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. La primera carga de un
-   programa compilado con 2.1 los descarta una vez, aunque el programa no haya cambiado, y el firmware nuevo también. Para
-   perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
 
 La lista completa de cambios incompatibles está en `CHANGELOG.md`.
 
