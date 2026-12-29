@@ -50,7 +50,7 @@ En la vista 3D, casi todos los dispositivos llevan una placa con su nombre en la
 - **Puntero.** Un clic deja la ficha abierta hasta que usted hace clic en otro dispositivo o en el suelo, o pulsa Escape.
 - **Teclado.** Con el foco en la vista, **Intro** pasa al dispositivo siguiente y **Mayús+Intro** al anterior; un lector de pantalla dice la ficha. **Av Pág** y **Re Pág** recorren una ficha más larga que la vista, y **Escape** la cierra.
 
-El estado de un dispositivo también está en el propio dispositivo. La luz de un sensor está encendida mientras detecta. Una cinta que corre lo muestra en su banda, en la junta de la banda y en el ventilador de su motor; con movimiento reducido o alto contraste lleva, en cambio, puntas de flecha quietas. Los rodillos de un transportador en marcha giran, y la chaveta de cada uno lo muestra. Un sensor óptico difuso emite un haz de luz y detecta la pieza que devuelve parte de esa luz: la vista dibuja el haz, a trazos mientras no encuentra nada, y el punto rojo sobre la pieza que encuentra.
+El estado de un dispositivo también está en el propio dispositivo. La luz de un sensor está encendida mientras detecta. Una cinta que corre lo muestra en su cinta, en la junta de la cinta y en el ventilador de su motor; con movimiento reducido o alto contraste lleva, en cambio, puntas de flecha quietas. Los rodillos de un transportador en marcha giran, y la chaveta de cada uno lo muestra. Un sensor óptico difuso emite un haz de luz y detecta la pieza que devuelve parte de esa luz: la vista dibuja el haz, a trazos mientras no encuentra nada, y el punto rojo sobre la pieza que encuentra.
 
 ## El Inspector de un componente
 

@@ -304,6 +304,7 @@ describe('WS-13, WS-14, WS-16, WS-18 and CS-17 keep the Spanish words of the cou
     ];
     const wrongWords: ReadonlyArray<readonly [RegExp, string]> = [
       [/\bLadder\b/, 'diagrama de escalera'],
+      [/\b(?:diagrama de funciones secuenciales|gráfico de funciones secuenciales)\b/i, 'diagrama funcional secuencial'],
       [/\btransici[oó]n (?:positiva|negativa)\b|\bflanco (?:positivo|negativo)\b/i, 'flanco ascendente or descendente'],
       [/\bpreset\b/i, 'valor preestablecido'],
       [/\bpreselecci[oó]n\b/i, 'valor preestablecido'],
