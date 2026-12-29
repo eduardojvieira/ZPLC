@@ -17,6 +17,8 @@ import io
 import json
 import os
 import re
+import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -33,13 +35,18 @@ import hil_record  # noqa: E402
 import hil_steps  # noqa: E402
 import run_chain  # noqa: E402
 import serial_bench  # noqa: E402
+import validate_plant_io_evidence  # noqa: E402
 import zplc_boards  # noqa: E402  (hil_steps puts its folder on the path)
 from hil_ports import DeviceRefused, PortError  # noqa: E402
 from test_hil_bench import Clock, FakeBoard, fake_compile  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "emulator"))
+from native_sim import NativeSim  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BOARDS = {b["ide_id"]: b for b in json.loads((ROOT / "firmware/app/boards/boards.json").read_text())}
+HIL_SIM = os.environ.get("ZPLC_FIRMWARE_HIL_SIM")
 EXCEPTION = {"by": "the coordinator of the release", "order": "the bench by serial port, version 2, section 2", "date": "2026-12-28"}
 PICO, OTHER = ("/dev/ttyACM0", 0x2E8A, 0x000A, "ZPLC Runtime"), ("/dev/ttyUSB3", 0x10C4, 0xEA60, "a bridge")
 
@@ -780,6 +787,130 @@ class FlashTests(RunCase):
     def test_a_write_that_failed_is_not_a_board_that_was_written(self):
         self.assertEqual(self.flash(code=2), 1)
         self.assertIn("NOT WRITTEN", self.owner.said[-1])
+
+
+def built(directory: Path, board: str, **identity) -> Path:
+    """A west build directory, as far as `pack` looks into one."""
+    says = {"COMMIT": COMMIT, "DIRTY": "0", "OPTIONS_HASH": "126d7c2b", "OPTIONS": OPTIONS, **identity}
+    for name, text in (
+        ("modules/zplc/zplc_generated/zplc_fw_identity.h", "".join(f'#define ZPLC_FW_{key} {value if key == "DIRTY" else json.dumps(value)}\n' for key, value in says.items())),
+        ("zephyr/.config", f'CONFIG_BOARD_TARGET="{BOARDS[board]["zephyr_board"]}"\nCONFIG_USB_DEVICE_STACK=y\n'),
+        ("zephyr/include/generated/zephyr/version.h", '#define KERNEL_VERSION_STRING "4.5.1"\n'), ("zephyr/zephyr.uf2", "an image"), ("zephyr/zephyr.bin", "an image"),
+    ):
+        (directory / name).parent.mkdir(parents=True, exist_ok=True)
+        (directory / name).write_text(text)
+    return directory
+
+
+class PackCase(Quiet):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.work = Path(work.name)
+
+    def pack(self, *argv, state=None):
+        args = serial_bench.parse(["pack", "--out", str(self.work / "folder"), *argv])
+        return serial_bench.pack(args, say=lambda _: None, state=lambda: state or {"commit": COMMIT, "dirty": False})
+
+
+class PackTests(PackCase):
+    def test_it_is_made_only_of_one_clean_commit(self):
+        good = f"rpi_pico={built(self.work / 'good', 'rpi_pico')}"
+        for argv, state, words in (
+            ((good,), {"commit": COMMIT, "dirty": True}, "the tree has changes"), ((good,), {"commit": None, "dirty": None}, "the tree has changes"), ((good,), {"commit": "e" * 40, "dirty": False}, "was built from"),
+            ((f"rpi_pico={built(self.work / 'dirty', 'rpi_pico', DIRTY='1')}",), None, "with changes"),
+            ((f"rpi_pico={built(self.work / 'shipped', 'rpi_pico', OPTIONS='RETAIN_PERSIST=y')}",), None, "not the HIL image"),
+            ((f"another={self.work}",), None, "no image is called another"),
+        ):
+            with self.subTest(words=words):
+                self.assertEqual(self.pack(*(f"--build={item}" for item in argv), state=state), 2)
+                self.assertIn(words, self.err.getvalue())
+                self.assertFalse((self.work / "folder").exists(), "a folder that was refused is not left half made")
+
+
+@unittest.skipUnless(HIL_SIM, "needs ZPLC_FIRMWARE_HIL_SIM: the application with CONFIG_ZPLC_HIL_PINS (run.sh app-native), and the compiler")
+class WholeRunOnTheApplicationTests(PackCase):
+    """The folder alone, on a computer with Python and pyserial and nothing else, against the firmware application itself."""
+
+    def command(self, sim, *argv) -> dict:
+        """What starts a run of the folder, with neither the compiler nor git on its path."""
+        script = str(self.work / "folder/tools/hil/serial_bench.py")
+        return {"args": [sys.executable, script, "run", "rpi_pico", "--rehearse", os.ttyname(sim.fd), *argv], "text": True, "cwd": "/", "env": {"PATH": str(self.work), "HOME": str(self.work)}}
+
+    def test_the_folder_runs_every_step_and_its_record_is_no_evidence_of_a_board(self):
+        self.assertEqual(self.pack(f"--build=rpi_pico={built(self.work / 'build', 'rpi_pico')}"), 0, self.err.getvalue())
+        folder = self.work / "folder"
+        self.assertEqual(serial_bench.Folder(folder).problems(), [])
+        text = "".join(path.read_text(errors="replace") for path in folder.rglob("*") if path.is_file())
+        self.assertNotIn(str(Path.home()), text)
+        before = {path for path in folder.rglob("*")}
+        sim = NativeSim(Path(HIL_SIM), self.work / "flash.bin")
+        sim.start()
+        try:
+            sim.adc(3, 2068)  # 5.0 V of supply, and 28 degrees
+            sim.adc(4, 876)
+            done = subprocess.run(**self.command(sim, "--jitter-s", "3", "--frames", "200", "--deploys", "2"), capture_output=True, timeout=900)
+            self.assertEqual(sim.outputs(), 0, "and every emulated pin is off")
+        finally:
+            sim.stop()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("The board is stopped, with no force left", done.stdout)
+        after = {path for path in folder.rglob("*")} - before
+        self.assertEqual({path.relative_to(folder).parts[0] for path in after}, {"records"}, "a run leaves its records in the folder and nothing else")
+        self.assertEqual(serial_bench.Folder(folder).problems(), [], "and the folder can run another board")
+
+        (path,) = [path for path in (folder / "records").glob("*.json") if path.name.count(".") == 1]
+        record = json.loads(path.read_text())
+        self.assertEqual((record["result"], record["evidence"], record["evidence_level"], record["emulator"]["name"]), ("pass", "emulated", "emulated", "zephyr native_sim"))
+        self.assertEqual(hil_record.validate(record), [])
+        results = {step["id"]: step["result"] for step in record["steps"]}
+        not_here = {"flash", "power-cycle-retain", "input-on-board", "overrun-fault-outputs-off", "watchdog-reset-time", *(name for name, *_ in serial_bench.SerialChain.NOT_HERE)}
+        self.assertEqual({name for name, result in results.items() if result != "pass"}, not_here)
+
+        self.assertEqual(list((folder / "records").glob("*.evidence.json")), [])
+        self.assertTrue(hil_record.validate({**record, "evidence": "serial-hil", "evidence_level": "serial-hil"}), "with its level edited it is refused")
+        (plant,) = (folder / "records").glob("*.plant-io.json")
+        plant = json.loads(plant.read_text())
+        self.assertEqual((plant["level"], validate_plant_io_evidence.problems_of(plant, "native-sim")), ("native-sim", []))
+        for level in ("serial-hil", "hil"):
+            self.assertTrue(validate_plant_io_evidence.problems_of(plant, level))
+            self.assertTrue(validate_plant_io_evidence.problems_of({**plant, "level": level}, level))
+
+    def test_whatever_ends_the_process_the_board_is_left_stopped(self):
+        """With a program running and a force on an output: a `kill`, a terminal that closes, Ctrl+C, and an output pipe that goes away with its SSH connection."""
+        self.assertEqual(self.pack(f"--build=rpi_pico={built(self.work / 'build', 'rpi_pico')}"), 0, self.err.getvalue())
+        ends = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, None)
+        runs = []
+        for number in range(len(ends)):  # side by side, each on a simulator of its own
+            sim = NativeSim(Path(HIL_SIM), self.work / f"flash{number}.bin")
+            sim.start()
+            self.addCleanup(sim.stop)
+            argv = self.command(sim, "--steps", "ninth-force,atomic-write", "--out", str(self.work / f"records{number}"))
+            runs.append((sim, subprocess.Popen(**argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)))
+        for _, run in runs:
+            for line in run.stdout:
+                if line.startswith("ninth-force:"):
+                    break
+        time.sleep(5)  # the force of DO0 is set, and the step waits for the end of its session
+        for (_, run), end in zip(runs, ends):
+            self.assertIsNone(run.poll())
+            run.stdout.close() if end is None else run.send_signal(end)
+        for number, ((sim, run), end) in enumerate(zip(runs, ends)):
+            with self.subTest(end=end):
+                run.wait(90)
+                run.stdout.close()
+                self.assertNotEqual(run.returncode, 0)
+                self.assertEqual(sim.outputs(), 0)
+                self.assertIn('"state":"idle"', sim.command("zplc status --json", "stats"))
+                self.assertIn('"count":0', sim.command("zplc dbg force list --json", "count").replace(" ", ""))
+                (path,) = (self.work / f"records{number}").glob("*.json")
+                record = json.loads(path.read_text())
+                steps = {step["id"]: step for step in record["steps"]}
+                self.assertIn("force set 0x1000", next(log["text"] for log in record["logs"] if log["name"] == "shell").replace('"', ""))
+                self.assertEqual((record["result"], steps["release"]["result"]), ("fail", "pass"))
+                # a pipe that went away is noticed at the next line, which is the one that ends the step
+                self.assertEqual(steps["ninth-force"]["result"], "error" if end else "pass", steps["ninth-force"])
+                self.assertNotEqual(steps.get("atomic-write", {}).get("result"), "pass", "and nothing ran after it")
 
 
 if __name__ == "__main__":

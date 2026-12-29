@@ -718,7 +718,7 @@ class SerialChain(run_chain.Chain):
             raise AssertionError("; ".join(problems))
         m, closed = evidence["measurements"], evidence["pins"]["link_closed"]
         return (f"{m['frames_ok']} frames: round trip {m['rtt_ms']['p50']:.1f} ms at the middle and {m['rtt_ms']['max']:.1f} ms at worst, worst gap {m['gap_ms']['max']:.1f} ms, {m['late']} late, "
-                f"{m['rejected']} rejected; the pins stayed off without the mirror, followed with it, and were off {closed['after_ms']} ms after the port was closed")
+                f"{m['rejected']} rejected; the pins stayed off without the mirror, followed with it, and were off when they were read again, {closed['after_ms']} ms after the port was closed")
 
     def store_times(self):
         board, lines = self.board["ide_id"], []

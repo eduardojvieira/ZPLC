@@ -40,6 +40,7 @@ import json
 import os
 import sys
 import time
+from contextlib import suppress
 from pathlib import Path
 
 import bench as benches
@@ -461,7 +462,8 @@ class Chain(hil_steps.BenchSteps):
         if self.tester is not None:
             text = "\n".join(f"{direction}> {line}" for direction, line in self.tester.log)
             self.record["logs"].append({"name": "shell", "text": text[-200_000:]})
-            self.tester.close()
+            with suppress(Exception):  # a port that is gone may not close, and the record is still to be written
+                self.tester.close()
         self.record["ended_at"] = hil_record.now()
         self.record["result"] = hil_record.summarize(self.record)
         return 0 if self.record["result"] == "pass" else 1
