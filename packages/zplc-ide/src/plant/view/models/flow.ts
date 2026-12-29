@@ -120,13 +120,17 @@ function emitterGate(view: PartView, { width, rail }: Gate): Piece[] {
 /** How high over a band an emitter may be to be the one that feeds it. */
 const DROP = 0.3;
 
-/** The edges of the keys that turn in rollers stand this far out of them, and a little more: the marks lie over that. */
-const OVER_KEYS = 0.0025;
+/**
+ * What goods can appear on, and how far something stands out of its top there: the edges of the keys that turn in rollers and in chains,
+ * the arrow of a turntable, the joints of the band of a lift. The marks lie over that.
+ */
+const CARRIES: Readonly<Record<string, number>> = { belt: 0, roller: 0.0025, 'chain-transfer': 0.0025, turntable: 0.0045, lift: 0.001 };
 
 /** The conveyor an emitter puts its items on, and what of its band, or of its rollers, is flat there; null when there is none under it. */
 export function zoneOf(view: PartView, parts: readonly PartView[]): { belt: PartView; zone: Omit<Zone, 'plates'> } | null {
   for (const belt of parts) {
-    if (belt.part !== 'belt' && belt.part !== 'roller') continue;
+    const over = CARRIES[belt.part];
+    if (over === undefined) continue;
     const [length, thickness, width] = belt.pose.size;
     const at = rotate(conjugate(belt.pose.q), [0, 1, 2].map((i) => view.pose.p[i]! - belt.pose.p[i]!) as unknown as Vec3);
     const down = at[1] - thickness / 2;
@@ -135,7 +139,7 @@ export function zoneOf(view: PartView, parts: readonly PartView[]): { belt: Part
     const [x, , z] = rotate(back, [0, 1, 2].map((i) => belt.pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
     const flat = rotate(back, rotate(belt.pose.q, [length / 2 - BELT.drum, 0, width / 2]));
     const [hx, hz] = [Math.abs(flat[0]), Math.abs(flat[2])];
-    return { belt, zone: { min: [x - hx, z - hz], max: [x + hx, z + hz], down: belt.part === 'roller' ? down - OVER_KEYS : down } };
+    return { belt, zone: { min: [x - hx, z - hz], max: [x + hx, z + hz], down: down - over } };
   }
   return null;
 }

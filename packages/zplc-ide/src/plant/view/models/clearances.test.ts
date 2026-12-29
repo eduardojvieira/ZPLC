@@ -287,6 +287,31 @@ describe('PL-11 a bin and the goods that come into it', () => {
 });
 
 describe('PL-20 an emitter on a conveyor', () => {
+  // Only a scene that a person edits has one over these: over a turntable the marks lay under its arrow.
+  it.each(['chain-transfer', 'turntable', 'lift'])('lays its marks over all that is drawn on a %s', (kind) => {
+    const at = { position: [0, 0.5, 0] as [number, number, number], rotationYDeg: 0, config: {} };
+    const { parts, strokes } = rehearse({
+      schemaVersion: 1,
+      name: 'One',
+      cameras: [],
+      parts: [
+        { ...at, id: 'under', part: kind, name: 'Under1' },
+        { ...at, id: 'emitter', part: 'emitter', name: 'Source1' },
+      ],
+    } as unknown as PlantSceneFile)!;
+    planScene(parts, strokes);
+    const drawn = (id: string) => {
+      const view = parts.find((part) => part.id === id)!;
+      return solidsOf(view, partModel(view, { ...contextOf(view, parts), stillMarks: true })!);
+    };
+    const marks = drawn('emitter').filter(({ slot }) => slot.startsWith('corner'));
+    const under = drawn('under').filter(({ min, max }) =>
+      marks.some((mark) => [0, 2].every((i) => min[i]! < mark.max[i]! && max[i]! > mark.min[i]!)),
+    );
+    expect(marks).toHaveLength(8);
+    expect(Math.min(...marks.map(({ min }) => min[1]))).toBeGreaterThan(Math.max(...under.map(({ max }) => max[1])));
+  });
+
   // Over rollers, which only a scene that a person edits has, it had no name and its marks lay under them.
   it.each(['belt', 'roller'])(
     'lays its marks on the flat of a %s, never over its end or its side, and has its name',

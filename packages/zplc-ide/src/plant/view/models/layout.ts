@@ -143,7 +143,6 @@ function work(
   const belts = parts.filter((view) => DRIVEN.test(view.part));
   /** The belts with a side on which no place is free while a sensor may have its plate on either side of it. */
   const crowded: PartView[] = [];
-  if (belts.length === 0) return { belts: out, zones: new Map(), turnTo: () => undefined };
   const solidsAt = bodiesOf(model);
   const stands = new Map<string, Solid[]>(parts.map((view) => [view.id, solidsAt(view)]));
   /** What moves, where it is at rest. */
@@ -215,7 +214,7 @@ function work(
   }
   /**
    * The name of an emitter on both rails of its belt, each in the free place that is the nearest to it of those where the least of it
-   * is lost to sight, and right beside a machine when no other is free.
+   * is lost to sight, and right beside a machine when no other is free. A turntable turns and a lift goes away: neither carries it.
    */
   function railName(
     view: PartView,
@@ -223,6 +222,7 @@ function work(
     stands: ReadonlyMap<string, readonly Solid[]>,
     lostAt: (belt: PartView, side: 1 | -1, x: number) => number = () => 0,
   ): Piece[] {
+    if (!belts.includes(belt)) return [];
     const named = { ...belt, name: view.name };
     const back = conjugate(view.pose.q);
     const [length] = belt.pose.size;
