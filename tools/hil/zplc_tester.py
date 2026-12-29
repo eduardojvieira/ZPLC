@@ -183,10 +183,21 @@ def status_state(text: str) -> str | None:
 
 ENDS = [getattr(signal, name) for name in ("SIGHUP", "SIGTERM") if hasattr(signal, name)]
 _STOPPING = False
+_ENDED = False
+
+
+def ended_once() -> KeyboardInterrupt:
+    """What to raise when the tool was told to end. From here on a closed terminal or a `kill` raises nothing more: the tool is on its way
+    to the stop, and a second one would cut it there. Ctrl+C still does, until the stop is in progress."""
+    global _ENDED
+    _ENDED = True
+    return KeyboardInterrupt()
 
 
 def end_like_ctrl_c() -> None:
-    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first."""
+    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first. Only the first one counts (`ended_once`)."""
+    global _ENDED
+    _ENDED = False
 
     def ended(number, _frame):
         if number == signal.SIGINT and _STOPPING:
@@ -194,7 +205,8 @@ def end_like_ctrl_c() -> None:
             return
         if number not in (signal.SIGTERM, signal.SIGINT):  # the terminal is gone: a print to it would be one more error on the way to the stop
             sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
-        raise KeyboardInterrupt
+        if number == signal.SIGINT or not _ENDED:
+            raise ended_once()
 
     for number in [*ENDS, signal.SIGINT]:
         signal.signal(number, ended)
@@ -225,8 +237,8 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
 
         the image of the run answers        its tester comes back, and the stop goes
         nothing answers, or too late        the same: silence is no other board, and a program that goes on is worse than one stop too many
-        another image answers               `again` closes the port and raises, so that board gets nothing. It is tried again for the time that
-                                            is left, and then the answer is False: the program of the run was not seen to stop
+        another image answers               `again` closes the port and raises, so that board gets nothing. It is tried again for the
+                                            time that is left, and then the answer is False: the program of the run was not seen to stop
     """
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     end, opened = clock() + seconds, None

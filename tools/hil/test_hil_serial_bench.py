@@ -39,7 +39,7 @@ import validate_plant_io_evidence  # noqa: E402
 import zplc_boards  # noqa: E402  (hil_steps puts its folder on the path)
 from hil_ports import DeviceRefused, PortError  # noqa: E402
 from test_hil_bench import Clock, FakeBoard, fake_compile  # noqa: E402
-from zplc_tester import leave_stopped  # noqa: E402
+from zplc_tester import ENDS, end_like_ctrl_c, leave_stopped  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "emulator"))
 from native_sim import NativeSim  # noqa: E402
@@ -710,6 +710,66 @@ class NoEvidenceTests(RunCase):
 class HoweverItEndsTests(RunCase):
     """The board is left stopped, with no force and every resistor as its profile says, or the run says that it may not be."""
 
+    def signals(self):
+        """The signals of this process do what they do in a run, until the test ends."""
+        for number in (*ENDS, signal.SIGINT):
+            self.addCleanup(signal.signal, number, signal.getsignal(number))
+        self.addCleanup(setattr, sys, "stdout", sys.stdout)
+        self.addCleanup(setattr, sys, "stderr", sys.stderr)
+        end_like_ctrl_c()
+
+    def test_a_second_signal_before_the_release_does_not_skip_it(self):
+        """bash sends SIGHUP to its jobs again, and an SSH connection that ends can close the pipe and send one too."""
+        class Twice(ShortChain):
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                self.force(0x1000, 1)
+                if first is None:
+                    self.io.say("a line for a pipe that closed")
+                os.kill(os.getpid(), first)
+                time.sleep(0)
+
+            def release(self):
+                os.kill(os.getpid(), second)
+                super().release()
+
+        def say(text):
+            self.owner.said.append(text)
+            if "a pipe that closed" in text:
+                raise BrokenPipeError
+
+        out, err = sys.stdout, sys.stderr
+        hangup, kill = signal.SIGHUP, signal.SIGTERM
+        for first, second in ((hangup, hangup), (hangup, kill), (kill, hangup), (signal.SIGINT, hangup), (None, hangup)):
+            with self.subTest(first=first, second=second):
+                self.signals()
+                self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Twice, say=say), 1)
+                sys.stdout, sys.stderr = out, err
+                self.assertEqual((self.device.state, self.device.forces), ("idle", {}))
+                self.assertEqual(self.result("output-pins")[0], "error")
+                self.assertEqual(self.result("release")[0], "pass")
+                self.assertIn("The board is stopped", self.result("release")[1])
+
+    def test_an_end_that_comes_in_the_first_line_of_the_release_does_not_skip_it(self):
+        class Early(ShortChain):
+            tries = 0
+
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                raise AssertionError("whatever ended the step")
+
+            def let_go(self):
+                self.tries += 1
+                if self.tries == 1:
+                    raise KeyboardInterrupt
+                super().let_go()
+
+        self.bench_run("--steps", "output-pins", chain_class=Early)
+        self.assertLeftSafe()
+        self.assertEqual([step["id"] for step in self.record["steps"]].count("release"), 1)
+
     def interrupt_at(self, seconds):
         start, armed = self.clock.ms / 1000, [True]
 
@@ -1094,6 +1154,8 @@ class WholeRunOnTheApplicationTests(PackCase):
         for (_, run), end in zip(runs, ends):
             self.assertIsNone(run.poll())
             run.stdout.close() if end is None else run.send_signal(end)
+            if end == signal.SIGHUP:
+                run.send_signal(end)  # bash sends it to its jobs again
         for number, ((sim, run), end) in enumerate(zip(runs, ends)):
             with self.subTest(end=end):
                 run.wait(90)

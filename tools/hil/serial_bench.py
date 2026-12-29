@@ -65,7 +65,9 @@ from hil_devices import DeviceError  # noqa: E402
 from hil_ports import DeviceRefused, PortError, require_board_serial_port  # noqa: E402
 from language_tester import fixtures_of  # noqa: E402
 from checked_line import LineError  # noqa: E402
-from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, CompileError, UploadError, end_like_ctrl_c, leave_stopped, stopping  # noqa: E402
+from zplc_tester import (  # noqa: E402
+    MAY_BE_RUNNING, STOPPED_STATES, CompileError, UploadError, end_like_ctrl_c, ended_once, leave_stopped, stopping,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_NAME = "bench-folder.json"
@@ -860,9 +862,16 @@ class SerialChain(run_chain.Chain):
 
         The clock is looked at before the port is opened again, never after: a port that came back always gets one more stop. And
         a board that did not answer gets its port opened again once at least, however long the first try took."""
-        problems, end, opened = [], self.clock() + RELEASE_S, False
-        self.at = "release"
+        try:
+            self.let_go()
+        except KeyboardInterrupt:  # it came before `stopping`
+            if not self.left:
+                self.let_go()
+
+    def let_go(self) -> None:
         with stopping():
+            problems, end, opened = [], self.clock() + RELEASE_S, False
+            self.at = "release"
             while self.known:
                 lost = False
                 try:
@@ -876,14 +885,15 @@ class SerialChain(run_chain.Chain):
                     with suppress(Exception, KeyboardInterrupt):
                         self.reconnect(5)
                 self.sleep(1)
-        if not self.known:
-            self.left = "Nothing was started, and nothing was sent that changes the board."
-        else:
-            self.left = f"{MAY_BE_RUNNING} {'; '.join(problems)}" if problems else (
-                "The board is stopped, with no force left, every input on the resistor of its profile and every output off at its pin.")
-            self.record["steps"].append({"id": "release", "title": "How the board was left", "kind": "automatic", "result": "fail" if problems else "pass", "detail": self.left})
-        with suppress(KeyboardInterrupt):  # the record is still to be written
-            self.say(self.left)
+            if not self.known:
+                self.left = "Nothing was started, and nothing was sent that changes the board."
+            else:
+                self.left = f"{MAY_BE_RUNNING} {'; '.join(problems)}" if problems else (
+                    "The board is stopped, with no force left, every input on the resistor of its profile and every output off at its pin.")
+                self.record["steps"].append({"id": "release", "title": "How the board was left", "kind": "automatic",
+                                             "result": "fail" if problems else "pass", "detail": self.left})
+            with suppress(KeyboardInterrupt):  # the record is still to be written
+                self.say(self.left)
 
 
 class _Say:
@@ -914,7 +924,7 @@ def teller(say):
         except (OSError, ValueError):
             say = lambda _: None  # noqa: E731
             sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
-            raise KeyboardInterrupt from None
+            raise ended_once() from None
 
     return tell
 
