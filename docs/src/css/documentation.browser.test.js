@@ -224,6 +224,17 @@ for (const scheme of ['light', 'dark'])
   );
 
 test(
+  'the font of the text is asked for by the page, not by its style sheet, which comes later',
+  async () => {
+    await open(PAGES['a page of steps'], 1440);
+    const asked = await cdp.evaluate(`performance.getEntriesByType('resource')
+      .find(({ name }) => name.includes('/Inter-Variable')).initiatorType`);
+    expect(asked).toBe('link');
+  },
+  LIMIT,
+);
+
+test(
   'the pages without a sidebar start where the mark of the site does',
   async () => {
     for (const page of [PAGES['a page that does not exist'], PAGES['the pages of a tag'], PAGES['the results of a search']])
