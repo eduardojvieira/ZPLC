@@ -4,7 +4,6 @@
  */
 import type { PartView, Quat, Vec3 } from '../../contracts';
 import type { Role } from '../look';
-import { MANIPULATOR, mastOf, telescopeStages } from './manipulators';
 import {
   AIM,
   box,
@@ -21,7 +20,11 @@ import {
   rod,
   rotate,
   slotted,
+  mastOf,
   tagPlate,
+  TELESCOPE,
+  telescopeStages,
+  tidy,
   type ModelBuilder,
   type ModelContext,
   type Piece,
@@ -34,8 +37,6 @@ export const num = (v: unknown, fallback = 0): number => (typeof v === 'number' 
 // What several stations share (PL-10): where the views of one part lie from each other, and a cable chain.
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** A size without the noise of the sums it comes from: a shape that differs in the last digit would be made again at every step. */
-export const tidy = (v: number): number => Math.round(v * 1e6) / 1e6;
 const tidyPoint = ([x, y, z]: Vec3): Vec3 => [tidy(x), tidy(y), tidy(z)];
 export const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -460,7 +461,7 @@ const palletizerTube = (strokeY: number): ReturnType<typeof mastOf> => mastOf({ 
  * the portal while the head is up, where the top of the picture would cut it. The air of the head comes down inside.
  */
 function palletizerMast({ y, strokeY }: PalletizerCell): Piece[] {
-  const { mast } = MANIPULATOR;
+  const mast = TELESCOPE;
   const tube = palletizerTube(strokeY);
   const { bottom, top, reach } = tube;
   const foot = PALLETIZER.padThickness + PALLETIZER.mast.foot;
@@ -483,7 +484,7 @@ function palletizerMast({ y, strokeY }: PalletizerCell): Piece[] {
 function palletizerCarriage(cell: PalletizerCell, [bottom, top]: readonly [number, number], switchY: number): Piece[] {
   const { rail, railGap, drive } = PALLETIZER;
   const { railY, y, strokeY, head } = cell;
-  const [middle, thick, half] = [(bottom + top) / 2, tidy(top - bottom), MANIPULATOR.mast.size / 2];
+  const [middle, thick, half] = [(bottom + top) / 2, tidy(top - bottom), TELESCOPE.size / 2];
   const [x0, x1, z, slot] = [-0.16, 0.13, railGap + rail / 2, half + 0.002];
   const outline: Section = [
     [x0, -z],

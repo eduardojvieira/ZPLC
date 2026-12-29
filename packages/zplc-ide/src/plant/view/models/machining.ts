@@ -2,7 +2,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import type { Role } from '../look';
 import { STACK_LIGHT } from './operator';
-import { boxedCable, clamp01, fromView, num, sibling, steadyCable, tidy } from './palletizer';
+import { boxedCable, clamp01, fromView, num, sibling, steadyCable } from './palletizer';
 import {
   box,
   extrusion,
@@ -12,6 +12,7 @@ import {
   piece,
   rod,
   tagPlate,
+  tidy,
   type ModelBuilder,
   type ModelContext,
   type Piece,

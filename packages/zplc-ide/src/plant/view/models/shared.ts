@@ -614,3 +614,42 @@ export function pluggedCable(id: string, at: Vec3, aim: Aim, path: readonly Vec3
     cable(id, [placedPoint([0, 0, nut + plug - radius], at, q), placedPoint([0, 0, nut + plug + 4 * radius], at, q), ...path], radius),
   ];
 }
+
+/** A size without the noise of the sums it comes from: a shape that differs in the last digit would be made again at every step. */
+export const tidy = (v: number): number => Math.round(v * 1e6) / 1e6;
+
+/**
+ * The telescope of a vertical axis: a housing on the carriage, its bottom `clear` above the bottom of the head at the top of the stroke,
+ * and as many stages as keep the travel of each within `stage`. A stage stays `hold` inside the one before; `lip` staggers their ends.
+ */
+export const TELESCOPE = { size: 0.104, clear: 0.14, stage: 0.3, hold: 0.06, lip: 0.006, slide: 0.044, step: 0.014, cover: 0.03 } as const;
+
+/** The housing of a telescope: how high its two ends are, how many stages come out of it, and how far each goes. */
+export interface Telescope {
+  bottom: number;
+  top: number;
+  count: number;
+  reach: number;
+}
+export function mastOf({ base, strokeY }: { base: number; strokeY: number }): Telescope {
+  const mast = TELESCOPE;
+  const count = Math.max(1, Math.ceil(strokeY / mast.stage - 1e-9));
+  const reach = tidy(strokeY / count);
+  const bottom = base + strokeY + mast.clear;
+  return { bottom, top: bottom + tidy(reach + mast.hold + 0.01), count, reach };
+}
+
+/** What comes out of that housing, `out` metres of the stroke now: its stages, and the last one, `last` long, that stands at `foot`. */
+export function telescopeStages({ bottom, count, reach }: Telescope, out: number, foot: number, last: number): Piece[] {
+  const mast = TELESCOPE;
+  const tall = tidy(reach + mast.hold);
+  return [
+    ...Array.from({ length: count - 1 }, (_, i) => {
+      const k = i + 1;
+      const wide = tidy(mast.slide + mast.step * (count - k));
+      const end = bottom - mast.lip * k - (out * k) / count;
+      return piece(`stage-${k}`, box([wide, tall, wide], 0.003), [0, end + tall / 2, 0], 'steel');
+    }),
+    piece('slide', slotted(mast.slide, mast.slide, last, 'y'), [0, foot + last / 2, 0], 'frame'),
+  ];
+}
