@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the coil written and the coil read back: both must be ON in time, with no failure, and must go OFF when the request ends."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the coil written and the coil read back: both must be ON in time, with no failure, and must go OFF when the request ends. The 25 one-scan pulses after Send falls repeat the write and read, and each checks that Written is ON while Echo is still OFF, so a read that starts with Send is caught before it looks right."
     },
     {
       "key": "observe",
@@ -55,5 +55,7 @@
       "text": "Rd reads only while its EN is TRUE, and DONE of Wr is TRUE once the coil has been written. Draw a wire from Wr.DONE to Rd.EN. Do not wire Send to Rd.EN: the read could then run before the write is done."
     }
   ],
-  "faultCases": ["The starter writes coil 4 but Rd never reads it back, so Echo stays OFF."]
+  "faultCases": [
+    "The starter writes coil 4 but Rd never reads it back, so Echo stays OFF."
+  ]
 }
