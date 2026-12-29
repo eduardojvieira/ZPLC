@@ -3,7 +3,7 @@ slug: /reference/boards
 id: boards
 title: Placas
 sidebar_label: Placas
-description: Referencia generada de placas para el candidato ZPLC 2.0.
+description: Las siete placas de ZPLC, con su procesador, memoria, entradas, salidas y evidencia.
 tags: [reference, boards, generated]
 ---
 

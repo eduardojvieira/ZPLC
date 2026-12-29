@@ -3,7 +3,7 @@ slug: /reference/boards
 id: boards
 title: Boards
 sidebar_label: Boards
-description: Generated board reference for the ZPLC 2.0 candidate.
+description: The seven boards of ZPLC, with their processor, memory, inputs, outputs and evidence.
 tags: [reference, boards, generated]
 ---
 

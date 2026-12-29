@@ -171,9 +171,9 @@ def render_board_reference(boards: list[dict[str, object]], spanish: bool) -> st
     # The page lists every board of the manifest at the level its evidence gives; "supported" would claim more than that.
     title = "Boards" if not spanish else "Placas"
     description = (
-        "Generated board reference for the ZPLC 2.0 candidate."
+        "The seven boards of ZPLC, with their processor, memory, inputs, outputs and evidence."
         if not spanish
-        else "Referencia generada de placas para el candidato ZPLC 2.0."
+        else "Las siete placas de ZPLC, con su procesador, memoria, entradas, salidas y evidencia."
     )
     intro = (
         "This page is generated from `firmware/app/boards/boards.json`, the one board manifest. Update the JSON or rerun `python3 tools/docs/generate_board_reference.py` instead of editing this file manually."
