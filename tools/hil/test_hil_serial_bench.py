@@ -201,7 +201,7 @@ class PinBoard(FakeBoard):
             self.pulled = None
 
     def power_cycle(self, cause="power_on"):
-        super().power_cycle("software" if "not-a-power-cut" in self.defects else cause)
+        super().power_cycle(cause)
         self.pulled = None
 
     # the pins --------------------------------------------------------------------------------------
@@ -388,6 +388,8 @@ class RunCase(Quiet):
         self.device = device or PinBoard(self.clock, board, defects)
         self.owner = Owner(self.clock, self.device, does)
         self.owner.others = list(others)
+        for path in self.records.glob("*"):  # of the run before
+            path.unlink()
         args = serial_bench.parse(["run", board, *(f"--{key}={value}" for key, value in (exception or {}).items()), "--out", str(self.records), *argv])
         made = benches.SerialBench
 
@@ -514,8 +516,6 @@ class StartTests(RunCase):
                 self.assertEqual([c for c in device.commands if re.match(r"zplc (start|stop|reset|load|data|pin pull|link|dbg force|config)", c)], [])
                 self.assertIn("nothing was sent that changes the board", self.owner.said[-3])
                 self.assertIsNone(self.evidence())
-                for path in self.records.iterdir():
-                    path.unlink()
 
     def test_the_image_that_was_asked_for_is_the_one_that_must_run(self):
         self.assertEqual(self.bench_run("--image", "rpi_pico-usb-next"), 1)
@@ -573,10 +573,48 @@ class StepsFindTheirFaultTests(RunCase):
         self.assertEqual(self.result("atomic-write")[0], "fail")
         self.assertIn("restarted by itself in this step (brown_out)", self.result("atomic-write")[1])
         self.assertEqual(self.result("watchdog-reset-time")[0], "pass", "a restart that the step is about is no fault")
+        told = [{"step": "watchdog-reset-time", "cause": "watchdog"}, {"step": "atomic-write", "cause": "brown_out"}]
+        self.assertEqual(self.record["measurements"]["restarts"], told, "the record keeps the cause of every restart")
 
-    def test_a_restart_that_was_not_a_power_cut(self):
-        self.assertEqual(self.bench_run("--steps", "power-cycle-retain", "--hands", "power", does=("power",), defects=("not-a-power-cut",)), 1)
-        self.assertIn("not a power cut", self.result("power-cycle-retain")[1])
+    def test_after_a_fault_only_the_watchdog_may_restart_the_board(self):
+        """The HIL image restarts by its watchdog when nobody answers a fault with a stop. A firmware that crashes says "fault"."""
+        for step, method in (("overrun-fault-outputs-off", "overrun_fault"), ("fatal-fault-outputs-off", "fatal_fault")):
+            for cause, expected in (("watchdog", "pass"), ("fault", "fail"), ("software", "fail"), (None, "fail")):
+                with self.subTest(step=step, cause=cause):
+                    whole = getattr(ShortChain, method)
+
+                    def restarts(chain, whole=whole, cause=cause):
+                        detail = whole(chain)
+                        chain.tester.ser.power_cycle(cause)
+                        return detail
+
+                    self.bench_run("--steps", step, chain_class=type("Restarts", (ShortChain,), {method: restarts}))
+                    result, detail = self.result(step)
+                    self.assertEqual(result, expected, detail)
+                    told = cause or "it does not say what"
+                    self.assertEqual(self.record["measurements"]["restarts"], [{"step": step, "cause": told}])
+                    if expected == "fail":
+                        self.assertIn(f"restarted by itself in this step ({told})", detail)
+
+    def test_a_restart_while_the_board_is_released_is_in_the_record_too(self):
+        class Late(ShortChain):
+            def release(self):
+                self.tester.ser.power_cycle("fault")
+                super().release()
+
+        self.bench_run("--steps", "output-pins", chain_class=Late)
+        self.assertEqual(self.record["measurements"]["restarts"], [{"step": "release", "cause": "fault"}])
+
+    def test_only_the_power_makes_a_power_cut(self):
+        for cause in ("power_on", "brown_out", "pin", "software", "watchdog", "fault", "unknown", None):
+            with self.subTest(cause=cause):
+                board = PinBoard(self.clock)
+                board.power_cycle = lambda _="power_on", board=board, cause=cause: PinBoard.power_cycle(board, cause)
+                code = self.bench_run("--steps", "power-cycle-retain", "--hands", "power", does=("power",), device=board)
+                result, detail = self.result("power-cycle-retain")
+                self.assertEqual((code, result), (0, "pass") if cause in ("power_on", "brown_out") else (1, "fail"), detail)
+                if result == "fail":
+                    self.assertIn("not a power cut", detail)
 
 
 class PauseTests(RunCase):
@@ -599,8 +637,6 @@ class PauseTests(RunCase):
                 kw["device"] = PinBoard(self.clock, "esp32s3_devkitc", ("di4-held",), usb="no device stack in this image")
                 self.bench_run("--steps", "input-on-board", *hands, does=does, **kw)
                 self.assertEqual(self.result("input-on-board")[0], expected, self.result("input-on-board")[1])
-                for path in self.records.iterdir():
-                    path.unlink()
 
 
 class NoEvidenceTests(RunCase):
@@ -610,8 +646,6 @@ class NoEvidenceTests(RunCase):
                 self.assertEqual(self.bench_run(*argv), 0, self.owner.said[-4:])
                 self.assertIsNone(self.evidence())
                 self.assertIn("no evidence record", self.owner.said[-1])
-                for path in self.records.iterdir():
-                    path.unlink()
 
     def test_a_step_that_was_asked_for_and_did_not_run_is_never_a_pass(self):
         class Without(ShortChain):
@@ -754,8 +788,6 @@ class HoweverItEndsTests(RunCase):
                 self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Step, device=Stuck(self.clock)), 1)
                 self.assertLeftSafe()
                 self.assertEqual(self.result("release")[0], "pass")
-                for path in self.records.iterdir():
-                    path.unlink()
 
     def test_a_port_that_never_comes_back_says_that_the_program_may_be_running(self):
         class Lost(ShortChain):
@@ -775,8 +807,6 @@ class HoweverItEndsTests(RunCase):
                 self.assertEqual(self.record["result"], "fail")
                 self.assertEqual(self.result("release")[0], "fail")
                 self.assertIn(words, self.result("release")[1])
-                for path in self.records.iterdir():
-                    path.unlink()
 
     def test_another_board_at_the_port_is_not_touched(self):
         """The one that ran is gone, and another one with the same identifiers was connected: not one command that changes it."""

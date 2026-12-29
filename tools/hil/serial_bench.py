@@ -94,8 +94,13 @@ FLOOD = 20  # answers asked for and not read before the stop: about 20 KB
 STOP_WITHIN_MS = 5000
 RELEASE_S = 30.0  # how long the end of a run asks a board to stop, with its port opened again as often as it takes
 ESP_CHIP = {"esp32s3_devkitc": "esp32s3"}  # what `flash` writes, and the chip that esptool must find there
-RESTARTS = {"flash", "handshake", "watchdog-reset-time", "power-cycle-retain", "overrun-fault-outputs-off", "fatal-fault-outputs-off"}
-"""The steps in which a board may restart. The HIL image restarts a second after a fault that nobody answers with a stop."""
+POWER_CUT = ("power_on", "brown_out")
+RESTARTS = {
+    "power-cycle-retain": POWER_CUT, "watchdog-reset-time": ("watchdog",),
+    "overrun-fault-outputs-off": ("watchdog",), "fatal-fault-outputs-off": ("watchdog",),
+}
+"""The steps in which a board may restart, and by what cause. The watchdog of the HIL image restarts it a second after a fault that
+nobody answers with a stop; "fault" is a firmware that crashed, and no step takes that."""
 WITH_HANDS = {"flash", "power-cycle-retain", "input-on-board"}
 """The steps that nobody may be there for. Not run, they are said as not run; any other one that did not run leaves the run incomplete."""
 MASKS = ("image", "level", "raw", "unread", "pull_up", "pull_down", "switched")
@@ -269,6 +274,7 @@ class SerialChain(run_chain.Chain):
         self.known = False  # the board said that it runs an image of this folder: before that nothing is sent that changes it
         self.me: dict = {}  # and what it said, to know it again when its port was opened once more
         self.uptime, self.restarts = 0, []  # the last one that it reported, and the causes of the restarts since the step began
+        self.at = ""  # the step that runs
         self.left = ""
         self.image: dict | None = None
         self.last_pins: dict = {}
@@ -342,6 +348,8 @@ class SerialChain(run_chain.Chain):
         if isinstance(uptime, int):
             if uptime < self.uptime:
                 self.restarts.append(found.get("reset_cause") or "it does not say what")
+                told = self.record.setdefault("measurements", {}).setdefault("restarts", [])
+                told.append({"step": self.at, "cause": self.restarts[-1]})
             self.uptime = uptime
         return found
 
@@ -381,13 +389,14 @@ class SerialChain(run_chain.Chain):
     def step(self, step_id, title, kind, function, requirement=None):
         def told():
             self.say(f"{step_id}: {title}")
-            self.restarts = []
+            self.at, self.restarts = step_id, []
             try:
                 detail = function()
                 if self.known:
                     self.awake()
-                    if self.restarts and step_id not in RESTARTS:
-                        raise AssertionError(f"the board restarted by itself in this step ({', '.join(self.restarts)}), so what was measured is not what it says. It said: {detail}")
+                    if wrong := [cause for cause in self.restarts if cause not in RESTARTS.get(step_id, ())]:
+                        raise AssertionError(f"the board restarted by itself in this step ({', '.join(wrong)}), "
+                                             f"so what was measured is not what it says. It said: {detail}")
                 return detail
             except DeviceRefused as error:  # two boards at the port. Before the first one was known, that ends the run with nothing done
                 if not self.known:
@@ -637,8 +646,8 @@ class SerialChain(run_chain.Chain):
     def power_cycle_retain(self):
         detail = super().power_cycle_retain()
         cause = self.record["steps"][-1]["measurements"].get("reset_cause")
-        if cause in ("watchdog", "software"):
-            raise AssertionError(f"the board says that it restarted by {cause}: that is not a power cut")
+        if cause not in POWER_CUT:
+            raise AssertionError(f"the board says that it restarted by {cause or 'nothing that it names'}: that is not a power cut")
         return f"{detail}; the board says that it restarted by {cause}"
 
     def ninth_force(self):
@@ -827,6 +836,7 @@ class SerialChain(run_chain.Chain):
         The clock is looked at before the port is opened again, never after: a port that came back always gets one more stop. And
         a board that did not answer gets its port opened again once at least, however long the first try took."""
         problems, end, opened = [], self.clock() + RELEASE_S, False
+        self.at = "release"
         with stopping():
             while self.known:
                 lost = False

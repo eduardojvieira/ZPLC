@@ -253,7 +253,9 @@ step that **was not run**.
 | `power-cycle-retain`                                                          | With `--hands power`: STOP, the program and its RETAIN values after a real power cut                                                  | A power cut in the middle of a deploy                             |
 
 After a reset the pins are in the reset state of the chip until the firmware sets them, and nothing here can look at that time: `watchdog-reset-time` says how many
-milliseconds of the board went by before the first look. A step in which the board restarted by itself fails, whatever it measured.
+milliseconds of the board went by before the first look. A step in which the board restarted by itself fails, whatever it measured. After a
+fault only the watchdog may restart it, and only `power_on` or `brown_out` is a power cut. The record keeps the cause of every restart
+(`measurements.restarts`).
 
 **However it ends** (a failed step, an error, Ctrl+C, `kill`, a terminal or an SSH connection that closes, a port that goes away) the program is stopped, the forces are
 cleared, every input has the resistor of its profile and every output is off at its pin. The board is asked for each of those, for about
