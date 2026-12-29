@@ -687,7 +687,8 @@ async function captureCondition(
     const state = plan.stateOf ? await app.eval<string>(plan.stateOf) : plan.state;
     const name = captureName(surfaces, plan.surface.id, state, condition);
     await takeAs(name, plan.surface.id, state, GL_SURFACES.has(plan.surface.id) && !plan.noGl, plan.noGl === true);
-    if (PAGE_OF[plan.surface.id]) await takeParts(name, PAGE_OF[plan.surface.id]!);
+    // once per page: a quiz answered or a try-it running shows its own block, and the rest of the page is the one already pictured
+    if (PAGE_OF[plan.surface.id] && state === 'normal') await takeParts(name, PAGE_OF[plan.surface.id]!);
   };
   /**
    * The rest of a page taller than the window: its scroller is moved one window at a time and each view is pictured as
