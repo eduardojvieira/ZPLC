@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/MixCell.sfc.json están dibujados los pasos IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE y MIX, sus acciones, la transición que inicia las dos ramas, las dos transiciones que terminan una rama y el regreso a IDLE. Falta lo que sigue a las dos ramas. El mezclador debe arrancar solo cuando ambas ramas hayan terminado, y la válvula y el calentador deben estar en OFF mientras funciona.",
+      "body": "En src/MixCell.sfc.json están dibujados los pasos IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE y MIX, sus acciones, la transición que inicia las dos ramas, las dos transiciones que terminan una rama, la transición que une las dos ramas con MIX y el regreso a IDLE. La unión sale de FILL_DONE y HEAT_DONE a la vez, pero su condición es FALSE. Escriba la condición para que el mezclador arranque solo cuando ambas ramas hayan terminado, y la válvula y el calentador deben estar en OFF mientras funciona.",
       "checkpoint": "El llenado y el calentamiento se ejecutan a la vez, cada uno termina a su tiempo, y el mezclador arranca solo después de ambos."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial inicia las dos ramas y las une a MIX, pero la condición de la unión es FALSE, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; escriba la condición para que el mezclador arranque cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Mire qué sale de FILL_DONE y de HEAT_DONE en el proyecto inicial. ¿Qué tiene que cumplirse antes de que arranque el mezclador?"
+      "text": "Mire la transición que sale de FILL_DONE y de HEAT_DONE en el proyecto inicial. ¿Qué tiene que cumplirse antes de que arranque el mezclador?"
     },
     {
       "level": 2,
-      "text": "La mezcladora espera a las dos ramas: una sola transición sale de FILL_DONE y HEAT_DONE a la vez, va a MIX y tiene la condición TRUE. El editor da un solo origen a cada transición, así que escriba esta con un editor de texto en src/MixCell.sfc.json. La transición que inicia las ramas está allí y muestra la forma: toSteps lista sus destinos. La suya necesita fromSteps, la lista de los pasos que deja; el primero va también en fromStep."
+      "text": "El paso de FILL_DONE y HEAT_DONE a MIX ya está dibujado, con la condición FALSE. Seleccione esa transición, pulse F2 (o haga doble clic en ella), escriba TRUE y pulse Enter. Sus dos orígenes hacen que solo pueda dispararse mientras los dos pasos de espera estén activos, así que el mezclador arranca cuando ambas ramas hayan terminado."
     }
   ],
   "faultCases": [
-    "El proyecto inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF."
+    "El proyecto inicial inicia las dos ramas y las une a MIX, pero la condición de la unión es FALSE, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF."
   ]
 }

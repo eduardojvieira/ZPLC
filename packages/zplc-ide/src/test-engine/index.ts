@@ -55,6 +55,8 @@ export interface ResolvedSignal {
   /** A numeric fact condition only: the fact name and what it must hold (SCN-005). `signal` is then a unique trace key. */
   readonly fact?: string;
   readonly expect?: FactExpect;
+  /** A numeric program-variable condition: the variable this read decodes after each scan. */
+  readonly watch?: ResolvedWatch;
 }
 
 /** What a numeric `fact:` condition states: an exact number (integer facts) or an inclusive range (real facts). */
@@ -286,22 +288,67 @@ function factExpectation(signal: string, expected: unknown, path: string): { fac
     key: key([min !== undefined && `min-${min}`, max !== undefined && `max-${max}`]),
   };
 }
-function signalSet(
-  value: unknown,
-  path: string,
-  allowFacts = false,
-): Array<{ signal: string; value: boolean; fact?: string; expect?: FactExpect }> {
+type ConditionEntry = { signal: string; value: boolean; fact?: string; expect?: FactExpect; numeric?: unknown };
+const REAL_TYPES = new Set(['REAL', 'LREAL']);
+const NUMERIC_TYPES = new Set([
+  'SINT',
+  'USINT',
+  'BYTE',
+  'INT',
+  'UINT',
+  'WORD',
+  'DINT',
+  'UDINT',
+  'DWORD',
+  'TIME',
+  'LINT',
+  'ULINT',
+  'LWORD',
+  ...REAL_TYPES,
+]);
+
+/** A numeric condition on a program variable: an exact whole number for an integer, `{ min?, max? }` for a real. */
+function variableExpectation(expected: unknown, real: boolean, where: string): FactExpect {
+  if (finiteNumber(expected)) {
+    if (real) fail(`${where} is a real variable: state a range { "min": …, "max": … }, not an exact number`);
+    if (!Number.isInteger(expected)) fail(`${where} must be a whole number`);
+    return expected;
+  }
+  if (expected === null || typeof expected !== 'object' || Array.isArray(expected))
+    fail(
+      real
+        ? `${where} is a real variable: state a range { "min": …, "max": … }`
+        : `${where} is an integer variable: state an exact whole number`,
+    );
+  const range = expected as UnknownRecord;
+  const { min, max } = range;
+  if (
+    !Object.keys(range).every((name) => name === 'min' || name === 'max') ||
+    (min === undefined && max === undefined) ||
+    (min !== undefined && !finiteNumber(min)) ||
+    (max !== undefined && !finiteNumber(max))
+  )
+    fail(`${where} must be a range with a number min and max, either or both`);
+  if (!real) fail(`${where} is an integer variable: state an exact whole number, not a range`);
+  if (min !== undefined && max !== undefined && (min as number) > (max as number)) fail(`${where} needs min at most max`);
+  return { ...(min === undefined ? {} : { min: min as number }), ...(max === undefined ? {} : { max: max as number }) };
+}
+
+function signalSet(value: unknown, path: string, allowFacts = false, allowNumeric = false): ConditionEntry[] {
   const set = record(value, path);
   const entries = Object.entries(set);
   if (entries.length === 0 || entries.length > MAX_SIGNALS) fail(`${path} must contain 1-${MAX_SIGNALS} signals`);
   return entries
-    .map(([signal, expected]) => {
+    .map(([signal, expected]): ConditionEntry => {
       const isFact = allowFacts && FACT_READ.test(signal);
       if (isFact && typeof expected !== 'boolean') {
         const { key, ...numeric } = factExpectation(signal, expected, path);
         return { signal: key, value: true, ...numeric };
       }
-      if (typeof expected !== 'boolean') fail(`${path}.${signal} must be boolean`);
+      if (typeof expected !== 'boolean') {
+        if (allowNumeric && !signal.startsWith('fact:')) return { signal: namedSignal(signal, path), value: false, numeric: expected };
+        fail(`${path}.${signal} must be boolean`);
+      }
       return { signal: isFact ? signal : namedSignal(signal, path), value: expected };
     })
     .sort((left, right) => (left.signal < right.signal ? -1 : left.signal > right.signal ? 1 : 0));
@@ -430,6 +477,31 @@ function resolve(debugMap: DebugMap, signal: string, expectedRegion: 'IPI' | 'OP
   return { signal: found.signal, address: found.variable.addr, bitOffset: found.variable.bitOffset!, value };
 }
 
+/** A numeric condition on a program variable: an output or a local, read from memory after each scan. */
+function resolveVariableValue(debugMap: DebugMap, signal: string, expected: unknown, where: string): ResolvedSignal {
+  const found = findSignalVariable(debugMap, signal);
+  if (!found) fail(`unknown signal ${signal}`);
+  const { variable } = found;
+  if (variable.type === 'BOOL') fail(`${where} must be boolean`);
+  if (!NUMERIC_TYPES.has(variable.type) || variable.children !== undefined)
+    fail(`${where} must be a numeric variable, not ${variable.type}`);
+  if (variable.region !== 'OPI' && variable.region !== 'WORK' && variable.region !== 'RETAIN')
+    fail(`${found.signal} must be an output or a local variable`);
+  const watch = resolveWatch(debugMap, found.signal);
+  if (!watch || !NUMERIC_TYPES.has(watch.type)) fail(`${found.signal} is not a numeric variable`);
+  const layout = debugMap.memoryLayout;
+  const [base, span] =
+    variable.region === 'OPI'
+      ? [layout.opiBase, layout.opiSize]
+      : variable.region === 'WORK'
+        ? [layout.workBase, layout.workSize]
+        : [layout.retainBase, layout.retainSize];
+  if (!Number.isInteger(variable.addr) || variable.addr < base || variable.addr + watch.size > base + span)
+    fail(`${found.signal} is outside ${variable.region} memory`);
+  const expect = variableExpectation(expected, REAL_TYPES.has(watch.type), where);
+  return { signal: found.signal, address: variable.addr, bitOffset: watch.bitOffset ?? 0, value: false, expect, watch };
+}
+
 /** A numeric scene signal: an INT (2 bytes) or REAL (4 bytes) variable of the image the direction needs, inside that image. */
 function resolveNumeric(
   debugMap: DebugMap,
@@ -487,6 +559,7 @@ function freezeScenario(scenario: CompiledScenario): CompiledScenario {
     Object.freeze(event);
   }
   for (const expectation of scenario.expectations) {
+    for (const read of expectation.reads) if (read.watch) Object.freeze(read.watch);
     expectation.reads.forEach(Object.freeze);
     Object.freeze(expectation.reads);
     expectation.untilReads?.forEach(Object.freeze);
@@ -697,15 +770,22 @@ export function compileScenario(input: unknown, debugMap: DebugMap, sceneContext
               ? ['kind', 'fromMs', 'condition', 'until']
               : ['kind', 'condition'];
     exact(expectation, keys, `expectations[${index}]`);
-    const reads = signalSet(expectation.condition, `expectations[${index}].condition`, hasScene).map(({ signal, value, ...numeric }) =>
-      signal.startsWith('fact:') ? { signal, address: -1, bitOffset: 0, value, ...numeric } : resolve(debugMap, signal, 'OPI', value),
+    const reads = signalSet(expectation.condition, `expectations[${index}].condition`, hasScene, true).map(
+      ({ signal, value, numeric, ...rest }) => {
+        if (signal.startsWith('fact:')) return { signal, address: -1, bitOffset: 0, value, ...rest };
+        if (numeric !== undefined) return resolveVariableValue(debugMap, signal, numeric, `expectations[${index}].condition.${signal}`);
+        return resolve(debugMap, signal, 'OPI', value);
+      },
     );
     if (kind === 'AT') return { kind, reads, atMs: aligned(expectation.atMs, `expectations[${index}].atMs`, tickMs, durationMs) };
     if (kind === 'WITHIN' || kind === 'EVENTUALLY' || kind === 'RISING' || kind === 'FALLING') {
       const fromMs = aligned(expectation.fromMs, `expectations[${index}].fromMs`, tickMs, durationMs);
       const withinMs = aligned(expectation.withinMs, `expectations[${index}].withinMs`, tickMs, durationMs);
       if (fromMs + withinMs > durationMs) fail(`expectations[${index}] window exceeds durationMs`);
-      if ((kind === 'RISING' || kind === 'FALLING') && (reads.length !== 1 || reads[0]!.value !== (kind === 'RISING')))
+      if (
+        (kind === 'RISING' || kind === 'FALLING') &&
+        (reads.length !== 1 || reads[0]!.value !== (kind === 'RISING') || reads[0]!.watch !== undefined)
+      )
         fail(`expectations[${index}].condition must be exactly one ${kind === 'RISING' ? 'true' : 'false'} BOOL OPI signal`);
       return { kind, reads, fromMs, withinMs };
     }
@@ -755,8 +835,15 @@ export function compileScenario(input: unknown, debugMap: DebugMap, sceneContext
   });
 }
 
-function matches(reads: ReadonlyArray<ResolvedSignal>, outputs: Record<string, boolean>): boolean {
-  return reads.every(({ signal, value }) => outputs[signal] === value);
+function matches(
+  reads: ReadonlyArray<ResolvedSignal>,
+  outputs: Record<string, boolean>,
+  raw: Record<string, number> | undefined = undefined,
+): boolean {
+  return reads.every(({ signal, value, expect, watch }) => {
+    if (watch) return typeof expect !== 'undefined' && typeof raw?.[signal] === 'number' && factHolds(raw[signal]!, expect);
+    return outputs[signal] === value;
+  });
 }
 
 export async function runScenario(
@@ -792,9 +879,14 @@ export async function runScenario(
     for (const command of scene.commands) if (!command.numeric) reads.set(command.signal.signal, command.signal);
     scene.port.core.reset();
   }
+  const numericReads = new Map<string, ResolvedSignal>();
+  for (const expectation of scenario.expectations)
+    for (const read of expectation.reads) if (read.watch) numericReads.set(read.signal, read);
+  const numericValues = [...numericReads.values()];
+  if (numericValues.length > 0 && !runtime.readMemory) throw new Error('the runtime has no readMemory; it cannot read numeric variables');
   const bySignal = (left: ResolvedSignal, right: ResolvedSignal) => (left.signal < right.signal ? -1 : left.signal > right.signal ? 1 : 0);
   const factReads = [...reads.values()].filter((read) => read.address < 0).sort(bySignal);
-  const orderedReads = [...reads.values()].filter((read) => read.address >= 0).sort(bySignal);
+  const orderedReads = [...reads.values()].filter((read) => read.address >= 0 && !read.watch).sort(bySignal);
   let lastOutputs: Record<string, boolean> = {};
   // raw values of the numeric commands, read after each step like `lastOutputs` for BOOL
   const commandValues: Record<string, number> = {};
@@ -898,6 +990,7 @@ export async function runScenario(
     await runtime.step(atMs);
     const outputs: Record<string, boolean> = {};
     for (const read of orderedReads) outputs[read.signal] = await runtime.readOutput(read.address, read.bitOffset);
+    const raw: Record<string, number> = {};
     if (scene) {
       for (const command of scene.commands)
         if (command.numeric) commandValues[command.name] = await runtime.readOutputNumber!(command.signal.address, command.numeric.type);
@@ -908,7 +1001,6 @@ export async function runScenario(
             Object.entries(facts).flatMap(([name, fact]) => (typeof fact === 'string' ? [] : [[`fact:${name}`, fact] as const])),
           ),
         );
-      const raw: Record<string, number> = {};
       for (const read of factReads) {
         const fact = facts[read.fact ?? read.signal.slice('fact:'.length)];
         if (read.expect === undefined) outputs[read.signal] = factTruthy(fact);
@@ -917,9 +1009,13 @@ export async function runScenario(
           if (typeof fact === 'number') raw[read.signal] = fact;
         }
       }
-      rawFacts.set(atMs, raw);
       lastOutputs = outputs;
     }
+    for (const read of numericValues) {
+      const value = readWatch(read.watch!, await runtime.readMemory!(read.watch!.address, read.watch!.size));
+      if (typeof value === 'number') raw[read.signal] = value;
+    }
+    if (scene || numericValues.length > 0) rawFacts.set(atMs, raw);
     if (scenario.plant?.kind === 'motor-v1')
       speedPermille = outputs[scenario.plant.command.signal] ? Math.min(1000, speedPermille + 500) : Math.max(0, speedPermille - 1000);
     if (scenario.plant?.kind === 'conveyor-v1' && outputs[scenario.plant.beltCommand.signal]) {
@@ -992,11 +1088,12 @@ export async function runScenario(
           : expectation.kind === 'FOR'
             ? trace.filter((sample) => sample.atMs >= expectation.fromMs! && sample.atMs <= expectation.fromMs! + expectation.forMs!)
             : trace;
-    const firstMatch = samples.find((sample) => matches(expectation.reads, sample.outputs));
+    const matched = (sample: (typeof samples)[number]) => matches(expectation.reads, sample.outputs, rawFacts.get(sample.atMs));
+    const firstMatch = samples.find(matched);
     if (expectation.kind === 'AT' || expectation.kind === 'WITHIN' || expectation.kind === 'EVENTUALLY')
       return { kind: expectation.kind, passed: firstMatch !== undefined, atMs: firstMatch?.atMs ?? samples.at(-1)?.atMs };
     if (expectation.kind === 'FOR') {
-      const failure = samples.find((sample) => !matches(expectation.reads, sample.outputs));
+      const failure = samples.find((sample) => !matched(sample));
       return { kind: expectation.kind, passed: failure === undefined, atMs: failure?.atMs ?? samples.at(-1)?.atMs };
     }
     if (expectation.kind === 'UNTIL') {
@@ -1005,7 +1102,8 @@ export async function runScenario(
       );
       if (terminal < 0) return { kind: expectation.kind, passed: false, atMs: scenario.durationMs };
       const failure = trace.find(
-        (sample, index) => sample.atMs >= expectation.fromMs! && index < terminal && !matches(expectation.reads, sample.outputs),
+        (sample, index) =>
+          sample.atMs >= expectation.fromMs! && index < terminal && !matches(expectation.reads, sample.outputs, rawFacts.get(sample.atMs)),
       );
       return failure
         ? { kind: expectation.kind, passed: false, atMs: failure.atMs }
@@ -1024,7 +1122,7 @@ export async function runScenario(
       return { kind: expectation.kind, passed: edge !== undefined, atMs: edge?.atMs ?? expectation.fromMs! + expectation.withinMs! };
     }
     if (expectation.kind === 'ALWAYS') {
-      const failure = samples.find((sample) => !matches(expectation.reads, sample.outputs));
+      const failure = samples.find((sample) => !matched(sample));
       return { kind: expectation.kind, passed: failure === undefined, atMs: failure?.atMs };
     }
     return { kind: expectation.kind, passed: firstMatch === undefined, atMs: firstMatch?.atMs };
@@ -1036,7 +1134,11 @@ export async function runScenario(
       ({ signal, value, fact, expect }): NonNullable<ScenarioAssertionResult['checks']>[number] => {
         if (expect !== undefined) {
           const observed = rawFacts.get(outcome.atMs!)?.[signal];
-          return { signal: `fact:${fact}`, expected: expect, ...(observed === undefined ? {} : { observed }) };
+          return {
+            signal: fact === undefined ? signal : `fact:${fact}`,
+            expected: expect,
+            ...(observed === undefined ? {} : { observed }),
+          };
         }
         const observed = observedAt?.[signal];
         return { signal, expected: value, ...(typeof observed === 'boolean' ? { observed } : {}) };

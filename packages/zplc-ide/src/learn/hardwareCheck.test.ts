@@ -7,6 +7,7 @@ import { describe, expect, it } from 'bun:test';
 import { parseGradeRecord } from '../../shared/learnProgressModel';
 import { alignEvents, evaluateHardwareTrace, hardwareGradeRecordOf, traceSha256Of, type HardwareSample } from './hardwareCheck';
 import type { ScenarioFile } from './lessonPackage';
+import { loadLessonPackages } from './lessonPackageFiles';
 
 const TOLERANCES = { timeMs: 200, analogPercent: 5 };
 const HASH = 'a'.repeat(64);
@@ -128,6 +129,32 @@ describe('a failed hardware check says which assertion, when, what was expected 
     const result = evaluateHardwareTrace(SCENARIO, [], TOLERANCES, HASH);
     expect(result.passed).toBe(false);
     expect(result.assertions.passed).toBe(0);
+  });
+});
+
+describe('a numeric condition is refused by the hardware check (LRN-024)', () => {
+  it('refuses a NEVER with a number instead of passing it without looking at it', () => {
+    const numeric: ScenarioFile = {
+      ...SCENARIO,
+      expectations: [{ kind: 'NEVER', condition: { 'Tank.Level': 50 } }],
+    };
+    const trace = syntheticTrace(LATE_LEARNER).map((sample) => ({ ...sample, values: { ...sample.values, 'Tank.Level': 50 } }));
+    expect(() => evaluateHardwareTrace(numeric, trace, TOLERANCES, HASH)).toThrow(
+      'hardware check refuses the numeric condition on Tank.Level in expectation 0',
+    );
+  });
+
+  it('no lesson of the hardware track has a numeric condition today', () => {
+    const numeric = loadLessonPackages()
+      .packages.filter((lesson) => lesson.manifest.tracks.includes('hardware'))
+      .flatMap((lesson) =>
+        lesson.scenario.expectations.flatMap((expectation, index) =>
+          Object.entries(expectation.condition)
+            .filter(([, value]) => typeof value !== 'boolean')
+            .map(([signal]) => `${lesson.id}:${index}:${signal}`),
+        ),
+      );
+    expect(numeric).toEqual([]);
   });
 });
 

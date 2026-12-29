@@ -32,6 +32,12 @@
       "files": {
         "src/MqttLoop.st": "PROGRAM MqttLoop\nVAR_INPUT Send AT %I0.0 : BOOL; END_VAR\nVAR_OUTPUT Joined AT %Q0.0 : BOOL; Subscribed AT %Q0.1 : BOOL; Published AT %Q0.2 : BOOL; Heard AT %Q0.3 : BOOL; Failed AT %Q0.4 : BOOL; END_VAR\nVAR Con : MQTT_CONNECT; Sub : MQTT_SUBSCRIBE; Pub : MQTT_PUBLISH; END_VAR\nCon(EN := TRUE);\nSub(EN := FALSE, QOS := 0, TOPIC := 'plant/cmd');\nJoined := Con.DONE;\nSubscribed := Sub.DONE;\nPub(EN := Send AND Sub.DONE, QOS := 0, RETAIN := FALSE, TOPIC := 'plant/cmd', PAYLOAD := 'START');\nPublished := Pub.DONE;\nIF Sub.VALID AND (Sub.PAYLOAD = 'START') THEN Heard := TRUE; END_IF;\nFailed := Con.ERROR OR Sub.ERROR OR Pub.ERROR;\nEND_PROGRAM\n"
       }
+    },
+    {
+      "intent": "copies Pub.DONE to Heard, so Heard does not wait for the message to come back",
+      "files": {
+        "src/MqttLoop.st": "PROGRAM MqttLoop\nVAR_INPUT Send AT %I0.0 : BOOL; END_VAR\nVAR_OUTPUT\n    Joined AT %Q0.0 : BOOL;\n    Subscribed AT %Q0.1 : BOOL;\n    Published AT %Q0.2 : BOOL;\n    Heard AT %Q0.3 : BOOL;\n    Failed AT %Q0.4 : BOOL;\nEND_VAR\nVAR Con : MQTT_CONNECT; Sub : MQTT_SUBSCRIBE; Pub : MQTT_PUBLISH; END_VAR\nCon(EN := TRUE);\nSub(EN := Con.DONE, QOS := 0, TOPIC := 'plant/cmd');\nJoined := Con.DONE;\nSubscribed := Sub.DONE;\nPub(EN := Send AND Sub.DONE, QOS := 0, RETAIN := FALSE, TOPIC := 'plant/cmd', PAYLOAD := 'START');\nPublished := Pub.DONE;\nHeard := Pub.DONE;\nFailed := Con.ERROR OR Sub.ERROR OR Pub.ERROR;\nEND_PROGRAM\n"
+      }
     }
   ]
 }

@@ -69,6 +69,21 @@ export async function runSuppliedScenario(
   }
 }
 
+/** The instants the Observe stage names, so its evidence table always shows every row the learner is sent to. */
+function namedTimesOf(lesson: LessonIndexEntry): number[] {
+  const times = new Set<number>();
+  const texts = lesson.text as LessonIndexEntry['text'] | undefined;
+  if (!texts) return [];
+  for (const text of Object.values(texts)) {
+    const observe = text.stages.find((stage) => stage.key === 'observe');
+    if (!observe) continue;
+    for (const source of [observe.body, observe.checkpoint])
+      for (const match of source.matchAll(/((?:(?:\d+\s*(?:,\s*(?:and\s+)?|\/\s*|[-–—]\s*))|\d+\s+(?:and|to|a|y)\s+)*\d+)\s+ms\b/g))
+        for (const number of match[1]!.matchAll(/\d+/g)) times.add(Number(number[0]));
+  }
+  return [...times].sort((left, right) => left - right);
+}
+
 /** The longest a lesson takes to be graded (CRS-006): the limit of every check, and the budget that tools/ci/scene-lessons.ts holds. */
 export const GRADE_LIMIT_MS = 60_000;
 const greatestCommonDivisor = (a: number, b: number): number => (b === 0 ? a : greatestCommonDivisor(b, a % b));
@@ -98,7 +113,7 @@ function compileLessonProject(workspace: WorkspaceProject): {
 }
 
 /** What a run of a lesson hands the grade record: either a finished run, or the evidence of why there is none. */
-type LessonRunAssertions = Array<{ kind: string; passed: boolean; atMs?: number; checks?: ObservedAssertion['checks'] }>;
+type LessonRunAssertions = Array<{ kind: string; passed: boolean; atMs?: number; index?: number; checks?: ObservedAssertion['checks'] }>;
 type LessonRun =
   | { finished: false; evidence: ToolEvidence }
   | {
@@ -190,6 +205,7 @@ async function runSceneLesson(
           passed: result.passed,
           trace: result.trace,
           assertions: result.assertions,
+          namedTimes: namedTimesOf(lesson),
         },
       ],
       trace.sha256,
@@ -234,7 +250,7 @@ async function runSceneLesson(
 
 let runtimeVersionRead: { key: string; version: Promise<string> } | undefined;
 /** @internal Test-only seam: forget the cached runtime version read between cases. */
-export const __lessonCheckTestHooks = { resetRuntimeVersion: () => void (runtimeVersionRead = undefined) };
+export const __lessonCheckTestHooks = { resetRuntimeVersion: () => void (runtimeVersionRead = undefined), namedTimesOf };
 /** The version the native runtime reports in its hello; read once per runtime binary. */
 function nativeRuntimeVersion(environment: NodeJS.ProcessEnv): Promise<string> {
   const key = environment.ZPLC_NATIVE_SIM_BIN ?? '';
@@ -287,7 +303,8 @@ async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uin
   const finished = result.ok || (codes.length > 0 && codes.every((code) => code === 'SCENARIO_ASSERTION_FAILED'));
   if (!finished || !zplc || !traceArtifact) return { finished: false, evidence: result.evidence };
   let trace: TraceSample[] = [];
-  let assertions: LessonRunAssertions = result.preview?.scenarios[0]?.assertions ?? [];
+  const previewAssertions = result.preview?.scenarios[0]?.assertions ?? [];
+  let assertions: LessonRunAssertions = previewAssertions;
   try {
     const full = JSON.parse(new TextDecoder().decode(result.traceFile)) as {
       scenarios?: Array<{ id?: unknown; trace?: TraceSample[]; assertions?: LessonRunAssertions }>;
@@ -295,16 +312,36 @@ async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uin
     const run = full.scenarios?.find((entry) => entry.id === lesson.scenario.id);
     if (run?.trace && run.assertions) {
       trace = run.trace;
-      assertions = run.assertions;
+      // The recorded trace keeps its 2.0 assertion shape; the failure checks are in the preview and belong with the record.
+      const checksByIndex = new Map<number, NonNullable<ObservedAssertion['checks']>>();
+      for (const assertion of previewAssertions)
+        if (assertion.checks && assertion.index !== undefined) checksByIndex.set(assertion.index, assertion.checks);
+      assertions = run.assertions.map((assertion, index) => {
+        const checks = checksByIndex.get(index);
+        return checks ? { ...assertion, checks } : assertion;
+      });
     }
   } catch {
     /* the preview holds the failing samples; the record then carries less of the trace */
   }
   if (trace.length === 0) trace = (result.preview?.scenarios[0]?.samples ?? []).map(({ atMs, outputs }) => ({ atMs, outputs }));
+  const preview = testPreview(
+    [
+      {
+        id: lesson.scenario.id,
+        path: lesson.scenario.path,
+        passed: result.ok,
+        trace: trace as unknown as Parameters<typeof testPreview>[0][number]['trace'],
+        assertions: assertions as unknown as Parameters<typeof testPreview>[0][number]['assertions'],
+        namedTimes: namedTimesOf(lesson),
+      },
+    ],
+    traceArtifact.sha256,
+  );
   return {
     finished: true,
     evidence: result.evidence,
-    testResult: result,
+    testResult: result.preview ? { ...result, preview } : result,
     zplcSha256: zplc.sha256,
     traceSha256: traceArtifact.sha256,
     trace,

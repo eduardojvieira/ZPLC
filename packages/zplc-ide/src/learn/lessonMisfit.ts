@@ -31,14 +31,30 @@ const partOf = (signal: string): string => signal.split('.')[0]!;
 const plain = (name: string): string => name.split('.').pop()!;
 const unique = (names: readonly string[]): string[] => [...new Set(names)].slice(0, 8);
 
+const isRange = (value: unknown): value is { min?: number; max?: number } =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.keys(value).length > 0 &&
+  Object.keys(value).every((key) => key === 'min' || key === 'max') &&
+  Object.values(value).every((bound) => typeof bound === 'number' && Number.isFinite(bound));
+const numericCondition = (value: unknown): 'integer' | 'real' | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? 'integer' : isRange(value) ? 'real' : undefined;
+const INTEGER_TYPES = new Set(['SINT', 'USINT', 'BYTE', 'INT', 'UINT', 'WORD', 'DINT', 'UDINT', 'DWORD', 'TIME', 'LINT', 'ULINT', 'LWORD']);
+const REAL_TYPES = new Set(['REAL', 'LREAL']);
+
 export function findMisfit(scenario: NamedScenario, { debugMap, scene, map }: Project): LessonMisfit | undefined {
   const inputs = (scenario.events ?? []).flatMap(({ set }) => Object.keys(set ?? {}));
   const isFact = (name: string) => name.startsWith('fact:');
   const expectations = scenario.expectations ?? [];
-  const read = expectations.flatMap(({ condition }) => Object.keys(condition ?? {}));
+  const condition = expectations.flatMap(({ condition }) => Object.entries(condition ?? {}));
+  const read = condition.map(([name]) => name);
+  const numericReads = condition
+    .filter(([name, value]) => !isFact(name) && numericCondition(value) !== undefined)
+    .map(([name, value]) => ({ name, kind: numericCondition(value)! }));
   const ends = expectations.flatMap(({ until }) => Object.keys(until ?? {}));
   const facts = [...read, ...ends].filter(isFact).map((name) => name.split(':').slice(1));
-  const outputs = read.filter((name) => !isFact(name));
+  const outputs = condition.filter(([name, value]) => !isFact(name) && typeof value === 'boolean').map(([name]) => name);
   // the end of an UNTIL is an input: the engine reads it there
   inputs.push(...ends.filter((name) => !isFact(name)));
   const operated = (scenario.scene?.script ?? []).flatMap(({ operate }) => (operate ? [operate.signal] : []));
@@ -60,7 +76,9 @@ export function findMisfit(scenario: NamedScenario, { debugMap, scene, map }: Pr
     scenario.plant !== undefined && Object.hasOwn(PLANT_SIGNALS, scenario.plant)
       ? Object.values<string>(PLANT_SIGNALS[scenario.plant as keyof typeof PLANT_SIGNALS])
       : [];
-  const missing = [...inputs, ...outputs, ...fixed].filter((name) => !findSignalVariable(debugMap, name));
+  const missing = [...inputs, ...outputs, ...numericReads.map(({ name }) => name), ...fixed].filter(
+    (name) => !findSignalVariable(debugMap, name),
+  );
   if (missing.length > 0) {
     const programs = Object.entries(debugMap.pou).filter(([, pou]) => pou.type === 'PROGRAM');
     const program = missing[0]!.includes('.') ? partOf(missing[0]!) : (programs[0]?.[0] ?? partOf(missing[0]!));
@@ -81,6 +99,15 @@ export function findMisfit(scenario: NamedScenario, { debugMap, scene, map }: Pr
     // a map with a BOOL for a number is wrong itself, whatever the program has
     if (mapped.some(([name, { type }]) => (type === 'BOOL') !== (signals.get(name)?.type === 'BOOL'))) return undefined;
   }
+  const numericExpected = numericReads.map(({ name, kind }) => ({
+    name,
+    kind,
+    variable: findSignalVariable(debugMap, name)!.variable,
+  }));
+  const badNumeric = numericExpected.find(({ kind, variable }) =>
+    kind === 'real' ? !REAL_TYPES.has(variable.type) : !INTEGER_TYPES.has(variable.type),
+  );
+  if (badNumeric) return { kind: 'type', names: [plain(badNumeric.name)], of: badNumeric.kind === 'real' ? 'REAL' : 'INT' };
   const expected = [
     ...inputs.map((name) => ({ name, region: 'IPI', type: 'BOOL' })),
     ...outputs.map((name) => ({ name, region: 'OPI', type: 'BOOL' })),
@@ -88,6 +115,8 @@ export function findMisfit(scenario: NamedScenario, { debugMap, scene, map }: Pr
   ].map((one) => ({ ...one, variable: findSignalVariable(debugMap, one.name)!.variable }));
   const wrongType = expected.find(({ type, variable }) => variable.type !== type);
   if (wrongType) return { kind: 'type', names: [plain(wrongType.name)], of: wrongType.type };
+  const numericInput = numericExpected.find(({ variable }) => variable.region === 'IPI');
+  if (numericInput) return { kind: 'input', names: [plain(numericInput.name)] };
   const elsewhere = expected.filter(({ region, variable }) => variable.region !== region);
   const region = elsewhere[0]?.region;
   if (region === undefined) return undefined;

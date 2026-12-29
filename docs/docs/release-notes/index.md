@@ -437,9 +437,9 @@ manual.
 - ZPLC does not send the communication settings of a project (Modbus, MQTT, Wi-Fi, cloud) to a board, as in 2.0.1: a deploy
   carries the program. Type them in the console of the board; see [Connectivity](../runtime/connectivity.md). An action that sends them is planned
   for 2.2. Evidence: host (read in the code).
-- A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
-  For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does
-  not build the alarm text. Compare your text with the reference solution. Left to 2.2. Evidence: host
+- A scenario checks BOOL outputs and numeric program variables, not text; a text output reaches it only through the plant
+  it drives. For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program
+  that does not build the alarm text. Compare your text with the reference solution. Left to 2.2. Evidence: host
   (`lessonKnownLimits.test.ts`).
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on

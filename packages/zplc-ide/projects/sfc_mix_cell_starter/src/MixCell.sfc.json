@@ -166,6 +166,18 @@
       }
     },
     {
+      "id": "t_join",
+      "fromStep": "step_fill_done",
+      "toStep": "step_mix",
+      "fromSteps": ["step_fill_done", "step_heat_done"],
+      "condition": "FALSE",
+      "comment": "Wait for both branches",
+      "position": {
+        "x": 300,
+        "y": 600
+      }
+    },
+    {
       "id": "t_mix_done",
       "fromStep": "step_mix",
       "toStep": "step_idle",

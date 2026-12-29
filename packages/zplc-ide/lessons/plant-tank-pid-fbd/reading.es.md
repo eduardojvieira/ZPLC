@@ -37,7 +37,7 @@ Un diagrama de bloques de función muestra un programa como bloques unidos por c
 
 El diagrama calcula en cada ciclo de escaneo desde las entradas hasta las salidas. Una entrada sin conectar no es un error: conserva el valor por defecto del bloque, que es cero para una ganancia. Por eso una conexión que falta cambia lo que hace el lazo sin ningún mensaje.
 
-El bloque `PID_Compact` recibe las mismas entradas que la llamada de la lección anterior: `SP` y `PV`, las ganancias `KP`, `KI` y `KD`, el tiempo de ciclo de escaneo `DT` y los límites `OUT_MIN` y `OUT_MAX`. Su salida `OUT` va a la válvula.
+El bloque `PID_Compact` recibe las mismas entradas que la llamada de la lección anterior: `SP` y `PV`, las ganancias `KP`, `KI` y `KD`, el tiempo de ciclo de escaneo `DT` y los límites `OUT_MIN` y `OUT_MAX`. Su salida `OUT` va a la válvula. Es un bloque propio de ZPLC, no equivale a la instrucción del mismo nombre de Siemens: tiene otras entradas, no se sintoniza solo y no tiene anti-windup, así que la integral sigue creciendo mientras la salida está en un límite.
 
 ## Ejemplo resuelto
 

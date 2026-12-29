@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.st against the simulated tank, raises the set point and opens the drain.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills. They do not read the display: compare it with the tank yourself."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
     },
     {
       "key": "observe",

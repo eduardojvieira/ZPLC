@@ -56,6 +56,7 @@ function previewScenario(scenario: {
   passed: boolean;
   trace: ScenarioRunResult['trace'];
   assertions: ScenarioRunResult['assertions'];
+  namedTimes?: readonly number[];
 }) {
   const signals = [...new Set(scenario.trace.flatMap((sample) => Object.keys(sample.outputs)))].sort();
   const selectedSignals = signals.slice(0, 8);
@@ -81,11 +82,17 @@ function previewScenario(scenario: {
   const judged = scenario.assertions.flatMap(({ kind, atMs }) =>
     kind === 'AT' && atMs !== undefined ? [scenario.trace.findIndex((sample) => sample.atMs === atMs)] : [],
   );
-  // The table shows the failures, then where the outputs change, then the instants the scenario names. A group that does not fit
-  // beside the two ends is left out whole: even spacing then shows more of the run.
-  const required = [failureTimes, changes, judged].reduce((kept, group) => {
+  const named = (scenario.namedTimes ?? []).flatMap((atMs) => {
+    const index = scenario.trace.findIndex((sample) => sample.atMs === atMs);
+    return index < 0 ? [] : [index];
+  });
+  // The evidence contract allows 24 samples, so the table always keeps the instants the lesson text sends the learner to.
+  // It then keeps the failures when they fit, and the instants the scenario names and where the outputs change when the
+  // whole group fits beside the two ends; even spacing shows more of the run when a group does not fit.
+  const required = [named, failureTimes, judged, changes].reduce((kept, group) => {
     const wider = [...new Set([...kept, ...group])];
-    return wider.length <= SAMPLE_CAP - 2 || group === failureTimes ? wider : kept;
+    if (group === named || group === failureTimes) return wider;
+    return wider.length <= SAMPLE_CAP - 2 ? wider : kept;
   }, []);
   const sampleIndexes = selectIndexes(scenario.trace.length, SAMPLE_CAP, required);
   const samples = sampleIndexes
@@ -120,6 +127,7 @@ export function testPreview(
     passed: boolean;
     trace: ScenarioRunResult['trace'];
     assertions: ScenarioRunResult['assertions'];
+    namedTimes?: readonly number[];
   }>,
   traceEvidenceSha256: string,
 ): TestRunPreview {

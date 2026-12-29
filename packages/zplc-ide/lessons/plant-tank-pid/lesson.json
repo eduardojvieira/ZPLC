@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid",
-  "version": 10,
+  "version": 14,
   "order": 133,
   "module": 13,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "tank-pid",
     "path": "tests/tank-pid.scenario.json",
-    "sha256": "2d11150870092ca502ff0f30c2e8a5a9c6d37eb21a7219d11f1b7794401ac3c4"
+    "sha256": "95bc2a7215a9e5360a2882e0f565a23fa57f936f171dcaac01c3abefe68e898b"
   },
   "regressionScenarios": []
 }
