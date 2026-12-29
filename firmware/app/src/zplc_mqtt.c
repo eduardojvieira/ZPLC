@@ -645,6 +645,11 @@ static int setup_tls(struct mqtt_client *client) {
 #endif
   }
 
+  int rc = zplc_time_require();
+  if (rc != 0) {
+    return rc;
+  }
+
   zplc_config_get_mqtt_ca_cert_path(s_mqtt_ca_cert_path, sizeof(s_mqtt_ca_cert_path));
   zplc_config_get_mqtt_client_cert_path(s_mqtt_client_cert_path, sizeof(s_mqtt_client_cert_path));
   zplc_config_get_mqtt_client_key_path(s_mqtt_client_key_path, sizeof(s_mqtt_client_key_path));
@@ -655,7 +660,7 @@ static int setup_tls(struct mqtt_client *client) {
     return ca_len;
   }
 
-  int rc = zplc_tls_credential_replace(MQTT_TLS_CA_TAG, TLS_CREDENTIAL_CA_CERTIFICATE, s_tls_ca_buf, (size_t)ca_len + 1U);
+  rc = zplc_tls_credential_replace(MQTT_TLS_CA_TAG, TLS_CREDENTIAL_CA_CERTIFICATE, s_tls_ca_buf, (size_t)ca_len + 1U);
   if (rc != 0) {
     LOG_ERR("TLS CA credential replace failed: %d", rc);
     return rc;

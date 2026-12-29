@@ -1,6 +1,7 @@
 #include "zplc_config.h"
 #include "zplc_parse.h"
 #include "zplc_platform_attrs.h"
+#include "zplc_time.h"
 #include "zplc_tls_credentials.h"
 
 #include <zplc_hal.h>
@@ -202,6 +203,10 @@ static int aws_setup_tls(struct mqtt_client *client, const char *host, const cha
       AWS_FLEET_KEY_TAG,
   };
 
+  rc = zplc_time_require();
+  if (rc != 0) {
+    return rc;
+  }
   ca_len = zplc_tls_credential_read_pem(ca_path, s_aws_ca_buf, sizeof(s_aws_ca_buf));
   cert_len = zplc_tls_credential_read_pem(claim_cert_path, s_aws_cert_buf, sizeof(s_aws_cert_buf));
   key_len = zplc_tls_credential_read_pem(claim_key_path, s_aws_key_buf, sizeof(s_aws_key_buf));

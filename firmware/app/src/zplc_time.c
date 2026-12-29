@@ -23,6 +23,7 @@
 #include <zephyr/net/socketutils.h>
 #endif
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/clock.h>
 #include <string.h>
 
 LOG_MODULE_REGISTER(zplc_time, LOG_LEVEL_INF);
@@ -86,6 +87,8 @@ static int do_sntp_sync(const char *server) {
   s_epoch_base_ms = (int64_t)sntp_result.seconds * 1000LL + (int64_t)(sntp_result.fraction >> 22); /* ~ms */
   s_uptime_base_ms = k_uptime_get();
   s_synced = true;
+  /* The clock that Mbed TLS reads for the dates of a certificate */
+  (void)sys_clock_settime(SYS_CLOCK_REALTIME, &(struct timespec){.tv_sec = (time_t)sntp_result.seconds});
   k_mutex_unlock(&s_lock);
 
   LOG_INF("SNTP: synchronized — Unix epoch %lld ms", (long long)s_epoch_base_ms);
@@ -156,4 +159,12 @@ int zplc_time_resync(void) {
   zplc_config_get_ntp_server(server, sizeof(server));
   return do_sntp_sync(server);
 #endif
+}
+
+int zplc_time_require(void) {
+  if (zplc_time_is_synced() || (zplc_time_resync() == 0 && zplc_time_is_synced())) {
+    return 0;
+  }
+  LOG_ERR("TLS: the time is not known, so the dates of a certificate cannot be checked (zplc ntp enable)");
+  return -EAGAIN;
 }
