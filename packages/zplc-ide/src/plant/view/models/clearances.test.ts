@@ -5,9 +5,10 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PlantSceneFile } from '../../contracts';
+import type { BodyPose, PlantSceneFile, Vec3 } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
 import { LIGHT } from '../opening';
+import arrivals from './arrivals.fixtures.json';
 import { depthOf, grown, solidsOf, type Solid } from './clearance';
 import { binPlace } from './flow';
 import { randomDrive } from '../randomDrive.fixtures';
@@ -15,6 +16,8 @@ import { rehearse } from '../rehearsal';
 import { contextOf, partModel, planScene, rotate } from './index';
 import { OPERATOR } from './operator';
 
+/** What the reference program of each scene with a bin tells the plant and when, but for its lights: the goods come as they do there. */
+const ARRIVALS = arrivals as unknown as Readonly<Record<string, { endMs: number; log: ReadonlyArray<readonly unknown[]> }>>;
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
 /** What the second look added, and to which parts so far. */
 const ADDED = /^(motor|drive|chain|cable|plug|guide|gate|tag|gland|conduit|station|stand|cylinder|valve|hose|supply|lever)/;
@@ -49,6 +52,29 @@ interface Seen extends Solid {
 }
 /** Two sensors as they are for one who looks from here, and for one who looks from there: they are never both so. */
 const apart = (a: Seen, b: Seen): boolean => a.from !== undefined && b.from !== undefined && a.from !== b.from;
+
+/** How deep an item, the turned box that it is, goes into a box along the axes of the world: the least way out; 0 when they are apart. */
+function biteOf({ p, q, size }: BodyPose, { min, max }: Solid): number {
+  const world: Vec3[] = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ];
+  const own = world.map((axis) => rotate(q, axis));
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let least = Infinity;
+  for (const axis of [...world, ...own, ...world.flatMap((a) => own.map((b) => cross(a, b)))]) {
+    const long = Math.hypot(...axis);
+    if (long < 1e-6) continue;
+    const half = size.reduce((sum, v, i) => sum + (v / 2) * Math.abs(dot(own[i]!, axis)), 0);
+    const room = min.reduce((sum, v, i) => sum + ((max[i]! - v) / 2) * Math.abs(axis[i]!), 0);
+    const apart = min.reduce((sum, v, i) => sum + ((v + max[i]!) / 2 - p[i]!) * axis[i]!, 0);
+    least = Math.min(least, (half + room - Math.abs(apart)) / long);
+    if (least <= 0) return 0;
+  }
+  return least;
+}
 
 describe('PL-11 nothing passes through anything else', () => {
   for (const id of readdirSync(SCENES).sort())
@@ -139,7 +165,9 @@ describe('PL-11 the strokes that a scene is planned with', () => {
       const { parts, strokes } = rehearse(JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile)!;
       planScene(parts, strokes);
       const still = (view: (typeof parts)[number]) =>
-        solidsOf(view, partModel(view, contextOf(view, parts)) ?? []).filter(({ slot }) => /^(leg|foot|column|stand-rail|bracket)/.test(slot));
+        solidsOf(view, partModel(view, contextOf(view, parts)) ?? []).filter(({ slot }) =>
+          /^(leg|foot|column|stand-rail|bracket)/.test(slot),
+        );
       for (const view of strokes.filter(({ part }) => /^(pusher|diverter-arm|stop-blade)$/.test(part))) {
         const rest = still(parts.find((part) => part.id === view.id)!);
         for (const [k, solid] of still(view).entries()) {
@@ -183,22 +211,12 @@ describe('PL-11 a bin and the conveyor that feeds it', () => {
               if (depth > TOUCH)
                 wrong.push(`${id}: ${bin.name}.${piece.slot} in ${belt.name}.${solid.slot} by ${Math.round(depth * 1000)} mm`);
             }
-          // The way of a carton 0.3 m wide and 0.4 m high off the end of the belt, until its middle is in the volume.
           const [length, thickness] = belt.pose.size;
           const end = rotate(belt.pose.q, [length / 2, thickness / 2, 0]).map((v, i) => v + belt.pose.p[i]!);
           const way = rotate(belt.pose.q, [1, 0, 0]);
           const [i, j] = Math.abs(way[0]) > 0.5 ? [0, 2] : [2, 0];
-          const half = bin.pose.size.map((v) => v / 2);
-          const to = bin.pose.p[i]! - Math.sign(way[i]!) * half[i]!;
-          if (Math.abs(end[j]! - bin.pose.p[j]!) > 0.1 || Math.abs(end[i]! - to) > 0.55) continue;
-          fed = true;
-          const min = [0, end[1]! + 0.02, 0];
-          const max = [0, end[1]! + 0.4, 0];
-          [min[i], max[i]] = [to - 0.14, to + 0.14];
-          [min[j], max[j]] = [end[j]! - 0.15, end[j]! + 0.15];
-          const carton = { part: '', slot: '', min, max } as unknown as Solid;
-          for (const piece of mine)
-            if (depthOf(carton, piece) > 0) wrong.push(`${id}: ${bin.name}.${piece.slot} is in the way of the goods`);
+          const to = bin.pose.p[i]! - (Math.sign(way[i]!) * bin.pose.size[i]!) / 2;
+          if (Math.abs(end[j]! - bin.pose.p[j]!) < 0.1 && Math.abs(end[i]! - to) < 0.55) fed = true;
         }
         if (!fed) wrong.push(`${id}: ${bin.name} is fed by no belt`);
       }
@@ -206,6 +224,59 @@ describe('PL-11 a bin and the conveyor that feeds it', () => {
     expect(wrong).toEqual([]);
     expect(bins).toBeGreaterThan(40);
   }, 60_000);
+});
+
+describe('PL-11 a bin and the goods that come into it', () => {
+  // A carton in the middle of the band found nothing in its way: the arm of vision-sorting sends one in turned and at the edge, 85 mm into
+  // a post, and the crate of lift-stacking came out through the far wall.
+  for (const [id, run] of Object.entries(ARRIVALS))
+    it(`${id}: none goes into a post, a wall or a name of a bin while its program runs`, async () => {
+      const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const { parts, strokes } = rehearse(scene)!;
+      planScene(parts, strokes);
+      const bins = parts
+        .filter(({ part }) => part === 'remover')
+        .flatMap((bin) =>
+          [false, true].map((perched) => {
+            const pieces = partModel(bin, { ...contextOf(bin, parts), bin: binPlace(bin, parts, perched)! })!;
+            return { bin, perched, solids: solidsOf(bin, pieces).filter(({ slot }) => slot.startsWith('tag') || !LIGHT.test(slot)) };
+          }),
+        );
+      const core = await createPlantCore(scene);
+      const found = new Map<string, number>();
+      const taken = () => core.snapshot().parts.flatMap(({ part, state }) => (part === 'remover' ? [Number(state.delivered)] : []));
+      try {
+        const log = [...run.log];
+        for (let ms = 0; ms <= run.endMs; ms += 10) {
+          while (log.length > 0 && Number(log[0]![0]) <= ms) {
+            const [, what, ...rest] = log.shift()!;
+            (core[what as 'apply'] as (...args: unknown[]) => void)(...rest);
+          }
+          if (ms % 50 === 0)
+            for (const item of core.snapshot().items)
+              for (const { bin, perched, solids } of bins) {
+                if (Math.hypot(...item.p.map((v, i) => v - bin.pose.p[i]!)) > 1.2) continue;
+                for (const solid of solids) {
+                  const depth = biteOf(item, solid);
+                  if (depth <= TOUCH) continue;
+                  const key = `${bin.name}${perched ? ' on the rails' : ''}.${solid.slot}`;
+                  found.set(key, Math.max(found.get(key) ?? 0, Math.round(depth * 1000)));
+                }
+              }
+          core.advance(10);
+        }
+        // The run is still the one that fills them: every bin takes something.
+        expect(taken().filter((count) => !(count > 0))).toEqual([]);
+      } finally {
+        core.dispose();
+      }
+      expect(Object.fromEntries(found)).toEqual({});
+    }, 60_000);
+
+  it('is looked at in every scene that has a bin', () => {
+    const ids = readdirSync(SCENES).filter((id) => readFileSync(join(SCENES, id, 'scene.json'), 'utf8').includes('"remover"'));
+    expect(Object.keys(ARRIVALS).sort()).toEqual(ids.sort());
+  });
 });
 
 describe('PL-20 an emitter on a belt', () => {

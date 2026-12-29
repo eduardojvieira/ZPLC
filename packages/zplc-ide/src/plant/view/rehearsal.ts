@@ -141,6 +141,12 @@ function filled(goods: readonly ItemInfo[], views: readonly PartView[]): BodyPos
   }));
 }
 
+type Footprint = readonly [length: number, width: number];
+/** By the list of parts of a scene at rest, as its plan is (models/layout.ts). */
+const CARRIED = new WeakMap<readonly PartView[], readonly Footprint[]>();
+/** How long and how wide each of the goods is that a rehearsed scene has or makes; none for a list of parts that was not rehearsed. */
+export const footprintsOf = (parts: readonly PartView[]): readonly Footprint[] => CARRIED.get(parts) ?? [];
+
 /** The scene at rest and the strokes of its parts; undefined when a part of it is not one of the plant core. */
 export function rehearse(scene: PlantSceneFile): Rehearsal | undefined {
   if (scene.parts.some((part) => !definitionOf(part)?.runtime)) return undefined;
@@ -153,5 +159,9 @@ export function rehearse(scene: PlantSceneFile): Rehearsal | undefined {
   });
   const goods = [...known.values(), ...scene.parts.flatMap(madeBy)];
   const strokes = scene.parts.flatMap(strokesOf);
+  CARRIED.set(
+    parts,
+    goods.map(({ size }) => [size[0], size[2]]),
+  );
   return { parts, items, strokes, goods: Math.max(0, ...goods.map(({ size }) => size[1])), crates: filled(goods, [...parts, ...strokes]) };
 }

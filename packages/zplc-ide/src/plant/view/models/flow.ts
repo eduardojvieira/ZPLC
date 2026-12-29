@@ -5,6 +5,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { catalogue } from '../../core/catalogue';
 import type { Role } from '../look';
+import { footprintsOf } from '../rehearsal';
 import { BELT } from './conveyors';
 import { diverterWorks, pusherWorks, stopWorks } from './pneumatics';
 import {
@@ -438,6 +439,51 @@ function perimeter(
  */
 const BIN = { clear: 0.02, left: 0.35, off: 0.3, least: 0.1, goods: 0.42 } as const;
 
+/** What something takes of the floor, in the frame of a bin. */
+type Floor = Pick<BinPlace, 'min' | 'max'>;
+
+/**
+ * A bin past the end of its conveyor, with room for the goods of its scene as they come. One is taken when its middle is in the volume, so
+ * half of it goes in; and an arm or a pusher sends it in turned, at the edge of the band, unless it is too long to turn between the rails.
+ * A bin too narrow for that is as wide as one round the end of the conveyor, whose half width with its rails is `frame`: as far as another
+ * conveyor leaves it, and past another bin that stands beside its mouth.
+ */
+function roomFor(
+  goods: ReadonlyArray<readonly [length: number, width: number]>,
+  place: Floor,
+  side: BinPlace['mouth']['side'],
+  [w, , d]: Vec3,
+  frame: number,
+  beside: readonly Floor[],
+  bins: readonly Floor[],
+): Floor {
+  const [i, j] = side === 'w' || side === 'e' ? ([0, 1] as const) : ([1, 0] as const);
+  const first = side === 'w' || side === 'n';
+  /** From where to where it goes, the way that the goods go. */
+  const along = ({ min, max }: Floor): [number, number] => (first ? [min[i], max[i]] : [-max[i], -min[i]]);
+  const post = LEVELLING_FOOT.pad + REMOVER.post / 2;
+  const wall = post + 0.01;
+  let [long, wide] = [0, 0];
+  for (const [a, b] of goods) {
+    const turned = Math.hypot(a, b) / 2;
+    long = Math.max(long, turned > frame ? a / 2 : turned);
+    wide = Math.max(wide, turned > frame ? b / 2 : turned);
+  }
+  let [from, till] = along(place);
+  till = Math.max(till, long + wall - [w, d][i]! / 2);
+  const reach = [-place.min[j], place.max[j]] as [number, number];
+  if (wide > 0 && wide + wall > [w, d][j]! / 2)
+    for (const k of [0, 1] as const) {
+      const inner = ({ min, max }: Floor): number => (k === 0 ? -max[j] : min[j]);
+      const near = (other: Floor): boolean => along(other)[0] < till && along(other)[1] > from && inner(other) > 0;
+      const out = Math.min(frame + BIN.clear + post, ...beside.filter(near).map(inner));
+      const past = Math.max(from, ...bins.filter((other) => near(other) && inner(other) < out).map((other) => along(other)[1] + 0.01));
+      if (out > reach[k] && till - past > BIN.least + 2 * wall) [from, reach[k]] = [past, out];
+    }
+  const [lo, hi] = first ? [from, till] : [-till, -from];
+  return i === 0 ? { min: [lo, -reach[0]], max: [hi, reach[1]] } : { min: [-reach[0], lo], max: [reach[1], hi] };
+}
+
 /**
  * Where a bin stands. The plant takes an item away in a volume that reaches over the end of the conveyor that feeds it: a closed box of
  * that size has its legs in the band, and the goods come in through its wall. So a bin is open where they come in, and it stands past the
@@ -450,7 +496,8 @@ export function binPlace(view: PartView, parts: readonly PartView[], perched = f
   const max: [number, number] = [w / 2, d / 2];
   const back = conjugate(view.pose.q);
   let mouth: BinPlace['mouth'] | undefined;
-  const beside: Array<{ min: readonly [number, number]; max: readonly [number, number] }> = [];
+  let frame = 0;
+  const beside: Floor[] = [];
   for (const { part, pose } of parts) {
     if (part !== 'belt' && part !== 'roller') continue;
     const [x, y, z] = rotate(back, [0, 1, 2].map((i) => pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
@@ -474,6 +521,7 @@ export function binPlace(view: PartView, parts: readonly PartView[], perched = f
     }
     const over = reach > 0 && long - reach < BIN.left;
     mouth = { side: i === 0 ? (from > 0 ? 'w' : 'e') : from > 0 ? 'n' : 's', top, under, over, perched: over && perched };
+    frame = across;
     if (reach <= 0) continue;
     if (!mouth.over) {
       if (from > 0) min[i] = end + 0.01;
@@ -489,6 +537,21 @@ export function binPlace(view: PartView, parts: readonly PartView[], perched = f
     }
   }
   if (!mouth) return null;
+  if (!mouth.over) {
+    const bins = parts.flatMap((other): Floor[] => {
+      if (other.part !== 'remover' || other.id === view.id || Math.abs(other.pose.p[1] - view.pose.p[1]) > (other.pose.size[1] + h) / 2)
+        return [];
+      const [x, , z] = rotate(back, [0, 1, 2].map((i) => other.pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
+      const [rx, , rz] = rotate(back, rotate(other.pose.q, [other.pose.size[0] / 2, 0, other.pose.size[2] / 2])).map(Math.abs) as [
+        number,
+        number,
+        number,
+      ];
+      return [{ min: [x - rx, z - rz], max: [x + rx, z + rz] }];
+    });
+    const room = roomFor(footprintsOf(parts), { min, max }, mouth.side, view.pose.size, frame, beside, bins);
+    [min[0], min[1], max[0], max[1]] = [...room.min, ...room.max];
+  }
   // Another conveyor that runs along its side: it is that much narrower.
   for (const other of beside) {
     const bites = [max[0] - other.min[0], other.max[0] - min[0], max[1] - other.min[1], other.max[1] - min[1]] as const;
