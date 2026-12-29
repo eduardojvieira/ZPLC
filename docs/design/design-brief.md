@@ -44,6 +44,8 @@ The same steps as the application's ramps (`packages/zplc-ide/src/theme/tokens.t
 | `--zplc-green`         | `#146C40`             | `#65C98E`                  | A signal that is TRUE, a pass                          |
 | `--zplc-amber`         | `#835300`             | `#E0AE4F`                  | A warning                                              |
 | `--zplc-red`           | `#A33838`             | `#F07878`                  | A fault or a danger                                    |
+| `--zplc-code-value`    | `#1C6B66`             | `#4FC1B3`                  | A type, a number or an address in a sample of code     |
+| `--zplc-code-string`   | `#5D558F`             | `#B9A8EF`                  | A text in a sample of code                             |
 
 | Foreground        | Canvas, light | Panel, light | Band, light | Canvas, dark | Panel, dark | Band, dark |
 | ----------------- | ------------- | ------------ | ----------- | ------------ | ----------- | ---------- |
@@ -59,8 +61,9 @@ The same steps as the application's ramps (`packages/zplc-ide/src/theme/tokens.t
 ### Type
 
 Inter (variable, weights 400 to 700) and JetBrains Mono, served from `docs/static/fonts/` (OFL); a local fallback with Inter's metrics
-prevents a layout shift. Mono is for designations only: signals, step numbers, transitions, file names. `cv05` everywhere, so that l, I
-and 1 differ. No upper case, no label above a heading.
+prevents a layout shift, with a face of its own for the bold and one for the titles, whose letters Inter draws closer. Mono is for
+designations only: signals, step numbers, transitions, file names. `cv05` everywhere, so that l, I and 1 differ. No upper case, no label
+above a heading.
 
 | Token             | Size                | Use                                                           |
 | ----------------- | ------------------- | ------------------------------------------------------------- |
@@ -76,7 +79,8 @@ and 1 differ. No upper case, no label above a heading.
 
 - `--zplc-space-1` to `-8`: steps of 4 px, from 4 to 64. `--zplc-section`: 56 to 88 px between sections. `--zplc-gutter`: 16 to 32 px.
 - `--zplc-container`: 1408 px, the width of the two pages and of the footer (`.zplc-page`). They start where the navigation bar starts.
-- `--zplc-measure`: 70 characters, the reading width of the documentation.
+- `--zplc-measure`: 608 px (38rem), the reading width of the documentation: 90 characters at most. It is not given in `ch`, whose size
+  changes when the font arrives.
 - 2 px radius on controls, 4 px on figures, none on the boxes of the chart. 1 px rules, 2 px lines in the chart, 3 px bars for its
   transitions. No shadow at rest.
 
@@ -90,6 +94,24 @@ and 1 differ. No upper case, no label above a heading.
 - **Data sheets and the last word** (`Inside.js`): one row for each thing, its name a link to its page.
 - **Buttons**: the ones of the theme, `button--primary` and `button--secondary`. The push button of the run is graphite, the colour of
   nothing else that can be pressed, because it acts on the run and not on the page.
+
+## The documentation
+
+The same type, colours and rhythm (SR-22), in `docs/src/css/custom.css` and with no component of its own.
+
+- **A text is as wide as it can be read; what is looked up takes the column.** Paragraphs, lists and notes stop at `--zplc-measure`. A
+  table, a sample of code, a picture and a diagram use the whole width, and scroll inside their own box when the window is narrower.
+- **Space separates the parts, not lines.** 48 px over a section, none of the rules that the theme draws under a heading. The title has
+  the size of the one of the download page, and the first paragraph is the line under it, in `--zplc-ink-2`.
+- **A table is a data sheet**: 2 px of ink under its head, 1 px between its rows, no box and no stripes.
+- **Code** has the colours of the editor of the application. Structured Text has a grammar here
+  (`docs/src/theme/prism-include-languages.js`), because the highlighter of the theme has none.
+- **A diagram** keeps its words at 13 px, whatever the window, and takes its colours from the tokens in both looks.
+- **A note** has a 1 px frame and a title in the colour of its state, in sentence case.
+- **A link in a text is underlined**; in a list of links, such as the sidebar, it is not.
+- Under 1280 px the contents of the page go above its text: a third column would leave the text too narrow.
+- The pages that the theme writes (the tags, the results of a search, the one that does not exist) start at the edge of the navigation
+  bar, with the same title and reading width.
 
 ## Motion
 
@@ -110,5 +132,6 @@ that does not load leaves that picture. Hover and focus change a colour in 150 m
 
 ## Checks
 
-`bun test ./docs/src` (texts, run, notation, captures; and in a browser a language 40 % longer, and the behaviour of the run),
-`bun tools/docs/check-site-pages.ts` on the built site, Lighthouse as in `specs/014-zplc-2-1-release-quality/site-measures.md`.
+`bun test ./docs/src` (texts, run, notation, captures; in a browser a language 40 % longer and the behaviour of the run; and, on the built
+site, one page of each kind of the documentation: length of a line, what does not fit from 360 px, contrast in both looks, layout shift,
+focus), `bun tools/docs/check-site-pages.ts` on the built site, Lighthouse as in `specs/014-zplc-2-1-release-quality/site-measures.md`.
