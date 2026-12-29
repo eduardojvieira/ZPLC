@@ -57,6 +57,17 @@
   size-adjust: 101.2%;
 }
 
+/* and the titles one of theirs: Inter draws its large letters closer to each other (its optical size), which the other fonts do not */
+@font-face {
+  font-family: "Inter Title Fallback";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Bold");
+  ascent-override: 101.76%;
+  descent-override: 25.33%;
+  line-gap-override: 0%;
+  size-adjust: 95.2%;
+}
+
 /* ---------------------------------------------------------------------------------------------------------------------
  * Tokens: Drawing Sheet (light)
  * ------------------------------------------------------------------------------------------------------------------- */
@@ -84,6 +95,7 @@
   --zplc-code-string: #5d558f;
 
   --zplc-font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --zplc-font-title: "Inter", "Inter Title Fallback", var(--zplc-font-sans);
   --zplc-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
 
   /* type scale: fixed steps for text, fluid steps for the display sizes */
@@ -163,7 +175,7 @@
   --ifm-global-shadow-lw: none;
   --ifm-global-shadow-md: 0 4px 12px -2px rgba(23, 33, 39, 0.14);
   --ifm-global-shadow-tl: 0 12px 32px -8px rgba(23, 33, 39, 0.22);
-  --ifm-hr-border-color: var(--zplc-rule);
+  --ifm-hr-background-color: var(--zplc-rule);
   --ifm-toc-border-color: var(--zplc-rule);
   --ifm-table-border-color: var(--zplc-rule);
   --ifm-table-head-background: var(--zplc-band);
@@ -449,6 +461,7 @@ html:not(.plugin-pages) {
 
 .markdown > header > h1 {
   margin-bottom: var(--zplc-space-3);
+  font-family: var(--zplc-font-title);
   font-size: var(--zplc-text-3xl);
   font-weight: 650;
   line-height: 1.1;
@@ -538,12 +551,13 @@ html:not(.plugin-pages) {
 .markdown :is(th, td) {
   border: 0;
   background: none;
-  padding: var(--zplc-space-3) var(--zplc-space-5) var(--zplc-space-3) 0;
+  padding: var(--zplc-space-3) 1.25rem var(--zplc-space-3) 0;
   vertical-align: top;
 }
 
+/* the ground of a code that goes on in the next line is wider than its letters: with no room for it the table would scroll */
 .markdown :is(th, td):last-child {
-  padding-right: 0;
+  padding-right: var(--zplc-space-1);
 }
 
 .markdown th {
@@ -661,12 +675,21 @@ html:not(.plugin-pages) {
 }
 
 .markdown .alert [class*="admonitionHeading"] {
+  position: relative;
+  padding-left: 1.875rem;
   color: var(--zplc-cobalt);
   font-size: var(--zplc-text-md);
   text-transform: none;
 }
 
-/* the theme writes the names of its notes without a capital, for the upper case that this site does not use */
+.alert [class*="admonitionIcon"] {
+  position: absolute;
+  top: -0.2em;
+  left: 0;
+}
+
+/* the theme writes the names of its notes without a capital, for the upper case that this site does not use. The mark is out of the
+   line, or it would be what comes first in it */
 .markdown .alert [class*="admonitionHeading"]::first-letter {
   text-transform: uppercase;
 }
@@ -833,20 +856,61 @@ html:not(.plugin-pages) {
   border-color: var(--zplc-cobalt);
 }
 
-/* the page that does not exist starts where every other page does */
-.row > .col--offset-3:has(> .hero__title) {
+/* the pages that the theme writes: the one that does not exist, the tags and the results of a search. They start where every other page
+   does, with its title and its reading width */
+.row > .col--offset-3:has(> .hero__title),
+.docs-wrapper main.col--offset-2 {
   margin-left: 0;
 }
 
-.container:has(> .row > .col > .hero__title) {
+.container:has(> .row > :is(.col > .hero__title, main.col--offset-2)),
+.main-wrapper > .container:has(> .row [class*="searchQueryInput"]) {
   max-width: calc(var(--zplc-container) + 2 * var(--zplc-gutter));
   padding-inline: var(--zplc-gutter);
 }
 
-.hero__title {
+.hero__title,
+.docs-wrapper main.col--offset-2 h1,
+.main-wrapper > .container:has(> .row [class*="searchQueryInput"]) > h1 {
+  font-family: var(--zplc-font-title);
   font-size: var(--zplc-text-3xl);
   font-weight: 650;
+  line-height: 1.1;
   letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.docs-wrapper main.col--offset-2 article > p,
+[class*="searchQueryInput"],
+[class*="searchResultItem"] {
+  max-width: var(--zplc-measure);
+}
+
+/* the results come some time after their page: the footer waits for them out of the window */
+.main-wrapper:has([class*="searchQueryInput"]) {
+  min-height: 100vh;
+}
+
+article[class*="searchResultItem"] {
+  border-bottom-color: var(--zplc-rule);
+}
+
+article[class*="searchResultItem"] > h2 {
+  font-size: 1.25rem;
+}
+
+/* the same number of letters as the text, in its smaller size */
+[class*="searchResultItemPath"] {
+  max-width: 38em;
+}
+
+[class*="searchResultItemSummary"] {
+  font-style: normal;
+}
+
+article[class*="searchResultItem"] mark {
+  background: var(--zplc-selection);
+  color: var(--zplc-ink);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------

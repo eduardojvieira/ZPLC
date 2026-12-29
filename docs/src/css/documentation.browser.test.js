@@ -35,6 +35,8 @@ const PAGES = {
   'a scene': 'docs/plant/scenes/colour-separation/',
   'a lesson': 'docs/learn/lessons/first-blink-simulation/',
   'a page with pictures': 'docs/release-notes/whats-new/',
+  'the pages of a tag': 'docs/tags/ai/',
+  'the results of a search': 'search/?q=timer',
   'a page that does not exist': 'docs/no-such-page/',
 };
 
@@ -87,6 +89,8 @@ async function open(page, width, scheme = 'light') {
   // a diagram is drawn by a script that comes after the page
   if (page.endsWith(PAGES['a diagram wider than a phone']))
     await until('the diagram', `Boolean(document.querySelector('.docusaurus-mermaid-container svg'))`);
+  // and the results, by one that brings its index
+  if (page.endsWith(PAGES['the results of a search'])) await until('the results', `Boolean(document.querySelector('article mark'))`);
   await pause(150);
 }
 
@@ -94,7 +98,7 @@ async function open(page, width, scheme = 'light') {
 const OUTSIDE = `(() => {
   const wide = document.documentElement.clientWidth;
   const found = document.documentElement.scrollWidth > wide ? ['the page scrolls sideways: ' + document.documentElement.scrollWidth] : [];
-  for (const element of document.querySelectorAll('main *')) {
+  for (const element of document.querySelectorAll('.main-wrapper *')) {
     const { right, width } = element.getBoundingClientRect();
     if (width <= 1 || right <= wide + 1) continue;
     let box = element.parentElement;
@@ -108,7 +112,7 @@ const OUTSIDE = `(() => {
 const LONG_LINES = `(() => {
   const found = [];
   const range = document.createRange();
-  for (const block of [...document.querySelectorAll('main p, main li')].filter((one) => !one.closest('table, nav')).slice(0, 60)) {
+  for (const block of [...document.querySelectorAll('.main-wrapper :is(p, li)')].filter((one) => !one.closest('table, nav')).slice(0, 60)) {
     const lines = new Map();
     const texts = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) {
@@ -158,18 +162,21 @@ const FAINT = `(() => {
     const [high, low] = [light(over(colour(value), back)), light(back)].sort((a, b) => b - a);
     const ratio = (high + 0.05) / (low + 0.05);
     const large = parseFloat(fontSize) >= 24 || (parseFloat(fontSize) >= 18.66 && Number(fontWeight) >= 700);
-    if (ratio < (large ? 3 : 4.5)) found.set(element.tagName + value + back, ratio.toFixed(2) + ' to 1: ' + element.tagName + ' "' + text.trim().slice(0, 30) + '"');
+    const name = element.tagName + ' "' + text.trim().slice(0, 30) + '"';
+    if (ratio < (large ? 3 : 4.5)) found.set(element.tagName + value + back, ratio.toFixed(2) + ' to 1: ' + name);
   };
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const text = texts.currentNode;
     const element = text.parentElement;
     if (!text.data.trim() || element.closest('script, style, noscript')) continue;
-    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || element.getBoundingClientRect().width <= 1) continue;
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (element.getBoundingClientRect().width <= 1) continue;
     const style = getComputedStyle(element);
     judge(element, element instanceof SVGElement ? style.fill : style.color, text.data);
   }
-  for (const input of document.querySelectorAll('input[placeholder]')) judge(input, getComputedStyle(input, '::placeholder').color, input.placeholder);
+  for (const input of document.querySelectorAll('input[placeholder]'))
+    judge(input, getComputedStyle(input, '::placeholder').color, input.placeholder);
   return [...found.values()];
 })()`;
 
@@ -257,7 +264,8 @@ test(
         const one = document.activeElement;
         const { outlineStyle, outlineWidth } = getComputedStyle(one);
         const name = one.tagName + ' "' + (one.getAttribute('aria-label') ?? one.textContent).trim().slice(0, 30) + '"';
-        return { name, seen: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2, inText: Boolean(one.closest('.theme-doc-markdown')) };
+        const seen = outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2;
+        return { name, seen, inText: Boolean(one.closest('.theme-doc-markdown')) };
       })()`);
       if (!now.seen) hidden.push(now.name);
       inText = now.inText;
