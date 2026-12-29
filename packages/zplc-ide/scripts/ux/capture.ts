@@ -191,11 +191,13 @@ const SHOWN: Record<string, string> = {
   'results.output': 'normal',
   'editor.plant': 'waiting for Run',
 };
-/** The surfaces that are a page taller than the window, pictured in parts (takeParts), and the element inside their scroller. */
+/**
+ * The surfaces that are a page taller than the window, pictured in parts (takeParts), and the element inside their scroller. The try-it
+ * is a block of the page of learn.reading: its own picture shows the block, and the parts of the page are the ones of the reading.
+ */
 const PAGE_OF: Record<string, string> = {
   'learn.reading': '[data-reading-page]',
   'learn.readingFrame': '[data-reading-page]',
-  'learn.tryIt': '[data-reading-page]',
 };
 /**
  * A route script, which can wait longer than the 30 s one CDP call allows (a build, a run, a session starting): started in the page,
