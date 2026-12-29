@@ -1069,7 +1069,8 @@ class PackCase(Quiet):
 
     def pack(self, *argv, state=None):
         args = serial_bench.parse(["pack", "--out", str(self.work / "folder"), *argv])
-        return serial_bench.pack(args, say=lambda _: None, state=lambda: state or {"commit": COMMIT, "dirty": False})
+        looks = iter(state if isinstance(state, list) else [state or {"commit": COMMIT, "dirty": False}] * 2)
+        return serial_bench.pack(args, say=lambda _: None, state=lambda: next(looks))
 
 
 class PackTests(PackCase):
@@ -1085,6 +1086,26 @@ class PackTests(PackCase):
                 self.assertEqual(self.pack(*(f"--build={item}" for item in argv), state=state), 2)
                 self.assertIn(words, self.err.getvalue())
                 self.assertFalse((self.work / "folder").exists(), "a folder that was refused is not left half made")
+
+
+    def test_a_tree_that_changed_while_it_was_made_is_refused(self):
+        """The builds take minutes, and the scripts are copied after them: what is in the folder is of one commit, or there is none."""
+        clean, good = {"commit": COMMIT, "dirty": False}, f"--build=rpi_pico={built(self.work / 'good', 'rpi_pico')}"
+        with mock.patch.object(hil_steps, "compile_program", fake_compile), mock.patch.object(hil_steps, "compile_file", lambda *_: [1]):
+            for after in ({"commit": COMMIT, "dirty": True}, {"commit": "e" * 40, "dirty": False}, {"commit": None, "dirty": None}):
+                with self.subTest(after=after):
+                    self.assertEqual(self.pack(good, state=[clean, after]), 2)
+                    self.assertIn("changed while the folder was made", self.err.getvalue())
+                    self.assertFalse((self.work / "folder").exists())
+            self.assertEqual(self.pack(good, state=[clean, clean]), 0, self.err.getvalue())
+        self.assertEqual(serial_bench.Folder(self.work / "folder").problems(), [])
+
+    def test_a_folder_that_could_not_be_made_whole_is_not_there(self):
+        good = f"--build=rpi_pico={built(self.work / 'good', 'rpi_pico')}"
+        with (mock.patch.object(hil_steps, "compile_program", fake_compile), mock.patch.object(hil_steps, "compile_file", lambda *_: [1]),
+              mock.patch.object(serial_bench, "FILES", (*serial_bench.FILES, "tools/hil/a_file_that_is_gone.py"))):
+            self.assertEqual(self.pack(good), 2)
+        self.assertFalse((self.work / "folder").exists())
 
 
 @unittest.skipUnless(HIL_SIM, "needs ZPLC_FIRMWARE_HIL_SIM: the application with CONFIG_ZPLC_HIL_PINS (run.sh app-native), and the compiler")

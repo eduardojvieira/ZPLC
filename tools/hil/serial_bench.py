@@ -1086,7 +1086,8 @@ def compiled(board: str, options: dict) -> dict:
 
 
 def pack(args, say=print, state=hil_record.repository_state) -> int:
-    """Make the folder of a run. Exit status 2 when it was not made."""
+    """Make the folder of a run. Exit status 2 when it was not made. It is made whole in a temporary place, the tree is looked at once
+    more, and then it goes to its name: the builds take minutes, and all that is in it is of one commit."""
     out, now = Path(args.out).resolve(), state()
     try:
         if now["commit"] is None or now["dirty"] is not False:
@@ -1111,18 +1112,28 @@ def pack(args, say=print, state=hil_record.repository_state) -> int:
             if not images:
                 raise benches.BenchRefused("no image was asked for")
             programs = {board: compiled(board, hil_record.parse_options(next(i for i in images if i["board"] == board)["options"])) for board in dict.fromkeys(i["board"] for i in images)}
+            made = Path(work) / "folder"
             for name in FILES:
-                (out / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / name, out / name)
-            (out / "images").mkdir()
+                (made / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, made / name)
+            (made / "images").mkdir()
             for image in images:
-                shutil.copyfile(image.pop("source"), out / image["file"])
+                shutil.copyfile(image.pop("source"), made / image["file"])
+            (made / "programs.json").write_text(json.dumps(programs) + "\n")
+            files = {
+                path.relative_to(made).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in sorted(made.rglob("*")) if path.is_file()
+            }
+            manifest = {"schema": 1, "commit": now["commit"], "images": images, "files": files}
+            (made / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2) + "\n")
+            if (then := state()) != now:
+                raise benches.BenchRefused(f"the tree changed while the folder was made: it was {now['commit']}, clean, and it is "
+                                           f"{then['commit']}{', with changes' if then['dirty'] else ''}")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(made, out)
     except (benches.BenchRefused, RuntimeError, OSError) as error:
         print(f"error: {error}. The folder was not made", file=sys.stderr)
         return 2
-    (out / "programs.json").write_text(json.dumps(programs) + "\n")
-    files = {path.relative_to(out).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(out.rglob("*")) if path.is_file()}
-    (out / MANIFEST_NAME).write_text(json.dumps({"schema": 1, "commit": now["commit"], "images": images, "files": files}, indent=2) + "\n")
     say(f"{args.out}: {len(files)} files of commit {now['commit']}, with {', '.join(image['name'] for image in images)}. Copy it whole, and run there:")
     for board in programs:
         for command in ("flash", "run") if board in ESP_CHIP else ("run",):

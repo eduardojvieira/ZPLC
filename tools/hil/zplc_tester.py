@@ -195,7 +195,7 @@ def ended_once() -> KeyboardInterrupt:
 
 
 def end_like_ctrl_c() -> None:
-    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first. Only the first one counts (`ended_once`)."""
+    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first, and only once (`ended_once`)."""
     global _ENDED
     _ENDED = False
 
