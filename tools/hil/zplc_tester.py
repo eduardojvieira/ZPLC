@@ -267,7 +267,8 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
 
 
 def note_cleanup_errors(error: BaseException, errors: list[BaseException]) -> None:
-    """Keep the body error as the one read, with the cleanup errors noted after it."""
+    """Keep the body error as the one read, with the cleanup errors noted after it. A Ctrl+C or a `kill` that came while the cleanup
+    stopped the program ends the run all the same: `ended` takes no second `kill`, so a note would leave a run that nobody can end."""
     if not errors:
         return
     note = "cleanup: " + "; ".join(str(item) for item in errors)
@@ -275,6 +276,8 @@ def note_cleanup_errors(error: BaseException, errors: list[BaseException]) -> No
         error.add_note(note)
     text = str(error)
     error.args = (f"{text}; {note}" if text else note,)
+    if any(isinstance(item, KeyboardInterrupt) for item in errors):
+        raise KeyboardInterrupt from error
 
 
 PIECE = 16  # bytes a `data` command carries: its line fits the buffer of the shell

@@ -277,6 +277,7 @@ class SerialChain(run_chain.Chain):
         self.output_mask = sum(1 << self.channel[c["id"]] for c in self.digital("output"))
         self.known = False  # the board said that it runs an image of this folder: before that nothing is sent that changes it
         self.me: dict = {}  # and what it said, to know it again when its port was opened once more
+        self.named = True  # False when a port was opened again and what answers there did not say which image it is
         self.uptime, self.restarts = 0, []  # the last one that it reported, and the causes of the restarts since the step began
         self.at = ""  # the step that runs
         self.left = ""
@@ -364,10 +365,14 @@ class SerialChain(run_chain.Chain):
 
     def same_board(self, tester) -> bool:
         """True when the image of this run answers, False when nothing says what it is. Another one gets nothing: its port is closed,
-        because a closed port takes no command, not even a stop, and this raises."""
+        because a closed port takes no command, not even a stop, and this raises. It is another one when it says so twice: one damaged
+        line does not cost our board its stop."""
         found = self.who(tester)
+        if found not in ({}, self.me):
+            found = self.who(tester)
         if found in ({}, self.me):
-            return bool(found)
+            self.named = bool(found)
+            return self.named
         tester.ser.close()
         raise DeviceError(f"another board answers at the port now (commit {found['commit']}, for {found['board']}): "
                           "nothing was sent that changes it")
@@ -876,6 +881,8 @@ class SerialChain(run_chain.Chain):
                 lost = False
                 try:
                     problems = self.not_as_left()
+                    if not problems and not self.named and not self.same_board(self.tester):
+                        problems = ["what answers at the port now does not say which image it is, so it may be another board"]
                 except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001  (whatever it is, the program is still to be stopped)
                     problems, lost = [f"the board could not be asked how it was left ({type(error).__name__}: {error})"], True
                 if not problems or self.clock() >= end and (opened or not lost):

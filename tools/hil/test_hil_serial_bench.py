@@ -803,6 +803,83 @@ class HoweverItEndsTests(RunCase):
                 self.assertLeftSafe()
         self.assertEqual(self.err.getvalue().count("Stop is in progress"), 3, "and Ctrl+C is told so")
 
+    def test_a_kill_that_comes_while_a_step_stops_its_program_ends_the_run(self):
+        """`--keep-going` goes on after a step that failed, but not after a `kill`: no later one would be listened to."""
+        class Killed(ShortChain):
+            def output_pins(self):
+                with self.running("hold"):
+                    whole = self.tester.send
+
+                    def send(command, *args, **kw):
+                        self.tester.send = whole
+                        os.kill(os.getpid(), signal.SIGTERM)
+                        return whole(command, *args, **kw)
+
+                    self.tester.send = send
+                    raise AssertionError("an output did not go on")
+
+        out, err = sys.stdout, sys.stderr
+        self.signals()
+        self.assertEqual(self.bench_run("--keep-going", chain_class=Killed), 1)
+        sys.stdout, sys.stderr = out, err
+        ids = [step["id"] for step in self.record["steps"] if step["result"] in ("pass", "fail")]
+        self.assertEqual((ids[-1], self.result("output-pins")[0]), ("release", "error"))
+        self.assertNotIn("internal-analogs", ids, "a step ran after the kill")
+        self.assertLeftSafe()
+
+    def test_one_damaged_line_does_not_make_our_board_another_one(self):
+        """The shell is silent at first. It comes back with the port, and the first line that says who it is lost some characters."""
+        class Damaged(PinBoard):
+            mute, hurt = False, False
+
+            def open(self, port):
+                self.mute = False
+                return super().open(port)
+
+            def write(self, data):
+                return len(data) if self.mute and self.is_open and self.there else super().write(data)
+
+            def answer(self, line):
+                if self.hurt and line.startswith("zplc sys build"):
+                    self.hurt = False
+                    return json.dumps({**self.identity, "commit": self.identity["commit"][5:]}) + "\r\n"
+                return super().answer(line)
+
+        class Step(ShortChain):
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                self.tester.ser.mute = self.tester.ser.hurt = True
+                raise AssertionError("whatever ended the step")
+
+            def not_as_left(self):
+                if self.tester.ser.mute:
+                    self.sleep(serial_bench.RELEASE_S)  # the try that comes next is the last one
+                return super().not_as_left()
+
+        self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Step, device=Damaged(self.clock)), 1)
+        self.assertFalse(self.device.hurt)
+        self.assertLeftSafe()
+
+    def test_a_board_that_does_not_say_who_it_is_does_not_answer_for_ours(self):
+        """Ours went away with its program running, and another board is at the port now, which never says which image it runs."""
+        class Shy(PinBoard):
+            def answer(self, line):
+                return "" if line.startswith(("zplc sys build", "zplc version")) else super().answer(line)
+
+        class Step(ShortChain):
+            def output_pins(chain):  # noqa: N805
+                chain.deploy_program("hold")
+                chain.tester.send("zplc start", wait_for="OK:")
+                self.ours, self.device.there, self.device.is_open = self.device, False, False
+                self.device = self.owner.device = Shy(self.clock, commit="e" * 40)
+                chain.tester.send("zplc status --json")
+
+        self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Step), 1)
+        self.assertEqual((self.ours.state, self.result("release")[0]), ("running", "fail"))
+        self.assertIn("MAY BE RUNNING", self.result("release")[1])
+        self.assertIn("does not say which image it is", self.result("release")[1])
+
     def test_an_end_that_comes_in_the_first_line_of_the_release_does_not_skip_it(self):
         class Early(ShortChain):
             tries = 0
