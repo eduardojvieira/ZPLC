@@ -173,7 +173,7 @@ export const PALLETIZER = {
   },
   /** From the zone to the end beams of the portal; from the zone to its legs, and the least those stand from the middle. */
   portal: { endBeam: 0.03, legs: 0.26, legsFrom: 0.56 },
-  mast: { foot: 0.01 },
+  mast: { foot: 0.01, cover: 0.05 },
   valve: { size: [0.05, 0.06, 0.04], at: [0, 0.066, -0.042] },
   drive: { x: 0.045, z: 0.036, pulley: 0.022, spindle: 0.018 }, // the radii of the motors and of what they turn
   /** The pusher's yokes: past the open jaws, and over and under the middle; its cylinder and the bushings of its guide rods. */
@@ -467,6 +467,13 @@ function palletizerMast({ y, strokeY }: PalletizerCell): Piece[] {
   const last = tidy(reach + mast.hold + mast.clear - foot);
   return [
     piece('mast', box([mast.size, tidy(top - bottom), mast.size]), [0, (top + bottom) / 2, 0], 'painted'),
+    // The belt from the motor to the spindle of the telescope runs under it.
+    piece(
+      'mast-cover',
+      box([mast.size - 0.02, PALLETIZER.mast.cover, mast.size - 0.02], 0),
+      [0, top + PALLETIZER.mast.cover / 2, 0],
+      'housing',
+    ),
     piece('mast-ring', box([mast.size + 0.016, 0.02, mast.size + 0.016], 0), [0, bottom + 0.01, 0], 'steel'),
     ...telescopeStages(tube, strokeY - y, foot + y, last).map((p) => (p.slot === 'slide' ? { ...p, slot: 'column' } : p)),
   ];
