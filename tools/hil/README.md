@@ -217,7 +217,7 @@ shipped image has either command. Here "off" is the level of the pin, not the im
 # 1. In a clean checkout of the merged commit, with ZPLC_FW_WS set: builds the HIL images and makes the folder
 python3 tools/hil/serial_bench.py pack --out ../bench-folder
 
-# 2. Copy the folder whole to the computer of the boards, which needs Python 3 and pyserial, and esptool 5 for the ESP32-S3. In the folder:
+# 2. Copy the folder whole to the computer of the boards, which needs Python 3.11 or newer and pyserial, and esptool 5 for the ESP32-S3. In the folder:
 python3 tools/hil/serial_bench.py flash esp32s3_devkitc --by "the coordinator" --order "NAME OF THE ORDER" --date 2026-12-28
 python3 tools/hil/serial_bench.py run esp32s3_devkitc --by "the coordinator" --order "NAME OF THE ORDER" --date 2026-12-28
 python3 tools/hil/serial_bench.py run rpi_pico --image rpi_pico --hands bootsel,power --by "the coordinator" --order "NAME OF THE ORDER" --date 2026-12-28
