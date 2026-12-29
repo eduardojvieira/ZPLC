@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "modbus-coil-fbd",
-  "version": 7,
+  "version": 8,
   "order": 34,
   "module": 10,
   "level": "advanced",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "CoilEcho",
     "path": "tests/coil-echo.scenario.json",
-    "sha256": "7cb04c3d45cddc921274c97192b9dc240f1baa88c02ac09bb160d6e33484990a"
+    "sha256": "2bc70d0b9a6b183c3a4652f3e3cffa86cb73532a975514d2cbb4a263595d8aa4"
   },
   "regressionScenarios": []
 }
