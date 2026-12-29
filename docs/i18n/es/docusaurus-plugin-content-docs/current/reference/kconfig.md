@@ -9,7 +9,7 @@ tags: [reference, generated]
 
 {/* >>> GENERATED (tools/docs/generate_source_references.ts): reference/kconfig. Do not edit. >>> */}
 
-El módulo del runtime ZPLC define 51 símbolos de Kconfig. Se fija uno en el `prj.conf` de una aplicación o en un overlay de placa como `CONFIG_<SÍMBOLO>=valor`; un símbolo que depende de otro solo está disponible mientras ese otro esté habilitado.
+El módulo del runtime ZPLC define 52 símbolos de Kconfig. Se fija uno en el `prj.conf` de una aplicación o en un overlay de placa como `CONFIG_<SÍMBOLO>=valor`; un símbolo que depende de otro solo está disponible mientras ese otro esté habilitado.
 
 Esta tabla se lee del archivo fuente `firmware/zephyr/Kconfig`; su texto es el de la propia fuente, por eso es igual en inglés y en español.
 
@@ -66,6 +66,7 @@ Esta tabla se lee del archivo fuente `firmware/zephyr/Kconfig`; su texto es el d
 | `CONFIG_ZPLC_MQTT_ALLOW_INSECURE_TLS` | `bool` | `n` |   | `CONFIG_ZPLC` | Off by default (COM-014). With it off, `zplc config set mqtt_security 1` is refused and a stored value of 1 stops the client from connecting, so a release image can never run a TLS session that does not authenticate the broker. With it on, setting `mqtt_security 1` is the explicit opt-in, and `zplc mqtt status` and `zplc status` show tls-verify OFF for as long as the session is configured that way. Use it for a bench against a broker with a self-signed certificate that you cannot install a CA for. |
 | `CONFIG_ZPLC_SHELL_RAW_MEMORY` | `bool` | `n` |   | `CONFIG_ZPLC`, `CONFIG_SHELL` | Off by default (COM-022). Raw memory access reads and writes any address of the device, not only the PLC regions, so a release image has none: `devmem` of the Zephyr shell is not built. The diagnostic image sets this and CONFIG_DEVMEM_SHELL=y together (firmware/app/diagnostic.conf). The application build stops with an error when CONFIG_DEVMEM_SHELL is on and this is off, so the one cannot be switched on by accident behind the other. |
 | `CONFIG_ZPLC_HIL_DEBUG` | `bool` | `n` |   | `CONFIG_ZPLC` | Enables Hardware-in-the-Loop debugging features. Adds JSON trace output for VM introspection and testing. When enabled, the runtime emits structured JSON debug frames over serial for automated testing and validation. |
+| `CONFIG_ZPLC_HIL_PINS` | `bool` | `y` |   | `CONFIG_ZPLC`, `CONFIG_ZPLC_HIL_IMAGE \|\| ARCH_POSIX`, `CONFIG_GPIO` | Part of the HIL image, for a board that has nothing wired to its pins. Each output is configured as output and input at once, so that the chip reads the level of its own pin, and the shell gets 'zplc pin levels', which shows the bit of the process image next to the level of the pin, and 'zplc pin pull', which switches the internal resistor of one input. The bench by serial port uses both (tools/hil/serial_bench.py). No shipped image can have it: on a board it needs ZPLC_HIL_IMAGE. A simulator may set it alone, for the tests. |
 
 {/* <<< END GENERATED: reference/kconfig <<< */}
 
