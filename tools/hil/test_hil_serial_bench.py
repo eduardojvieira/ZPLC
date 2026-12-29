@@ -96,7 +96,7 @@ class SerialBenchTests(Quiet):
 
     def test_the_exception_names_nobody_and_no_place(self):
         """It goes in a record that is published: a role and an order, not a name, an address or a folder."""
-        for text in ("someone@example.org", "the agent at 192.168.1.20", "see /home/someone/order.md", r"see C:\Users\someone", "~/order.md"):
+        for text in ("someone@example.org", "the agent at 192.0.2.20", "see /home/someone/order.md", r"see C:\Users\someone", "~/order.md"):
             with self.subTest(text=text), self.assertRaises(benches.BenchRefused):
                 self.bench(exception={**EXCEPTION, "order": text})
 
@@ -271,7 +271,7 @@ class PinBoard(FakeBoard):
             said = run_chain.board_io(self.board)
             return json.dumps({"schema": 1, "board_id": self.board["board_id"], **{k: said[k] for k in ("hash", "channels", "input_bytes", "output_bytes")}}) + "\r\n"
         if words[:3] == ["zplc", "sys", "info"]:
-            return json.dumps({"board": self.board["ide_id"], "board_profile": self.board["ide_id"], "zephyr_version": "4.5.1", "wifi_ip": "192.168.1.50"}) + "\r\n"
+            return json.dumps({"board": self.board["ide_id"], "board_profile": self.board["ide_id"], "zephyr_version": "4.5.1", "wifi_ip": "192.0.2.50"}) + "\r\n"
         if words[:4] == ["zplc", "dbg", "force", "set"] and len(self.forces) >= 8 and int(words[4], 0) not in self.forces and "ninth-force-taken" not in self.defects:
             return "ERROR: Force table full\r\n"
         if words[:2] == ["zplc", "stop"]:
@@ -451,10 +451,10 @@ class WholeRunTests(RunCase):
             self.device = PinBoard(self.clock)
             self.device.identity["version"] = "2.1.0"
             whole = self.device.answer
-            self.device.answer = lambda line: "[00:00:01.000,000] <inf> net: 192.168.1.50 for someoneelse in /home/someoneelse/x\r\n" + whole(line)
+            self.device.answer = lambda line: "[00:00:01.000,000] <inf> net: 192.0.2.50 for someoneelse in /home/someoneelse/x\r\n" + whole(line)
             self.bench_run("--steps", "output-pins", device=self.device)
         text = "".join(path.read_text() for path in self.records.iterdir())
-        for word in ("192.168.1.50", "someoneelse", "/home/"):
+        for word in ("192.0.2.50", "someoneelse", "/home/"):
             self.assertNotIn(word, text)
 
 
