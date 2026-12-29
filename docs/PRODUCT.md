@@ -49,8 +49,8 @@ under `docs/`, deployed to GitHub Pages; the landing page is `docs/src/pages/ind
   `firmware/app/boards/boards.json`); the site calls them build targets or supported boards, not verified hardware.
 - Counts on the site (functions, lessons, modules, boards) must match what the repository holds; the claims guard
   compares them.
-- The 2.0 evaluation notice ("Version 2.0 is for evaluation. No board has been tested on hardware, and ZPLC must not
-  control machinery.") lives in the documentation, not on the website (owner, 2026-10-24).
+- The landing and the download page carry no notice about evidence and claim nothing in its place (owner, 2026-10-24 and
+  2026-12-22). The notice is on the pages of the documentation where a person decides about a board.
 - ZPLC is not a certified safety PLC. AI assistance cannot start physical operations (flash, deploy, force, run/stop).
 
 ## Brand Commitments
@@ -66,15 +66,14 @@ under `docs/`, deployed to GitHub Pages; the landing page is `docs/src/pages/ind
 
 - Real application captures from the capture tool (`tools/docs/capture-screenshots.ts`, `docs/static/img/`, manifest
   `docs/static/img/manifest.json`), in light and dark.
-- Generated illustrative images under `docs/static/img/generated/`.
-- The board manifest, the conformance matrix behind the language reference, the Learn course (66 lessons in 12
-  modules, four lesson plants) and the host runtime functions (18) are the backed facts.
+- The board manifest, the conformance matrix behind the language reference, the Learn course (113 lessons in 20
+  modules), the 21 scenes of the plant and the host runtime functions (18) are the backed facts.
 - There are no customers, testimonials, certifications, benchmarks or hardware test records; the site must not invent
   any.
 
 ## Product Principles
 
 1. Sell what ZPLC does today, with proof on the page.
-2. Portability is the headline: one PLC for the hardware the visitor chooses.
+2. The product is the image: the page opens with ZPLC running a program, not with a drawing of it.
 3. Building and learning are equal paths into the same application.
 4. Every claim can be traced to the repository.
