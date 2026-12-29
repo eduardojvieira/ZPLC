@@ -229,9 +229,16 @@ describe('PL-11 a bin and the conveyor that feeds it', () => {
 describe('PL-11 a bin and the goods that come into it', () => {
   // A carton in the middle of the band found nothing in its way: the arm of vision-sorting sends one in turned and at the edge, 85 mm into
   // a post, and the crate of lift-stacking came out through the far wall.
-  for (const [id, run] of Object.entries(ARRIVALS))
-    it(`${id}: none goes into a post, a wall or a name of a bin while its program runs`, async () => {
-      const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+  // A person who edits a scene may give it smaller goods: the arm sends those to the edge of the band too, 65 mm into a post.
+  for (const [id, run, kind] of [
+    ...Object.entries(ARRIVALS).map(([id, run]) => [id, run, undefined] as const),
+    ['vision-sorting', ARRIVALS['vision-sorting']!, 'workpiece'] as const,
+  ])
+    it(`${id}${kind ? ` with ${kind}s` : ''}: none goes into a post, a wall or a name of a bin while its program runs`, async () => {
+      const file = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const made = (part: PlantSceneFile['parts'][number]) =>
+        kind && part.part === 'emitter' ? { ...part, config: { ...part.config, kind } } : part;
+      const scene = { ...file, parts: file.parts.map(made) };
       const { parts, strokes } = rehearse(scene)!;
       planScene(parts, strokes);
       const bins = parts

@@ -438,18 +438,34 @@ function perimeter(
 /**
  * Round a bin (PL-11): how far its frame stays from a conveyor; how much of it has to be left past the end of the one that feeds it for it
  * to stand there; how far off that end it may be; the most that a conveyor along its side takes from it; and the room over the band for the
- * goods.
+ * goods; and how far an arm or a pusher sends them.
  */
-const BIN = { clear: 0.02, left: 0.35, off: 0.3, least: 0.1, goods: 0.42 } as const;
+const BIN = { clear: 0.02, left: 0.35, off: 0.3, least: 0.1, goods: 0.42, sent: 1 } as const;
 
 /** What something takes of the floor, in the frame of a bin. */
 type Floor = Pick<BinPlace, 'min' | 'max'>;
 
+/** Whether an arm or a pusher stands so near a conveyor that it can send goods across it, and on it, askew. */
+function isSentTo(conveyor: PartView['pose'], parts: readonly PartView[]): boolean {
+  return parts.some(({ part, pose }) => {
+    if (part !== 'pusher' && part !== 'diverter-arm') return false;
+    const back = conjugate(pose.q);
+    const [x, , z] = rotate(back, [0, 1, 2].map((i) => conveyor.p[i]! - pose.p[i]!) as unknown as Vec3);
+    const [hx, , hz] = rotate(back, rotate(conveyor.q, [conveyor.size[0] / 2, 0, conveyor.size[2] / 2])).map(Math.abs) as [
+      number,
+      number,
+      number,
+    ];
+    return Math.abs(x) < hx + pose.size[0] / 2 && Math.abs(z) < hz + BIN.sent;
+  });
+}
+
 /**
  * A bin past the end of its conveyor, with room for the goods of its scene as they come. One is taken when its middle is in the volume, so
  * half of it goes in; and an arm or a pusher sends it in turned, at the edge of the band, unless it is too long to turn between the rails.
- * A bin too narrow for that is as wide as one round the end of the conveyor, whose half width with its rails is `frame`: as far as another
- * conveyor leaves it, and past another bin that stands beside its mouth.
+ * A bin too narrow for that, and any that is `sent` its goods so, is as wide as one round the end of the conveyor, whose half width with
+ * its
+ * rails is `frame`: as far as another conveyor leaves it, and past another bin that stands beside its mouth.
  */
 function roomFor(
   goods: ReadonlyArray<readonly [length: number, width: number]>,
@@ -459,6 +475,7 @@ function roomFor(
   frame: number,
   beside: readonly Floor[],
   bins: readonly Floor[],
+  sent: boolean,
 ): Floor {
   const [i, j] = side === 'w' || side === 'e' ? ([0, 1] as const) : ([1, 0] as const);
   const first = side === 'w' || side === 'n';
@@ -475,7 +492,7 @@ function roomFor(
   let [from, till] = along(place);
   till = Math.max(till, long + wall - [w, d][i]! / 2);
   const reach = [-place.min[j], place.max[j]] as [number, number];
-  if (wide > 0 && wide + wall > [w, d][j]! / 2)
+  if (wide > 0 && (sent || wide + wall > [w, d][j]! / 2))
     for (const k of [0, 1] as const) {
       const inner = ({ min, max }: Floor): number => (k === 0 ? -max[j] : min[j]);
       const near = (other: Floor): boolean => along(other)[0] < till && along(other)[1] > from && inner(other) > 0;
@@ -500,6 +517,7 @@ export function binPlace(view: PartView, parts: readonly PartView[], perched = f
   const back = conjugate(view.pose.q);
   let mouth: BinPlace['mouth'] | undefined;
   let frame = 0;
+  let sent = false;
   const beside: Floor[] = [];
   for (const { part, pose } of parts) {
     if (part !== 'belt' && part !== 'roller') continue;
@@ -525,6 +543,7 @@ export function binPlace(view: PartView, parts: readonly PartView[], perched = f
     const over = reach > 0 && long - reach < BIN.left;
     mouth = { side: i === 0 ? (from > 0 ? 'w' : 'e') : from > 0 ? 'n' : 's', top, under, over, perched: over && perched };
     frame = across;
+    sent = isSentTo(pose, parts);
     if (reach <= 0) continue;
     if (!mouth.over) {
       if (from > 0) min[i] = end + 0.01;
@@ -552,7 +571,7 @@ export function binPlace(view: PartView, parts: readonly PartView[], perched = f
       ];
       return [{ min: [x - rx, z - rz], max: [x + rx, z + rz] }];
     });
-    const room = roomFor(footprintsOf(parts), { min, max }, mouth.side, view.pose.size, frame, beside, bins);
+    const room = roomFor(footprintsOf(parts), { min, max }, mouth.side, view.pose.size, frame, beside, bins, sent);
     [min[0], min[1], max[0], max[1]] = [...room.min, ...room.max];
   }
   // Another conveyor that runs along its side: it is that much narrower.
