@@ -57,8 +57,8 @@ Counting events with a counter and releasing the next item only when the previou
 
 ## Lessons that use this scene
 
-- [Load and unload three boxes](../../learn/lessons/plant-counted-queue.md)
-- [Load and unload three boxes in Ladder](../../learn/lessons/plant-counted-queue-ladder.md)
+- [Count a batch of three boxes](../../learn/lessons/plant-counted-queue.md)
+- [Count a batch of three boxes in Ladder](../../learn/lessons/plant-counted-queue-ladder.md)
 
 ## What is not claimed
 

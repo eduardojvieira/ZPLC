@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta es una pequeña línea de producción: las piezas en bruto llegan por una cinta y dos centros de mecanizado las convierten en productos. Las dos máquinas no son igual de rápidas. La máquina A corta una tapa en un ciclo de 3 s y la máquina B una base en un ciclo de 6 s, así que una línea que enviara todas las piezas en bruto a la misma máquina dejaría parada a la otra. Un brazo desviador sobre la cinta decide qué máquina recibe cada pieza.
+Esta es una pequeña línea de producción: las piezas en bruto llegan por una cinta y dos centros de mecanizado las convierten en productos. Las dos máquinas no son igual de rápidas. La máquina A corta una tapa en un ciclo de 4 s y la máquina B una base en un ciclo de 7 s, así que una línea que enviara todas las piezas en bruto a la misma máquina dejaría parada a la otra. Un brazo desviador sobre la cinta decide qué máquina recibe cada pieza.
 
 ![La escena de la línea de producción equilibrada vista desde arriba y de frente. Una larga cinta de entrada va de izquierda a derecha, con el emisor en su extremo izquierdo y un brazo desviador y sensores a lo largo, y llega hasta el primer centro de mecanizado. Una cinta de derivación más corta, debajo, lleva al segundo centro de mecanizado. Cada máquina tiene una cinta de salida que termina en su propio contenedor. El pulsador de inicio está cerca del emisor y una torre de luces cerca de la primera máquina. Cada componente tiene una etiqueta con su nombre, su tipo y las señales conectadas.](images/machine.es.png)
 

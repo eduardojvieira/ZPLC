@@ -1,6 +1,6 @@
 ## La máquina
 
-Una estación de búfer se sitúa entre dos máquinas que trabajan a distinta velocidad: acumula un lote de cajas sobre una cinta de retención, las detiene detrás de un tope retráctil y deja pasar una caja hacia la cinta siguiente cada vez que el tramo posterior pide una.
+Una estación de espera se sitúa entre dos máquinas que trabajan a distinta velocidad: acumula un lote de cajas sobre una cinta de retención, las detiene detrás de un tope retráctil y deja pasar una caja hacia la cinta siguiente cada vez que el tramo posterior pide una.
 
 ![La escena de acumular y liberar vista de frente. Dos cintas transportadoras están alineadas de izquierda a derecha: Buffer1 a la izquierda y Release1 a la derecha. En el extremo izquierdo de Buffer1, cuatro marcas cian en las esquinas muestran Emitter1 con StartButton detrás. A lo largo de la línea están EyeFull, ReleaseButton, EyeBlade, el tope retráctil Blade1 entre ambas cintas y EyeRelease justo después del tope. Más a la derecha, detrás de Release1, están FaultLight y DoneLight, y en el extremo derecho se encuentra Remover1. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 

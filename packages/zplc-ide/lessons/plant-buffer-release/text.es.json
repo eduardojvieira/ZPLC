@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Acumular y liberar",
-  "summary": "Modele una estación de búfer como una máquina de estados: cargue cinco cajas, retenga en un tope retráctil y libere una por cada pulsación del pulsador.",
+  "summary": "Modele una estación de espera como una máquina de estados: cargue cinco cajas, retenga en un tope retráctil y libere una por cada pulsación del pulsador.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Modele una estación con pasos y transiciones, un paso por cada cosa que hace la estación.",

@@ -358,23 +358,23 @@ Avanzado. Requiere el módulo: 3. Modalidades: Simulación.
 
 Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna una cinta o una compuerta en una planta que se puede observar, con las habilidades de set, reset, flancos y contadores del módulo 3.
 
-| Lección                                                                              | Estado     | Lenguajes | Modalidades | Planta                                                      | Minutos | Requiere                                         |
-| ------------------------------------------------------------------------------------ | ---------- | --------- | ----------- | ----------------------------------------------------------- | ------- | ------------------------------------------------ |
-| `plant-belt-to-sensor` Mover una caja hasta un sensor                                | Disponible | ST        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-belt-to-sensor-ladder` Mover una caja hasta un sensor en diagrama de escalera | Disponible | LD        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-latch-two-sensors` Del sensor A al sensor B                                   | Disponible | ST        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-latch-two-sensors-ladder` Del sensor A al sensor B en diagrama de escalera    | Disponible | LD        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-counted-queue` Cargar y descargar tres cajas                                  | Disponible | ST        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
-| `plant-counted-queue-ladder` Cargar y descargar tres cajas en diagrama de escalera   | Disponible | LD        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| Lección                                                                                      | Estado     | Lenguajes | Modalidades | Planta                                                      | Minutos | Requiere                                         |
+| -------------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | ----------------------------------------------------------- | ------- | ------------------------------------------------ |
+| `plant-belt-to-sensor` Mover una caja hasta un sensor                                        | Disponible | ST        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
+| `plant-belt-to-sensor-ladder` Mover una caja hasta un sensor en diagrama de escalera         | Disponible | LD        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
+| `plant-latch-two-sensors` Llevar un cajón de un sensor a otro                                | Disponible | ST        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
+| `plant-latch-two-sensors-ladder` Llevar un cajón de un sensor a otro en diagrama de escalera | Disponible | LD        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
+| `plant-counted-queue` Contar un lote de tres cajas                                           | Disponible | ST        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue-ladder` Contar un lote de tres cajas en diagrama de escalera            | Disponible | LD        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
 
 Objetivos de las lecciones disponibles:
 
 - **Mover una caja hasta un sensor**: Arranque un actuador con la pulsación de un pulsador y recuerde que está en marcha. Detenga el actuador cuando un sensor ve la caja.
 - **Mover una caja hasta un sensor en diagrama de escalera**: Arranque un actuador con la pulsación de un pulsador y recuerde que está en marcha. Detenga el actuador cuando un sensor ve la caja.
-- **Del sensor A al sensor B**: Use un set y un reset para mantener una salida entre dos eventos. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
-- **Del sensor A al sensor B en diagrama de escalera**: Mantenga una salida activa entre dos eventos de sensor sin una variable de memoria aparte. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
-- **Cargar y descargar tres cajas**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
-- **Cargar y descargar tres cajas en diagrama de escalera**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
+- **Llevar un cajón de un sensor a otro**: Use un set y un reset para mantener una salida entre dos eventos. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
+- **Llevar un cajón de un sensor a otro en diagrama de escalera**: Mantenga una salida activa entre dos eventos de sensor sin una variable de memoria aparte. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
+- **Contar un lote de tres cajas**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
+- **Contar un lote de tres cajas en diagrama de escalera**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
 
 ## Módulo 13: Temporizadores y control de procesos: retardos, escalado de nivel y un lazo PID
 
@@ -428,7 +428,7 @@ Los manipuladores agregan pasos que deben ocurrir en orden. Tomar, colocar y ens
 | --------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | --------------------------------------------------------------------------- | ------- | --------------------------------------------------------- |
 | `plant-belt-transfer` Tomar de una cinta y dejar en otra                                | Disponible | ST        | Simulación  | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
 | `plant-belt-transfer-ladder` Tomar de una cinta y dejar en otra en diagrama de escalera | Disponible | LD        | Simulación  | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
-| `plant-assembler` Ensamblar tapas y bases                                               | Disponible | SFC       | Simulación  | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
+| `plant-assembler` Poner una tapa en cada base                                           | Disponible | SFC       | Simulación  | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
 | `plant-assembler-numeric` Lo mismo con posiciones numéricas                             | Disponible | ST        | Simulación  | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40      | `plant-belt-transfer`                                     |
 | `plant-layer-palletizer` Paletizar por capas                                            | Disponible | ST        | Simulación  | [`layer-palletizer`](../plant/scenes/layer-palletizer.md)                   | 50      | `structures-arrays-call-panel`, `plant-assembler-numeric` |
 | `plant-xyz-palletizing` Paletizar con un pórtico                                        | Disponible | ST        | Simulación  | [`three-axis-palletizing`](../plant/scenes/three-axis-palletizing.md)       | 50      | `plant-layer-palletizer`                                  |
@@ -437,7 +437,7 @@ Objetivos de las lecciones disponibles:
 
 - **Tomar de una cinta y dejar en otra**: Secuencie un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado. Eleve una caja solo cuando la pinza informa que la sostiene, y deje cada caja sin molestarla.
 - **Tomar de una cinta y dejar en otra en diagrama de escalera**: Ordene en secuencia los movimientos de tomar y colocar, de modo que cada movimiento empiece solo cuando el anterior haya terminado. Eleve una caja solo cuando la pinza informa que la sostiene, y deje cada caja sin molestarla.
-- **Ensamblar tapas y bases**: Coordine dos ejes y una ventosa en una sola secuencia, con un paso por movimiento. Elija entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
+- **Poner una tapa en cada base**: Coordine dos ejes y una ventosa en una sola secuencia, con un paso por movimiento. Elija entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
 - **Lo mismo con posiciones numéricas**: Envíe un eje a una posición con nombre mediante una consigna y lea su posición de vuelta. Decida que un movimiento terminó cuando la posición está dentro de una tolerancia de la consigna, no cuando es igual a ella.
 - **Paletizar por capas**: Forme una capa contando pares de cajas y escuádrela antes de que la pinza la tome. Guarde el descenso de cada capa en un arreglo y llénelo con un bucle FOR, de modo que cada capa se coloque una altura de caja más arriba que la inferior.
 - **Paletizar con un pórtico**: Ordene tres ejes con cuentas enteras y haga que cada movimiento espere a que cada eje haya llegado. Elija el lugar de cada caja a partir de su número: el hueco en la capa y la altura de la capa.

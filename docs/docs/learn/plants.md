@@ -26,10 +26,10 @@ A scene lesson runs your program on a scene of the plant simulation instead of a
 | Scene | Used by |
 | --- | --- |
 | [Belt to sensor](../plant/scenes/belt-to-sensor.md) | [Move a box to a sensor](./lessons/plant-belt-to-sensor.md), [Build a belt scene from the empty floor](./lessons/plant-build-belt-scene.md), [Move a box to a sensor in Ladder](./lessons/plant-belt-to-sensor-ladder.md), [Build a belt scene from the empty floor](./lessons/plant-build-belt-scene-ladder.md) |
-| [Latch between two sensors](../plant/scenes/latch-two-sensors.md) | [From sensor A to sensor B](./lessons/plant-latch-two-sensors.md), [From sensor A to sensor B in Ladder](./lessons/plant-latch-two-sensors-ladder.md) |
+| [Latch between two sensors](../plant/scenes/latch-two-sensors.md) | [Carry a crate between two sensors](./lessons/plant-latch-two-sensors.md), [Carry a crate between two sensors in Ladder](./lessons/plant-latch-two-sensors-ladder.md) |
 | [Timed tank](../plant/scenes/timed-tank.md) | [Fill and drain with timers](./lessons/plant-timed-tank.md), [Fill and drain with timers in Ladder](./lessons/plant-timed-tank-ladder.md) |
-| [Counted queue](../plant/scenes/counted-queue.md) | [Load and unload three boxes](./lessons/plant-counted-queue.md), [Load and unload three boxes in Ladder](./lessons/plant-counted-queue-ladder.md) |
-| [Two-axis assembly](../plant/scenes/two-axis-assembly.md) | [Assemble lids and bases](./lessons/plant-assembler.md), [Manual and automatic modes](./lessons/plant-manual-auto.md), [Manual and automatic modes](./lessons/plant-manual-auto-ladder.md) |
+| [Counted queue](../plant/scenes/counted-queue.md) | [Count a batch of three boxes](./lessons/plant-counted-queue.md), [Count a batch of three boxes in Ladder](./lessons/plant-counted-queue-ladder.md) |
+| [Two-axis assembly](../plant/scenes/two-axis-assembly.md) | [Put a lid on each base](./lessons/plant-assembler.md), [Manual and automatic modes](./lessons/plant-manual-auto.md), [Manual and automatic modes](./lessons/plant-manual-auto-ladder.md) |
 | [Two-axis assembly, numeric](../plant/scenes/two-axis-assembly-numeric.md) | [The same with numeric positions](./lessons/plant-assembler-numeric.md) |
 | [Stacker-crane warehouse](../plant/scenes/stacker-crane-warehouse.md) | [Store and retrieve](./lessons/plant-warehouse.md) |
 | [Buffer and release](../plant/scenes/buffer-release.md) | [Accumulate and release](./lessons/plant-buffer-release.md) |

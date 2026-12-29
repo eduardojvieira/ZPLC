@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Del sensor A al sensor B en diagrama de escalera",
+  "title": "Llevar un cajón de un sensor a otro en diagrama de escalera",
   "summary": "Mantenga una cinta en marcha entre dos sensores: arranque la cinta cuando el sensor A vea una caja y deténgala cuando llegue al sensor B.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [

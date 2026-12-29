@@ -1,12 +1,12 @@
 ---
-title: "Ensamblar tapas y bases"
+title: "Poner una tapa en cada base"
 sidebar_label: "plant-assembler"
 description: "La lección plant-assembler: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Ensamblar tapas y bases
+# Poner una tapa en cada base
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-assembler. Do not edit. >>> */}
 

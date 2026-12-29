@@ -1,6 +1,6 @@
 ## The machine
 
-This is a small production line: raw parts, called blanks, arrive on a belt and two machining centres turn them into products. The two machines are not equally fast. Machine A cuts a lid in a cycle of 3 s, machine B a base in a cycle of 6 s, so a line that sent every blank to the same machine would leave the other one idle. A diverter arm over the belt decides which machine gets each blank.
+This is a small production line: raw parts, called blanks, arrive on a belt and two machining centres turn them into products. The two machines are not equally fast. Machine A cuts a lid in a cycle of 4 s, machine B a base in a cycle of 7 s, so a line that sent every blank to the same machine would leave the other one idle. A diverter arm over the belt decides which machine gets each blank.
 
 ![The balanced production line scene seen from above and from the front. A long infeed belt runs from left to right, with the emitter at its left end and a diverter arm and sensors along it, and it leads into the first machining centre. A shorter branch belt below it leads into the second machining centre. Each machine has an output belt that ends in its own bin. The start button stands near the emitter and a stack light near the first machine. Each part has a label with its name, its kind and the signals wired to it.](images/machine.en.png)
 

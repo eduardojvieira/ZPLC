@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Del sensor A al sensor B",
+  "title": "Llevar un cajón de un sensor a otro",
   "summary": "Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sensor A hasta que la caja llegue al sensor B.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [

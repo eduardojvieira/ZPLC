@@ -1,6 +1,6 @@
 ## The machine
 
-A buffer station sits between two machines that run at different speeds: it accumulates a batch of boxes on a holding belt, keeps them behind a stop blade, and lets one box leave onto the next belt each time the downstream side asks for one.
+A holding station sits between two machines that run at different speeds: it accumulates a batch of boxes on a holding belt, keeps them behind a stop blade, and lets one box leave onto the next belt each time the downstream side asks for one.
 
 ![The buffer-and-release scene seen from the front. Two belt conveyors sit in a line from left to right: Buffer1 on the left and Release1 on the right. At the far left of Buffer1, four cyan corner marks show Emitter1 with StartButton behind it. Along the line stand EyeFull, ReleaseButton, EyeBlade, the stop blade Blade1 between the two belts, and EyeRelease just past the blade. Further right behind Release1 stand FaultLight and DoneLight, and at the far right end sits Remover1. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
 

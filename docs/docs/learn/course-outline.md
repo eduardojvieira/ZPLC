@@ -358,23 +358,23 @@ Advanced. Requires module: 3. Tracks: Simulation.
 
 Your first programs now move real parts. Each one reads a sensor and drives a belt or a gate in a plant you can watch, using the set, reset, edge and counter skills of module 3.
 
-| Lesson                                                               | Status    | Languages | Tracks     | Plant                                                       | Minutes | Requires                                         |
-| -------------------------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------------- | ------- | ------------------------------------------------ |
-| `plant-belt-to-sensor` Move a box to a sensor                        | Available | ST        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-belt-to-sensor-ladder` Move a box to a sensor in Ladder       | Available | LD        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-latch-two-sensors` From sensor A to sensor B                  | Available | ST        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-latch-two-sensors-ladder` From sensor A to sensor B in Ladder | Available | LD        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-counted-queue` Load and unload three boxes                    | Available | ST        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
-| `plant-counted-queue-ladder` Load and unload three boxes in Ladder   | Available | LD        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| Lesson                                                                       | Status    | Languages | Tracks     | Plant                                                       | Minutes | Requires                                         |
+| ---------------------------------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------------- | ------- | ------------------------------------------------ |
+| `plant-belt-to-sensor` Move a box to a sensor                                | Available | ST        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
+| `plant-belt-to-sensor-ladder` Move a box to a sensor in Ladder               | Available | LD        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
+| `plant-latch-two-sensors` Carry a crate between two sensors                  | Available | ST        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
+| `plant-latch-two-sensors-ladder` Carry a crate between two sensors in Ladder | Available | LD        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
+| `plant-counted-queue` Count a batch of three boxes                           | Available | ST        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue-ladder` Count a batch of three boxes in Ladder          | Available | LD        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
 
 Objectives of the available lessons:
 
 - **Move a box to a sensor**: Start an actuator from a button press and remember that it is running. Stop the actuator when a sensor sees the box.
 - **Move a box to a sensor in Ladder**: Start an actuator from a button press and remember that it is running. Stop the actuator when a sensor sees the box.
-- **From sensor A to sensor B**: Use a set and a reset to hold an output between two events. Explain why a sensor that goes dark cannot hold the output by itself.
-- **From sensor A to sensor B in Ladder**: Hold an output on between two sensor events without a separate memory variable. Explain why a sensor that goes dark cannot hold the output by itself.
-- **Load and unload three boxes**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
-- **Load and unload three boxes in Ladder**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
+- **Carry a crate between two sensors**: Use a set and a reset to hold an output between two events. Explain why a sensor that goes dark cannot hold the output by itself.
+- **Carry a crate between two sensors in Ladder**: Hold an output on between two sensor events without a separate memory variable. Explain why a sensor that goes dark cannot hold the output by itself.
+- **Count a batch of three boxes**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
+- **Count a batch of three boxes in Ladder**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
 
 ## Module 13: Timers and process control: delays, level scaling and a PID loop
 
@@ -428,7 +428,7 @@ Manipulators add steps that must happen in order. Pick, place and assembly use t
 | --------------------------------------------------------------------------- | --------- | --------- | ---------- | --------------------------------------------------------------------------- | ------- | --------------------------------------------------------- |
 | `plant-belt-transfer` Pick from one belt, place on another                  | Available | ST        | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
 | `plant-belt-transfer-ladder` Pick from one belt, place on another in Ladder | Available | LD        | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
-| `plant-assembler` Assemble lids and bases                                   | Available | SFC       | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
+| `plant-assembler` Put a lid on each base                                    | Available | SFC       | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
 | `plant-assembler-numeric` The same with numeric positions                   | Available | ST        | Simulation | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40      | `plant-belt-transfer`                                     |
 | `plant-layer-palletizer` Palletize in layers                                | Available | ST        | Simulation | [`layer-palletizer`](../plant/scenes/layer-palletizer.md)                   | 50      | `structures-arrays-call-panel`, `plant-assembler-numeric` |
 | `plant-xyz-palletizing` Palletize with a gantry                             | Available | ST        | Simulation | [`three-axis-palletizing`](../plant/scenes/three-axis-palletizing.md)       | 50      | `plant-layer-palletizer`                                  |
@@ -437,7 +437,7 @@ Objectives of the available lessons:
 
 - **Pick from one belt, place on another**: Sequence a pick and place so that each move starts only when the previous one is complete. Lift a box only when the clamp reports that it holds it, and put each box down without disturbing it.
 - **Pick from one belt, place on another in Ladder**: Sequence a pick and place so that each move starts only when the previous one is complete. Lift a box only when the clamp reports that it holds it, and put each box down without disturbing it.
-- **Assemble lids and bases**: Coordinate two axes and a vacuum pad in one sequence, with one step for each move. Choose between two next steps with transition conditions that exclude each other.
+- **Put a lid on each base**: Coordinate two axes and a vacuum pad in one sequence, with one step for each move. Choose between two next steps with transition conditions that exclude each other.
 - **The same with numeric positions**: Send an axis to a named position with a setpoint and read its position back. Decide that a move is done when the position is within a tolerance of the setpoint, not when it is equal to it.
 - **Palletize in layers**: Build a layer by counting pairs of boxes, and square it before the clamp takes it. Keep the jog of each layer in an array and fill it with a FOR loop, so each layer sets down one box height higher than the one below.
 - **Palletize with a gantry**: Command three axes with integer counts and let every move wait until each axis has arrived. Choose the place of each box from its number: the slot in the layer and the height of the layer.

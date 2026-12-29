@@ -51,8 +51,8 @@ The set and reset latch, driven by two sensors instead of two buttons.
 
 ## Lessons that use this scene
 
-- [From sensor A to sensor B](../../learn/lessons/plant-latch-two-sensors.md)
-- [From sensor A to sensor B in Ladder](../../learn/lessons/plant-latch-two-sensors-ladder.md)
+- [Carry a crate between two sensors](../../learn/lessons/plant-latch-two-sensors.md)
+- [Carry a crate between two sensors in Ladder](../../learn/lessons/plant-latch-two-sensors-ladder.md)
 
 ## What is not claimed
 

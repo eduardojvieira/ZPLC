@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "Antes de ejecutar, cuente las piezas: llegan ocho, una cada seis segundos, y el brazo envía una de cada dos a la máquina B; la máquina A necesita 3 s por ciclo y la máquina B 6 s, así que cada una hace cuatro.",
+      "body": "Antes de ejecutar, cuente las piezas: llegan ocho, una cada seis segundos, y el brazo envía una de cada dos a la máquina B; la máquina A necesita 4 s por ciclo y la máquina B 7 s, así que cada una hace cuatro.",
       "checkpoint": "Una máquina inicia un ciclo solo cuando informa una pieza en bruto en reposo, y un Start en cualquier otro momento es un disparo en falso: misfires se mantiene en cero."
     },
     {

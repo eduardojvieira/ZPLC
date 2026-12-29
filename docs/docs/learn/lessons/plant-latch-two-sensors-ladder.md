@@ -1,12 +1,12 @@
 ---
-title: "From sensor A to sensor B in Ladder"
+title: "Carry a crate between two sensors in Ladder"
 sidebar_label: "plant-latch-two-sensors-ladder"
 description: "The lesson plant-latch-two-sensors-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# From sensor A to sensor B in Ladder
+# Carry a crate between two sensors in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-latch-two-sensors-ladder. Do not edit. >>> */}
 

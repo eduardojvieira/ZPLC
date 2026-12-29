@@ -1,12 +1,12 @@
 ---
-title: "Load and unload three boxes in Ladder"
+title: "Count a batch of three boxes in Ladder"
 sidebar_label: "plant-counted-queue-ladder"
 description: "The lesson plant-counted-queue-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Load and unload three boxes in Ladder
+# Count a batch of three boxes in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-counted-queue-ladder. Do not edit. >>> */}
 
