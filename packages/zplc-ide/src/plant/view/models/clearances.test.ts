@@ -281,42 +281,48 @@ describe('PL-11 a bin and the goods that come into it', () => {
 
 describe('PL-20 an emitter on a conveyor', () => {
   // Over rollers, which only a scene that a person edits has, it had no name and its marks lay under them.
-  it.each(['belt', 'roller'])('lays its marks on the flat of a %s, never over its end or its side, and has its name', (kind) => {
-    const wrong: string[] = [];
-    let emitters = 0;
-    for (const id of readdirSync(SCENES).sort()) {
-      const file = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
-      const scene = { ...file, parts: file.parts.map((part) => (part.part === 'belt' ? { ...part, part: kind } : part)) };
-      const { parts, strokes } = rehearse(scene)!;
-      planScene(parts, strokes);
-      for (const view of parts.filter(({ part }) => part === 'emitter')) {
-        const [x, y, z] = view.pose.p;
-        const under = parts.filter(({ part, pose }) => {
-          const reach = rotate(pose.q, [pose.size[0] / 2, 0, pose.size[2] / 2]).map(Math.abs);
-          const top = pose.p[1] + pose.size[1] / 2;
-          const over = y - top > -0.02 && y - top < 0.3;
-          return part === kind && over && Math.abs(x - pose.p[0]) < reach[0]! && Math.abs(z - pose.p[2]) < reach[2]!;
-        });
-        if (under.length === 0) continue;
-        emitters += 1;
-        const [belt] = under;
-        const pieces = partModel(view, contextOf(view, parts))!;
-        const flat = rotate(belt!.pose.q, [belt!.pose.size[0] / 2 - 0.05, 0, belt!.pose.size[2] / 2]).map(Math.abs);
-        for (const mark of solidsOf(view, pieces).filter(({ slot }) => slot.startsWith('corner'))) {
-          const high = mark.min[1] - (belt!.pose.p[1] + belt!.pose.size[1] / 2);
-          if (Math.abs(high) > 0.01 || (kind === 'roller' && high < 0.0015)) wrong.push(`${id}: ${view.name}.${mark.slot} is ${Math.round(high * 1000)} mm over ${belt!.name}`);
-          for (const i of [0, 2] as const) {
-            const past = Math.max(mark.max[i] - belt!.pose.p[i], belt!.pose.p[i] - mark.min[i]) - flat[i]!;
-            if (past > 1e-6) wrong.push(`${id}: ${view.name}.${mark.slot} is ${Math.round(past * 1000)} mm off the band of ${belt!.name}`);
+  it.each(['belt', 'roller'])(
+    'lays its marks on the flat of a %s, never over its end or its side, and has its name',
+    (kind) => {
+      const wrong: string[] = [];
+      let emitters = 0;
+      for (const id of readdirSync(SCENES).sort()) {
+        const file = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+        const scene = { ...file, parts: file.parts.map((part) => (part.part === 'belt' ? { ...part, part: kind } : part)) };
+        const { parts, strokes } = rehearse(scene)!;
+        planScene(parts, strokes);
+        for (const view of parts.filter(({ part }) => part === 'emitter')) {
+          const [x, y, z] = view.pose.p;
+          const under = parts.filter(({ part, pose }) => {
+            const reach = rotate(pose.q, [pose.size[0] / 2, 0, pose.size[2] / 2]).map(Math.abs);
+            const top = pose.p[1] + pose.size[1] / 2;
+            const over = y - top > -0.02 && y - top < 0.3;
+            return part === kind && over && Math.abs(x - pose.p[0]) < reach[0]! && Math.abs(z - pose.p[2]) < reach[2]!;
+          });
+          if (under.length === 0) continue;
+          emitters += 1;
+          const [belt] = under;
+          const pieces = partModel(view, contextOf(view, parts))!;
+          const flat = rotate(belt!.pose.q, [belt!.pose.size[0] / 2 - 0.05, 0, belt!.pose.size[2] / 2]).map(Math.abs);
+          for (const mark of solidsOf(view, pieces).filter(({ slot }) => slot.startsWith('corner'))) {
+            const high = mark.min[1] - (belt!.pose.p[1] + belt!.pose.size[1] / 2);
+            if (Math.abs(high) > 0.01 || (kind === 'roller' && high < 0.0015))
+              wrong.push(`${id}: ${view.name}.${mark.slot} is ${Math.round(high * 1000)} mm over ${belt!.name}`);
+            for (const i of [0, 2] as const) {
+              const past = Math.max(mark.max[i] - belt!.pose.p[i], belt!.pose.p[i] - mark.min[i]) - flat[i]!;
+              if (past > 1e-6)
+                wrong.push(`${id}: ${view.name}.${mark.slot} is ${Math.round(past * 1000)} mm off the band of ${belt!.name}`);
+            }
           }
+          if (!pieces.some(({ slot, shape }) => slot.startsWith('tag-') && shape.kind === 'text'))
+            wrong.push(`${id}: ${view.name} has no name`);
         }
-        if (!pieces.some(({ slot, shape }) => slot.startsWith('tag-') && shape.kind === 'text'))
-          wrong.push(`${id}: ${view.name} has no name`);
       }
-    }
-    expect(wrong).toEqual([]);
-    expect(emitters).toBeGreaterThan(15);
-  }, 60_000);
+      expect(wrong).toEqual([]);
+      expect(emitters).toBeGreaterThan(15);
+    },
+    60_000,
+  );
 });
 
 describe('PL-10 a cable that comes down to the floor', () => {

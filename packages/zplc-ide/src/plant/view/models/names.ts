@@ -80,7 +80,13 @@ export function withNames(pieces: Piece[], fits: ReadonlyMap<string, NameFit>): 
     if (p !== plate) return [larger];
     const held = (slot: string, size: Vec3, [ax, ay, az]: Vec3): Piece => {
       const [ox, oy, oz] = rotate(q, [ax, ay, az]);
-      return { ...p, slot: `${slot}-${id}`, role: 'steel', shape: box(size, 0), at: [plate.at[0] + ox, plate.at[1] + oy, plate.at[2] + oz] };
+      return {
+        ...p,
+        slot: `${slot}-${id}`,
+        role: 'steel',
+        shape: box(size, 0),
+        at: [plate.at[0] + ox, plate.at[1] + oy, plate.at[2] + oz],
+      };
     };
     // One that went far out from its post is on an arm from there; one that went over its machine stands on a stem, from the foot of its old place.
     if (arm) return [larger, held('tag-arm', [Math.abs(along) + 0.02, 0.016, 0.004], [along / 2, up, -0.0045])];
@@ -233,7 +239,9 @@ export function fitNames(
           .filter(({ bodies: [at] }) => at!.min[1] > FLOOR && seen(at!) >= SEEN)
           .filter(({ bodies: [at, ...holds] }) =>
             // What holds it is bolted to its own machine.
-            [...others, ...moving].every((solid) => [at!, ...(solid.part === view.id ? [] : holds)].every((b) => depthOf(b, solid) <= TOUCH)),
+            [...others, ...moving].every((solid) =>
+              [at!, ...(solid.part === view.id ? [] : holds)].every((b) => depthOf(b, solid) <= TOUCH),
+            ),
           )
           .filter(({ other }) => !isCut({ ...other, scale: 1 }))
           .map(({ other, bodies }) => ({ other, far: Number(other.arm ?? false), share: seen(bodies[0]!) }));

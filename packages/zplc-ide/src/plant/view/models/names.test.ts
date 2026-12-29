@@ -82,7 +82,9 @@ function lettersOf(id: string, width: number, height: number) {
       const [half] = pieceExtent({ ...p, q: undefined, yaw: 0 });
       const middle = world([0, 0, 0]);
       const [face, to] = [minus(world([0, 0, 1]), middle), minus(at, middle)];
-      if (face[0] * to[0] + face[1] * to[1] + face[2] * to[2] <= 0) return [];
+      /** How square it stands to them: 1 when they look straight at it, 0 when they see its edge. */
+      const square = (face[0] * to[0] + face[1] * to[1] + face[2] * to[2]) / Math.hypot(...to);
+      if (square <= 0) return [];
       const solids = drawn.flatMap((other) =>
         other.pieces
           .filter((q) => q.visible && q.shape.kind !== 'text' && !(other.view === view && q.slot.startsWith('tag')))
@@ -94,7 +96,7 @@ function lettersOf(id: string, width: number, height: number) {
         );
         return points.filter((point) => !solids.some(([v, q, round]) => hides(v, q, round, point))).length / points.length;
       });
-      return [{ name: view.name, slot: p.slot, text, seen }];
+      return [{ name: view.name, slot: p.slot, text, seen, square }];
     }),
   );
 }
@@ -131,6 +133,12 @@ describe('PL-20 the names are read from where a scene opens', () => {
     }
     expect(lost).toEqual([]);
   }, 60_000);
+
+  // The panel of three-level-lifts is seen from its end: the names on its long sides are a tenth of their width there.
+  it('a control at the end of a panel that is seen from there has its name on that end', () => {
+    const whole = lettersOf('three-level-lifts', 1280, 720).filter(({ name, seen }) => name === 'EStop1' && Math.min(...seen) >= 0.9);
+    expect(Math.max(...whole.map(({ square }) => square))).toBeGreaterThan(0.7);
+  });
 
   // As they are made, 113 of 184 were under 7 pixels, down to 2.
   it('seven plates in eight that are seen have capitals of 7 pixels or more at 1280 x 720, and none is under 4.5', () => {

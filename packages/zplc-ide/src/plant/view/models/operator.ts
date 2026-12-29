@@ -159,14 +159,18 @@ function sign(id: string, name: string, at: Vec3, facing: number, widest: number
   ];
 }
 
-/** The two signs of a control that is a member of a station: on both long faces of the panel, under its own box. */
-function stationSigns(view: PartView, station: ControlStation): Piece[] {
+/**
+ * The signs of a control that is a member of a station: on both long faces of the panel, under its own box; and on the end of the panel
+ * too, for the one that stands there, when who opens the scene sees the panel from that end and its long faces are lines for them.
+ */
+function stationSigns(view: PartView, station: ControlStation, context: ModelContext): Piece[] {
   const local = localOf(view);
   const [x, , z] = view.pose.p;
   const y = station.top - CONSOLE.panel / 2;
   const yaw = yawOf(view);
   const { min, max } = station;
-  return alongZ(station)
+  const long = alongZ(station);
+  const signs = long
     ? [
         ...sign('front', view.name, local(max[0], y, z), FACING.right - yaw),
         ...sign('back', view.name, local(min[0], y, z), FACING.left - yaw),
@@ -175,6 +179,13 @@ function stationSigns(view: PartView, station: ControlStation): Piece[] {
         ...sign('front', view.name, local(x, y, max[1]), FACING.front - yaw),
         ...sign('back', view.name, local(x, y, min[1]), FACING.back - yaw),
       ];
+  const [wx, , wz] = wayTo(view, context) ?? [0, 0, 0];
+  const [k, along, across, own] = long ? ([1, wz, wx, z] as const) : ([0, wx, wz, x] as const);
+  const end = along > 0 ? max[k] : min[k];
+  if (Math.abs(along) <= 2 * Math.abs(across) || Math.abs(end - own) > ENCLOSURE.size[0]) return signs;
+  return long
+    ? [...signs, ...sign('end', view.name, local((min[0] + max[0]) / 2, y, end), (along > 0 ? FACING.front : FACING.back) - yaw)]
+    : [...signs, ...sign('end', view.name, local(end, y, (min[1] + max[1]) / 2), (along > 0 ? FACING.right : FACING.left) - yaw)];
 }
 
 /** One sign round a post, from `back` to `front` of it, under `top`, lettered on both faces: from no side is it the back of a plate. */
@@ -188,9 +199,13 @@ function postSign(name: string, top: number, back: number, front: number, widest
   ];
 }
 
+/** The way from a control to who opens the scene, in the world; undefined while nobody does. */
+const wayTo = (view: PartView, { eye, from }: ModelContext): Vec3 | undefined =>
+  from ? (from.map((v, i) => v - view.pose.p[i]!) as unknown as Vec3) : eye;
+
 /** A quarter turn about the vertical when who opens the scene sees the part from its side: a sign on its front is a line for them. */
-function towards(view: PartView, { eye, from }: ModelContext): Quat {
-  const way = from ? (from.map((v, i) => v - view.pose.p[i]!) as unknown as Vec3) : eye;
+function towards(view: PartView, context: ModelContext): Quat {
+  const way = wayTo(view, context);
   const [x, , z] = way ? rotate(conjugate(view.pose.q), way) : [0, 0, 1];
   return Math.abs(x) > Math.abs(z) ? [0, Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1];
 }
@@ -248,7 +263,7 @@ function controlFittings(view: PartView, context: ModelContext, legend = true): 
     ),
   ];
   const under = top - h;
-  if (station) return [...pieces, ...stationSigns(view, station)];
+  if (station) return [...pieces, ...stationSigns(view, station, context)];
   const back = -0.041;
   // On the front and the back of the box; one that shows its value on its front has it on the post, low enough to be read from above.
   const readsOut = view.part === 'potentiometer' || view.part === 'numeric-display';
