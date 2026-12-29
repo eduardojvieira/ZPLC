@@ -13,15 +13,15 @@ Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicac
 
 ## Qué es el curso
 
-|           |                                                                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lecciones | 113, en 20 módulos (del 0 al 19), unas 53 horas en total; 14 de ellas en dos lenguajes (texto estructurado o escalera)                                                |
-| Niveles   | Fundamentos 32, intermedio 39 y avanzado 42                                                                                                                           |
-| Lenguajes | Texto estructurado, diagrama de escalera, diagrama de bloques de función, diagrama funcional secuencial y lista de instrucciones, cada uno presentado por una lección |
-| Rutas     | Simulación, que ofrecen 112 de ellas, y Hardware, que ofrecen 34 de ellas                                                                                             |
-| Práctica  | Cada lección tiene al menos seis etapas, dos niveles de pista, una solución de referencia a solicitud y un escenario que califica su programa                          |
+|             |                                                                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lecciones   | 113, en 20 módulos (del 0 al 19), unas 53 horas en total; 14 de ellas en dos lenguajes (texto estructurado o escalera)                                                |
+| Niveles     | Fundamentos 32, intermedio 39 y avanzado 42                                                                                                                           |
+| Lenguajes   | Texto estructurado, diagrama de escalera, diagrama de bloques de función, diagrama funcional secuencial y lista de instrucciones, cada uno presentado por una lección |
+| Modalidades | Simulación, que ofrecen 112 de ellas, y Hardware, que ofrecen 34 de ellas                                                                                             |
+| Práctica    | Cada lección tiene al menos seis etapas, dos niveles de pista, una solución de referencia a solicitud y un escenario que califica su programa                         |
 
-El [esquema del curso](./course-outline.md) enumera cada módulo y cada lección con sus lenguajes, rutas y duración. Los [módulos del curso](./modules/index.md) y las [plantas de las lecciones](./plants.md) describen las máquinas simuladas.
+El [esquema del curso](./course-outline.md) enumera cada módulo y cada lección con sus lenguajes, modalidades y duración. Los [módulos del curso](./modules/index.md) y las [plantas de las lecciones](./plants.md) describen las máquinas simuladas.
 
 ## Empiece desde cero: la ruta de escalera
 
@@ -79,4 +79,4 @@ Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host d
 
 ## Lo que el curso no muestra
 
-Las lecciones y los ejemplos son ejercicios de host y de simulación: no muestran cómo se comporta un programa en una placa física. Cada lección enumera las rutas que admite y, para una ruta que no admite, dice por qué y qué hacer en su lugar. En la modalidad de hardware, una lección muestra el cableado de su placa y una comprobación en la placa que usted inicia; todavía no se ha registrado ninguna ejecución en una placa física. Véase la [modalidad de hardware](./hardware-track.md) para saber cómo se elige una placa y cómo se comprueba una ejecución en ella.
+Las lecciones y los ejemplos son ejercicios de host y de simulación: no muestran cómo se comporta un programa en una placa física. Cada lección enumera las modalidades que admite y, para una modalidad que no admite, dice por qué y qué hacer en su lugar. En la modalidad de hardware, una lección muestra el cableado de su placa y una comprobación en la placa que usted inicia; todavía no se ha registrado ninguna ejecución en una placa física. Véase la [modalidad de hardware](./hardware-track.md) para saber cómo se elige una placa y cómo se comprueba una ejecución en ella.
