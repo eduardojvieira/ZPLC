@@ -29,13 +29,13 @@ Observe `EStopOk`: un paro de emergencia usa un contacto normalmente cerrado, as
 
 ## Pasos, temporizadores y un límite de tiempo en peldaños
 
-Un ciclo por lotes avanza por pasos numerados en orden, desde un paso de reposo `0`. Guarde el paso en una variable `INT`. En Ladder, tres clases de peldaños forman el ciclo:
+Un ciclo por lotes avanza por pasos numerados en orden, desde un paso de reposo `0`. Guarde el paso en una variable `INT`. En diagrama de escalera, tres clases de peldaños forman el ciclo:
 
 - **Un peldaño de transición**: las condiciones del cambio y después una caja **MOVE** que escribe el número del paso siguiente. Una caja **EQ** compara el paso con un número y da TRUE mientras son iguales, así que funciona como un contacto que dice "el ciclo está en este paso".
-- **Un peldaño de temporizador**: una caja EQ del paso alimenta la entrada `IN` de un bloque **TON**. El bloque enciende su salida `Q` después de que `IN` lleva en TRUE el tiempo de su valor preestablecido `PT`.
+- **Un peldaño de temporizador**: una caja EQ del paso alimenta la entrada `IN` de un temporizador **TON**. El temporizador enciende su salida `Q` después de que `IN` lleva en TRUE el tiempo de su valor preestablecido `PT`.
 - **Un peldaño de salida**: una caja EQ del paso acciona la bobina de una salida. Cada salida se escribe en un solo peldaño.
 
-Un bloque TON en un peldaño se llama en cada ciclo de escaneo, le llegue corriente o no. Cuando el ciclo sale del paso, la caja EQ pasa a FALSE, `IN` es FALSE en la llamada siguiente y el temporizador empieza desde cero la próxima vez. Use un bloque TON por cada paso temporizado: un bloque compartido por dos pasos seguidos nunca ve `IN` en FALSE y nunca vuelve a empezar.
+Un temporizador TON en un peldaño se llama en cada ciclo de escaneo, le llegue corriente o no. Cuando el ciclo sale del paso, la caja EQ pasa a FALSE, `IN` es FALSE en la llamada siguiente y el temporizador empieza desde cero la próxima vez. Use un temporizador TON por cada paso temporizado: un temporizador compartido por dos pasos seguidos nunca ve `IN` en FALSE y nunca vuelve a empezar.
 
 En una planta de proceso aparecen dos clases de pasos temporizados:
 
@@ -68,7 +68,7 @@ Esta lavadora tiene dos pasos activos y ninguna lámpara que quede encendida des
 
 ## Errores comunes
 
-- Compartir un bloque TON entre dos pasos temporizados seguidos. Su `IN` sigue en TRUE durante el cambio, así que nunca vuelve a empezar y el segundo paso termina enseguida.
+- Compartir un temporizador TON entre dos pasos temporizados seguidos. Su `IN` sigue en TRUE durante el cambio, así que nunca vuelve a empezar y el segundo paso termina enseguida.
 - Escribir una salida en dos peldaños. El peldaño de abajo gana en cada ciclo de escaneo y el de arriba parece no hacer nada.
 - Usar un contacto `EStopOk` normalmente abierto en el peldaño del paro. `EStopOk` está en TRUE mientras está liberado, así que el ciclo volvería a reposo mientras la máquina puede funcionar.
 - Poner el límite de tiempo en serie con el sensor. El paso terminaría solo cuando los dos estén encendidos, y un sensor averiado lo retendría para siempre.
@@ -81,11 +81,11 @@ Esta lavadora tiene dos pasos activos y ninguna lámpara que quede encendida des
 ## Compruébelo usted
 
 ```quiz
-question: ¿Por qué cada paso temporizado tiene su propio bloque TON?
+question: ¿Por qué cada paso temporizado tiene su propio temporizador TON?
 options:
   - { text: 'Para que la caja EQ de cada paso ponga IN en FALSE cuando el ciclo sale de él, y el temporizador empiece desde cero la próxima vez', correct: true, feedback: 'Correcto. Un TON vuelve a empezar solo después de una llamada con IN en FALSE.' }
-  - { text: 'Porque un peldaño no puede tener más de un bloque', feedback: 'El límite no es el peldaño. Un temporizador compartido nunca ve IN en FALSE entre dos pasos seguidos.' }
-  - { text: 'Porque dos bloques TON no pueden ejecutarse en el mismo ciclo de escaneo', feedback: 'Cualquier número de bloques TON se ejecuta en el mismo ciclo de escaneo, cada uno con su propio tiempo transcurrido.' }
+  - { text: 'Porque un peldaño no puede tener más de una caja', feedback: 'El límite no es el peldaño. Un temporizador compartido nunca ve IN en FALSE entre dos pasos seguidos.' }
+  - { text: 'Porque dos temporizadores TON no pueden ejecutarse en el mismo ciclo de escaneo', feedback: 'Cualquier número de temporizadores TON se ejecuta en el mismo ciclo de escaneo, cada uno con su propio tiempo transcurrido.' }
 ```
 
 ```quiz

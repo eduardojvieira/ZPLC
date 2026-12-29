@@ -33,7 +33,7 @@ En una planta de empaque, una fotocélula (sensor) ve una caja, el programa del 
 
 Antes de los PLC, las fábricas usaban tableros llenos de **relés**: interruptores pequeños que una bobina de alambre abre y cierra con un imán. Para que una máquina hiciera algo, un electricista conectaba los relés con cable, y cada regla era un trozo de cableado. Cambiar una regla significaba recablear el tablero, lo cual tomaba horas y con frecuencia introducía errores.
 
-Un PLC reemplaza ese cableado por un programa. Para cambiar una regla, se cambia el programa. Los primeros lenguajes de PLC se dibujaron parecidos a los viejos diagramas de relés para que los electricistas pudieran leerlos, y uno de ellos, el **diagrama de escalera** (Ladder), es el lenguaje de este curso. En un momento verá por qué se llama así.
+Un PLC reemplaza ese cableado por un programa. Para cambiar una regla, se cambia el programa. Los primeros lenguajes de PLC se dibujaron parecidos a los viejos diagramas de relés para que los electricistas pudieran leerlos, y uno de ellos, el **diagrama de escalera**, es el lenguaje de este curso. En un momento verá por qué se llama así.
 
 ## Cómo se ve en diagrama de escalera
 

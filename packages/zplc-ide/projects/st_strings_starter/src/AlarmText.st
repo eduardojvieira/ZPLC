@@ -16,11 +16,4 @@ VAR
     Panel : PanelCheck;
     Line : STRING[8];
 END_VAR
-(* Exercise: write the program. The bench, in src/Bench.st, gives Bench.Name and
-   Bench.Number: the name and the number of the machine of the alarm that the
-   switches choose. Line is the alarm text: the name, a hyphen and the number in
-   two digits, as in PUMP-05. Line holds 8 characters, so a longer text shows
-   its first 8. Fits is ON while the whole text fits in Line. The panel check,
-   in src/Bench.st too, compares Line with the text of the alarm, and LineOk
-   shows its output Ok. *)
 END_PROGRAM

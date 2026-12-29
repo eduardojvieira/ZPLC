@@ -31,13 +31,4 @@ VAR_OUTPUT
     YSet     AT %QD2   : REAL;  (* Pick1.ySet: target height in centimetres *)
 END_VAR
 
-(* Goal: a press of the start button assembles three lids onto three bases.
-   Feed one lid and one base at a time and hold each at its blade. With a
-   lid and a base in place, send the pad to named positions: lower it on the
-   lid (x 0, y 0), grip, raise to the safe height (y 30), move over the base
-   (x 100), lower, release, raise and return. A move is done when the pad is
-   within 0.2 cm of its target. Then let the assembled base run out on the
-   exit belt and feed the next pair. Never move the pad across the belts
-   while it is down. Light Green after the third. *)
-
 END_PROGRAM

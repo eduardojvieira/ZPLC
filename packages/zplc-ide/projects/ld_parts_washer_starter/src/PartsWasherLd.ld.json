@@ -1,6 +1,5 @@
 {
   "name": "PartsWasherLd",
-  "description": "A parts washer: three step bits run a wash, a drip and a dry step, and Stop ends the cycle at once.",
   "version": "1.0.0",
   "variables": {
     "local": [

@@ -65,7 +65,7 @@ Two habits keep numeric sequences readable and reliable:
 - **Name every coordinate in `VAR CONSTANT`:** writing `MarkPos` and `ParkPos` instead of bare numbers makes each state easy to read and keeps every comparison consistent.
 - **Change the setpoint once when entering the move state:** write the new setpoint in the transition that enters a move state, then let that state wait for the tolerance flag before advancing to the next state.
 
-A station that feeds itself also has to know when a part has been taken away. `F_TRIG`, from the lesson Load and unload three boxes, gives one scan of TRUE when a sensor signal ends.
+A station that feeds itself also has to know when a part has been taken away. `F_TRIG`, from the lesson Count a batch of three boxes, gives one scan of TRUE when a sensor signal ends.
 
 This station needs its parts in pairs, one lid and one base for each assembly. The press of Start asks both emitters for a first part, with a pulse of one scan each. After that each side asks for its own next part: the lid side when the pad has taken the lid, and the base side when the finished assembly has left its blade. A count on each side stops the feeding after three. The raised blades hold both parts still, and the pad goes down only when both sensors see one.
 

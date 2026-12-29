@@ -1,6 +1,5 @@
 {
   "name": "DelaysLd",
-  "description": "An off-delay keeps a light on after a button; an on-delay confirms a sensor that stays on.",
   "version": "1.0.0",
   "variables": {
     "local": [
@@ -48,7 +47,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Light follows Button. Goal: stay ON for 300 ms after the release.",
+      "comment": "Light follows Button.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -108,7 +107,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Confirmed follows Sensor. Goal: ON only after 200 ms of Sensor.",
+      "comment": "Confirmed follows Sensor.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

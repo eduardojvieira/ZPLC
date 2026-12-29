@@ -51,8 +51,8 @@ El biestable de activación y desactivación, gobernado por dos sensores en luga
 
 ## Lecciones que usan esta escena
 
-- [Del sensor A al sensor B](../../learn/lessons/plant-latch-two-sensors.md)
-- [Del sensor A al sensor B en diagrama de escalera](../../learn/lessons/plant-latch-two-sensors-ladder.md)
+- [Llevar un cajón de un sensor a otro](../../learn/lessons/plant-latch-two-sensors.md)
+- [Llevar un cajón de un sensor a otro en diagrama de escalera](../../learn/lessons/plant-latch-two-sensors-ladder.md)
 
 ## Lo que no se afirma
 

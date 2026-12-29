@@ -36,12 +36,6 @@ VAR_OUTPUT
     Red         AT %QX1.2 : BOOL;  (* StackLight1.red: the line is stopped *)
 END_VAR
 
-(* Goal: the line runs, but nothing stops it. Make it stop safely. While the
-   emergency stop is pressed (EStopOk FALSE) every output is FALSE and Red is
-   TRUE. Releasing the emergency stop must not restart the line: only a new
-   press of Start runs it again. The program remembers the stop in a variable,
-   so Red stays on after the release. *)
-
 VAR
     Active   : BOOL;
     (* 0 load at level 1, 1 settle, 2 rise, 3 unload at level 2, 4 lower *)
@@ -54,7 +48,7 @@ VAR
     Boxes    : CTU;
 END_VAR
 
-(* Start runs the line; nothing stops it yet *)
+(* Start runs the line *)
 IF Start THEN
     Active := TRUE;
 END_IF;

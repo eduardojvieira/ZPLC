@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Load and unload three boxes",
+  "title": "Count a batch of three boxes",
   "summary": "Count boxes with two counters to run a fixed batch: load three, unload three, then light Done.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [

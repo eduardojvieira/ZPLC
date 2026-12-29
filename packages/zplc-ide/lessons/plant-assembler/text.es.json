@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Ensamblar tapas y bases",
+  "title": "Poner una tapa en cada base",
   "summary": "Modele un ensamblador de dos ejes como un diagrama: tome una tapa de una cinta, colóquela sobre una base en otra cinta y repita tres veces.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, recorra el diagrama para una tapa: el brazo espera en la cinta de tapas, baja, toma la tapa con la ventosa, eleva, cruza a la cinta de bases, baja, suelta y regresa mientras la base ensamblada sale.",
       "checkpoint": "El brazo nunca cruza las cintas mientras está abajo; el tope retráctil de la base se abre solo después de soltar la tapa; Green se enciende tras el tercer ensamble."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial solo lleva el brazo a su posición de partida: agregue los pasos y transiciones que alimentan una tapa y una base, toman la tapa, la colocan sobre la base, dejan salir el ensamble, repiten tres veces y terminan con Green.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, tres pares ensamblados, uno que llega al final de la línea, nada caído, y al final la luz verde encendida con la ventosa apagada. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe el paso activo cambiar en la vista del diagrama mientras el brazo se mueve, y la {{ui:plant.panel.view3d}} para ver la tapa apoyada sobre la base.",
       "checkpoint": "Cada ciclo una tapa cae sobre una base, nada se cae y Green sigue apagado hasta la tercera."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "El diagrama muestra toda la secuencia; las condiciones de transición son la única forma de pasar de un paso a otro, así que un final de carrera que falta detiene el ensamblador. El escenario prueba que se hicieron exactamente tres ensambles, que una pieza llegó al final de la línea, que nada se cayó y que Green está encendido al final.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }

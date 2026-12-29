@@ -1,6 +1,5 @@
 {
   "name": "BeltToSensor",
-  "description": "Belt to sensor: start the belt from a button and stop it when the box reaches the far sensor.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -37,7 +36,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start puts a box on the belt; nothing runs the belt yet.",
+      "comment": "Start puts a box on the belt.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

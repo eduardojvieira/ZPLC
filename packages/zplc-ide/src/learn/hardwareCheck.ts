@@ -22,12 +22,13 @@
  *     state of the inputs at the start; they are taken at trace time 0 and not searched for, so a button held at the start
  *     does not shift the rest of the scenario: the assertions see the input the program saw.
  *
- * The scenario format holds boolean conditions only, so `analogPercent` has nothing to compare yet; it is carried so that
- * the tolerances the lesson declares reach the check unchanged.
+ * Only boolean conditions are evaluated on hardware: a scenario with a numeric condition is refused with an error that names
+ * it. `analogPercent` therefore has nothing to compare yet; it is carried so that the tolerances the lesson declares reach the
+ * check unchanged.
  */
 import type { FailedAssertion, GradeRecord } from '../../shared/learnProgressModel';
 import { snapshotUri } from './gradeRecord';
-import type { ScenarioExpectation, ScenarioFile } from './lessonPackage';
+import type { ScenarioCondition, ScenarioExpectation, ScenarioFile } from './lessonPackage';
 
 /** One sample read from the board: when, in whole ms since the recording started, and the lesson's inputs and outputs then. */
 export interface HardwareSample {
@@ -48,8 +49,14 @@ export interface HardwareResult {
 
 type Trace = readonly HardwareSample[];
 
-const matches = (condition: Record<string, boolean>, values: HardwareSample['values']): boolean =>
-  Object.entries(condition).every(([signal, value]) => values[signal] === value);
+const matches = (condition: Record<string, ScenarioCondition>, values: HardwareSample['values']): boolean =>
+  Object.entries(condition).every(([signal, value]) => typeof value === 'boolean' && values[signal] === value);
+
+function refuseNumericConditions(scenario: ScenarioFile): void {
+  for (const [index, expectation] of scenario.expectations.entries())
+    for (const [signal, value] of Object.entries(expectation.condition))
+      if (typeof value !== 'boolean') throw new Error(`hardware check refuses the numeric condition on ${signal} in expectation ${index}`);
+}
 
 const eventsOf = (scenario: ScenarioFile) => [...scenario.events].sort((left, right) => left.atMs - right.atMs);
 
@@ -79,6 +86,7 @@ export function evaluateHardwareTrace(
   traceSha256: string,
   anchored = false,
 ): HardwareResult {
+  refuseNumericConditions(scenario);
   const events = eventsOf(scenario);
   const observed = alignEvents(scenario, trace, anchored);
   const slack = tolerances.timeMs;

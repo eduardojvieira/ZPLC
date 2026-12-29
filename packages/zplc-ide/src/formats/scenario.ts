@@ -19,8 +19,9 @@ const ms: JsonSchema = { type: 'integer', minimum: 0, description: 'Milliseconds
 const condition: JsonSchema = {
   type: 'object',
   description:
-    '`Program.Output` -> true/false (an output, OPI). In a scene scenario also `fact:<name>` -> true/false, an exact whole number ' +
-    'for an integer fact, or { "min", "max" } (either or both) for a real fact. 1-64 entries.',
+    '`Program.Output` -> true/false (an output, OPI), or an exact whole number for an integer output or local variable and a ' +
+    '{ "min", "max" } range (either or both) for a real one. In a scene scenario also `fact:<name>` -> true/false, an exact ' +
+    'whole number for an integer fact, or { "min", "max" } (either or both) for a real fact. 1-64 entries.',
   additionalProperties: { type: ['boolean', 'number', 'object'] },
 };
 const expectation = (kinds: string[], keys: Record<string, JsonSchema>): JsonSchema => ({

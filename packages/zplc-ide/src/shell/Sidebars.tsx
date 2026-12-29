@@ -4,11 +4,8 @@
  */
 import { useEffect } from 'react';
 import { useT } from '../i18n';
-import { useLearnUi } from '../learn/learnUi';
-import { useIDEStore } from '../store/useIDEStore';
 import { ToggleGroup } from '../ui';
-import { lessonSurface } from './shellRouting';
-import { useAssistantProvider, useSecondaryView, type SecondaryView } from './useSelection';
+import { useAssistantProvider, useSecondaryView, useShownSecondaryView, type SecondaryView } from './useSelection';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useShellLayout, type ActivityView } from '../store/useShellLayout';
 import { PRIMARY_VIEWS, SECONDARY_VIEWS } from './views';
@@ -56,26 +53,6 @@ function SidebarFrame({
 function ActivityBody({ view }: { view: ActivityView }) {
   const { Body } = PRIMARY_VIEWS[view];
   return <Body />;
-}
-
-/**
- * The view the secondary sidebar shows: the person's choice while it is available, else the lesson of an open lesson workspace, else the
- * Inspector.
- */
-function useShownSecondaryView(): { shown: SecondaryView; available: SecondaryView[] } {
-  const view = useShellLayout((state) => state.activityView);
-  const workspace = useLearnUi((state) => state.workspace);
-  const session = useIDEStore((state) => state.projectSession);
-  const assistant = useAssistantProvider((state) => state.available);
-  const choice = useSecondaryView((state) => state.choice);
-  const lesson = lessonSurface(view, workspace !== null && workspace.session === session) === 'secondary';
-  const available: SecondaryView[] = [
-    ...(lesson ? (['lesson'] as const) : []),
-    'inspector',
-    ...(assistant ? (['assistant'] as const) : []),
-  ];
-  const chosen = choice && choice.lesson === workspace && available.includes(choice.view) ? choice.view : null;
-  return { shown: chosen ?? (lesson ? 'lesson' : 'inspector'), available };
 }
 
 function SecondaryBody({ view }: { view: SecondaryView }) {

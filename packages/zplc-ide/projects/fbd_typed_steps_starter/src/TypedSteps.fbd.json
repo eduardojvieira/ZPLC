@@ -1,6 +1,5 @@
 {
   "name": "TypedSteps",
-  "description": "Add 5 to Total on each rising edge of Step, clear it while Reset is TRUE, and show whether Total is below, at or above 10.",
   "version": "1.0.0",
   "variables": {
     "local": [

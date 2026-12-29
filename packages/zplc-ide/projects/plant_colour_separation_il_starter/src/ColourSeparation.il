@@ -31,16 +31,6 @@ VAR
     Clear   : TON;
 END_VAR
 
-(* Goal: the same sorting as in Structured Text. A press of the start button
-   runs the three belts. Eight workpieces, red or blue, arrive one at a time.
-   The blade stops each one in front of the colour sensor; once it has lain
-   still for 300 ms, read IsRed. A red one is pushed onto the side belt: extend
-   the pusher until Extended, then retract it until Retracted. A blue one is
-   released and rides on. Keep the step in State (0 wait, 1 push, 2 retract,
-   3 release) and test it with LD State, EQ n, then JMPCN to skip a block. CAL
-   takes variables, so store a condition in Gate before CAL Settle or CAL Clear.
-   Light Busy while the line runs and Done after the eighth workpiece. *)
-
         LD    Start
         JMPCN started
         LD    TRUE

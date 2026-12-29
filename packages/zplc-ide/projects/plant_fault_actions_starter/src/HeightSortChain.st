@@ -1,11 +1,3 @@
-(* Goal: this sorter works while the sensors tell the truth. Halfway through the
-   run the scenario triggers the fault action stuckOn on BeamHigh: the upper
-   beam reads TRUE for ever, so every box looks tall and boxes that are not tall
-   are sent to BinTall. Add a diagnosis. A box breaks BeamHigh for about a
-   second, so when High has stayed TRUE for three seconds, latch a fault. After
-   the fault, route no more boxes, stop the infeed and the chain module, keep
-   the blade holding, put Busy out and leave the three outfeed belts running so
-   that a box already on its way arrives. *)
 PROGRAM HeightSortChain
 VAR_INPUT
     Start       AT %I0.0 : BOOL;

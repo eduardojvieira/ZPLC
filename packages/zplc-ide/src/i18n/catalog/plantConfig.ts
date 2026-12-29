@@ -201,7 +201,7 @@ export const plantConfigEs: Record<keyof typeof plantConfigEn, string> = {
   'plantConfig.value.right': 'Derecha',
   'plantConfig.value.left': 'Izquierda',
   'plantConfig.value.box': 'Caja',
-  'plantConfig.value.pallet': 'Palé',
+  'plantConfig.value.pallet': 'Tarima',
   'plantConfig.value.lid': 'Tapa',
   'plantConfig.value.base': 'Base',
   'plantConfig.value.workpiece': 'Pieza de trabajo',

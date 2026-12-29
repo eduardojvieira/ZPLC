@@ -1,12 +1,12 @@
 ---
-title: "Del sensor A al sensor B"
+title: "Llevar un cajón de un sensor a otro"
 sidebar_label: "plant-latch-two-sensors"
 description: "La lección plant-latch-two-sensors: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Del sensor A al sensor B
+# Llevar un cajón de un sensor a otro
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-latch-two-sensors. Do not edit. >>> */}
 
@@ -33,11 +33,11 @@ Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sen
 ## Etapas
 
 1. **Objetivo**
-2. **Predecir**
-3. **Editar**
-4. **Ejecutar**
-5. **Observar**
-6. **Reflexionar**
+2. **Prediga**
+3. **Edite**
+4. **Ejecute**
+5. **Observe**
+6. **Reflexione**
 
 ## Qué cubre la evidencia
 
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La caja viaja del sensor A al sensor B sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+La caja viaja entre dos sensores sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-latch-two-sensors <<< */}
 

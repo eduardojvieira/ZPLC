@@ -37,9 +37,6 @@ ELSIF Case2 THEN Live.Amps := 35;
 ELSIF Case3 THEN Live.Amps := 8;
 ELSIF Case4 THEN Live.Amps := 41;
 END_IF;
-(* Exercise: Tripped is ON while the guard has tripped. AtTrip is the reading
-   Live had at the moment the guard tripped, and it keeps that reading, whatever
-   Live does afterwards, until the guard trips again. *)
 Tripped := FALSE;
 RecHigh := AtTrip.Amps > 30;
 RecOver40 := AtTrip.Amps > 40;

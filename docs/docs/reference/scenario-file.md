@@ -9,7 +9,7 @@ tags: [reference, generated]
 
 {/* >>> GENERATED (tools/docs/generate_source_references.ts): reference/scenario-file. Do not edit. >>> */}
 
-A scenario is a JSON file in the `tests/` folder of a project, named `*.scenario.json`. It writes BOOL inputs at chosen times, runs the program on the native runtime on a virtual clock, and checks BOOL outputs. A signal is written `Program.variable`, or the name of a `VAR_GLOBAL` alone. `zplc-cli test` runs every scenario of a project; `zplc-cli scenario-run` runs one.
+A scenario is a JSON file in the `tests/` folder of a project, named `*.scenario.json`. It writes BOOL inputs at chosen times, runs the program on the native runtime on a virtual clock, and checks BOOL outputs and numeric program variables. A signal is written `Program.variable`, or the name of a `VAR_GLOBAL` alone. `zplc-cli test` runs every scenario of a project; `zplc-cli scenario-run` runs one.
 
 This table is read off the source file `packages/zplc-ide/src/test-engine/index.ts`; its text is the source's own, so it is the same in English and in Spanish.
 
@@ -295,7 +295,7 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
               },
               "condition": {
                 "type": "object",
-                "description": "`Program.Output` -> true/false (an output, OPI). In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
+                "description": "`Program.Output` -> true/false (an output, OPI), or an exact whole number for an integer output or local variable and a { \"min\", \"max\" } range (either or both) for a real one. In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
                 "additionalProperties": {
                   "type": [
                     "boolean",
@@ -336,7 +336,7 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
               },
               "condition": {
                 "type": "object",
-                "description": "`Program.Output` -> true/false (an output, OPI). In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
+                "description": "`Program.Output` -> true/false (an output, OPI), or an exact whole number for an integer output or local variable and a { \"min\", \"max\" } range (either or both) for a real one. In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
                 "additionalProperties": {
                   "type": [
                     "boolean",
@@ -374,7 +374,7 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
               },
               "condition": {
                 "type": "object",
-                "description": "`Program.Output` -> true/false (an output, OPI). In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
+                "description": "`Program.Output` -> true/false (an output, OPI), or an exact whole number for an integer output or local variable and a { \"min\", \"max\" } range (either or both) for a real one. In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
                 "additionalProperties": {
                   "type": [
                     "boolean",
@@ -407,7 +407,7 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
               },
               "condition": {
                 "type": "object",
-                "description": "`Program.Output` -> true/false (an output, OPI). In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
+                "description": "`Program.Output` -> true/false (an output, OPI), or an exact whole number for an integer output or local variable and a { \"min\", \"max\" } range (either or both) for a real one. In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
                 "additionalProperties": {
                   "type": [
                     "boolean",
@@ -441,7 +441,7 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
               },
               "condition": {
                 "type": "object",
-                "description": "`Program.Output` -> true/false (an output, OPI). In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
+                "description": "`Program.Output` -> true/false (an output, OPI), or an exact whole number for an integer output or local variable and a { \"min\", \"max\" } range (either or both) for a real one. In a scene scenario also `fact:<name>` -> true/false, an exact whole number for an integer fact, or { \"min\", \"max\" } (either or both) for a real fact. 1-64 entries.",
                 "additionalProperties": {
                   "type": [
                     "boolean",

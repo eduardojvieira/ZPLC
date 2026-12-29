@@ -1,6 +1,5 @@
 {
   "name": "Blinky",
-  "description": "Blinky starter - Ladder Diagram: the two timer rungs are drawn; add the SET and RESET coil rungs.",
   "version": "1.0.0",
   "variables": {
     "local": [
@@ -161,11 +160,6 @@
     "created": "2024-12-27",
     "modified": "2026-10-10",
     "iecStandard": "IEC 61131-3",
-    "notes": [
-      "Exercise: the LED never turns ON because nothing drives LED_Output yet.",
-      "Add rung 3: a normally open contact on OffTimer.Q and a SET coil on LED_Output.",
-      "Add rung 4: a normally open contact on OnTimer.Q and a RESET coil on LED_Output.",
-      "tests/blinky-visual.scenario.json checks the 500 ms half periods."
-    ]
+    "notes": ["tests/blinky-visual.scenario.json checks the 500 ms half periods."]
   }
 }

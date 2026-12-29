@@ -10,7 +10,6 @@ VAR_OUTPUT
     Running AT %Q0.1 : BOOL;
 END_VAR
 
-(* Exercise: add the guard as a permissive on the whole condition of Command. *)
         LD    Start
         OR    Command
         ANDN  Stop

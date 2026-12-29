@@ -1,6 +1,5 @@
 {
   "name": "Assembler",
-  "description": "A two-axis assembler: take a lid from one belt, set it on a base on another, three times.",
   "version": "1.0.0",
   "variables": {
     "local": [],

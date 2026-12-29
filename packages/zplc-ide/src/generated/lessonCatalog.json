@@ -311,7 +311,7 @@
     },
     {
       "id": "ld-what-is-a-plc",
-      "version": 7,
+      "version": 8,
       "order": 5,
       "module": 1,
       "level": "foundation",
@@ -1935,7 +1935,7 @@
     },
     {
       "id": "ld-compare-math",
-      "version": 9,
+      "version": 11,
       "order": 20,
       "module": 4,
       "level": "intermediate",
@@ -2664,7 +2664,7 @@
     },
     {
       "id": "st-structures",
-      "version": 3,
+      "version": 4,
       "order": 25,
       "module": 7,
       "level": "intermediate",
@@ -3084,7 +3084,7 @@
     },
     {
       "id": "mqtt-publish-subscribe",
-      "version": 10,
+      "version": 14,
       "order": 28,
       "module": 10,
       "level": "advanced",
@@ -3123,11 +3123,11 @@
       "scenario": {
         "id": "MqttLoop",
         "path": "tests/mqtt-loop.scenario.json",
-        "sha256": "0fe6c9928385cb2556c3934f533a5063accb8c28a10c1b71a93e1ab19bb7487a",
+        "sha256": "a9d1fd15dd348696a2099dbbe885f05eacd3709c60e10f4d11999e45fc727854",
         "tickMs": 10,
         "durationMs": 40000,
         "assertions": 7,
-        "canonical": "{\"durationMs\":40000,\"events\":[{\"atMs\":0,\"set\":{\"MqttLoop.Send\":false}},{\"atMs\":500,\"set\":{\"MqttLoop.Send\":true}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"MqttLoop.Heard\":false,\"MqttLoop.Published\":false},\"kind\":\"AT\"},{\"condition\":{\"MqttLoop.Joined\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Subscribed\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Published\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Heard\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":39990,\"condition\":{\"MqttLoop.Heard\":true,\"MqttLoop.Subscribed\":true},\"kind\":\"AT\"}],\"id\":\"MqttLoop\",\"schemaVersion\":1,\"tickMs\":10}"
+        "canonical": "{\"durationMs\":40000,\"events\":[{\"atMs\":0,\"set\":{\"MqttLoop.Send\":false}},{\"atMs\":500,\"set\":{\"MqttLoop.Send\":true}},{\"atMs\":20000,\"set\":{\"MqttLoop.Send\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"MqttLoop.Heard\":false,\"MqttLoop.Published\":false},\"kind\":\"AT\"},{\"condition\":{\"MqttLoop.Joined\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Subscribed\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Published\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Heard\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":39990,\"condition\":{\"MqttLoop.Heard\":true,\"MqttLoop.Subscribed\":true},\"kind\":\"AT\"}],\"id\":\"MqttLoop\",\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -3165,7 +3165,7 @@
     },
     {
       "id": "st-strings",
-      "version": 7,
+      "version": 8,
       "order": 29,
       "module": 10,
       "level": "advanced",
@@ -3244,7 +3244,7 @@
     },
     {
       "id": "ld-analog-scaling",
-      "version": 11,
+      "version": 14,
       "order": 30,
       "module": 4,
       "level": "intermediate",
@@ -3283,11 +3283,11 @@
       "scenario": {
         "id": "AnalogLevel",
         "path": "tests/analog-level.scenario.json",
-        "sha256": "1c79ded03c95f60b0a72988152d8dfbde8a2e8bce72fa3035133bbcf8f1ba9af",
+        "sha256": "ee395dfd86cd55dab26523ce458f1e160741aa831b31a8456ae61e5c7446e002",
         "tickMs": 10,
         "durationMs": 130,
-        "assertions": 12,
-        "canonical": "{\"durationMs\":130,\"events\":[{\"atMs\":0,\"set\":{\"AnalogLevel.Enable\":false}},{\"atMs\":10,\"set\":{\"AnalogLevel.Enable\":true}},{\"atMs\":120,\"set\":{\"AnalogLevel.Enable\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":40,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":50,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"condition\":{\"AnalogLevel.Warn\":true},\"fromMs\":50,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"fromMs\":80,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"forMs\":40,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":false},\"kind\":\"NEVER\"}],\"id\":\"AnalogLevel\",\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 13,
+        "canonical": "{\"durationMs\":130,\"events\":[{\"atMs\":0,\"set\":{\"AnalogLevel.Enable\":false}},{\"atMs\":10,\"set\":{\"AnalogLevel.Enable\":true}},{\"atMs\":120,\"set\":{\"AnalogLevel.Enable\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":40,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":50,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Level\":100,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"condition\":{\"AnalogLevel.Warn\":true},\"fromMs\":50,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"fromMs\":80,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"forMs\":40,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":false},\"kind\":\"NEVER\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.Raw\":4095},\"kind\":\"AT\"}],\"id\":\"AnalogLevel\",\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -3867,7 +3867,7 @@
     },
     {
       "id": "modbus-coil-fbd",
-      "version": 6,
+      "version": 11,
       "order": 34,
       "module": 10,
       "level": "advanced",
@@ -3907,11 +3907,11 @@
       "scenario": {
         "id": "CoilEcho",
         "path": "tests/coil-echo.scenario.json",
-        "sha256": "58bf66c6e6f3a65f8405e91c8224be4c43d8a1c5f10ab1f5fd37324768fa44cb",
+        "sha256": "bb195faf9fc83125d7bf065bf6c8d9995bd48408d0ff68960b517d5164f6df33",
         "tickMs": 10,
-        "durationMs": 20000,
-        "assertions": 6,
-        "canonical": "{\"durationMs\":20000,\"events\":[{\"atMs\":0,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":10,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":10000,\"set\":{\"CoilEcho.Send\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Failed\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"},{\"condition\":{\"CoilEcho.Written\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":9990,\"condition\":{\"CoilEcho.Echo\":true,\"CoilEcho.Written\":true},\"kind\":\"AT\"},{\"atMs\":10100,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"}],\"id\":\"CoilEcho\",\"schemaVersion\":1,\"tickMs\":10}"
+        "durationMs": 99990,
+        "assertions": 32,
+        "canonical": "{\"durationMs\":99990,\"events\":[{\"atMs\":0,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":10,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":10000,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":10110,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":10120,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":13710,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":13720,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":17310,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":17320,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":20910,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":20920,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":24510,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":24520,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":28110,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":28120,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":31710,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":31720,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":35310,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":35320,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":38910,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":38920,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":42510,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":42520,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":46110,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":46120,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":49710,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":49720,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":53310,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":53320,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":56910,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":56920,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":60510,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":60520,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":64110,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":64120,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":67710,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":67720,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":71310,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":71320,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":74910,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":74920,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":78510,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":78520,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":82110,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":82120,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":85710,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":85720,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":89310,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":89320,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":92910,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":92920,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":96510,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":96520,\"set\":{\"CoilEcho.Send\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Failed\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"},{\"condition\":{\"CoilEcho.Written\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":10110,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":13710,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":17310,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":20910,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":24510,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":28110,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":31710,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":35310,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":38910,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":42510,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":46110,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":49710,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":53310,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":56910,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":60510,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":64110,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":67710,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":71310,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":74910,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":78510,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":82110,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":85710,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":89310,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":92910,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":96510,\"kind\":\"WITHIN\",\"withinMs\":3480},{\"condition\":{\"CoilEcho.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":9990,\"condition\":{\"CoilEcho.Echo\":true,\"CoilEcho.Written\":true},\"kind\":\"AT\"},{\"atMs\":10100,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"}],\"id\":\"CoilEcho\",\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -4062,7 +4062,7 @@
     },
     {
       "id": "motor-start-stop-safe",
-      "version": 9,
+      "version": 10,
       "order": 41,
       "module": 2,
       "level": "foundation",
@@ -4499,7 +4499,7 @@
     },
     {
       "id": "tank-level-fault-reset-ladder",
-      "version": 14,
+      "version": 15,
       "order": 44,
       "module": 6,
       "level": "intermediate",
@@ -5479,7 +5479,7 @@
     },
     {
       "id": "simultaneous-branches-sfc",
-      "version": 5,
+      "version": 7,
       "order": 63,
       "module": 5,
       "level": "intermediate",
@@ -8050,7 +8050,7 @@
     },
     {
       "id": "plant-belt-to-sensor",
-      "version": 16,
+      "version": 17,
       "order": 121,
       "module": 12,
       "level": "advanced",
@@ -8155,7 +8155,7 @@
     },
     {
       "id": "plant-latch-two-sensors",
-      "version": 8,
+      "version": 10,
       "order": 122,
       "module": 12,
       "level": "advanced",
@@ -8171,8 +8171,8 @@
       "unsupported": {
         "hardware": {
           "reason": {
-            "en": "The box travels from sensor A to sensor B on a simulated belt; a learner board has no belt to carry it between the two sensors.",
-            "es": "La caja viaja del sensor A al sensor B sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores."
+            "en": "The box travels between two sensors on a simulated belt; a learner board has no belt to carry it between the two sensors.",
+            "es": "La caja viaja entre dos sensores sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -8227,7 +8227,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "From sensor A to sensor B",
+          "title": "Carry a crate between two sensors",
           "summary": "Sequence a move with a set and a reset: run the belt from sensor A until the box reaches sensor B.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -8239,7 +8239,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Del sensor A al sensor B",
+          "title": "Llevar un cajón de un sensor a otro",
           "summary": "Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sensor A hasta que la caja llegue al sensor B.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -8255,7 +8255,7 @@
     },
     {
       "id": "plant-counted-queue",
-      "version": 10,
+      "version": 12,
       "order": 123,
       "module": 12,
       "level": "advanced",
@@ -8343,7 +8343,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "Load and unload three boxes",
+          "title": "Count a batch of three boxes",
           "summary": "Count boxes with two counters to run a fixed batch: load three, unload three, then light Done.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -8355,7 +8355,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Cargar y descargar tres cajas",
+          "title": "Contar un lote de tres cajas",
           "summary": "Cuente cajas con dos contadores para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -8371,7 +8371,7 @@
     },
     {
       "id": "plant-timed-tank",
-      "version": 14,
+      "version": 15,
       "order": 131,
       "module": 13,
       "level": "advanced",
@@ -8501,7 +8501,7 @@
     },
     {
       "id": "plant-tank-level-scaling",
-      "version": 8,
+      "version": 11,
       "order": 132,
       "module": 13,
       "level": "advanced",
@@ -8626,11 +8626,11 @@
       "scenario": {
         "id": "tank-level-scaling",
         "path": "tests/tank-level-scaling.scenario.json",
-        "sha256": "759056cd3b8456647d934efd4806a4dfc00447b9187e2ee99d0483c5647746c8",
+        "sha256": "0fd33165ab8ef7236619ce14e98d5d4e46dd3003a5c388e9aa01257fd4a8cc69",
         "tickMs": 10,
         "durationMs": 70000,
-        "assertions": 6,
-        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 7,
+        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.55,\"min\":0.54}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -8664,7 +8664,7 @@
     },
     {
       "id": "plant-tank-pid",
-      "version": 9,
+      "version": 14,
       "order": 133,
       "module": 13,
       "level": "advanced",
@@ -8788,11 +8788,11 @@
       "scenario": {
         "id": "tank-pid",
         "path": "tests/tank-pid.scenario.json",
-        "sha256": "2d11150870092ca502ff0f30c2e8a5a9c6d37eb21a7219d11f1b7794401ac3c4",
+        "sha256": "95bc2a7215a9e5360a2882e0f565a23fa57f936f171dcaac01c3abefe68e898b",
         "tickMs": 10,
         "durationMs": 90000,
-        "assertions": 5,
-        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 6,
+        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.54,\"min\":0.52}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -8826,7 +8826,7 @@
     },
     {
       "id": "plant-tank-pid-fbd",
-      "version": 6,
+      "version": 11,
       "order": 134,
       "module": 13,
       "level": "advanced",
@@ -8950,11 +8950,11 @@
       "scenario": {
         "id": "tank-pid-fbd",
         "path": "tests/tank-pid-fbd.scenario.json",
-        "sha256": "c0d81e5660890789cfd51de3af25bfa26525700e6c919f424d1555005847851c",
+        "sha256": "8b5037ddf5393d7887cdb24f733bf29348bc77cd5d610568936c432462050acf",
         "tickMs": 10,
         "durationMs": 90000,
-        "assertions": 5,
-        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid-fbd\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 6,
+        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.54,\"min\":0.52}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid-fbd\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -8988,7 +8988,7 @@
     },
     {
       "id": "plant-buffer-release",
-      "version": 11,
+      "version": 13,
       "order": 141,
       "module": 14,
       "level": "advanced",
@@ -9102,7 +9102,7 @@
       "text": {
         "en": {
           "title": "Accumulate and release",
-          "summary": "Model a buffer station as a state machine: load five boxes, hold them at a blade, and release one per button press.",
+          "summary": "Model a holding station as a state machine: load five boxes, hold them at a blade, and release one per button press.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
             "Model a station as steps and transitions, one step for each thing the station does.",
@@ -9114,7 +9114,7 @@
         },
         "es": {
           "title": "Acumular y liberar",
-          "summary": "Modele una estación de búfer como una máquina de estados: cargue cinco cajas, retenga en un tope retráctil y libere una por cada pulsación del pulsador.",
+          "summary": "Modele una estación de espera como una máquina de estados: cargue cinco cajas, retenga en un tope retráctil y libere una por cada pulsación del pulsador.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
             "Modele una estación con pasos y transiciones, un paso por cada cosa que hace la estación.",
@@ -9129,7 +9129,7 @@
     },
     {
       "id": "plant-merge-lines",
-      "version": 12,
+      "version": 14,
       "order": 142,
       "module": 14,
       "level": "advanced",
@@ -9275,7 +9275,7 @@
     },
     {
       "id": "plant-belt-transfer",
-      "version": 10,
+      "version": 11,
       "order": 151,
       "module": 15,
       "level": "advanced",
@@ -9455,7 +9455,7 @@
     },
     {
       "id": "plant-assembler",
-      "version": 13,
+      "version": 16,
       "order": 152,
       "module": 15,
       "level": "advanced",
@@ -9623,7 +9623,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "Assemble lids and bases",
+          "title": "Put a lid on each base",
           "summary": "Model a two-axis assembler as a chart: take a lid from one belt, set it on a base on another belt, and repeat three times.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -9635,7 +9635,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Ensamblar tapas y bases",
+          "title": "Poner una tapa en cada base",
           "summary": "Modele un ensamblador de dos ejes como un diagrama: tome una tapa de una cinta, colóquela sobre una base en otra cinta y repita tres veces.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -9651,7 +9651,7 @@
     },
     {
       "id": "plant-assembler-numeric",
-      "version": 12,
+      "version": 14,
       "order": 153,
       "module": 15,
       "level": "advanced",
@@ -9854,7 +9854,7 @@
     },
     {
       "id": "plant-layer-palletizer",
-      "version": 12,
+      "version": 14,
       "order": 154,
       "module": 15,
       "level": "advanced",
@@ -10040,7 +10040,7 @@
     },
     {
       "id": "plant-xyz-palletizing",
-      "version": 16,
+      "version": 17,
       "order": 155,
       "module": 15,
       "level": "advanced",
@@ -10242,7 +10242,7 @@
     },
     {
       "id": "plant-colour-separation",
-      "version": 14,
+      "version": 15,
       "order": 161,
       "module": 16,
       "level": "advanced",
@@ -10387,7 +10387,7 @@
     },
     {
       "id": "plant-colour-separation-il",
-      "version": 15,
+      "version": 18,
       "order": 162,
       "module": 16,
       "level": "advanced",
@@ -10533,7 +10533,7 @@
     },
     {
       "id": "plant-weight-sorting",
-      "version": 11,
+      "version": 12,
       "order": 163,
       "module": 16,
       "level": "advanced",
@@ -10681,7 +10681,7 @@
     },
     {
       "id": "plant-height-chain",
-      "version": 11,
+      "version": 12,
       "order": 164,
       "module": 16,
       "level": "advanced",
@@ -10851,7 +10851,7 @@
     },
     {
       "id": "plant-height-turntable",
-      "version": 12,
+      "version": 13,
       "order": 165,
       "module": 16,
       "level": "advanced",
@@ -11033,7 +11033,7 @@
     },
     {
       "id": "plant-vision-sorting",
-      "version": 9,
+      "version": 10,
       "order": 166,
       "module": 16,
       "level": "advanced",
@@ -11165,7 +11165,7 @@
     },
     {
       "id": "plant-three-level-lifts",
-      "version": 10,
+      "version": 11,
       "order": 171,
       "module": 17,
       "level": "advanced",
@@ -11350,7 +11350,7 @@
     },
     {
       "id": "plant-lift-stacking",
-      "version": 8,
+      "version": 9,
       "order": 172,
       "module": 17,
       "level": "advanced",
@@ -11510,7 +11510,7 @@
     },
     {
       "id": "plant-warehouse",
-      "version": 11,
+      "version": 14,
       "order": 173,
       "module": 17,
       "level": "advanced",
@@ -11709,7 +11709,7 @@
     },
     {
       "id": "plant-production-line",
-      "version": 10,
+      "version": 12,
       "order": 174,
       "module": 17,
       "level": "advanced",
@@ -11885,7 +11885,7 @@
     },
     {
       "id": "plant-estop-interlocks",
-      "version": 13,
+      "version": 14,
       "order": 181,
       "module": 18,
       "level": "advanced",
@@ -12071,7 +12071,7 @@
     },
     {
       "id": "plant-manual-auto",
-      "version": 13,
+      "version": 14,
       "order": 182,
       "module": 18,
       "level": "advanced",
@@ -12292,7 +12292,7 @@
     },
     {
       "id": "plant-fault-actions",
-      "version": 14,
+      "version": 15,
       "order": 183,
       "module": 18,
       "level": "advanced",
@@ -12462,7 +12462,7 @@
     },
     {
       "id": "plant-build-belt-scene",
-      "version": 15,
+      "version": 17,
       "order": 191,
       "module": 19,
       "level": "advanced",
@@ -12568,7 +12568,7 @@
     },
     {
       "id": "plant-change-scene",
-      "version": 8,
+      "version": 9,
       "order": 192,
       "module": 19,
       "level": "advanced",
@@ -12714,7 +12714,7 @@
     },
     {
       "id": "plant-belt-to-sensor-ladder",
-      "version": 10,
+      "version": 11,
       "order": 1121,
       "module": 12,
       "level": "advanced",
@@ -12819,7 +12819,7 @@
     },
     {
       "id": "plant-latch-two-sensors-ladder",
-      "version": 9,
+      "version": 10,
       "order": 1122,
       "module": 12,
       "level": "advanced",
@@ -12891,7 +12891,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "From sensor A to sensor B in Ladder",
+          "title": "Carry a crate between two sensors in Ladder",
           "summary": "Hold a belt on between two sensors: run the belt when sensor A sees a box and stop it when the box reaches sensor B.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -12903,7 +12903,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Del sensor A al sensor B en diagrama de escalera",
+          "title": "Llevar un cajón de un sensor a otro en diagrama de escalera",
           "summary": "Mantenga una cinta en marcha entre dos sensores: arranque la cinta cuando el sensor A vea una caja y deténgala cuando llegue al sensor B.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -12919,7 +12919,7 @@
     },
     {
       "id": "plant-counted-queue-ladder",
-      "version": 10,
+      "version": 12,
       "order": 1123,
       "module": 12,
       "level": "advanced",
@@ -13007,7 +13007,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "Load and unload three boxes in Ladder",
+          "title": "Count a batch of three boxes in Ladder",
           "summary": "Count boxes to run a fixed batch: load three, unload three, then light Done.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -13019,7 +13019,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Cargar y descargar tres cajas en diagrama de escalera",
+          "title": "Contar un lote de tres cajas en diagrama de escalera",
           "summary": "Cuente cajas para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -13035,7 +13035,7 @@
     },
     {
       "id": "plant-timed-tank-ladder",
-      "version": 11,
+      "version": 13,
       "order": 1131,
       "module": 13,
       "level": "advanced",
@@ -13052,7 +13052,7 @@
         "hardware": {
           "reason": {
             "en": "The tank, the valves and the emergency stop that the contacts and coils of this timed cycle read and drive are simulated; a learner board has no tank to fill, so the three TON blocks would time nothing.",
-            "es": "El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres bloques TON no medirían nada."
+            "es": "El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres temporizadores TON no medirían nada."
           },
           "instead": {
             "en": "Complete it in Simulation, where the tank, its valves and the emergency stop are part of the scenario.",
@@ -13150,7 +13150,7 @@
         },
         "es": {
           "title": "Llenar y vaciar con temporizadores en diagrama de escalera",
-          "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y un paro de emergencia.",
+          "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con temporizadores TON en peldaños, un arranque de panel y un paro de emergencia.",
           "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. No dice nada sobre un tanque, una válvula o un sensor reales, sus tiempos ni su seguridad.",
           "objectives": [
             "Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.",
@@ -13165,7 +13165,7 @@
     },
     {
       "id": "plant-tank-level-scaling-ladder",
-      "version": 8,
+      "version": 11,
       "order": 1132,
       "module": 13,
       "level": "advanced",
@@ -13290,11 +13290,11 @@
       "scenario": {
         "id": "tank-level-scaling",
         "path": "tests/tank-level-scaling.scenario.json",
-        "sha256": "759056cd3b8456647d934efd4806a4dfc00447b9187e2ee99d0483c5647746c8",
+        "sha256": "0fd33165ab8ef7236619ce14e98d5d4e46dd3003a5c388e9aa01257fd4a8cc69",
         "tickMs": 10,
         "durationMs": 70000,
-        "assertions": 6,
-        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 7,
+        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.55,\"min\":0.54}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -13328,7 +13328,7 @@
     },
     {
       "id": "plant-merge-lines-ladder",
-      "version": 11,
+      "version": 12,
       "order": 1142,
       "module": 14,
       "level": "advanced",
@@ -13474,7 +13474,7 @@
     },
     {
       "id": "plant-belt-transfer-ladder",
-      "version": 11,
+      "version": 13,
       "order": 1151,
       "module": 15,
       "level": "advanced",
@@ -13654,7 +13654,7 @@
     },
     {
       "id": "plant-colour-separation-ladder",
-      "version": 16,
+      "version": 18,
       "order": 1161,
       "module": 16,
       "level": "advanced",
@@ -13799,7 +13799,7 @@
     },
     {
       "id": "plant-weight-sorting-ladder",
-      "version": 11,
+      "version": 13,
       "order": 1163,
       "module": 16,
       "level": "advanced",
@@ -13947,7 +13947,7 @@
     },
     {
       "id": "plant-height-chain-ladder",
-      "version": 12,
+      "version": 13,
       "order": 1164,
       "module": 16,
       "level": "advanced",
@@ -14117,7 +14117,7 @@
     },
     {
       "id": "plant-estop-interlocks-ladder",
-      "version": 13,
+      "version": 14,
       "order": 1181,
       "module": 18,
       "level": "advanced",
@@ -14303,7 +14303,7 @@
     },
     {
       "id": "plant-manual-auto-ladder",
-      "version": 13,
+      "version": 15,
       "order": 1182,
       "module": 18,
       "level": "advanced",
@@ -14524,7 +14524,7 @@
     },
     {
       "id": "plant-build-belt-scene-ladder",
-      "version": 14,
+      "version": 16,
       "order": 1191,
       "module": 19,
       "level": "advanced",
@@ -14630,7 +14630,7 @@
     },
     {
       "id": "plant-change-scene-ladder",
-      "version": 8,
+      "version": 9,
       "order": 1192,
       "module": 19,
       "level": "advanced",
@@ -14799,7 +14799,7 @@
           },
           "instead": {
             "en": "Choose a lesson that lists Simulation among its tracks.",
-            "es": "Elija una lección que incluya Simulación entre sus rutas."
+            "es": "Elija una lección que incluya Simulación entre sus modalidades."
           }
         }
       },

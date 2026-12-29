@@ -1,8 +1,3 @@
-(* Goal: after Start, run the belts and send the eight blanks to the two
-   machines so that machine A (lids, 3 s) and machine B (bases, 6 s) each make
-   four. Machine A is controlled inline below. Move that control into a function
-   block Cell, use one instance for machine A and one for machine B, and light
-   Green when each machine has finished four cycles. *)
 
 PROGRAM ProductionLine
 VAR_INPUT
@@ -29,10 +24,10 @@ VAR_OUTPUT
     Divert     AT %QX0.4 : BOOL;  (* Arm1.divert: send a blank to machine B *)
     (* MachineA.feed: run the belt inside machine A *)
     FeedA      AT %QX0.5 : BOOL;
-    (* MachineA.start: a rising edge starts a 3 s cycle *)
+    (* MachineA.start: a rising edge starts a 4 s cycle *)
     StartA     AT %QX0.6 : BOOL;
     FeedB      AT %QX1.0 : BOOL;  (* MachineB.feed *)
-    (* MachineB.start: a rising edge starts a 6 s cycle *)
+    (* MachineB.start: a rising edge starts a 7 s cycle *)
     StartB     AT %QX1.1 : BOOL;
     (* Beacon.green: four lids and four bases are made *)
     Green      AT %QX1.2 : BOOL;
@@ -111,6 +106,5 @@ RunInfeed := Active;
 RunBranch := Active;
 RunOutA := Active;
 RunOutB := Active;
-
 
 END_PROGRAM

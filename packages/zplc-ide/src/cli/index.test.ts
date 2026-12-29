@@ -8,6 +8,7 @@ import { ZPLC_CONSTANTS } from '@zplc/compiler';
 import { firmwareBuildExitCode, isFirmwareBuildInvocation, isInterruptibleInvocation, main, testExitCode } from './index';
 import { itNative, nativeRuntimeBinary } from './nativeRuntimeGuard';
 
+const NO_DECLARATION = "Unknown identifier 'nope'. Declare it in a VAR block, or in a diagram in its declarations";
 const demo = fileURLToPath(new URL('../../projects/multitask_demo', import.meta.url));
 const motorStartStop = fileURLToPath(new URL('../../projects/motor_start_stop', import.meta.url));
 const cli = fileURLToPath(new URL('./index.ts', import.meta.url));
@@ -584,7 +585,7 @@ describe('CLI JSON boundary', () => {
       const human = output();
       expect(await main(['compile', source, '--output', artifact], human)).toBe(1);
       expect(human.lines).toEqual([]);
-      expect(human.errors).toEqual([`Error: ${source}:5:3: Unknown identifier 'nope' [UNKNOWN_IDENTIFIER]`]);
+      expect(human.errors).toEqual([`Error: ${source}:5:3: ${NO_DECLARATION} [UNKNOWN_IDENTIFIER]`]);
       await expect(stat(artifact)).rejects.toThrow();
       const json = output();
       expect(await main(['compile', source, '--json'], json)).toBe(1);
@@ -596,7 +597,7 @@ describe('CLI JSON boundary', () => {
           operation: 'compile',
           outcome: 'failed',
           artifacts: [],
-          diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: "Unknown identifier 'nope'", phase: 'codegen', line: 5, column: 3 }],
+          diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: NO_DECLARATION, phase: 'codegen', line: 5, column: 3 }],
         },
       });
     } finally {
@@ -708,7 +709,7 @@ describe('CLI JSON boundary', () => {
         const human = output();
         expect(await main([command, root], human)).toBe(1);
         expect(human.lines).toEqual([]);
-        expect(human.errors).toEqual(["Error: src/Main.st:5:3: Unknown identifier 'nope' [UNKNOWN_IDENTIFIER]"]);
+        expect(human.errors).toEqual([`Error: src/Main.st:5:3: ${NO_DECLARATION} [UNKNOWN_IDENTIFIER]`]);
         const json = output();
         expect(await main([command, root, '--json'], json)).toBe(1);
         expect(JSON.parse(json.lines[0] ?? '{}')).toMatchObject({
@@ -718,7 +719,7 @@ describe('CLI JSON boundary', () => {
             diagnostics: [
               {
                 code: 'UNKNOWN_IDENTIFIER',
-                message: "Unknown identifier 'nope'",
+                message: NO_DECLARATION,
                 phase: 'codegen',
                 line: 5,
                 column: 3,

@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, siga una caja: el tope retráctil la sujeta en EyePick, la pinza baja, cierra, eleva y cruza hasta XMax, y la caja se deja sobre la cinta de salida.",
       "checkpoint": "Grip está activo desde que la pinza cierra hasta que la caja está sobre la cinta de salida; Hold sigue activo durante el trabajo."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no gobierna ninguna salida, así que nada se mueve; escriba el traslado: alimente una caja cada vez, agarre, lleve y suelte cada una sobre la cinta de salida, y encienda Done tras la cuarta.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, cuatro cajas tomadas y dejadas, una caja retirada al final de la línea, la lámpara encendida al final y ninguna caja caída. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe la pinza en la {{ui:plant.panel.view3d}}: permanece cerrada y quieta hasta que sujeta la caja, y la caja queda quieta donde se deja.",
       "checkpoint": "Ninguna caja cae, y la pinza se abre solo sobre la cinta de salida."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "El escenario prueba que la pinza tomó exactamente cuatro cajas y las dejó, que una caja llegó al final de la cinta de salida, que nada se cayó y que Done está encendido al final. Su programa cuenta cuatro, y el escenario las cuenta otra vez por su lado.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }

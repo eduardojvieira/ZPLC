@@ -74,7 +74,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `Alt+ArrowLeft` | Estrecha la rama más interna en el cursor una columna |
 | `Shift+B` | Quita la rama más interna en el cursor |
 
-### Borrar
+### Eliminar
 
 | Teclas | Qué hace |
 | --- | --- |
@@ -152,7 +152,7 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 | `Ctrl+Alt+Shift+H` | Reparte tres o más elementos seleccionados con el mismo espacio de izquierda a derecha |
 | `Ctrl+Alt+Shift+V` | Reparte tres o más elementos seleccionados con el mismo espacio de arriba abajo |
 
-### Borrar
+### Eliminar
 
 | Teclas | Qué hace |
 | --- | --- |
@@ -230,7 +230,7 @@ El cursor es el paso o la transición seleccionados. Las flechas sin modificador
 | `Ctrl+Alt+Shift+H` | Reparte tres o más elementos seleccionados con el mismo espacio de izquierda a derecha |
 | `Ctrl+Alt+Shift+V` | Reparte tres o más elementos seleccionados con el mismo espacio de arriba abajo |
 
-### Borrar
+### Eliminar
 
 | Teclas | Qué hace |
 | --- | --- |

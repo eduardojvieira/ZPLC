@@ -1,6 +1,5 @@
 {
   "name": "PackStation",
-  "description": "Packing station: a belt, a part counter, a blocked-sensor fault and a reset.",
   "version": "1.0.0",
   "variables": {
     "local": [

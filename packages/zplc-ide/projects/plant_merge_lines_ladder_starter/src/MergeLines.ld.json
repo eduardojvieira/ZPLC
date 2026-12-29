@@ -1,6 +1,5 @@
 {
   "name": "MergeLines",
-  "description": "Arbitrate two feeders that share one outfeed: line A first, one box at a time.",
   "version": "1.0.0",
   "variables": {
     "local": [

@@ -1,6 +1,5 @@
 {
   "name": "BoxEdges",
-  "description": "Detect the arrival and the departure of a box with edge contacts.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -31,7 +30,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "BoxArrived copies the sensor. Goal: one scan ON when a box arrives.",
+      "comment": "BoxArrived copies the sensor.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -91,7 +90,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "BoxLeft copies the sensor too. Goal: one scan ON when a box leaves.",
+      "comment": "BoxLeft copies the sensor too.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

@@ -156,7 +156,7 @@ export const ERROR_EXAMPLES: Partial<Record<ErrorCode, ErrorExample>> = {
         line: 6,
         column: 8,
         file: 'src/Main.st',
-        message: "Unknown identifier 'Missing'",
+        message: "Unknown identifier 'Missing'. Declare it in a VAR block, or in a diagram in its declarations",
     },
     UNKNOWN_MEMBER: {
         source:

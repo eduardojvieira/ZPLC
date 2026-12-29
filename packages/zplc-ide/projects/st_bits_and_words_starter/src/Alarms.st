@@ -14,6 +14,4 @@ END_VAR
 (* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit
    2 DoorOpen, bit 3 Jam. *)
 VAR Register : WORD; END_VAR
-(* Exercise: write the program that keeps the alarms in Register and drives
-   Siren, Trip and Warn. *)
 END_PROGRAM

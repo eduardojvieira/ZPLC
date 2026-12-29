@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "From sensor A to sensor B",
+  "title": "Carry a crate between two sensors",
   "summary": "Sequence a move with a set and a reset: run the belt from sensor A until the box reaches sensor B.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [

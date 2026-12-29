@@ -188,7 +188,7 @@ export const examplesEs: Record<keyof typeof examplesEn, string> = {
     'Una cinta transportadora con marcha y paro, un desviador para piezas metálicas y una falla por atasco que requiere un reset.',
   'examples.pedestrian_crossing.title': 'Cruce peatonal',
   'examples.pedestrian_crossing.summary':
-    'Una secuencia de semáforo: una solicitud peatonal lleva a los vehículos de verde a amarillo y a rojo, y después muestra CAMINAR.',
+    'Una secuencia de semáforo: una solicitud peatonal lleva a los vehículos de verde a amarillo y a rojo, y después muestra WALK.',
   'examples.blinky_st.title': 'Blinky (texto estructurado)',
   'examples.blinky_st.summary':
     'Un parpadeador de LED al 50 % en texto estructurado: un temporizador TON y una variable de estado que se invierte.',

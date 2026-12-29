@@ -65,7 +65,7 @@ Dos hábitos mantienen legibles y fiables las secuencias numéricas:
 - **Dar nombre a cada coordenada en `VAR CONSTANT`:** escribir `MarkPos` y `ParkPos` en lugar de números sueltos facilita leer cada estado y mantiene coherentes todas las comparaciones.
 - **Cambiar la consigna una sola vez al entrar en el estado de movimiento:** escriba la nueva consigna en la transición que entra en un estado de movimiento y deje que ese estado espere el indicador de tolerancia antes de pasar al siguiente estado.
 
-Una estación que se alimenta sola también tiene que saber cuándo se llevaron una pieza. `F_TRIG`, de la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina la señal de un sensor.
+Una estación que se alimenta sola también tiene que saber cuándo se llevaron una pieza. `F_TRIG`, de la lección Contar un lote de tres cajas, da un ciclo en TRUE cuando termina la señal de un sensor.
 
 Esta estación necesita sus piezas de a pares, una tapa y una base para cada ensamble. La pulsación de Start pide a los dos emisores una primera pieza, con un pulso de un ciclo a cada uno. Después cada lado pide su propia pieza siguiente: el de las tapas cuando la ventosa se llevó la tapa, y el de las bases cuando el ensamble terminado dejó su tope. Una cuenta en cada lado detiene la alimentación después de tres. Los topes levantados mantienen quietas las dos piezas, y la ventosa baja solo cuando los dos sensores ven una.
 

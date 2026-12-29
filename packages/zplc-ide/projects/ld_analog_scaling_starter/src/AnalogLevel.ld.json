@@ -1,6 +1,5 @@
 {
   "name": "AnalogLevel",
-  "description": "Scale the raw counts of an analog input to a level in percent, limit it to 0..100, and light two lamps.",
   "version": "1.0.0",
   "variables": {
     "local": [

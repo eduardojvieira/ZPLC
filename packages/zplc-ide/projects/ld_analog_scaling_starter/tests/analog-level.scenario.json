@@ -77,7 +77,8 @@
       "atMs": 110,
       "condition": {
         "AnalogLevel.Warn": true,
-        "AnalogLevel.HighLevel": true
+        "AnalogLevel.HighLevel": true,
+        "AnalogLevel.Level": 100
       }
     },
     {
@@ -117,6 +118,13 @@
       "condition": {
         "AnalogLevel.HighLevel": true,
         "AnalogLevel.Warn": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 110,
+      "condition": {
+        "AnalogLevel.Raw": 4095
       }
     }
   ]

@@ -380,9 +380,7 @@ export async function followLearner(app: App, { root, runtime }: Pick<JourneyCon
       .exec(plant.text.en.hints.find((item) => item.level === 2)!.text)!
       .slice(1);
     check(15, hint(plant, 2).length > 0, 'the lesson has no second hint.');
-    const program = starter(plant)
-      .replace('END_VAR\n\n(* Goal', `END_VAR\nVAR ${declared}; END_VAR\n\n(* Goal`)
-      .replace('END_PROGRAM', `${statements}\nEND_PROGRAM`);
+    const program = starter(plant).replace('END_PROGRAM', `VAR ${declared}; END_VAR\n${statements}\nEND_PROGRAM`);
     check(15, program !== starter(plant), 'the starter has another shape.');
     await writeProgram(app, program);
     await save(app);

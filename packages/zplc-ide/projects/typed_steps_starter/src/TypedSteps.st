@@ -6,7 +6,5 @@ VAR_OUTPUT
     High AT %Q0.2 : BOOL;
 END_VAR
 VAR Total : INT := 0; StepWas : BOOL := FALSE; END_VAR
-(* Exercise: add 5 to Total on each rising edge of Step, and clear Total while
-   Reset is TRUE. *)
 Low := Total < 10; Exact := Total = 10; High := Total > 10;
 END_PROGRAM

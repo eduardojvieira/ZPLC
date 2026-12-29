@@ -1,6 +1,5 @@
 {
   "name": "BeltToSensor",
-  "description": "Start a belt with a button press and stop it when a box reaches the sensor.",
   "version": "1.0.0",
   "variables": {
     "local": [

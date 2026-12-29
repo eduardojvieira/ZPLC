@@ -76,7 +76,7 @@ Secuenciar un manipulador que se mueve hasta finales de carrera y sincronizar do
 
 ## Lecciones que usan esta escena
 
-- [Ensamblar tapas y bases](../../learn/lessons/plant-assembler.md)
+- [Poner una tapa en cada base](../../learn/lessons/plant-assembler.md)
 - [Modos manual y automático](../../learn/lessons/plant-manual-auto.md)
 - [Modos manual y automático](../../learn/lessons/plant-manual-auto-ladder.md)
 

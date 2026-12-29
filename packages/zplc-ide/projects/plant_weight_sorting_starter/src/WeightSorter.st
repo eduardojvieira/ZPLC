@@ -24,11 +24,4 @@ VAR_OUTPUT
     Green      AT %QX0.5 : BOOL;
 END_VAR
 
-(* Goal: after Start, run the three belts and hold each box on the scale with
-   the blade. When the scale is stable, compare Weight with 3.5 kg: a heavier
-   box is pushed onto the side belt (extend the pusher until Extended, then
-   retract it until Retracted) and ends in the heavy bin; a lighter box is
-   released by lowering the blade for 2.5 s and ends in the light bin. Stop
-   the infeed while a box is pushed, and light Green after twelve boxes. *)
-
 END_PROGRAM

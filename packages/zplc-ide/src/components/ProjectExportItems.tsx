@@ -9,7 +9,7 @@ import { Button } from '../ui';
 
 const ITEM =
   'focus-ring w-full flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-surface-100)] hover:bg-[var(--menu-item-bg-active)] ' +
-  'transition-colors';
+  'transition-colors whitespace-nowrap';
 
 export function ProjectExportItems() {
   const { t } = useT();

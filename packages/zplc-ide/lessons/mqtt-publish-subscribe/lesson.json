@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "mqtt-publish-subscribe",
-  "version": 10,
+  "version": 14,
   "order": 28,
   "module": 10,
   "level": "advanced",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "MqttLoop",
     "path": "tests/mqtt-loop.scenario.json",
-    "sha256": "0fe6c9928385cb2556c3934f533a5063accb8c28a10c1b71a93e1ab19bb7487a"
+    "sha256": "a9d1fd15dd348696a2099dbbe885f05eacd3709c60e10f4d11999e45fc727854"
   },
   "regressionScenarios": []
 }

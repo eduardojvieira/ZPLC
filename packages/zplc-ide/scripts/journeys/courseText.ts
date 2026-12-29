@@ -696,7 +696,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   const [block] = /^Declare .+? in (\w+),/.exec(last)?.slice(1) ?? [];
   assert(declared && statements && block, `The last hint no longer says what to declare and write: ${last}`);
   await step('edit', 'Write the program, save it, then press Check', async () => {
-    await select(app, '(* Goal', 'before');
+    await select(app, 'END_PROGRAM', 'before');
     await typeInEditor(app, `${block} ${declared}; END_${block}\n`);
     await select(app, 'END_PROGRAM', 'before');
     await typeInEditor(app, `${statements}\n`);

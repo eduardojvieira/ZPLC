@@ -380,7 +380,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `6:8`. Message: `Unknown identifier 'Missing'`
+Reported at: `src/Main.st` `6:8`. Message: `Unknown identifier 'Missing'. Declare it in a VAR block, or in a diagram in its declarations`
 
 ### UNKNOWN_MEMBER
 

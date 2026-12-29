@@ -205,7 +205,7 @@ export const journeysJrn005Mcp: Journey[] = [
         await you.openFileInEditor('src/BeltToSensor.st');
         const starterText = await app.until('the program in the editor', async () => (await editorText(app)) || undefined);
         assert(
-          starterText.includes('Goal: a press of the start button'),
+          starterText.includes('StartButton.pressed: the start button'),
           `Studio does not show the starter program: ${starterText.slice(0, 200)}`,
         );
         await shot(3, 'the starter program in the text editor');

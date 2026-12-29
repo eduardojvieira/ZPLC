@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Think through the sorting one situation at a time: what must be true for the program to act, and what it must write so that the next scan acts differently. Put the labels at the start of a line."
+      "text": "Think through the sorting one situation at a time: what must be true for the program to act, and what it must write so that the next scan acts differently. Read IsRed once, when the workpiece has been still for 0.3 s: a TON on Waiting with T#300ms tells you that. Put the labels at the start of a line."
     },
     {
       "level": 2,

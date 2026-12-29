@@ -76,7 +76,7 @@ Sequencing a manipulator that moves to limit switches, and synchronising two inc
 
 ## Lessons that use this scene
 
-- [Assemble lids and bases](../../learn/lessons/plant-assembler.md)
+- [Put a lid on each base](../../learn/lessons/plant-assembler.md)
 - [Manual and automatic modes](../../learn/lessons/plant-manual-auto.md)
 - [Manual and automatic modes](../../learn/lessons/plant-manual-auto-ladder.md)
 

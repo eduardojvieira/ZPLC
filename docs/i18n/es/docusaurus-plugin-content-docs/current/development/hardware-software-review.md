@@ -17,7 +17,7 @@ Los mismos escenarios están en `tools/hil/software-review/scenarios.json`. Ese 
 
 ## Cómo leer un escenario
 
-- **Placas** son las placas de aprendizaje `rpi_pico` y `esp32s3_devkitc`, u otras placas de `firmware/app/boards/boards.json` cuando el requisito las abarca.
+- **Placas** son las placas del estudiante `rpi_pico` y `esp32s3_devkitc`, u otras placas de `firmware/app/boards/boards.json` cuando el requisito las abarca.
 - **Código** lista los puntos de entrada como archivo y línea: la función del firmware, el HAL y el nodo del devicetree. Los números de línea son los del árbol que leyeron los revisores el 2026-10-20 y han cambiado desde entonces: busque el nombre.
 - **Simulación** nombra la prueba existente, el paso del banco emulado, la ejecución en native_sim o QEMU, o la prueba en la computadora, con su comando. Los comandos que necesitan el espacio de trabajo de Zephyr usan una vista privada de él, como indica [Pruebas del firmware](./firmware-testing.md). "ninguna todavía" significa que hoy ninguna simulación cubre el escenario.
 - **Solo el silicio** es lo que queda fuera de un veredicto de software: electrónica de los pines, exactitud analógica, oscilador, desgaste de la flash, radio.
@@ -29,11 +29,11 @@ Hay 116 escenarios.
 | HIL-001   | packages/zplc-hil ejecuta la cadena real          | 5          |
 | HIL-002   | Motor de escenarios en una placa                  | 7          |
 | HIL-005   | Fixtures de lenguaje en una placa                 | 5          |
-| HIL-010   | El registro de banco de cada placa de aprendizaje | 34         |
+| HIL-010   | El registro de banco de cada placa del estudiante | 34         |
 | HIL-012   | Un comando por placa                              | 6          |
 | HIL-014   | La guía de banco                                  | 6          |
 | HIL-015   | Simulación frente a hardware                      | 7          |
-| LRN-013   | Elegir una placa en Learn                         | 6          |
+| LRN-013   | Elegir una placa en Aprender                      | 6          |
 | LRN-024   | Verificación en hardware, rotulada aparte         | 7          |
 | RT-025    | RETAIN tras un ciclo de energía                   | 8          |
 | LNG-004   | Puntos de interrupción en elementos del fuente    | 8          |
@@ -239,7 +239,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** nada mas alla del software; el veredicto es completo en software
 - **Veredicto:** debería pasar
 
-## HIL-010 El registro de banco de cada placa de aprendizaje
+## HIL-010 El registro de banco de cada placa del estudiante
 
 ### HIL-010.01 El flasheo lo hace una persona; la herramienta nunca flashea
 
@@ -773,7 +773,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** todo lo que un emulador no modela: multiplexado de pines, niveles electricos y relojes reales
 - **Veredicto:** debería pasar
 
-## LRN-013 Elegir una placa en Learn
+## LRN-013 Elegir una placa en Aprender
 
 ### LRN-013.01 La persona elige entre el ESP32-S3 y la Raspberry Pi Pico
 
@@ -824,7 +824,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** una traza de una placa real: aun no existe ninguna y las tolerancias son derivadas, no medidas
 - **Veredicto:** debería pasar
 
-### LRN-013.06 Learn nunca conecta, carga, ejecuta, detiene, fuerza ni flashea por si mismo
+### LRN-013.06 Aprender nunca conecta, carga, ejecuta, detiene, fuerza ni flashea por si mismo
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `packages/zplc-ide/src/learn/boardCheck.ts:42` needsRunStart; `packages/zplc-ide/src/learn/boardCheck.ts:146` runBoardCheck; `packages/zplc-ide/src/components/LearnBoardLesson.tsx`

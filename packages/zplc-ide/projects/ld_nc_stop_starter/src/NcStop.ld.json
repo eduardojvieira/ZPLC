@@ -1,6 +1,5 @@
 {
   "name": "NcStop",
-  "description": "Starter: both rungs read StopButton with the wrong kind of contact.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -37,7 +36,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Motor rung. Goal: run only while the stop circuit is closed.",
+      "comment": "Motor rung.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -103,7 +102,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Lamp rung. Goal: lit only while the stop circuit is open.",
+      "comment": "Lamp rung.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

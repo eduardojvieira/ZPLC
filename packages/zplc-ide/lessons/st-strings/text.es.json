@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "A los {{t:200}} ms el interruptor Case3 da MOTOR 10, a los {{t:300}} ms Case4 da COMPRESSOR 5 y a los {{t:400}} ms Case5 da BOILER 0. Antes de ejecutar, prediga Fits a los {{t:250}}, {{t:350}} y {{t:450}} ms.",
       "checkpoint": "{{v:AlarmText.Fits=true@250|ON}} a los {{t:250}} ms, {{v:AlarmText.Fits=false@350|OFF}} a los {{t:350}} ms y {{v:AlarmText.Fits=false@450|OFF}} a los {{t:450}} ms."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Escriba el programa de src/AlarmText.st, guárdelo y pulse {{ui:learn.check}}. Con el proyecto inicial Fits está en OFF a los {{t:50}} ms, aunque el texto PUMP-05 tiene 7 caracteres y cabe en la línea. Haga que Line, Fits y LineOk sigan el objetivo en todas las alarmas del escenario, también en el ciclo de escaneo en que cambia la alarma. Ese programa tiene al empezar sus declaraciones y ninguna instrucción: los dos bloques de src/Bench.st están declarados en él y todavía nada los llama.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección está aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y lista cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:50}} ms. El escenario lee solo las dos lámparas, Fits y LineOk: la comprobación del panel del banco de pruebas, Panel, compara la línea con el texto de la alarma.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos lámparas con cada alarma: Fits dice si el texto completo cabe en la línea, y LineOk si la línea contiene el texto correcto."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Cada alarma dura {{t:100}} ms. A los {{t:250}} ms el texto MOTOR-10 tiene justo 8 caracteres y Fits está en ON. A los {{t:350}} ms el texto COMPRESSOR-05 tiene 13 caracteres, el panel muestra solo COMPRESS, LineOk está en ON y Fits está en OFF. A los {{t:450}} ms el texto BOILER-00 tiene 9 caracteres, uno más de los que guarda la línea: el panel muestra BOILER-0, LineOk está en ON y Fits está en OFF. A los {{t:550}} ms el texto FAN-00 cabe. A los {{t:650}} ms el banco de pruebas vuelve a COMPRESSOR 5, y Line y Fits lo siguen. A los {{t:750}} ms Standby está en ON con PUMP 5: el texto es PUMP-06. A los {{t:850}} ms Standby está en ON con MOTOR 10: el texto es MOTOR-11, tiene 8 caracteres y Fits está en ON.",
       "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, LineOk está en ON en cada muestra de la traza, y Fits está en OFF solo en las alarmas COMPRESSOR 5 y BOILER 0."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "A los {{t:450}} ms la línea muestra BOILER-0 y LineOk está en ON, pero Fits está en OFF. ¿Cuántos caracteres tiene el texto de la alarma, cuántos guarda Line, y en qué se diferencian las dos lámparas?",
       "checkpoint": "Usted puede decir que el texto tiene 9 caracteres y Line guarda 8, que LineOk mira lo que muestra la línea, y que Fits responde por el texto completo."
     }

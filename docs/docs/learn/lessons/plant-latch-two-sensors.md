@@ -1,12 +1,12 @@
 ---
-title: "From sensor A to sensor B"
+title: "Carry a crate between two sensors"
 sidebar_label: "plant-latch-two-sensors"
 description: "The lesson plant-latch-two-sensors: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# From sensor A to sensor B
+# Carry a crate between two sensors
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-latch-two-sensors. Do not edit. >>> */}
 
@@ -45,7 +45,7 @@ Passing means your program behaved correctly in the simulator on this computer. 
 
 ## On a board
 
-The box travels from sensor A to sensor B on a simulated belt; a learner board has no belt to carry it between the two sensors. Complete it in Simulation, where the scene and its boxes are part of the scenario.
+The box travels between two sensors on a simulated belt; a learner board has no belt to carry it between the two sensors. Complete it in Simulation, where the scene and its boxes are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-latch-two-sensors <<< */}
 

@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, siga las cajas: el programa ya pide cajas a la línea B, pero tal como está el proyecto no llega ninguna. Prediga qué hacen los topes cuando las dos líneas reciben cajas, y qué hace Done.",
       "checkpoint": "Al principio los dos topes retienen sus líneas; después los topes se abren de uno en uno, nunca los dos a la vez, y salen las cajas de las dos líneas; Done se enciende al final."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Cambie la escena y su mapa de planta, guárdelos y pulse {{ui:learn.check}}. La escena inicial no da cajas a la línea B, así que solo las tres cajas de la línea A llegan a la cinta de salida y Done nunca se enciende. Su cambio debe lograr que las dos líneas entreguen; el programa se queda como está.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, una caja retirada al final de la cinta de salida, la lámpara encendida y ninguna caja caída ni golpeada."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe cómo el alimentador B se llena de cajas y espera en su tope. Si siguen sin llegar cajas, lea lo que informa {{ui:learn.check}}: nombra lo que no encuentra, o enumera las aserciones que fallaron con lo que observó.",
       "checkpoint": "Las seis cajas se entregan por turnos, ninguna choca ni cae, y Done está encendida al final."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "El programa no cambió, así que la escena y su mapa de planta decidieron solos el resultado. ¿Qué hechos de la planta y qué salidas del programa leyó el escenario?",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más. Usted puede nombrar los hechos de la planta y las salidas que lee el escenario."
     }

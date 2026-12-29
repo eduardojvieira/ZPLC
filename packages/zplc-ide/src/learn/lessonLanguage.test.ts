@@ -247,6 +247,151 @@ const KIT_PAGES = {
   es: join(DOCS, 'i18n/es/docusaurus-plugin-content-docs/current/reference/learner-kits'),
 };
 
+describe('WS-13, WS-14, WS-16, WS-18 and CS-17 keep the Spanish words of the course', () => {
+  it('WS-16 every Spanish stage title is in the usted form, not an infinitive', () => {
+    const infinitive = packages.flatMap((lesson) =>
+      lesson.texts.es.stages
+        .filter((stage) => stage.key !== 'evidence' && /(?:ar|er|ir)$/i.test(stage.title.trim()))
+        .map((stage) => `${lesson.id} ${stage.key}: ${stage.title}`),
+    );
+    expect(infinitive).toEqual([]);
+  });
+
+  it('WS-13, WS-14, WS-18 and CS-17 the Spanish lesson texts use one word for each thing and a decimal comma', () => {
+    const wrong: string[] = [];
+    const check = (at: string, text: string, pattern: RegExp) => {
+      if (pattern.test(text)) wrong.push(`${at}: ${text.match(pattern)![0]}`);
+    };
+    for (const lesson of packages) {
+      const text = lesson.texts.es;
+      const strings = readable(text).join('\n') + (lesson.reading ? `\n${lesson.reading.es}` : '');
+      check(`${lesson.id} text`, strings, /\bpreselecci[oó]n\b/i);
+      check(`${lesson.id} text`, strings, /`INT` bruto|\bINT bruto\b/i);
+      check(`${lesson.id} text`, strings, /\bsentencias?\b/i);
+      if (/^plant-tank-(?:level-scaling|pid)/.test(lesson.id)) {
+        check(`${lesson.id} text`, strings, /\bvisualizador\b/i);
+        check(`${lesson.id} text`, strings, /\bpantalla\b/i);
+      }
+      if (/^plant-(?:three-level-lifts|lift-stacking|warehouse|production-line)$/.test(lesson.id))
+        check(`${lesson.id} text`, strings, /\bdepósitos?\b/i);
+      if (lesson.id === 'plant-warehouse') check(`${lesson.id} text`, strings, /\ben el estante\b/i);
+    }
+    const voltage = kit.voltageLimit.es.join('\n');
+    check('kit.voltageLimit.es', voltage, /3\.3 V/);
+    expect({ wrong, walk: labEs['plant.name.walk'], waiting: labEs['plant.crossing.waiting'] }).toEqual({
+      wrong: [],
+      walk: 'WALK',
+      waiting: expect.stringContaining('WALK'),
+    });
+    expect(Object.values(labEs).some((value) => /CAMINAR/.test(value))).toBe(false);
+  });
+
+  it('WS-13, WS-14 and WS-17 the Spanish lessons, readings, catalogs and learn pages use the review words', () => {
+    const prose = (markdown: string): string =>
+      markdown
+        .replace(/^---\n[\s\S]*?\n---\n/, '')
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/`[^`]*`/g, '');
+    const learnDocs = join(DOCS, 'i18n/es/docusaurus-plugin-content-docs/current/learn');
+    const docs = markdownFiles(learnDocs)
+      .filter((file) => !file.endsWith('/glossary.md') && !file.endsWith('/course-outline.md'))
+      .map((file) => [relative(learnDocs, file), prose(readFileSync(file, 'utf8'))] as const);
+    const texts: ReadonlyArray<readonly [string, string]> = [
+      ...lessonTexts(),
+      ...packages.filter((lesson) => lesson.reading).map((lesson) => [`${lesson.id} reading`, prose(lesson.reading!.es)] as const),
+      ...Object.entries(es).map(([key, value]) => [`catalog ${key}`, value] as const),
+      ...docs,
+    ];
+    const wrongWords: ReadonlyArray<readonly [RegExp, string]> = [
+      [/\bLadder\b/, 'diagrama de escalera'],
+      [/\b(?:diagrama de funciones secuenciales|gráfico de funciones secuenciales)\b/i, 'diagrama funcional secuencial'],
+      [/\btransici[oó]n (?:positiva|negativa)\b|\bflanco (?:positivo|negativo)\b/i, 'flanco ascendente or descendente'],
+      [/\bpreset\b/i, 'valor preestablecido'],
+      [/\bpreselecci[oó]n\b/i, 'valor preestablecido'],
+      [/\bCAMINAR\b/, 'WALK'],
+      [/\bfirmware de aprendizaje\b|\bplacas? de aprendizaje\b/i, 'placa del estudiante'],
+      [/\bpetici[oó]n\b/i, 'solicitud'],
+      [/\bparadas? de emergencia\b/i, 'paro de emergencia'],
+      [/\bc[oó]digo inicial\b/i, 'proyecto inicial'],
+      [/\bpal[eé]s?\b/i, 'tarima'],
+      [/\bmaquinado\b/i, 'mecanizado'],
+      [/\bvisualizador\b/i, 'indicador numérico'],
+      [/\bluz de columna\b/i, 'torre de luces'],
+      [/\bcuentas? (?:analógicas? )?en bruto\b|\bvalores? brutos?\b|\bINT bruto\b/i, 'cuentas, valor crudo'],
+    ];
+    const wrong = texts.flatMap(([at, text]) =>
+      wrongWords.flatMap(([pattern, use]) => {
+        const found = text.match(pattern);
+        return found ? [`${at}: ${found[0]} (use ${use})`] : [];
+      }),
+    );
+    const BOX_LESSONS = new Set([
+      'ld-compare-math',
+      'ld-analog-scaling',
+      'plant-timed-tank-ladder',
+      'plant-weight-sorting-ladder',
+      'plant-belt-transfer-ladder',
+      'plant-colour-separation-ladder',
+    ]);
+    for (const lesson of packages) {
+      const text = [readable(lesson.texts.es).join('\n'), lesson.reading ? prose(lesson.reading.es) : ''].join('\n');
+      for (const pattern of BOX_LESSONS.has(lesson.id) ? [/\bcuadros?\b/i, /\bbloques?\b(?! de función)/i] : [/\bcuadros?\b/i]) {
+        const found = text.match(pattern);
+        if (found) wrong.push(`${lesson.id}: ${found[0]}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('LRN-029 the starter files do not repeat the task in English (WS-05)', () => {
+  const PROJECTS = join(import.meta.dir, '../../projects');
+  const TASK_TEXT = [
+    /\b(?:Exercise|Goal|Starter):/i,
+    /\bcomplete this program\b/i,
+    /\bwrite the program\b/i,
+    /\bwrite the body\b/i,
+    /\bThe lesson says what to add\b/i,
+    /\bRead the requirements\b/i,
+    /\bThe gate must hold\b/i,
+  ];
+  const commentsOf = (file: string, text: string): string[] => {
+    if (file.endsWith('.json')) {
+      const found: string[] = [];
+      const walk = (value: unknown, key = ''): void => {
+        if (Array.isArray(value)) {
+          for (const item of value) walk(item, key);
+          return;
+        }
+        if (value !== null && typeof value === 'object') {
+          for (const [name, child] of Object.entries(value)) {
+            if (name === 'comment' && typeof child === 'string') found.push(child);
+            else if (name === 'description' && key === '') found.push(child as string);
+            else if (name === 'notes' && Array.isArray(child)) for (const note of child) if (typeof note === 'string') found.push(note);
+            walk(child, name);
+          }
+        }
+      };
+      walk(JSON.parse(text) as unknown);
+      return found;
+    }
+    return [...text.matchAll(/\(\*([\s\S]*?)\*\)/g)].map((match) => match[1]!);
+  };
+
+  it('LRN-029 no starter program or manifest comment states the task or the goal', () => {
+    const found: string[] = [];
+    for (const lesson of packages) {
+      const root = join(PROJECTS, lesson.manifest.starter.project);
+      const manifest = JSON.parse(readFileSync(join(root, 'zplc.json'), 'utf8')) as { description?: string };
+      if (manifest.description !== undefined) found.push(`${lesson.id} zplc.json: ${manifest.description}`);
+      for (const file of readdirSync(join(root, 'src')))
+        for (const comment of commentsOf(file, readFileSync(join(root, 'src', file), 'utf8')))
+          for (const pattern of TASK_TEXT) if (pattern.test(comment)) found.push(`${lesson.id} ${file}: ${comment.trim()}`);
+    }
+    expect(found).toEqual([]);
+  });
+});
+
 describe('LRN-029 every wiring phrase, kit text and wiring page exists in English and Spanish with the same structure', () => {
   it('LRN-029 every wiring phrase has a Spanish text with the same placeholders, in the register and the terms of the glossary', () => {
     expect(Object.keys(phrases.es).sort()).toEqual(Object.keys(phrases.en).sort());

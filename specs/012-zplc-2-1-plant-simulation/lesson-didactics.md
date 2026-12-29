@@ -67,7 +67,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 47 | `sfc-fill-mix-sequence` | 5 | SFC | 25 | yes |  | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 48 | `pedestrian-crossing-sfc` | 5 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 49 | `selection-branches-sfc` | 5 | SFC | 25 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 50 | `simultaneous-branches-sfc` | 5 | SFC | 30 | yes |  | 9 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 50 | `simultaneous-branches-sfc` | 5 | SFC | 30 | yes |  | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 51 | `step-times-sfc` | 5 | SFC | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 52 | `conveyor-sorting-sfc` | 5 | SFC | 30 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 53 | `motor-plant-feedback` | 6 | ST | 20 | yes | 9 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

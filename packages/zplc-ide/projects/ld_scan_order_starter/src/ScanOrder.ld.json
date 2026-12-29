@@ -1,6 +1,5 @@
 {
   "name": "ScanOrder",
-  "description": "Starter: the lamp rung is above the rung that sets ButtonSeen, so the lamp follows one scan late.",
   "version": "1.0.0",
   "variables": {
     "local": [

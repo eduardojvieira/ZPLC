@@ -21,8 +21,6 @@ ELSIF Bench3 THEN Levels[1] := 60; Levels[2] := 60; Levels[3] := 60; Levels[4] :
 ELSIF Bench4 THEN Levels[1] := 90; Levels[2] := -10; Levels[3] := 70; Levels[4] := 50; Levels[5] := 50;
 ELSIF Bench5 THEN Levels[1] := 40; Levels[2] := 40; Levels[3] := 40; Levels[4] := 41; Levels[5] := 90;
 END_IF;
-(* Exercise: on every scan, Largest must hold the largest of the five levels and
-   Sum their sum, before the three outputs below use them. *)
 AnyHigh := Largest > 80;
 AllLow := Largest < 0;
 TotalHigh := Sum > 250;

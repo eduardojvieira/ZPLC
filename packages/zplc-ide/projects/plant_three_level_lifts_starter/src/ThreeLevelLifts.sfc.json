@@ -1,6 +1,5 @@
 {
   "name": "ThreeLevelLifts",
-  "description": "Starter: lift A works; lift B has no chain yet.",
   "version": "1.0.0",
   "variables": {
     "local": [

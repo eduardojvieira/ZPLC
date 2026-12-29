@@ -529,7 +529,7 @@ Result after 3 scans of 10 ms: `Result` = `2`.
 
 ### PID_Compact
 
-PID controller: OUT is KP * error + KI * integral of error + KD * change of error per second, limited to OUT_MIN and OUT_MAX. The integral is not clamped: it keeps accumulating while OUT sits at a limit, so there is no anti-windup.
+PID controller: OUT is KP * error + KI * integral of error + KD * change of error per second, limited to OUT_MIN and OUT_MAX. It is ZPLC's own block, not an equivalent of the Siemens instruction with the same name: its inputs are other ones, it does not tune itself and it has no anti-windup, so the integral goes on growing while the output is at a limit.
 
 | Pin | Direction | Type | Initial | Description |
 | --- | --- | --- | --- | --- |
