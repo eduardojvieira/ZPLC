@@ -49,7 +49,7 @@ Por eso el programa tiene dos reglas. Mirar `Weight` solo mientras `Stable` est�
 
 ## Un límite convierte un número en una condición
 
-En escalera, un **caja de comparación** convierte un número en una condición. `GT` pregunta "¿es el primer valor mayor que el segundo?", y los demás son `GE`, `EQ`, `NE`, `LE` y `LT`. El bloque va en un peldaño en serie con los contactos, como un contacto: la corriente lo atraviesa solo si la que llega desde la izquierda está activa **y** la comparación es verdadera. El número con el que se compara es un **límite**, y el límite divide todos los pesos posibles en dos grupos.
+En escalera, una **caja de comparación** convierte un número en una condición. `GT` pregunta "¿es el primer valor mayor que el segundo?", y los demás son `GE`, `EQ`, `NE`, `LE` y `LT`. La caja va en un peldaño en serie con los contactos, como un contacto: la corriente lo atraviesa solo si la que llega desde la izquierda está activa **y** la comparación es verdadera. El número con el que se compara es un **límite**, y el límite divide todos los pesos posibles en dos grupos.
 
 Para pesar solo una carga estable, ponga primero en el peldaño el contacto de la señal de la báscula y después la caja de comparación. La corriente llega entonces a la bobina solo cuando se cumplen las dos cosas. Hay dos cosas que conviene revisar de un límite. Primero, dónde está: una caja real nunca pesa exactamente su masa nominal, así que un límite muy cerca de una de las masas mezcla los dos grupos. Segundo, el peso que queda justo en el límite: `GT` y `GE` lo envían a lados opuestos, así que la regla de la máquina ("al menos" o "más de") decide cuál colocar.
 

@@ -22,7 +22,7 @@ export const KEY_GROUP_TITLE: Record<KeyGroup, { en: string; es: string }> = {
   connect: { en: 'Connecting', es: 'Conectar' },
   edit: { en: 'Editing', es: 'Editar' },
   structure: { en: 'Structure', es: 'Estructura' },
-  delete: { en: 'Deleting', es: 'Borrar' },
+  delete: { en: 'Deleting', es: 'Eliminar' },
   other: { en: 'Clipboard, breakpoints and help', es: 'Portapapeles, puntos de interrupción y ayuda' },
 };
 

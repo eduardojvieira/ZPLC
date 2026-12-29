@@ -10,6 +10,4 @@ END_VAR
 VAR_OUTPUT Pending AT %Q0.0 : BOOL; AllCalling AT %Q0.1 : BOOL; END_VAR
 VAR Calls : ARRAY[1..3] OF Call; i : INT; END_VAR
 Calls[1].Pressed := Call1; Calls[2].Pressed := Call2; Calls[3].Pressed := Call3;
-(* Exercise: loop over the three calls. A pressed call is held until Ack;
-   Pending is ON while any call is held, AllCalling while all three are. *)
 END_PROGRAM

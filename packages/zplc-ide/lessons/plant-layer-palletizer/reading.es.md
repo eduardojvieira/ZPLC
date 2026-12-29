@@ -66,7 +66,7 @@ caption: Un desplazamiento de 0,4 s en Palletizer1 queda en reposo 0,8 s despué
 
 Observe el margen entre el apagado de `JogDown` y el encendido de `OpenClamp`. Soltar la salida solo inicia el frenado; el cabezal sigue moviéndose hasta quedar en reposo. En `Palletizer1` este desplazamiento de 0,4 s es corto, así que el cabezal necesita otros 0,4 s para detenerse: queda en reposo 0,8 s después de que empezó el desplazamiento (`d = 2 * 0.4 * 0.4 = 0.32 m`). El diagrama muestra un desplazamiento ideal de exactamente 0,4 s. Un desplazamiento dura un ciclo de escaneo más que `PT` cuando el temporizador se llama antes de la línea que inicia el paso, porque la salida se enciende un ciclo de escaneo antes que el temporizador; el cabezal se detiene entonces un poco más abajo.
 
-Las cajas también piden cuidado: un sensor que ve una caja no dice que ya pasó. `F_TRIG`, de la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina la señal del sensor.
+Las cajas también piden cuidado: un sensor que ve una caja no dice que ya pasó. `F_TRIG`, de la lección Contar un lote de tres cajas, da un ciclo en TRUE cuando termina la señal del sensor.
 
 ## Ejemplo resuelto
 
@@ -124,7 +124,7 @@ AtShelf  := Phase = 3;
 END_PROGRAM
 ```
 
-La guarda `IF Shelf >= 0 AND Shelf <= 3` mantiene el índice del arreglo dentro de límites en cada ciclo de escaneo. `INT_TO_TIME` convierte el entero en milisegundos en una preselección `TIME` para `MoveT`, y `RestT` espera a que el elevador termine de frenar antes de encender `AtShelf`.
+La guarda `IF Shelf >= 0 AND Shelf <= 3` mantiene el índice del arreglo dentro de límites en cada ciclo de escaneo. `INT_TO_TIME` convierte el entero en milisegundos en un valor preestablecido `TIME` para `MoveT`, y `RestT` espera a que el elevador termine de frenar antes de encender `AtShelf`.
 
 Este cargador suma tiempo en cada estante más bajo y mueve un solo eje. En el paletizador de la práctica, cada capa superior queda más cerca de `YMax`, la primera capa usa `YMin` en lugar de un temporizador, y el cabezal además carga pares, escuadra el bloque, sujeta, viaja en X y regresa.
 

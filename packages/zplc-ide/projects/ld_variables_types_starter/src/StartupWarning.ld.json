@@ -1,6 +1,5 @@
 {
   "name": "StartupWarning",
-  "description": "Warn first, then start the motor after a delay kept in a TIME variable.",
   "version": "1.0.0",
   "variables": {
     "local": [

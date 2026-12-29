@@ -69,7 +69,7 @@ Así, el mismo panel lleva dos clases de pulsación. Un avance es una pulsación
 
 El programa ejecuta un ciclo de escaneo cada 0,01 s en el escenario de esta lección, cien por segundo. Un dedo mantiene un pulsador una fracción de segundo: el escenario de esta lección mantiene el pulsador de modo 0,4 s, unos 40 ciclos de escaneo. Un peldaño con un contacto normal sobre el pulsador conduce en cada uno de ellos.
 
-Un **flanco ascendente** es el ciclo de escaneo en el que una entrada acaba de pasar de FALSE a TRUE. Dura un ciclo de escaneo, por mucho que el pulsador siga presionado. En diagrama de escalera lo da un **contacto de flanco positivo** `(P)`: conduce durante el único ciclo de escaneo en que su variable sube, y no en los ciclos siguientes, mientras la variable sigue en TRUE.
+Un **flanco ascendente** es el ciclo de escaneo en el que una entrada acaba de pasar de FALSE a TRUE. Dura un ciclo de escaneo, por mucho que el pulsador siga presionado. En diagrama de escalera lo da un **contacto de flanco ascendente (P)**: conduce durante el único ciclo de escaneo en que su variable sube, y no en los ciclos siguientes, mientras la variable sigue en TRUE.
 
 ```timing
 span: 600
@@ -90,7 +90,7 @@ src: reading/ticket-machine.ld.json
 caption: El peldaño 1 suelta un ticket con el flanco ascendente de Take salvo que Empty esté activo, y el peldaño 2 lo cuenta
 ```
 
-Léalo desde arriba. En el peldaño 1 el contacto de flanco positivo sobre `Take` conduce durante el único ciclo de escaneo en que `Take` sube, así que la bobina `Release` está en TRUE durante un ciclo, salvo que `Empty` abra el contacto normalmente cerrado. En el peldaño 2 un contacto sobre `Release` suma uno a `Given`, así que `Given` aumenta en uno por ticket.
+Léalo desde arriba. En el peldaño 1 el contacto de flanco ascendente sobre `Take` conduce durante el único ciclo de escaneo en que `Take` sube, así que la bobina `Release` está en TRUE durante un ciclo, salvo que `Empty` abra el contacto normalmente cerrado. En el peldaño 2 un contacto sobre `Release` suma uno a `Given`, así que `Given` aumenta en uno por ticket.
 
 ```ld-try
 src: reading/ticket-machine.ld.json
@@ -108,7 +108,7 @@ Esta máquina tiene un pulsador y un solo significado para él. La estación de 
 
 ## Errores comunes
 
-- Gobernar con el nivel del pulsador un trabajo que debe ocurrir una vez. Si el peldaño 1 tuviera un contacto normal sobre `Take` en lugar del contacto de flanco positivo, `Release` estaría en TRUE en cada ciclo de escaneo de la pulsación, y en la ejecución una pulsación de 0,4 s contó 40 tickets en vez de uno.
+- Gobernar con el nivel del pulsador un trabajo que debe ocurrir una vez. Si el peldaño 1 tuviera un contacto normal sobre `Take` en lugar del contacto de flanco ascendente, `Release` estaría en TRUE en cada ciclo de escaneo de la pulsación, y en la ejecución una pulsación de 0,4 s contó 40 tickets en vez de uno.
 - Gobernar con el flanco un trabajo que debe durar mientras se mantiene el pulsador. El flanco dura un ciclo de escaneo, así que la bobina también estaría en TRUE un ciclo, no lo que dura el dedo.
 - Dejar que Start actúe en todos los modos. En el proyecto inicial, una pulsación de Start con la máquina en manual arranca el ciclo de inmediato: en el escenario, cuando se pulsa Start a los 5,2 s, las cintas corren y se pone una tapa y una base en sus cintas.
 

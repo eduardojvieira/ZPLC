@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
-Model a buffer station as a state machine: load five boxes, hold them at a blade, and release one per button press.
+Model a holding station as a state machine: load five boxes, hold them at a blade, and release one per button press.
 
 ## Facts
 

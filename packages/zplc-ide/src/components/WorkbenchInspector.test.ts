@@ -23,9 +23,9 @@ describe('presentWorkbenchInspector', () => {
       device: 'Connected',
       diagnostics: '0 errors · 1 warning',
       forces: '1 active force',
-      evidence: '3 native POSIX trace samples',
+      evidence: '3 trace samples of the simulation',
     });
-    expect(result.evidence).toContain('POSIX');
+    expect(result.evidence).toContain('simulation');
     expect(result.evidence).not.toContain('HIL');
   });
 

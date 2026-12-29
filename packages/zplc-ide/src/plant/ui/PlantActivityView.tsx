@@ -9,6 +9,8 @@ import { runCommand } from '../../commands/bus';
 import { listIoMap } from '../../runtime/ioMap';
 import { useIDEStore } from '../../store/useIDEStore';
 import { usePlantDocument } from '../../store/usePlantDocument';
+import { useShellLayout } from '../../store/useShellLayout';
+import { useShownSecondaryView } from '../../shell/useSelection';
 import { Button, EmptyState } from '../../ui';
 import { catalogue } from '../core/catalogue';
 import type { PlantSignalDef } from '../contracts';
@@ -46,6 +48,9 @@ export function PlantActivityView() {
   const [blocked, setBlocked] = useState(false);
   const rootScene = useProjectSceneTexts().scene !== undefined;
   const saved = useProjectScenes();
+  const secondaryVisible = useShellLayout((state) => state.secondaryVisible);
+  const { shown: secondaryShown } = useShownSecondaryView();
+  const inspectorShown = secondaryVisible && secondaryShown === 'inspector';
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
 
@@ -90,27 +95,41 @@ export function PlantActivityView() {
       />
       {blocked && editing && <p role="status">{t('plant.activity.finishEditing')}</p>}
       {editing?.editor && state ? (
-        <PartList
-          idPrefix="plant-activity-"
-          parts={state.scene.parts}
-          catalogue={catalogue.list()}
-          locale={locale}
-          selection={state.selection}
-          problems={state.problems}
-          disabled={editing.running}
-          onSelect={(id) => editing.editor?.select(id)}
-          onAdd={(id) => {
-            if (editing.running) return;
-            const placed = editing.editor?.place(freshIdentity(state.scene, { id }).id, id, [0, 0, 0]);
-            setRefused(typeof placed === 'object' ? placed.problem : undefined);
-          }}
-          onDuplicate={(id) => {
-            if (!editing.running) editing.editor?.duplicate(id);
-          }}
-          onRemove={(id) => {
-            if (!editing.running) editing.editor?.remove(id);
-          }}
-        />
+        <>
+          <PartList
+            idPrefix="plant-activity-"
+            parts={state.scene.parts}
+            catalogue={catalogue.list()}
+            locale={locale}
+            selection={state.selection}
+            problems={state.problems}
+            disabled={editing.running}
+            onSelect={(id) => editing.editor?.select(id)}
+            onAdd={(id) => {
+              if (editing.running) return;
+              const placed = editing.editor?.place(freshIdentity(state.scene, { id }).id, id, [0, 0, 0]);
+              setRefused(typeof placed === 'object' ? placed.problem : undefined);
+            }}
+            onDuplicate={(id) => {
+              if (!editing.running) editing.editor?.duplicate(id);
+            }}
+            onRemove={(id) => {
+              if (!editing.running) editing.editor?.remove(id);
+            }}
+          />
+          {state.selection && !inspectorShown && (
+            <div className="flex flex-col items-start gap-1">
+              <p>
+                {t('plantEditor.settingsInInspector', {
+                  name: state.scene.parts.find((part) => part.id === state.selection)?.name ?? state.selection,
+                })}
+              </p>
+              <Button size="sm" onClick={() => runCommand('view.showInspector')}>
+                {t('command.view.showInspector')}
+              </Button>
+            </div>
+          )}
+        </>
       ) : (
         <p>{t('plant.activity.catalogueHint')}</p>
       )}

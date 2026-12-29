@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-level-scaling",
-  "version": 8,
+  "version": 11,
   "order": 132,
   "module": 13,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "tank-level-scaling",
     "path": "tests/tank-level-scaling.scenario.json",
-    "sha256": "759056cd3b8456647d934efd4806a4dfc00447b9187e2ee99d0483c5647746c8"
+    "sha256": "0fd33165ab8ef7236619ce14e98d5d4e46dd3003a5c388e9aa01257fd4a8cc69"
   },
   "regressionScenarios": []
 }

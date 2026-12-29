@@ -48,7 +48,7 @@ Una salida del PLC acciona un componente de la máquina; una entrada del PLC es 
 
 Cuando una secuencia tiene muchos movimientos, una variable entera `State` es más fácil de manejar que una docena de bits de paso separados: un `INT` guarda solo un número a la vez, de modo que nunca pueden quedar dos estados activos juntos.
 
-En diagrama de escalera, cada transición es un peldaño: un bloque `EQ` comprueba el número de estado actual, contactos en serie comprueban la señal de realimentación (como un final de carrera o una confirmación de agarre) y un bloque `MOVE` escribe el siguiente número de estado en la misma variable `INT`. Como `MOVE` solo se ejecuta mientras su peldaño tiene energía, varios peldaños de transición pueden escribir en la misma variable de estado.
+En diagrama de escalera, cada transición es un peldaño: una caja `EQ` comprueba el número de estado actual, contactos en serie comprueban la señal de realimentación (como un final de carrera o una confirmación de agarre) y una caja `MOVE` escribe el siguiente número de estado en la misma variable `INT`. Como `MOVE` solo se ejecuta mientras su peldaño tiene energía, varios peldaños de transición pueden escribir en la misma variable de estado.
 
 Coloque los peldaños de transición en **orden inverso** (el estado más alto arriba, el más bajo abajo). Como la escalera resuelve los peldaños de arriba abajo, invertirlos garantiza que pasar del estado 1 al estado 2 no dispare el peldaño del estado 2 en el mismo ciclo de escaneo. Debajo de las transiciones, un peldaño de salida por bobina usa `EQ` (o `GE` y `LE` en serie para un rango de estados) y un contacto normalmente cerrado de final de carrera para accionar cada actuador con claridad.
 
@@ -100,8 +100,8 @@ Este polipasto tiene un solo eje vertical y sumerge una pieza cada vez. La estac
 question: ¿Por qué los peldaños de transición de una máquina de estados con EQ y MOVE se colocan en orden inverso en escalera?
 options:
   - { text: 'Para que avanzar Step en un peldaño no dispare el peldaño del estado siguiente en el mismo ciclo de escaneo', correct: true, feedback: 'Sí. Como los peldaños se evalúan de arriba abajo, poner primero los estados mayores garantiza como máximo una transición por ciclo de escaneo.' }
-  - { text: 'Porque los bloques MOVE solo funcionan cuando sus números disminuyen', feedback: 'MOVE escribe cualquier número en cualquier orden; el orden inverso de peldaños controla la evaluación del ciclo de escaneo.' }
-  - { text: 'Porque los bloques EQ no pueden leer Step más de una vez por ciclo de escaneo', feedback: 'Cualquier cantidad de bloques EQ puede leer Step en el mismo ciclo de escaneo.' }
+  - { text: 'Porque las cajas MOVE solo funcionan cuando sus números disminuyen', feedback: 'MOVE escribe cualquier número en cualquier orden; el orden inverso de peldaños controla la evaluación del ciclo de escaneo.' }
+  - { text: 'Porque las cajas EQ no pueden leer Step más de una vez por ciclo de escaneo', feedback: 'Cualquier cantidad de cajas EQ puede leer Step en el mismo ciclo de escaneo.' }
 ```
 
 ```quiz

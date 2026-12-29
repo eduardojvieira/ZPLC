@@ -59,7 +59,7 @@
       "type": "write",
       "level": "must",
       "title": "SFC write: plant_buffer_release_starter + plant_buffer_release",
-      "prompt": "Complete the Sequential Function Chart program src/BufferRelease.sfc.json in this ZPLC project so that the scenario \"buffer-release\" in tests/ passes. Goal: a buffer station: load five boxes, hold them at a blade, release one per button press. Take the signal names from the plant map and the comments of the program. Do not edit tests/, scene.json or plant-map.json.",
+      "prompt": "Complete the Sequential Function Chart program src/BufferRelease.sfc.json in this ZPLC project so that the scenario \"buffer-release\" in tests/ passes. Goal: a holding station: load five boxes, hold them at a blade, release one per button press. Take the signal names from the plant map and the comments of the program. Do not edit tests/, scene.json or plant-map.json.",
       "program": "src/BufferRelease.sfc.json",
       "scenarioId": "buffer-release",
       "failure": "scenario",

@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/balanced-production-line.webp (SR-18) */}
 
-Produzca la misma cantidad de tapas y de bases con dos centros de mecanizado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.
+Una cinta alimenta dos centros de mecanizado que trabajan a distinta velocidad. El programa reparte las piezas en bruto para que ninguna máquina espere trabajo, y los productos terminados salen por dos cintas.
 
 ## Qué enseña
 

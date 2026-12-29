@@ -155,7 +155,7 @@ Los campos que la imagen de firmware aún no puede informar son `null`: el regis
 
 ## Guía de banco
 
-Este es el banco que `run_chain.py` pide, paso a paso, en las dos placas de aprendizaje. El banco emulado (`--bench emulated`) aplica el mismo cableado de forma virtual, y sus registros dicen `emulated`.
+Este es el banco que `run_chain.py` pide, paso a paso, en las dos placas del estudiante. El banco emulado (`--bench emulated`) aplica el mismo cableado de forma virtual, y sus registros dicen `emulated`.
 
 :::note Ningún paso se ha ejecutado todavía en una placa física
 La columna "Hardware" de abajo lo dice para cada paso. Cambia solo cuando una persona ejecuta la cadena y confirma su registro. La columna "Emulado" dice si el repositorio tiene un registro emulado; lo que encontraron las ejecuciones emuladas del 2026-10-20 está en [el banco emulado](./hil-emulation.md#lo-que-encontraron-las-ejecuciones-emuladas).
@@ -172,7 +172,7 @@ El kit del curso (`packages/zplc-ide/lessons/kit.json`: la placa, un cable USB d
 
 ### Límites de tensión
 
-- Los pines de E/S de ambas placas de aprendizaje funcionan solo con lógica de 3,3 V.
+- Los pines de E/S de ambas placas del estudiante funcionan solo con lógica de 3,3 V.
 - No conecte nunca 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3,3 V ni nada de la red eléctrica a un pin GPIO, ADC o 3V3.
 - Alimente los componentes solo desde el pin 3V3 de la placa y conecte entre sí las tierras.
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume cerca de 4 mA. En la Pico, mantenga el total de todos los pines por debajo de 50 mA.
@@ -250,7 +250,7 @@ Una persona no puede cortar la energía en el momento exacto en que se escribe e
 
 ## El modo E/S de planta en el banco
 
-Ninguna placa tiene todavía evidencia de hardware del [modo E/S de planta](../plant/io-mode.md). La herramienta que la hará es `tools/hil/plant_io_bench.py`, y su hoja de ejecución, con las dos placas de aprendizaje, es `tools/hil/BENCH-2.1.md`.
+Ninguna placa tiene todavía evidencia de hardware del [modo E/S de planta](../plant/io-mode.md). La herramienta que la hará es `tools/hil/plant_io_bench.py`, y su hoja de ejecución, con las dos placas del estudiante, es `tools/hil/BENCH-2.1.md`.
 
 1. Usted graba la placa y carga el programa de eco de la hoja de ejecución. La herramienta no hace ninguna de las dos cosas.
 2. La herramienta solo empieza en una terminal interactiva, después de que usted escribe el id de la placa. Rechaza un archivo de programa que no empieza con su identidad y un firmware que no nombra el programa que ejecuta. Al empezar, sin escribir un archivo de evidencia, también rechaza un firmware compilado para otra placa que la que usted escribió, una imagen sucia o un firmware de otro commit que este checkout; el validador comprueba los mismos campos en un archivo `hil`. Compara con el archivo el tamaño y el CRC-32 que informa la placa, y los lee otra vez justo antes de RUN. Solo entonces envía RUN si el programa está detenido, entra al modo con su propio patrón de prueba (sin ventana de ZPLC y sin escena) y transmite los frames, 5000 por defecto, uno cada 20 ms.

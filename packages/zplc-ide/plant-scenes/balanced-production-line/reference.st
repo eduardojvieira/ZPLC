@@ -69,9 +69,9 @@ VAR_OUTPUT
     RunOutB    AT %QX0.3 : BOOL;  (* OutB.run: the belt from machine B to the base bin *)
     Divert     AT %QX0.4 : BOOL;  (* Arm1.divert: send a blank to machine B *)
     FeedA      AT %QX0.5 : BOOL;  (* MachineA.feed: run the belt inside machine A *)
-    StartA     AT %QX0.6 : BOOL;  (* MachineA.start: a rising edge starts a 3 s cycle *)
+    StartA     AT %QX0.6 : BOOL;  (* MachineA.start: a rising edge starts a 4 s cycle *)
     FeedB      AT %QX1.0 : BOOL;  (* MachineB.feed *)
-    StartB     AT %QX1.1 : BOOL;  (* MachineB.start: a rising edge starts a 6 s cycle *)
+    StartB     AT %QX1.1 : BOOL;  (* MachineB.start: a rising edge starts a 7 s cycle *)
     Green      AT %QX1.2 : BOOL;  (* Beacon.green: four lids and four bases are made *)
 END_VAR
 

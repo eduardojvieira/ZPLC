@@ -1,6 +1,5 @@
 {
   "name": "Reversing",
-  "description": "Starter: both directions hold themselves on behind LubeOk, but nothing stops both contactors from closing together.",
   "version": "1.0.0",
   "variables": {
     "local": [],

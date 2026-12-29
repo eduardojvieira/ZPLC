@@ -144,7 +144,13 @@ describe('what every file of a project sees of the others (CMP-042)', () => {
             },
             ['main.st'],
         );
-        expect(found).toEqual([{ message: "Unknown identifier 'secret'", file: 'src/peek.st', line: 3 }]);
+        expect(found).toEqual([
+            {
+                message: "Unknown identifier 'secret'. Declare it in a VAR block, or in a diagram in its declarations",
+                file: 'src/peek.st',
+                line: 3,
+            },
+        ]);
     });
 
     it('an error in a file that no task runs is reported in that file', () => {
@@ -155,7 +161,13 @@ describe('what every file of a project sees of the others (CMP-042)', () => {
             },
             ['main.st'],
         );
-        expect(found).toEqual([{ message: "Unknown identifier 'missing'", file: 'src/lib.st', line: 2 }]);
+        expect(found).toEqual([
+            {
+                message: "Unknown identifier 'missing'. Declare it in a VAR block, or in a diagram in its declarations",
+                file: 'src/lib.st',
+                line: 2,
+            },
+        ]);
     });
 
     it('a syntax error of a library file is reported with its file', () => {

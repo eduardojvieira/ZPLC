@@ -32,9 +32,6 @@ ELSIF Case6 THEN AskBake := -60; AskDry := 1;
 ELSIF Case7 THEN AskBake := 50; AskDry := 120;
 ELSIF Case8 THEN AskBake := 300; AskDry := 0;
 END_IF;
-(* Exercise: SetBake is AskBake kept between 50 and 250 degrees and SetDry is
-   AskDry kept between 20 and 120 degrees; a request of 0 means the zone is off
-   and stays 0. *)
 SetBake := AskBake;
 SetDry := AskDry;
 BakeOff := SetBake = 0;

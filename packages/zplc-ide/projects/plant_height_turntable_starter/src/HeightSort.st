@@ -1,10 +1,3 @@
-(* Goal: sort seven boxes by height. A light array measures each box on the
-   infeed belt and a stop blade holds it before the turntable. Send a short box
-   straight on to the centre belt, a medium box right and a tall box left: run
-   the box onto the turntable, stop it, turn the table (it turns only while its
-   surface is stopped), run the box out and turn the table back to the centre.
-   The green lamp lights when seven boxes are sorted. Write the program
-   below. *)
 PROGRAM HeightSort
 VAR_INPUT
     Start     AT %I0.0 : BOOL;   (* StartButton.pressed *)

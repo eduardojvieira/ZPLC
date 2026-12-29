@@ -477,9 +477,9 @@ lazo) o manual.
 - ZPLC no envía a la placa la configuración de comunicación de un proyecto (Modbus, MQTT, Wi-Fi, nube), igual que en 2.0.1:
   una carga lleva el programa. Escríbala en la consola de la placa; vea [Conectividad](../runtime/connectivity.md). Una acción
   que la envíe está prevista para 2.2. Evidencia: host (leído en el código).
-- Un escenario comprueba solo las salidas `BOOL` de un programa; una salida numérica le llega solo a través de la planta
-  que maneja. Por el mismo motivo **Comprobar** de la lección `st-strings` lee solo `Fits` y `LineOk`: puede aprobar un
-  programa que no arma el texto de la alarma. Compare su texto con la solución de referencia. Queda para 2.2. Evidencia:
+- Un escenario comprueba salidas BOOL y variables numéricas del programa, no textos; un texto le llega solo a través de la
+  planta que maneja. Por el mismo motivo **Comprobar** de la lección `st-strings` lee solo `Fits` y `LineOk`: puede aprobar
+  un programa que no arma el texto de la alarma. Compare su texto con la solución de referencia. Queda para 2.2. Evidencia:
   host (`lessonKnownLimits.test.ts`).
 - En Windows el simulador no tiene los bloques Modbus ni MQTT, ni el bucle local (loopback), ni el enlace con el
   dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`, `modbus-register-round-trip`,

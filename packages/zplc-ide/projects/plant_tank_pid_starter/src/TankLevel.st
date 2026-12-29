@@ -25,12 +25,4 @@ END_VAR
 LevelM := INT_TO_REAL(LevelRaw) / 27648.0;
 SetM := INT_TO_REAL(SetPointRaw) / 1000.0;
 
-(* Goal: keep the level of Tank1 at the set point with PID_Compact.
-   Call Pid with SP := SetM, PV := LevelM, DT := 0.01 (the scan time in
-   seconds), OUT_MIN := 0.0, OUT_MAX := 100.0 and gains KP, KI and KD that
-   you tune, and send Pid.OUT to FillCmd (the inlet, 0 to 100 percent).
-   Pass DrainPot to the discharge valve (DrainRaw / 10.0, percent), show
-   the level on the display, and light green while the level is within 5
-   percent of the set point. *)
-
 END_PROGRAM

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Accumulate and release",
-  "summary": "Model a buffer station as a state machine: load five boxes, hold them at a blade, and release one per button press.",
+  "summary": "Model a holding station as a state machine: load five boxes, hold them at a blade, and release one per button press.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
     "Model a station as steps and transitions, one step for each thing the station does.",

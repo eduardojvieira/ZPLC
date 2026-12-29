@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.ld.json with the tank, raises the set point and opens the drain, and tests {{assertions}} assertions on the tank: it stays in its band in two windows and it never spills.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills. They do not read the display: compare it with the tank yourself."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "A proportional inlet has no memory: when the drain opens the level settles a little below the set point, because the inlet only opens in proportion to the error. The next lesson adds integral and derivative terms. A wrong scale does not give a small error: with an integer division the program reads 0 m, keeps the inlet open and the tank spills.",
+      "body": "A proportional inlet has no memory: when the drain opens the level settles a little below the set point, because the inlet only opens in proportion to the error. The integral and derivative terms of the `PID_Compact` block remove that offset; the plant course in Structured Text has a lesson about it. A wrong scale does not give a small error: with an integer division the program reads 0 m, keeps the inlet open and the tank spills.",
       "checkpoint": "State why the same mistake in the set point scale would leave the tank empty."
     }
   ],

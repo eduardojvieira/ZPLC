@@ -1,6 +1,5 @@
 {
   "name": "BatchCount",
-  "description": "Count three parts with a CTU block, then light BatchFull until Reset.",
   "version": "1.0.0",
   "variables": {
     "local": [],

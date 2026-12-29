@@ -1,6 +1,5 @@
 {
   "name": "FillMix",
-  "description": "A three-step sequence: wait for Start, fill, mix.",
   "version": "1.0.0",
   "variables": {
     "local": [],

@@ -813,7 +813,7 @@ const block = (
 
 const TIMER_PINS = (inEn: string, inEs: string, qEn: string, qEs: string, etEn: string, etEs: string): PinDoc[] => [
     pin('IN', 'BOOL', inEn, inEs),
-    pin('PT', 'TIME', 'Preset time.', 'Tiempo preseleccionado.'),
+    pin('PT', 'TIME', 'Preset time.', 'Tiempo preestablecido.'),
     pin('Q', 'BOOL', qEn, qEs),
     pin('ET', 'TIME', etEn, etEs),
 ];
@@ -945,7 +945,7 @@ export const BLOCK_DOCS: Record<string, BlockDoc> = {
         [
             pin('CU', 'BOOL', 'Count-up input: a rising edge adds 1.', 'Entrada de conteo ascendente: un flanco ascendente suma 1.'),
             pin('R', 'BOOL', 'Reset: while TRUE, CV is 0 and nothing is counted.', 'Reinicio: mientras es TRUE, CV vale 0 y no se cuenta.'),
-            pin('PV', 'INT', 'Preset value.', 'Valor preseleccionado.'),
+            pin('PV', 'INT', 'Preset value.', 'Valor preestablecido.'),
             pin('Q', 'BOOL', 'TRUE when CV is PV or more.', 'TRUE cuando CV es PV o más.'),
             pin('CV', 'INT', 'Current value; it stops at 32767.', 'Valor actual; se detiene en 32767.'),
         ],
@@ -966,7 +966,7 @@ export const BLOCK_DOCS: Record<string, BlockDoc> = {
                 'Entrada de conteo descendente: un flanco ascendente resta 1.',
             ),
             pin('LD', 'BOOL', 'Load: while TRUE, CV is PV and nothing is counted.', 'Carga: mientras es TRUE, CV vale PV y no se cuenta.'),
-            pin('PV', 'INT', 'Preset value.', 'Valor preseleccionado.'),
+            pin('PV', 'INT', 'Preset value.', 'Valor preestablecido.'),
             pin('Q', 'BOOL', 'TRUE when CV is 0 or less.', 'TRUE cuando CV es 0 o menos.'),
             pin('CV', 'INT', 'Current value; it stops at -32768.', 'Valor actual; se detiene en -32768.'),
         ],
@@ -989,7 +989,7 @@ export const BLOCK_DOCS: Record<string, BlockDoc> = {
             ),
             pin('R', 'BOOL', 'Reset: while TRUE, CV is 0; it wins over LD.', 'Reinicio: mientras es TRUE, CV vale 0; gana sobre LD.'),
             pin('LD', 'BOOL', 'Load: while TRUE and R is FALSE, CV is PV.', 'Carga: mientras es TRUE y R es FALSE, CV vale PV.'),
-            pin('PV', 'INT', 'Preset value.', 'Valor preseleccionado.'),
+            pin('PV', 'INT', 'Preset value.', 'Valor preestablecido.'),
             pin('QU', 'BOOL', 'TRUE when CV is PV or more.', 'TRUE cuando CV es PV o más.'),
             pin('QD', 'BOOL', 'TRUE when CV is 0 or less.', 'TRUE cuando CV es 0 o menos.'),
             pin('CV', 'INT', 'Current value; it stops at 32767 and at -32768.', 'Valor actual; se detiene en 32767 y en -32768.'),
@@ -1231,9 +1231,12 @@ export const BLOCK_DOCS: Record<string, BlockDoc> = {
             pin('OUT', 'REAL', 'The controller output.', 'La salida del controlador.'),
         ],
         'PID controller: OUT is KP * error + KI * integral of error + KD * change of error per second, limited to OUT_MIN and OUT_MAX. ' +
-            'The integral is not clamped: it keeps accumulating while OUT sits at a limit, so there is no anti-windup.',
+            "It is ZPLC's own block, not an equivalent of the Siemens instruction with the same name: its inputs are other ones, it does " +
+            'not ' +
+            'tune itself and it has no anti-windup, so the integral goes on growing while the output is at a limit.',
         'Controlador PID: OUT es KP * error + KI * integral del error + KD * variación del error por segundo, limitada a OUT_MIN y ' +
-            'OUT_MAX. La integral no se restringe: sigue acumulándose mientras OUT está en un límite, por lo que no hay anti-windup.',
+            'OUT_MAX. Es un bloque propio de ZPLC, no equivale a la instrucción del mismo nombre de Siemens: tiene otras entradas, ' +
+            'no se sintoniza solo y no tiene anti-windup, así que la integral sigue creciendo mientras la salida está en un límite.',
         'VAR\n    Loop : PID_Compact;\n    Result : REAL;\nEND_VAR\n\nLoop(SP := 100.0, PV := 90.0, KP := 2.0, KI := 0.0, KD := 0.0, DT ' +
             ':= 0.1, OUT_MIN := 0.0, OUT_MAX := 100.0);\nResult := Loop.OUT;',
         'Result=20',

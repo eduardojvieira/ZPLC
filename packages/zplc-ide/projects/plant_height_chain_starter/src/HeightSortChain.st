@@ -30,21 +30,4 @@ VAR_OUTPUT
     Done        AT %Q1.2 : BOOL;
 END_VAR
 
-(* Goal: a press of the start button runs every belt. Boxes of three heights
-   (0.20, 0.30 and 0.40 m) arrive on the infeed, one every five seconds, nine in
-   all. Tell the height from the two beams while the box passes them: 0.20 m
-   breaks neither, 0.30 m only the lower, 0.40 m both. Remember the answer,
-   because the box reaches the transfer later and the next box may pass the
-   beams before this one is done. A box stops against the blade on the chain
-   module (hold the blade, and run the module so that the box is pushed against
-   it). Once it has stood still for a second:
-     - 0.20 m: release the blade and run the module; the box goes straight on to
-       the short bin;
-     - 0.30 m: stop the module, lift it, wait until it is up and has rested a
-       moment, then move right until the box is on the right belt, and lower the
-       module (medium bin);
-     - 0.40 m: the same, to the left (tall bin).
-   Never run the module and lift it at the same time. Light Busy while the line
-   runs and Done when nine boxes have been sorted. *)
-
 END_PROGRAM

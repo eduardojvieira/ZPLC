@@ -7,7 +7,5 @@ VAR_OUTPUT
     PedWalk AT %Q0.3 : BOOL;
     PedStop AT %Q0.4 : BOOL;
 END_VAR
-(* Exercise: after PedRequest run yellow, red clearance, WALK and red again
-   before returning to green; WALK only while the vehicles are red. *)
 VehicleRed := FALSE; VehicleYellow := FALSE; VehicleGreen := TRUE; PedWalk := FALSE; PedStop := TRUE;
 END_PROGRAM

@@ -22,10 +22,4 @@ VAR_OUTPUT
     Done   AT %Q0.7 : BOOL;
 END_VAR
 
-(* Goal: a press of the start button loads three boxes on each feeder, one
-   at a time, and each blade holds its feeder. Let one box at a time through
-   to the outfeed: never open both blades together, and open the next one
-   only when the previous box has left the merge, seen at Zone. Light Done
-   when all six boxes have left. *)
-
 END_PROGRAM

@@ -57,8 +57,8 @@ Contar eventos con un contador y liberar la pieza siguiente solo cuando la anter
 
 ## Lecciones que usan esta escena
 
-- [Cargar y descargar tres cajas](../../learn/lessons/plant-counted-queue.md)
-- [Cargar y descargar tres cajas en diagrama de escalera](../../learn/lessons/plant-counted-queue-ladder.md)
+- [Contar un lote de tres cajas](../../learn/lessons/plant-counted-queue.md)
+- [Contar un lote de tres cajas en diagrama de escalera](../../learn/lessons/plant-counted-queue-ladder.md)
 
 ## Lo que no se afirma
 

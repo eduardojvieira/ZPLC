@@ -33,7 +33,7 @@ An error stops the build and produces no artifact. A build reports every indepen
 The command line prints the code at the end of the line, in brackets:
 
 ```text
-src/Motor.st:12:5: Unknown identifier 'Speed' [UNKNOWN_IDENTIFIER]
+src/Motor.st:12:5: Unknown identifier 'Speed'. Declare it in a VAR block, or in a diagram in its declarations [UNKNOWN_IDENTIFIER]
 ```
 
 A program that does not fit the memory of the target says how much it needs, how much the target has and what takes the most. This holds for the work memory, the retentive memory and the code:

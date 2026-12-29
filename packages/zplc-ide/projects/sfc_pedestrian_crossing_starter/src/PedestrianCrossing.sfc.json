@@ -1,6 +1,5 @@
 {
   "name": "PedestrianCrossing",
-  "description": "The pedestrian crossing as a chart: green, yellow, red, walk, red recovery.",
   "version": "1.0.0",
   "variables": {
     "local": [],

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Assemble lids and bases",
+  "title": "Put a lid on each base",
   "summary": "Model a two-axis assembler as a chart: take a lid from one belt, set it on a base on another belt, and repeat three times.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [

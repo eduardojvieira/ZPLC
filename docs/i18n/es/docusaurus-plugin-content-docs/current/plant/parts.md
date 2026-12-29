@@ -98,7 +98,7 @@ Cada componente del catálogo de la planta, por familia. Elija un componente par
 | Componente | Identificador | En pocas palabras |
 | --- | --- | --- |
 | <Section id="paletizador-de-capas" to="/docs/plant/parts/stations#paletizador-de-capas">Paletizador de capas</Section> | `layer-palletizer` | Una estación que escuadra cajas en una capa, levanta la capa completa con una cabeza de pinza y la coloca sobre una tarima. |
-| <Section id="transelevador" to="/docs/plant/parts/stations#transelevador">Transelevador</Section> | `stacker-crane` | Una grúa que guarda cajas en un estante y las saca de nuevo. |
+| <Section id="transelevador" to="/docs/plant/parts/stations#transelevador">Transelevador</Section> | `stacker-crane` | Una grúa que guarda cajas en una estantería y las saca de nuevo. |
 | <Section id="centro-de-mecanizado" to="/docs/plant/parts/stations#centro-de-mecanizado">Centro de mecanizado</Section> | `machining-centre` | Una estación que convierte una pieza en una tapa o en una base. |
 
 {/* <<< END GENERATED: plant/parts <<< */}

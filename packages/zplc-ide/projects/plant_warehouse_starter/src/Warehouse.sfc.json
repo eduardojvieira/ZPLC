@@ -1,6 +1,5 @@
 {
   "name": "Warehouse",
-  "description": "Starter: the warehouse stores boxes but has no retrieve steps yet.",
   "version": "1.0.0",
   "variables": {
     "local": [

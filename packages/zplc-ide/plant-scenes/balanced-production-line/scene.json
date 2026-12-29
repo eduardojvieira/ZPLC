@@ -65,7 +65,7 @@
       "name": "MachineA",
       "position": [2, 0.5, 0],
       "rotationYDeg": 0,
-      "config": { "product": "lid", "cycleMs": 3000 }
+      "config": { "product": "lid", "cycleMs": 4000 }
     },
     {
       "id": "machine-b",
@@ -73,7 +73,7 @@
       "name": "MachineB",
       "position": [2.5, 0.5, 0.6],
       "rotationYDeg": 0,
-      "config": { "product": "base", "cycleMs": 6000 }
+      "config": { "product": "base", "cycleMs": 7000 }
     },
     {
       "id": "out-a",

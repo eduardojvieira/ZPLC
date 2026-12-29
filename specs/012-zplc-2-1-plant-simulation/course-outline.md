@@ -52,8 +52,8 @@ The six lessons that are only FBD, SFC or IL (13.4, 14.1, 15.2, 16.2, 17.1, 17.3
 | Id | Title | Scene | Language | Tracks | Skill taught | Milestone |
 |---|---|---|---|---|---|---|
 | 12.1 `plant-belt-to-sensor` | Move a box to a sensor | 1 Belt to sensor | ST/LD | Sim + HW* | Start and stop an actuator from a sensor edge. | M1 |
-| 12.2 `plant-latch-two-sensors` | From sensor A to sensor B | 2 Latch between two sensors | ST/LD | Sim + HW* | Sequence a move with set and reset. | M1 |
-| 12.3 `plant-counted-queue` | Load and unload three boxes | 4 Counted queue | ST/LD | Sim | Count items with a counter to run a fixed batch. | M1 |
+| 12.2 `plant-latch-two-sensors` | Carry a crate between two sensors | 2 Latch between two sensors | ST/LD | Sim + HW* | Sequence a move with set and reset. | M1 |
+| 12.3 `plant-counted-queue` | Count a batch of three boxes | 4 Counted queue | ST/LD | Sim | Count items with a counter to run a fixed batch. | M1 |
 
 ### Module 13: Timers and process control
 
@@ -76,7 +76,7 @@ The six lessons that are only FBD, SFC or IL (13.4, 14.1, 15.2, 16.2, 17.1, 17.3
 | Id | Title | Scene | Language | Tracks | Skill taught | Milestone |
 |---|---|---|---|---|---|---|
 | 15.1 `plant-belt-transfer` | Pick from one belt, place on another | 14 Belt-to-belt transfer | ST/LD | Sim | Sequence a gripper with position and grip feedback. | M3 |
-| 15.2 `plant-assembler` | Assemble lids and bases | 5 Two-axis assembly | SFC | Sim | Coordinate two axes and a gripper in one sequence. | M3 |
+| 15.2 `plant-assembler` | Put a lid on each base | 5 Two-axis assembly | SFC | Sim | Coordinate two axes and a gripper in one sequence. | M3 |
 | 15.3 `plant-assembler-numeric` | The same with numeric positions | 6 Two-axis assembly, numeric | ST | Sim | Command axes with numeric setpoints and a position tolerance. | M3 |
 | 15.4 `plant-layer-palletizer` | Palletize in layers | 13 Layer palletizer | ST | Sim | Compute positions with arrays and loops. | M3 |
 | 15.5 `plant-xyz-palletizing` | Palletize with a gantry | 15 Three-axis palletizing | ST | Sim | Drive three axes through a computed pattern. | M3 |

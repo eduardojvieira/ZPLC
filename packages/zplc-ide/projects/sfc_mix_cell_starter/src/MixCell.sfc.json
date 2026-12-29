@@ -1,6 +1,5 @@
 {
   "name": "MixCell",
-  "description": "A mix cell: fill and heat run together, and the mix starts when both are done.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -164,6 +163,18 @@
       "position": {
         "x": 450,
         "y": 400
+      }
+    },
+    {
+      "id": "t_join",
+      "fromStep": "step_fill_done",
+      "toStep": "step_mix",
+      "fromSteps": ["step_fill_done", "step_heat_done"],
+      "condition": "FALSE",
+      "comment": "Wait for both branches",
+      "position": {
+        "x": 300,
+        "y": 600
       }
     },
     {

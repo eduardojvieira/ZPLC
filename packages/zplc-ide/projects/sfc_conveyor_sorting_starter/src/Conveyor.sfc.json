@@ -1,6 +1,5 @@
 {
   "name": "Conveyor",
-  "description": "A sorting conveyor as a chart: stopped, running with a metal diverter, and a jam fault.",
   "version": "1.0.0",
   "variables": {
     "local": [

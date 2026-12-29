@@ -22,10 +22,10 @@ Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna un
 | --- | --- | --- | --- |
 | [Mover una caja hasta un sensor](../lessons/plant-belt-to-sensor.md) | `plant-belt-to-sensor` | ST | 20 |
 | [Mover una caja hasta un sensor en diagrama de escalera](../lessons/plant-belt-to-sensor-ladder.md) | `plant-belt-to-sensor-ladder` | LD | 20 |
-| [Del sensor A al sensor B](../lessons/plant-latch-two-sensors.md) | `plant-latch-two-sensors` | ST | 20 |
-| [Del sensor A al sensor B en diagrama de escalera](../lessons/plant-latch-two-sensors-ladder.md) | `plant-latch-two-sensors-ladder` | LD | 20 |
-| [Cargar y descargar tres cajas](../lessons/plant-counted-queue.md) | `plant-counted-queue` | ST | 30 |
-| [Cargar y descargar tres cajas en diagrama de escalera](../lessons/plant-counted-queue-ladder.md) | `plant-counted-queue-ladder` | LD | 30 |
+| [Llevar un cajón de un sensor a otro](../lessons/plant-latch-two-sensors.md) | `plant-latch-two-sensors` | ST | 20 |
+| [Llevar un cajón de un sensor a otro en diagrama de escalera](../lessons/plant-latch-two-sensors-ladder.md) | `plant-latch-two-sensors-ladder` | LD | 20 |
+| [Contar un lote de tres cajas](../lessons/plant-counted-queue.md) | `plant-counted-queue` | ST | 30 |
+| [Contar un lote de tres cajas en diagrama de escalera](../lessons/plant-counted-queue-ladder.md) | `plant-counted-queue-ladder` | LD | 30 |
 
 {/* <<< END GENERATED: learn/modules/module-12 <<< */}
 

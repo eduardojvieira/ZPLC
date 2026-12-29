@@ -175,13 +175,14 @@ export interface LessonChecks {
   wrong: LessonProgramCheck[];
 }
 
+export type ScenarioCondition = boolean | number | { min?: number; max?: number };
 export interface ScenarioExpectation {
   kind: string;
   atMs?: number;
   fromMs?: number;
   withinMs?: number;
   forMs?: number;
-  condition: Record<string, boolean>;
+  condition: Record<string, ScenarioCondition>;
   until?: Record<string, boolean>;
 }
 export interface ScenarioFile {

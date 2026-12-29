@@ -35,7 +35,7 @@ En su lugar, escale cada entrada cruda a **unidades de ingeniería** (`REAL` —
 Cuide el orden entre la conversión y la división:
 
 - En Structured Text, dividir un `INT` por un `INT` realiza una división entera y descarta la parte decimal. Por ejemplo, `13824 / 27648` da `0`, no `0,5`.
-- Convierta el `INT` bruto a `REAL` con `INT_TO_REAL(...)` **primero**, y luego divida por un literal `REAL` (como `27648.0`) para conservar la fracción.
+- Convierta el `INT` crudo a `REAL` con `INT_TO_REAL(...)` **primero**, y luego divida por un literal `REAL` (como `27648.0`) para conservar la fracción.
 
 Una vez que la consigna y la medición están en la misma unidad de ingeniería, una orden **proporcional** de actuador multiplica el error (`consigna - medición`) por una ganancia. Como un error positivo grande puede superar el 100 % y un error negativo (medición por encima de la consigna) da un número negativo, el programa debe **limitar** la orden al rango válido del actuador (`0.0` a `100.0`) antes de enviarla.
 

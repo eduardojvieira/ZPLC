@@ -165,8 +165,8 @@ export const workbenchEn = {
   'workbench.inspector.activeForces.one': '{count} active force',
   'workbench.inspector.activeForces.other': '{count} active forces',
   'workbench.inspector.noForces': 'No active forces',
-  'workbench.inspector.traceSamples.one': '{count} native POSIX trace sample',
-  'workbench.inspector.traceSamples.other': '{count} native POSIX trace samples',
+  'workbench.inspector.traceSamples.one': '{count} trace sample of the simulation',
+  'workbench.inspector.traceSamples.other': '{count} trace samples of the simulation',
   'workbench.inspector.noTrace': 'No recorded host trace',
 } as const;
 
@@ -336,7 +336,7 @@ export const workbenchEs: Record<keyof typeof workbenchEn, string> = {
   'workbench.inspector.activeForces.one': '{count} forzado activo',
   'workbench.inspector.activeForces.other': '{count} forzados activos',
   'workbench.inspector.noForces': 'Sin forzados activos',
-  'workbench.inspector.traceSamples.one': '{count} muestra de traza POSIX nativa',
-  'workbench.inspector.traceSamples.other': '{count} muestras de traza POSIX nativa',
+  'workbench.inspector.traceSamples.one': '{count} muestra de traza de la simulación',
+  'workbench.inspector.traceSamples.other': '{count} muestras de traza de la simulación',
   'workbench.inspector.noTrace': 'Sin traza registrada de la simulación',
 };

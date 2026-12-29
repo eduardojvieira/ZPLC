@@ -5081,7 +5081,8 @@ function failUnknownIdentifier(state: CodeGenState, expr: Identifier): never {
     fail(
         'UNKNOWN_IDENTIFIER',
         expr,
-        `Unknown identifier '${expr.name}'` + (near.length > 0 ? `. Nearest valid names: ${near.join(', ')}` : ''),
+        `Unknown identifier '${expr.name}'. Declare it in a VAR block, or in a diagram in its declarations` +
+            (near.length > 0 ? `. Nearest valid names: ${near.join(', ')}` : ''),
     );
 }
 

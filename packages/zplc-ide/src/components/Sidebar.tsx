@@ -40,6 +40,7 @@ import { collectFolders, parentPath } from '../project/treeOperations';
 import { DeleteFolderDialog, EntryNameDialog, MoveDialog } from './ExplorerDialogs';
 import { ContextMenu, DeleteModal } from './SidebarDialogs';
 import { flattenVisibleTree, resolveTreeFocus, treeNavigation } from './sidebarTreeNavigation';
+import { useProjectTitle } from '../learn/useProjectTitle';
 
 // =============================================================================
 // New File Modal
@@ -349,8 +350,8 @@ function TreeNode({
 
 export function Sidebar() {
   const { t, tn } = useT();
-  const { projectName, projectMigrationPreview, fileTree, activeFileId, toggleDirectory, openFile, deleteFile, refreshFileTree } =
-    useSidebarState();
+  const { projectMigrationPreview, fileTree, activeFileId, toggleDirectory, openFile, deleteFile, refreshFileTree } = useSidebarState();
+  const projectTitle = useProjectTitle();
 
   // The library folders and the files no build reads, marked in the tree (IDE-023).
   const projectConfig = useIDEStore((state) => state.projectConfig);
@@ -514,7 +515,7 @@ export function Sidebar() {
         <div className="min-w-0 flex items-center gap-2">
           <FolderOpen size={16} className="shrink-0 text-[var(--color-accent-yellow)]" />
           <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] text-[var(--color-surface-100)]">
-            {(projectName || t('explorer.project')).split(/(?<=[_.-])/).map((part, index) => (
+            {(projectTitle || t('explorer.project')).split(/(?<=[_.-])/).map((part, index) => (
               <Fragment key={index}>
                 {index > 0 && <wbr />}
                 {part}

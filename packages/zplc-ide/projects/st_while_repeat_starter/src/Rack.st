@@ -17,9 +17,6 @@ END_VAR
 VAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR
 (* The five switches say which slots of the rack hold a pallet. *)
 Occupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;
-(* Exercise: on every scan, Free must hold the number of the first slot that has
-   no pallet, or 0 when all five slots are taken, before the outputs below use
-   it. *)
 Target1 := Free = 1;
 Target2 := Free = 2;
 Target3 := Free = 3;

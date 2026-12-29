@@ -61,9 +61,6 @@ VAR
     LidsFed   : INT;
     BasesFed  : INT;
 END_VAR
-(* Goal: add the mode. In manual (the power-up mode) a press of Start does
-   nothing and the jog buttons move the pad; in automatic the cycle runs and the
-   jog buttons do nothing. *)
 IF Start THEN
     Active := TRUE;
 END_IF;

@@ -1,6 +1,5 @@
 {
   "name": "TankLevel",
-  "description": "Hold the level of the tank at the set point with PID_Compact. The raw level and set point are converted and scaled to metres, the drain potentiometer goes to the discharge valve, and Green lights within 5 percent of the set point.",
   "version": "1.0.0",
   "variables": {
     "local": [

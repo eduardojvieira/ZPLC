@@ -504,11 +504,11 @@ export const DERIVATIVE_FB: FunctionBlockDef = {
 // ============================================================================
 
 /**
- * PID_Compact - Industrial PID Controller with Anti-Windup
+ * PID_Compact - Discrete PID Controller
  *
  * Implements a discrete PID controller with:
  * - Proportional, Integral, Derivative terms
- * - Anti-windup via integral clamping
+ * - No anti-windup: the integral is not clamped and keeps accumulating while OUT sits at a limit
  * - Output limiting
  *
  * Memory layout (48 bytes):

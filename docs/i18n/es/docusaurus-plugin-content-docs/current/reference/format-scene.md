@@ -225,7 +225,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
 
 ## Ejemplos resueltos
 
-### Una cinta, un emisor, un sensor difuso, un pulsador y un visualizador numérico, con una cámara
+### Una cinta, un emisor, un sensor difuso, un pulsador y un indicador numérico, con una cámara
 
 ```json
 {

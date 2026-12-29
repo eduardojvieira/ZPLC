@@ -16,31 +16,31 @@
     },
     {
       "key": "predict",
-      "title": "Predecir",
+      "title": "Prediga",
       "body": "Antes de ejecutar, calcule cuándo debe estar cruzado el brazo: el código se lee unos dos segundos antes de que la pieza llegue al brazo, y el brazo tarda un momento en girar. ¿Qué le pasa a una pieza de código 2 si el brazo no está cruzado cuando llega, y a una de código 1 si lo está?",
       "checkpoint": "El código está en Code durante un segundo y la pieza llega al brazo unos dos segundos después de leerse: una pieza de código 2 debe encontrar el brazo cruzado, y una de código 1 debe encontrarlo en reposo."
     },
     {
       "key": "edit",
-      "title": "Editar",
+      "title": "Edite",
       "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no acciona ninguna salida, así que ninguna cinta se mueve y no se clasifica ninguna pieza. Tras Start las dos cintas deben funcionar y cada pieza debe terminar en el contenedor de su código.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
-      "title": "Ejecutar",
+      "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la máquina, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
       "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las doce piezas en sus contenedores (ocho en Product1 y cuatro en Product2), ninguna en el equivocado ni caída, y al final la lámpara verde encendida con el brazo retirado. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
-      "title": "Observar",
+      "title": "Observe",
       "body": "Observe la {{ui:plant.panel.view3d}} y la lectura del sensor de visión: el código aparece mientras la pieza está en el campo, y una pieza de código 2 se desliza a la cinta lateral delante del brazo.",
       "checkpoint": "El brazo está cruzado cuando cada pieza de código 2 lo alcanza, y en reposo cuando lo alcanza cada pieza de código 1."
     },
     {
       "key": "reflect",
-      "title": "Reflexionar",
+      "title": "Reflexione",
       "body": "La calificación cuenta las piezas de los dos productos y ve que nada cayó; no ve su temporización, así que un tiempo equivocado solo se nota como una pieza en el contenedor equivocado.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }

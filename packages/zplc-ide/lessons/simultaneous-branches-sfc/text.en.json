@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/MixCell.sfc.json the steps IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE and MIX, their actions, the transition that starts both branches, the two transitions that end a branch and the return to IDLE are drawn. What follows the two branches is missing. The mixer must start only when both branches are done, and the valve and the heater must be OFF while it runs.",
+      "body": "In src/MixCell.sfc.json the steps IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE and MIX, their actions, the transition that starts both branches, the two transitions that end a branch, the transition that joins both branches to MIX and the return to IDLE are drawn. The join leaves FILL_DONE and HEAT_DONE together, but its condition is FALSE. Write the condition so the mixer starts only when both branches are done, and the valve and the heater must be OFF while it runs.",
       "checkpoint": "The fill and the heat run together, each ends in its own time, and the mixer starts only after both."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; write the condition so the mixer starts once both branches are done, with the valve and the heater OFF.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Look at what leaves FILL_DONE and HEAT_DONE in the starter. What has to be true before the mixer starts?"
+      "text": "Look at the transition that leaves FILL_DONE and HEAT_DONE in the starter. What has to be true before the mixer starts?"
     },
     {
       "level": 2,
-      "text": "The mixer waits for both branches: one transition leaves FILL_DONE and HEAT_DONE together, goes to MIX and has the condition TRUE. The chart editor gives a transition only one source, so write this one with a text editor in src/MixCell.sfc.json. The transition that starts both branches is there and shows the form: toSteps lists the steps it goes to. Yours needs fromSteps, the list of the steps it leaves; the first of them also stands in fromStep."
+      "text": "The move from FILL_DONE and HEAT_DONE to MIX is already drawn, with the condition FALSE. Select that transition, press F2 (or double-click it), write TRUE and press Enter. Its two sources mean it can fire only while both waiting steps are active, so the mixer starts once both branches are done."
     }
   ],
   "faultCases": [
-    "The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF."
+    "The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF."
   ]
 }

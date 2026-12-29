@@ -1,6 +1,5 @@
 {
   "name": "WhatIsPlc",
-  "description": "Starter: the coil is drawn, the contact that reads the button is missing.",
   "version": "1.0.0",
   "variables": {
     "local": [],
@@ -25,7 +24,6 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Goal: the lamp is lit only while the button is pressed.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

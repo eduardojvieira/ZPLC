@@ -13,8 +13,6 @@ VAR_OUTPUT
     DiverterCommand AT %Q0.1 : BOOL;
     FaultLamp AT %Q0.2 : BOOL;
 END_VAR
-(* Exercise: hold the belt after Start, hold the fault after a jam, and let only
-   a new press of Start run the belt again. The scenario has no parts. *)
 BeltCommand := Start;
 FaultLamp := JamDetected;
 END_PROGRAM

@@ -62,6 +62,34 @@ describe('one word for one thing', () => {
     for (const [rule, words] of Object.entries(gone)) expect({ rule, found: saying(words) }).toEqual({ rule, found: [] });
   });
 
+  it('WE-16 the assistant context and the tests call it the project and the simulation', () => {
+    const keys = [
+      'console.workspaceTestsRequireThe',
+      'console.workspaceLinkedSavedWorkspace',
+      'console.workspaceChooseZplcJson',
+      'console.boundedDiagnosticsHostTrace',
+    ] as const;
+    for (const key of keys) {
+      expect({ key, en: /\b(workspace|host)\b/i.test(en[key]), es: /\b(espacio de trabajo|host)\b/i.test(es[key]) }).toEqual({
+        key,
+        en: false,
+        es: false,
+      });
+    }
+  });
+
+  it('WE-18 no message sends to choose zplc.json in Tests', () => {
+    expect(en['toolbarMsg.openTestsAndChoose']).not.toMatch(/Tests|zplc\.json/);
+    expect(es['toolbarMsg.openTestsAndChoose']).not.toMatch(/Pruebas|zplc\.json/);
+    expect(en['toolbarMsg.openTestsAndChoose']).toMatch(/close the project and open it again/i);
+    expect(es['toolbarMsg.openTestsAndChoose']).toMatch(/cierre el proyecto y ábralo de nuevo/i);
+  });
+
+  it('WS-17 transitions are edges and a link is an enlace', () => {
+    expect(saying(/transici[oó]n (?:positiva|negativa)/i)).toEqual([]);
+    expect(saying(/\bvínculo/i)).toEqual([]);
+  });
+
   it('Reset is "restablecer" and Restart is "reiniciar"', () => {
     for (const [key, text] of Object.entries(en) as Array<[keyof typeof es, string]>) {
       if (/\bRestart\b/.test(text)) expect({ key, text: es[key] }).toEqual({ key, text: expect.stringMatching(/reinici/i) });

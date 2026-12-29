@@ -1,6 +1,5 @@
 {
   "name": "TankMonitor",
-  "description": "A tank level in liters, its percentage of the capacity and a high level alarm.",
   "version": "1.0.0",
   "variables": {
     "local": [

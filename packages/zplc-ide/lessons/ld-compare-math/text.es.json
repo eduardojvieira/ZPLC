@@ -35,14 +35,14 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare HighAlarm a los {{t:110}}, {{t:120}} y {{t:140}} ms. La prueba registrada guarda las salidas, no Level: calcule Level a partir de las pulsaciones. Fill se suelta a los {{t:120}} ms y, aun así, HighAlarm sigue en ON: el bloque ADD no tiene energía, así que el total conserva su valor. Drain lleva Level de vuelta a 125 litros a los {{t:140}} ms, que es el 62 por ciento, y la alarma cae.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare HighAlarm a los {{t:110}}, {{t:120}} y {{t:140}} ms. La prueba registrada guarda las salidas, no Level: calcule Level a partir de las pulsaciones. Fill se suelta a los {{t:120}} ms y, aun así, HighAlarm sigue en ON: la caja ADD no tiene energía, así que el total conserva su valor. Drain lleva Level de vuelta a 125 litros a los {{t:140}} ms, que es el 62 por ciento, y la alarma cae.",
       "checkpoint": "HighAlarm sube una vez a los {{t:110}} ms y cae una vez a los {{t:140}} ms; Configured permanece en ON desde los {{t:40}} ms, aunque Setup se soltó a los {{t:50}} ms."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
       "body": "Capacity vale 0 hasta que se pulsa Setup. ¿Qué haría una división entre Capacity en el primer ciclo, y qué hay en su peldaño que impide que se ejecute entonces? ¿Qué cambiaría si usara GT en lugar de GE para la alarma?",
-      "checkpoint": "La máquina virtual dividiría entre cero y fallaría, y el ciclo terminaría. Un bloque sin energía no se ejecuta, así que Percent conserva su valor. Si la división pudiera ejecutarse mientras Capacity vale 0, {{ui:learn.check}} no podría calificar el programa, porque la ejecución falla. Lo mismo le pasa a una condición que mira Level: Fill pone 25 litros en el tanque a los {{t:10}} ms, antes de Setup, así que Level es mayor que 0 mientras Capacity no lo es. Con GT la alarma esperaría a que el nivel supere el 75 por ciento, y el escenario fallaría a los {{t:110}} ms."
+      "checkpoint": "La máquina virtual dividiría entre cero y fallaría, y el ciclo terminaría. Una caja sin energía no se ejecuta, así que Percent conserva su valor. Si la división pudiera ejecutarse mientras Capacity vale 0, {{ui:learn.check}} no podría calificar el programa, porque la ejecución falla. Lo mismo le pasa a una condición que mira Level: Fill pone 25 litros en el tanque a los {{t:10}} ms, antes de Setup, así que Level es mayor que 0 mientras Capacity no lo es. Con GT la alarma esperaría a que el nivel supere el 75 por ciento, y el escenario fallaría a los {{t:110}} ms."
     }
   ],
   "hints": [

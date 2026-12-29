@@ -15,6 +15,12 @@
       "set": {
         "MqttLoop.Send": true
       }
+    },
+    {
+      "atMs": 20000,
+      "set": {
+        "MqttLoop.Send": false
+      }
     }
   ],
   "expectations": [

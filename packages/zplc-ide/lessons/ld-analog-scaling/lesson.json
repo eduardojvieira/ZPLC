@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ld-analog-scaling",
-  "version": 11,
+  "version": 14,
   "order": 30,
   "module": 4,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "AnalogLevel",
     "path": "tests/analog-level.scenario.json",
-    "sha256": "1c79ded03c95f60b0a72988152d8dfbde8a2e8bce72fa3035133bbcf8f1ba9af"
+    "sha256": "ee395dfd86cd55dab26523ce458f1e160741aa831b31a8456ae61e5c7446e002"
   },
   "regressionScenarios": []
 }
