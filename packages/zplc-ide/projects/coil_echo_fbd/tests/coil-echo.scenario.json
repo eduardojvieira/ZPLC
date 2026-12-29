@@ -21,6 +21,66 @@
       "set": {
         "CoilEcho.Send": false
       }
+    },
+    {
+      "atMs": 10500,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 10510,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 12500,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 12510,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 14500,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 14510,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 16500,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 16510,
+      "set": {
+        "CoilEcho.Send": false
+      }
+    },
+    {
+      "atMs": 18500,
+      "set": {
+        "CoilEcho.Send": true
+      }
+    },
+    {
+      "atMs": 18510,
+      "set": {
+        "CoilEcho.Send": false
+      }
     }
   ],
   "expectations": [
@@ -47,6 +107,60 @@
       "withinMs": 9000,
       "condition": {
         "CoilEcho.Echo": true
+      }
+    },
+    {
+      "kind": "WITHIN",
+      "fromMs": 10,
+      "withinMs": 9000,
+      "condition": {
+        "CoilEcho.Written": true,
+        "CoilEcho.Echo": false
+      }
+    },
+    {
+      "kind": "WITHIN",
+      "fromMs": 10500,
+      "withinMs": 1400,
+      "condition": {
+        "CoilEcho.Written": true,
+        "CoilEcho.Echo": false
+      }
+    },
+    {
+      "kind": "WITHIN",
+      "fromMs": 12500,
+      "withinMs": 1400,
+      "condition": {
+        "CoilEcho.Written": true,
+        "CoilEcho.Echo": false
+      }
+    },
+    {
+      "kind": "WITHIN",
+      "fromMs": 14500,
+      "withinMs": 1400,
+      "condition": {
+        "CoilEcho.Written": true,
+        "CoilEcho.Echo": false
+      }
+    },
+    {
+      "kind": "WITHIN",
+      "fromMs": 16500,
+      "withinMs": 1400,
+      "condition": {
+        "CoilEcho.Written": true,
+        "CoilEcho.Echo": false
+      }
+    },
+    {
+      "kind": "WITHIN",
+      "fromMs": 18500,
+      "withinMs": 1400,
+      "condition": {
+        "CoilEcho.Written": true,
+        "CoilEcho.Echo": false
       }
     },
     {

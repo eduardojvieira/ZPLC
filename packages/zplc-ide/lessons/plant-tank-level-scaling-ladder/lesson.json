@@ -1,13 +1,20 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-level-scaling-ladder",
-  "version": 8,
+  "version": 9,
   "order": 1132,
   "module": 13,
   "level": "advanced",
-  "prerequisites": ["analog-scaling-integer", "plant-timed-tank"],
-  "languages": ["LD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "analog-scaling-integer",
+    "plant-timed-tank"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
@@ -35,7 +42,7 @@
     "file": "scenario.json",
     "id": "tank-level-scaling",
     "path": "tests/tank-level-scaling.scenario.json",
-    "sha256": "759056cd3b8456647d934efd4806a4dfc00447b9187e2ee99d0483c5647746c8"
+    "sha256": "522e853621541a07a42ec0aef1b072f4615643a37a8a225f82a4a05877909158"
   },
   "regressionScenarios": []
 }

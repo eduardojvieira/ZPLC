@@ -77,7 +77,8 @@
       "atMs": 110,
       "condition": {
         "AnalogLevel.Warn": true,
-        "AnalogLevel.HighLevel": true
+        "AnalogLevel.HighLevel": true,
+        "AnalogLevel.Level": 100
       }
     },
     {

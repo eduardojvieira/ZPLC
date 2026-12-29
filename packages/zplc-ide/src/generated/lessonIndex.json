@@ -6672,7 +6672,7 @@
     },
     {
       "id": "mqtt-publish-subscribe",
-      "version": 10,
+      "version": 11,
       "order": 28,
       "module": 10,
       "level": "advanced",
@@ -6711,11 +6711,11 @@
       "scenario": {
         "id": "MqttLoop",
         "path": "tests/mqtt-loop.scenario.json",
-        "sha256": "0fe6c9928385cb2556c3934f533a5063accb8c28a10c1b71a93e1ab19bb7487a",
+        "sha256": "a9d1fd15dd348696a2099dbbe885f05eacd3709c60e10f4d11999e45fc727854",
         "tickMs": 10,
         "durationMs": 40000,
         "assertions": 7,
-        "canonical": "{\"durationMs\":40000,\"events\":[{\"atMs\":0,\"set\":{\"MqttLoop.Send\":false}},{\"atMs\":500,\"set\":{\"MqttLoop.Send\":true}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"MqttLoop.Heard\":false,\"MqttLoop.Published\":false},\"kind\":\"AT\"},{\"condition\":{\"MqttLoop.Joined\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Subscribed\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Published\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Heard\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":39990,\"condition\":{\"MqttLoop.Heard\":true,\"MqttLoop.Subscribed\":true},\"kind\":\"AT\"}],\"id\":\"MqttLoop\",\"schemaVersion\":1,\"tickMs\":10}"
+        "canonical": "{\"durationMs\":40000,\"events\":[{\"atMs\":0,\"set\":{\"MqttLoop.Send\":false}},{\"atMs\":500,\"set\":{\"MqttLoop.Send\":true}},{\"atMs\":20000,\"set\":{\"MqttLoop.Send\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"MqttLoop.Heard\":false,\"MqttLoop.Published\":false},\"kind\":\"AT\"},{\"condition\":{\"MqttLoop.Joined\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Subscribed\":true},\"fromMs\":0,\"kind\":\"WITHIN\",\"withinMs\":20000},{\"condition\":{\"MqttLoop.Published\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Heard\":true},\"fromMs\":500,\"kind\":\"WITHIN\",\"withinMs\":30000},{\"condition\":{\"MqttLoop.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":39990,\"condition\":{\"MqttLoop.Heard\":true,\"MqttLoop.Subscribed\":true},\"kind\":\"AT\"}],\"id\":\"MqttLoop\",\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -6753,7 +6753,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the broker of the simulation running.",
-              "checkpoint": "The scenario contains 7 assertions. They check the connection, the subscription, the message sent, and that Heard comes ON after Send and stays ON, with no failure on the way. They cannot check that Heard comes from the message received: a Heard that copies Pub.DONE passes too, so check that statement in your program yourself. No block fails and no other message arrives in this scenario, so it does not show whether Failed would turn ON or whether another message would be ignored."
+              "checkpoint": "The scenario contains 7 assertions. They check the connection, the subscription, the message sent, and that Heard comes ON after Send and stays ON, with no failure on the way. They cannot check that Heard waits for a message that matches: a Heard that uses the payload without VALID passes too, so check that statement in your program yourself. No block fails and no other message arrives in this scenario, so it does not show whether Failed would turn ON or whether another message would be ignored."
             },
             {
               "key": "observe",
@@ -6815,7 +6815,7 @@
               "key": "run",
               "title": "Ejecute",
               "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el broker de la simulación en marcha.",
-              "checkpoint": "El escenario contiene 7 aserciones. Revisan la conexión, la suscripción, el mensaje enviado, y que Heard pase a ON después de Send y siga en ON, sin ningún error en el camino. No pueden revisar que Heard venga del mensaje recibido: un Heard que copia Pub.DONE también aprueba, así que revise usted esa instrucción en su programa. En este escenario ningún bloque falla y no llega otro mensaje, así que no muestra si Failed pasaría a ON ni si otro mensaje se ignoraría."
+              "checkpoint": "El escenario contiene 7 aserciones. Revisan la conexión, la suscripción, el mensaje enviado, y que Heard pase a ON después de Send y siga en ON, sin ningún error en el camino. No pueden revisar que Heard espere un mensaje que coincida: un Heard que usa el contenido sin VALID también aprueba, así que revise usted esa instrucción en su programa. En este escenario ningún bloque falla y no llega otro mensaje, así que no muestra si Failed pasaría a ON ni si otro mensaje se ignoraría."
             },
             {
               "key": "observe",
@@ -7034,7 +7034,7 @@
     },
     {
       "id": "ld-analog-scaling",
-      "version": 11,
+      "version": 12,
       "order": 30,
       "module": 4,
       "level": "intermediate",
@@ -7073,11 +7073,11 @@
       "scenario": {
         "id": "AnalogLevel",
         "path": "tests/analog-level.scenario.json",
-        "sha256": "1c79ded03c95f60b0a72988152d8dfbde8a2e8bce72fa3035133bbcf8f1ba9af",
+        "sha256": "1e84f20be78eb5e4b8fc56c86eee1e3e7beb8cc696e9e2938e68f72381f5d307",
         "tickMs": 10,
         "durationMs": 130,
         "assertions": 12,
-        "canonical": "{\"durationMs\":130,\"events\":[{\"atMs\":0,\"set\":{\"AnalogLevel.Enable\":false}},{\"atMs\":10,\"set\":{\"AnalogLevel.Enable\":true}},{\"atMs\":120,\"set\":{\"AnalogLevel.Enable\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":40,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":50,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"condition\":{\"AnalogLevel.Warn\":true},\"fromMs\":50,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"fromMs\":80,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"forMs\":40,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":false},\"kind\":\"NEVER\"}],\"id\":\"AnalogLevel\",\"schemaVersion\":1,\"tickMs\":10}"
+        "canonical": "{\"durationMs\":130,\"events\":[{\"atMs\":0,\"set\":{\"AnalogLevel.Enable\":false}},{\"atMs\":10,\"set\":{\"AnalogLevel.Enable\":true}},{\"atMs\":120,\"set\":{\"AnalogLevel.Enable\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":40,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":false},\"kind\":\"AT\"},{\"atMs\":50,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"AnalogLevel.HighLevel\":false,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":110,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Level\":100,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":true},\"kind\":\"AT\"},{\"condition\":{\"AnalogLevel.Warn\":true},\"fromMs\":50,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"fromMs\":80,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"AnalogLevel.HighLevel\":true},\"forMs\":40,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"AnalogLevel.HighLevel\":true,\"AnalogLevel.Warn\":false},\"kind\":\"NEVER\"}],\"id\":\"AnalogLevel\",\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -7125,7 +7125,7 @@
               "key": "reflect",
               "title": "Reflect",
               "body": "Does the order of the multiplication and the division matter? Work out, with whole numbers, what each order gives for Raw = 3280. Why is Scaled a DINT? What would the LIMIT box protect against if the sensor reported a value outside 0..4095?",
-              "checkpoint": "You can say what each order gives for Raw = 3280, and what a division does to the part of the value below its divisor. At full scale the product is far above the 32767 that an INT holds, and an INT would wrap with no error. LIMIT keeps Raw inside 0..4095 whatever the input does, so Level stays inside 0..100. Check sees only the two lamps: a division by 4096, or lamps that compare raw counts, light them on the same scans and pass, although Level is then wrong or never written."
+              "checkpoint": "You can say what each order gives for Raw = 3280, and what a division does to the part of the value below its divisor. At full scale the product is far above the 32767 that an INT holds, and an INT would wrap with no error. LIMIT keeps Raw inside 0..4095 whatever the input does, so Level stays inside 0..100."
             }
           ],
           "hints": [
@@ -7185,7 +7185,7 @@
               "key": "reflect",
               "title": "Reflexione",
               "body": "¿Importa el orden de la multiplicación y la división? Calcule, con números enteros, qué da cada orden para Raw = 3280. ¿Por qué Scaled es un DINT? ¿De qué protegería el bloque LIMIT si el sensor informara un valor fuera de 0..4095?",
-              "checkpoint": "Puede decir qué da cada orden para Raw = 3280 y qué hace una división con la parte del valor menor que su divisor. A plena escala el producto supera con mucho los 32767 que guarda un INT, y un INT daría la vuelta sin ningún error. LIMIT mantiene Raw dentro de 0..4095 haga lo que haga la entrada, así que Level queda dentro de 0..100. Comprobar solo ve las dos lámparas: una división por 4096, o lámparas que comparan cuentas crudas, las encienden en los mismos ciclos y aprueban, aunque Level quede mal o nunca se escriba."
+              "checkpoint": "Puede decir qué da cada orden para Raw = 3280 y qué hace una división con la parte del valor menor que su divisor. A plena escala el producto supera con mucho los 32767 que guarda un INT, y un INT daría la vuelta sin ningún error. LIMIT mantiene Raw dentro de 0..4095 haga lo que haga la entrada, así que Level queda dentro de 0..100."
             }
           ],
           "hints": [
@@ -8269,7 +8269,7 @@
     },
     {
       "id": "modbus-coil-fbd",
-      "version": 6,
+      "version": 7,
       "order": 34,
       "module": 10,
       "level": "advanced",
@@ -8309,11 +8309,11 @@
       "scenario": {
         "id": "CoilEcho",
         "path": "tests/coil-echo.scenario.json",
-        "sha256": "58bf66c6e6f3a65f8405e91c8224be4c43d8a1c5f10ab1f5fd37324768fa44cb",
+        "sha256": "7cb04c3d45cddc921274c97192b9dc240f1baa88c02ac09bb160d6e33484990a",
         "tickMs": 10,
         "durationMs": 20000,
-        "assertions": 6,
-        "canonical": "{\"durationMs\":20000,\"events\":[{\"atMs\":0,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":10,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":10000,\"set\":{\"CoilEcho.Send\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Failed\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"},{\"condition\":{\"CoilEcho.Written\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":9990,\"condition\":{\"CoilEcho.Echo\":true,\"CoilEcho.Written\":true},\"kind\":\"AT\"},{\"atMs\":10100,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"}],\"id\":\"CoilEcho\",\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 12,
+        "canonical": "{\"durationMs\":20000,\"events\":[{\"atMs\":0,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":10,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":10000,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":10500,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":10510,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":12500,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":12510,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":14500,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":14510,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":16500,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":16510,\"set\":{\"CoilEcho.Send\":false}},{\"atMs\":18500,\"set\":{\"CoilEcho.Send\":true}},{\"atMs\":18510,\"set\":{\"CoilEcho.Send\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Failed\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"},{\"condition\":{\"CoilEcho.Written\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":10,\"kind\":\"WITHIN\",\"withinMs\":9000},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":10500,\"kind\":\"WITHIN\",\"withinMs\":1400},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":12500,\"kind\":\"WITHIN\",\"withinMs\":1400},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":14500,\"kind\":\"WITHIN\",\"withinMs\":1400},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":16500,\"kind\":\"WITHIN\",\"withinMs\":1400},{\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":true},\"fromMs\":18500,\"kind\":\"WITHIN\",\"withinMs\":1400},{\"condition\":{\"CoilEcho.Failed\":false},\"kind\":\"ALWAYS\"},{\"atMs\":9990,\"condition\":{\"CoilEcho.Echo\":true,\"CoilEcho.Written\":true},\"kind\":\"AT\"},{\"atMs\":10100,\"condition\":{\"CoilEcho.Echo\":false,\"CoilEcho.Written\":false},\"kind\":\"AT\"}],\"id\":\"CoilEcho\",\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -8349,7 +8349,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
-              "checkpoint": "The scenario contains 6 assertions. They check the coil written and the coil read back: both must be ON in time, with no failure, and must go OFF when the request ends."
+              "checkpoint": "The scenario contains 12 assertions. They check the coil written and the coil read back: both must be ON in time, with no failure, and must go OFF when the request ends."
             },
             {
               "key": "observe",
@@ -8361,7 +8361,7 @@
               "key": "reflect",
               "title": "Reflect",
               "body": "What would the scenario show if Rd read coil 5 instead of coil 4, or if Wr wrote FALSE? Remove the old wire to Rd.ADDR, wire a new constant 5 to it and see which assertion fails.",
-              "checkpoint": "Coil 5 was never written and reads OFF, so Echo never turns ON; writing FALSE does the same. A wire from Send to Rd.EN passes here, because this server answers the requests in the order in which they are sent; with another server the read could come first. Sharing one constant between the two blocks is what keeps them on the same coil. The scenario shows how the blocks behave against the double that ZPLC starts. It does not show that a real Modbus device accepts the same function codes, addresses or timing: that has to be checked against that device."
+              "checkpoint": "Coil 5 was never written and reads OFF, so Echo never turns ON; writing FALSE does the same. Sharing one constant between the two blocks is what keeps them on the same coil. The scenario shows how the blocks behave against the double that ZPLC starts. It does not show that a real Modbus device accepts the same function codes, addresses or timing: that has to be checked against that device."
             }
           ],
           "hints": [
@@ -8409,7 +8409,7 @@
               "key": "run",
               "title": "Ejecute",
               "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el servidor Modbus de la simulación en marcha.",
-              "checkpoint": "El escenario contiene 6 aserciones. Revisan la bobina escrita y la bobina leída: las dos deben estar en ON a tiempo, sin ningún error, y pasar a OFF cuando termina la solicitud."
+              "checkpoint": "El escenario contiene 12 aserciones. Revisan la bobina escrita y la bobina leída: las dos deben estar en ON a tiempo, sin ningún error, y pasar a OFF cuando termina la solicitud."
             },
             {
               "key": "observe",
@@ -8421,7 +8421,7 @@
               "key": "reflect",
               "title": "Reflexione",
               "body": "¿Qué mostraría el escenario si Rd leyera la bobina 5 en lugar de la 4, o si Wr escribiera FALSE? Quite la conexión anterior a Rd.ADDR, conecte una constante nueva 5 y vea qué aserción falla.",
-              "checkpoint": "La bobina 5 nunca se escribió y se lee en OFF, así que Echo nunca pasa a ON; escribir FALSE produce lo mismo. Una conexión de Send a Rd.EN aprueba aquí, porque este servidor responde las solicitudes en el orden en que se envían; con otro servidor la lectura podría llegar primero. Compartir una constante entre los dos bloques es lo que los mantiene en la misma bobina. El escenario muestra cómo se comportan los bloques frente al doble que ZPLC inicia. No muestra que un dispositivo Modbus real acepte los mismos códigos de función, direcciones o tiempos: eso debe comprobarse contra ese dispositivo."
+              "checkpoint": "La bobina 5 nunca se escribió y se lee en OFF, así que Echo nunca pasa a ON; escribir FALSE produce lo mismo. Compartir una constante entre los dos bloques es lo que los mantiene en la misma bobina. El escenario muestra cómo se comportan los bloques frente al doble que ZPLC inicia. No muestra que un dispositivo Modbus real acepte los mismos códigos de función, direcciones o tiempos: eso debe comprobarse contra ese dispositivo."
             }
           ],
           "hints": [
@@ -11513,7 +11513,7 @@
     },
     {
       "id": "simultaneous-branches-sfc",
-      "version": 5,
+      "version": 6,
       "order": 63,
       "module": 5,
       "level": "intermediate",
@@ -11573,7 +11573,7 @@
             {
               "key": "objective",
               "title": "Objective",
-              "body": "In src/MixCell.sfc.json the steps IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE and MIX, their actions, the transition that starts both branches, the two transitions that end a branch and the return to IDLE are drawn. What follows the two branches is missing. The mixer must start only when both branches are done, and the valve and the heater must be OFF while it runs.",
+              "body": "In src/MixCell.sfc.json the steps IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE and MIX, their actions, the transition that starts both branches, the two transitions that end a branch, the transition that joins both branches to MIX and the return to IDLE are drawn. The join leaves FILL_DONE and HEAT_DONE together, but its condition is FALSE. Write the condition so the mixer starts only when both branches are done, and the valve and the heater must be OFF while it runs.",
               "checkpoint": "The fill and the heat run together, each ends in its own time, and the mixer starts only after both."
             },
             {
@@ -11585,7 +11585,7 @@
             {
               "key": "edit",
               "title": "Edit",
-              "body": "Correct this starter omission, save it, then press Check: The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF.",
+              "body": "Correct this starter omission, save it, then press Check: The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; write the condition so the mixer starts once both branches are done, with the valve and the heater OFF.",
               "checkpoint": "Check reports the scenario of this lesson as passed."
             },
             {
@@ -11610,15 +11610,15 @@
           "hints": [
             {
               "level": 1,
-              "text": "Look at what leaves FILL_DONE and HEAT_DONE in the starter. What has to be true before the mixer starts?"
+              "text": "Look at the transition that leaves FILL_DONE and HEAT_DONE in the starter. What has to be true before the mixer starts?"
             },
             {
               "level": 2,
-              "text": "The mixer waits for both branches: one transition leaves FILL_DONE and HEAT_DONE together, goes to MIX and has the condition TRUE. The chart editor gives a transition only one source, so write this one with a text editor in src/MixCell.sfc.json. The transition that starts both branches is there and shows the form: toSteps lists the steps it goes to. Yours needs fromSteps, the list of the steps it leaves; the first of them also stands in fromStep."
+              "text": "The move from FILL_DONE and HEAT_DONE to MIX is already drawn, with the condition FALSE. Select that transition, press F2 (or double-click it), write TRUE and press Enter. Its two sources mean it can fire only while both waiting steps are active, so the mixer starts once both branches are done."
             }
           ],
           "faultCases": [
-            "The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF."
+            "The starter starts both branches and joins them to MIX, but the join condition is FALSE, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF."
           ]
         },
         "es": {
@@ -11633,7 +11633,7 @@
             {
               "key": "objective",
               "title": "Objetivo",
-              "body": "En src/MixCell.sfc.json están dibujados los pasos IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE y MIX, sus acciones, la transición que inicia las dos ramas, las dos transiciones que terminan una rama y el regreso a IDLE. Falta lo que sigue a las dos ramas. El mezclador debe arrancar solo cuando ambas ramas hayan terminado, y la válvula y el calentador deben estar en OFF mientras funciona.",
+              "body": "En src/MixCell.sfc.json están dibujados los pasos IDLE, FILL, HEAT, FILL_DONE, HEAT_DONE y MIX, sus acciones, la transición que inicia las dos ramas, las dos transiciones que terminan una rama, la transición que une las dos ramas con MIX y el regreso a IDLE. La unión sale de FILL_DONE y HEAT_DONE a la vez, pero su condición es FALSE. Escriba la condición para que el mezclador arranque solo cuando ambas ramas hayan terminado, y la válvula y el calentador deben estar en OFF mientras funciona.",
               "checkpoint": "El llenado y el calentamiento se ejecutan a la vez, cada uno termina a su tiempo, y el mezclador arranca solo después de ambos."
             },
             {
@@ -11645,7 +11645,7 @@
             {
               "key": "edit",
               "title": "Edite",
-              "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse Comprobar: El proyecto inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF.",
+              "body": "Corrija el proyecto inicial, guárdelo y pulse Comprobar: El proyecto inicial inicia las dos ramas y las une a MIX, pero la condición de la unión es FALSE, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; escriba la condición para que el mezclador arranque cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF.",
               "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
             },
             {
@@ -11670,15 +11670,15 @@
           "hints": [
             {
               "level": 1,
-              "text": "Mire qué sale de FILL_DONE y de HEAT_DONE en el proyecto inicial. ¿Qué tiene que cumplirse antes de que arranque el mezclador?"
+              "text": "Mire la transición que sale de FILL_DONE y de HEAT_DONE en el proyecto inicial. ¿Qué tiene que cumplirse antes de que arranque el mezclador?"
             },
             {
               "level": 2,
-              "text": "La mezcladora espera a las dos ramas: una sola transición sale de FILL_DONE y HEAT_DONE a la vez, va a MIX y tiene la condición TRUE. El editor da un solo origen a cada transición, así que escriba esta con un editor de texto en src/MixCell.sfc.json. La transición que inicia las ramas está allí y muestra la forma: toSteps lista sus destinos. La suya necesita fromSteps, la lista de los pasos que deja; el primero va también en fromStep."
+              "text": "El paso de FILL_DONE y HEAT_DONE a MIX ya está dibujado, con la condición FALSE. Seleccione esa transición, pulse F2 (o haga doble clic en ella), escriba TRUE y pulse Enter. Sus dos orígenes hacen que solo pueda dispararse mientras los dos pasos de espera estén activos, así que el mezclador arranca cuando ambas ramas hayan terminado."
             }
           ],
           "faultCases": [
-            "El proyecto inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF."
+            "El proyecto inicial inicia las dos ramas y las une a MIX, pero la condición de la unión es FALSE, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF."
           ]
         }
       },
@@ -17495,7 +17495,7 @@
     },
     {
       "id": "plant-tank-level-scaling",
-      "version": 8,
+      "version": 9,
       "order": 132,
       "module": 13,
       "level": "advanced",
@@ -17620,11 +17620,11 @@
       "scenario": {
         "id": "tank-level-scaling",
         "path": "tests/tank-level-scaling.scenario.json",
-        "sha256": "759056cd3b8456647d934efd4806a4dfc00447b9187e2ee99d0483c5647746c8",
+        "sha256": "522e853621541a07a42ec0aef1b072f4615643a37a8a225f82a4a05877909158",
         "tickMs": 10,
         "durationMs": 70000,
         "assertions": 6,
-        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -17660,7 +17660,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs src/TankLevel.st against the simulated tank, raises the set point and opens the drain.",
-              "checkpoint": "The scenario contains 6 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills. They do not read the display: compare it with the tank yourself."
+              "checkpoint": "The scenario contains 6 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
             },
             {
               "key": "observe",
@@ -17720,7 +17720,7 @@
               "key": "run",
               "title": "Ejecutar",
               "body": "Pulse Comprobar. ZPLC ejecuta src/TankLevel.st con el tanque simulado, sube la consigna y abre el vaciado.",
-              "checkpoint": "El escenario contiene 6 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame. No leen el visualizador: compárelo usted con el tanque."
+              "checkpoint": "El escenario contiene 6 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
             },
             {
               "key": "observe",
@@ -17762,7 +17762,7 @@
     },
     {
       "id": "plant-tank-pid",
-      "version": 9,
+      "version": 10,
       "order": 133,
       "module": 13,
       "level": "advanced",
@@ -17886,11 +17886,11 @@
       "scenario": {
         "id": "tank-pid",
         "path": "tests/tank-pid.scenario.json",
-        "sha256": "2d11150870092ca502ff0f30c2e8a5a9c6d37eb21a7219d11f1b7794401ac3c4",
+        "sha256": "d8a0c04a0bac59aa2475dc368366ccc4962b5a9bd2f3336524b7447c7fc162e3",
         "tickMs": 10,
         "durationMs": 90000,
-        "assertions": 5,
-        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 6,
+        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.6,\"min\":0.4}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -17926,7 +17926,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs src/TankLevel.st against the simulated tank, raises the set point, opens the drain and lowers the set point.",
-              "checkpoint": "The scenario contains 5 assertions. They check the level inside its band before and after the drain opens, the level outside that band once the set point goes down, and a tank that never spills."
+              "checkpoint": "The scenario contains 6 assertions. They check the level inside its band before and after the drain opens, the level outside that band once the set point goes down, and a tank that never spills."
             },
             {
               "key": "observe",
@@ -17986,7 +17986,7 @@
               "key": "run",
               "title": "Ejecutar",
               "body": "Pulse Comprobar. ZPLC ejecuta src/TankLevel.st con el tanque simulado, sube la consigna, abre el vaciado y baja la consigna.",
-              "checkpoint": "El escenario contiene 5 aserciones. Revisan el nivel dentro de su banda antes y después de abrir el vaciado, el nivel fuera de esa banda cuando baja la consigna, y un tanque que nunca se derrama."
+              "checkpoint": "El escenario contiene 6 aserciones. Revisan el nivel dentro de su banda antes y después de abrir el vaciado, el nivel fuera de esa banda cuando baja la consigna, y un tanque que nunca se derrama."
             },
             {
               "key": "observe",
@@ -18028,7 +18028,7 @@
     },
     {
       "id": "plant-tank-pid-fbd",
-      "version": 6,
+      "version": 7,
       "order": 134,
       "module": 13,
       "level": "advanced",
@@ -18152,11 +18152,11 @@
       "scenario": {
         "id": "tank-pid-fbd",
         "path": "tests/tank-pid-fbd.scenario.json",
-        "sha256": "c0d81e5660890789cfd51de3af25bfa26525700e6c919f424d1555005847851c",
+        "sha256": "e368206d37309638182ef0cdaef6f3aa2069b0a811522d755d305b4504b777f0",
         "tickMs": 10,
         "durationMs": 90000,
-        "assertions": 5,
-        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid-fbd\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 6,
+        "canonical": "{\"durationMs\":90000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"fromMs\":40000,\"kind\":\"EVENTUALLY\",\"withinMs\":20000},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":false},\"forMs\":5000,\"fromMs\":85000,\"kind\":\"FOR\"},{\"atMs\":35000,\"condition\":{\"TankLevel.LevelShown\":{\"max\":0.6,\"min\":0.4}},\"kind\":\"AT\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"}],\"id\":\"tank-pid-fbd\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}},{\"atMs\":70000,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.3}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -18192,7 +18192,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC translates the diagram, runs it against the simulated tank, raises the set point, opens the drain and lowers the set point.",
-              "checkpoint": "The scenario contains 5 assertions. They check the level inside its band before and after the drain opens, the level outside that band once the set point goes down, and a tank that never spills."
+              "checkpoint": "The scenario contains 6 assertions. They check the level inside its band before and after the drain opens, the level outside that band once the set point goes down, and a tank that never spills."
             },
             {
               "key": "observe",
@@ -18252,7 +18252,7 @@
               "key": "run",
               "title": "Ejecutar",
               "body": "Pulse Comprobar. ZPLC traduce el diagrama, lo ejecuta con el tanque simulado, sube la consigna, abre el vaciado y baja la consigna.",
-              "checkpoint": "El escenario contiene 5 aserciones. Revisan el nivel dentro de su banda antes y después de abrir el vaciado, el nivel fuera de esa banda cuando baja la consigna, y un tanque que nunca se derrama."
+              "checkpoint": "El escenario contiene 6 aserciones. Revisan el nivel dentro de su banda antes y después de abrir el vaciado, el nivel fuera de esa banda cuando baja la consigna, y un tanque que nunca se derrama."
             },
             {
               "key": "observe",
@@ -25181,7 +25181,7 @@
     },
     {
       "id": "plant-tank-level-scaling-ladder",
-      "version": 8,
+      "version": 9,
       "order": 1132,
       "module": 13,
       "level": "advanced",
@@ -25306,11 +25306,11 @@
       "scenario": {
         "id": "tank-level-scaling",
         "path": "tests/tank-level-scaling.scenario.json",
-        "sha256": "759056cd3b8456647d934efd4806a4dfc00447b9187e2ee99d0483c5647746c8",
+        "sha256": "522e853621541a07a42ec0aef1b072f4615643a37a8a225f82a4a05877909158",
         "tickMs": 10,
         "durationMs": 70000,
         "assertions": 6,
-        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "canonical": "{\"durationMs\":70000,\"events\":[],\"expectations\":[{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":30000,\"kind\":\"FOR\"},{\"condition\":{\"fact:inBand:Tank1\":true},\"forMs\":8000,\"fromMs\":60000,\"kind\":\"FOR\"},{\"condition\":{\"fact:spilledL:Tank1\":false},\"kind\":\"ALWAYS\"},{\"atMs\":2000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":35000,\"condition\":{\"TankLevel.Green\":false},\"kind\":\"AT\"},{\"atMs\":69000,\"condition\":{\"TankLevel.Green\":true,\"TankLevel.LevelShown\":{\"max\":0.5,\"min\":0.45},\"fact:level:Tank1\":{\"max\":0.5,\"min\":0.45}},\"kind\":\"AT\"}],\"id\":\"tank-level-scaling\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"SetPoint.value\",\"value\":0.5}},{\"atMs\":40000,\"operate\":{\"signal\":\"DrainPot.value\",\"value\":40}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -25346,7 +25346,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs src/TankLevel.ld.json with the tank, raises the set point and opens the drain, and tests 6 assertions on the tank: it stays in its band in two windows and it never spills.",
-              "checkpoint": "The scenario contains 6 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills. They do not read the display: compare it with the tank yourself."
+              "checkpoint": "The scenario contains 6 assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills."
             },
             {
               "key": "observe",
@@ -25357,7 +25357,7 @@
             {
               "key": "reflect",
               "title": "Reflect",
-              "body": "A proportional inlet has no memory: when the drain opens the level settles a little below the set point, because the inlet only opens in proportion to the error. The next lesson adds integral and derivative terms. A wrong scale does not give a small error: with an integer division the program reads 0 m, keeps the inlet open and the tank spills.",
+              "body": "A proportional inlet has no memory: when the drain opens the level settles a little below the set point, because the inlet only opens in proportion to the error. The integral and derivative terms of the `PID_Compact` block remove that offset; the plant course in Structured Text has a lesson about it. A wrong scale does not give a small error: with an integer division the program reads 0 m, keeps the inlet open and the tank spills.",
               "checkpoint": "State why the same mistake in the set point scale would leave the tank empty."
             }
           ],
@@ -25406,7 +25406,7 @@
               "key": "run",
               "title": "Ejecutar",
               "body": "Pulse Comprobar. ZPLC ejecuta src/TankLevel.ld.json con el tanque, sube la consigna y abre el vaciado, y prueba 6 aserciones sobre el tanque: se mantiene en su banda en dos ventanas y nunca se derrama.",
-              "checkpoint": "El escenario contiene 6 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame. No leen el visualizador: compárelo usted con el tanque."
+              "checkpoint": "El escenario contiene 6 aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
             },
             {
               "key": "observe",
@@ -25417,7 +25417,7 @@
             {
               "key": "reflect",
               "title": "Reflexionar",
-              "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. La lección siguiente agrega los términos integral y derivativo. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
+              "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. Los términos integral y derivativo del bloque `PID_Compact` eliminan ese desvío; el curso de planta en Texto Estructurado tiene una lección sobre él. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
               "checkpoint": "Explique por qué el mismo error en la escala de la consigna dejaría el tanque vacío."
             }
           ],

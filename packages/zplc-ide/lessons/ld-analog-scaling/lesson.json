@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "ld-analog-scaling",
-  "version": 11,
+  "version": 12,
   "order": 30,
   "module": 4,
   "level": "intermediate",
-  "prerequisites": ["ld-compare-math"],
-  "languages": ["LD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "ld-compare-math"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
@@ -34,7 +40,7 @@
     "file": "scenario.json",
     "id": "AnalogLevel",
     "path": "tests/analog-level.scenario.json",
-    "sha256": "1c79ded03c95f60b0a72988152d8dfbde8a2e8bce72fa3035133bbcf8f1ba9af"
+    "sha256": "1e84f20be78eb5e4b8fc56c86eee1e3e7beb8cc696e9e2938e68f72381f5d307"
   },
   "regressionScenarios": []
 }

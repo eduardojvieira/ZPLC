@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid-fbd",
-  "version": 6,
+  "version": 7,
   "order": 134,
   "module": 13,
   "level": "advanced",
-  "prerequisites": ["plant-tank-pid"],
-  "languages": ["FBD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-tank-pid"
+  ],
+  "languages": [
+    "FBD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
@@ -35,7 +41,7 @@
     "file": "scenario.json",
     "id": "tank-pid-fbd",
     "path": "tests/tank-pid-fbd.scenario.json",
-    "sha256": "c0d81e5660890789cfd51de3af25bfa26525700e6c919f424d1555005847851c"
+    "sha256": "e368206d37309638182ef0cdaef6f3aa2069b0a811522d755d305b4504b777f0"
   },
   "regressionScenarios": []
 }

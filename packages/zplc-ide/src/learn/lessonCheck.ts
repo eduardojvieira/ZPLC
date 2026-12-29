@@ -69,6 +69,19 @@ export async function runSuppliedScenario(
   }
 }
 
+/** The instants the Observe stage names, so its evidence table always shows every row the learner is sent to. */
+function namedTimesOf(lesson: LessonIndexEntry): number[] {
+  const times = new Set<number>();
+  for (const text of Object.values(lesson.text)) {
+    const observe = text.stages.find((stage) => stage.key === 'observe');
+    if (!observe) continue;
+    for (const source of [observe.body, observe.checkpoint])
+      for (const match of source.matchAll(/((?:\d+\s*(?:,|and|to|a|y)\s*)*\d+)\s*ms\b/g))
+        for (const number of match[1]!.matchAll(/\d+/g)) times.add(Number(number[0]));
+  }
+  return [...times].sort((left, right) => left - right);
+}
+
 /** The longest a lesson takes to be graded (CRS-006): the limit of every check, and the budget that tools/ci/scene-lessons.ts holds. */
 export const GRADE_LIMIT_MS = 60_000;
 const greatestCommonDivisor = (a: number, b: number): number => (b === 0 ? a : greatestCommonDivisor(b, a % b));
@@ -190,6 +203,7 @@ async function runSceneLesson(
           passed: result.passed,
           trace: result.trace,
           assertions: result.assertions,
+          namedTimes: namedTimesOf(lesson),
         },
       ],
       trace.sha256,
@@ -301,10 +315,23 @@ async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uin
     /* the preview holds the failing samples; the record then carries less of the trace */
   }
   if (trace.length === 0) trace = (result.preview?.scenarios[0]?.samples ?? []).map(({ atMs, outputs }) => ({ atMs, outputs }));
+  const preview = testPreview(
+    [
+      {
+        id: lesson.scenario.id,
+        path: lesson.scenario.path,
+        passed: result.ok,
+        trace: trace as unknown as Parameters<typeof testPreview>[0][number]['trace'],
+        assertions: assertions as unknown as Parameters<typeof testPreview>[0][number]['assertions'],
+        namedTimes: namedTimesOf(lesson),
+      },
+    ],
+    traceArtifact.sha256,
+  );
   return {
     finished: true,
     evidence: result.evidence,
-    testResult: result,
+    testResult: result.preview ? { ...result, preview } : result,
     zplcSha256: zplc.sha256,
     traceSha256: traceArtifact.sha256,
     trace,

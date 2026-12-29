@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid",
-  "version": 9,
+  "version": 10,
   "order": 133,
   "module": 13,
   "level": "advanced",
-  "prerequisites": ["plant-tank-level-scaling"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-tank-level-scaling"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
@@ -35,7 +41,7 @@
     "file": "scenario.json",
     "id": "tank-pid",
     "path": "tests/tank-pid.scenario.json",
-    "sha256": "2d11150870092ca502ff0f30c2e8a5a9c6d37eb21a7219d11f1b7794401ac3c4"
+    "sha256": "d8a0c04a0bac59aa2475dc368366ccc4962b5a9bd2f3336524b7447c7fc162e3"
   },
   "regressionScenarios": []
 }

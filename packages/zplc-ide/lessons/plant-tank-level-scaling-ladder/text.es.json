@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.ld.json con el tanque, sube la consigna y abre el vaciado, y prueba {{assertions}} aserciones sobre el tanque: se mantiene en su banda en dos ventanas y nunca se derrama.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame. No leen el visualizador: compárelo usted con el tanque."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. La lección siguiente agrega los términos integral y derivativo. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
+      "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. Los términos integral y derivativo del bloque `PID_Compact` eliminan ese desvío; el curso de planta en Texto Estructurado tiene una lección sobre él. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
       "checkpoint": "Explique por qué el mismo error en la escala de la consigna dejaría el tanque vacío."
     }
   ],
@@ -55,5 +55,7 @@
       "text": "Use una caja por operación: MOVE lleva un valor crudo a una variable REAL, DIV lo convierte en metros, SUB da el error y MUL la apertura. ¿Qué debe hacer LIMIT antes de que la válvula tome esa apertura? Para la luz verde, dos comparaciones en serie dicen que el nivel no está por debajo de la banda ni por encima."
     }
   ],
-  "faultCases": ["El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda."]
+  "faultCases": [
+    "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda."
+  ]
 }

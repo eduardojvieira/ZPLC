@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.st con el tanque simulado, sube la consigna y abre el vaciado.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame. No leen el visualizador: compárelo usted con el tanque."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame."
     },
     {
       "key": "observe",

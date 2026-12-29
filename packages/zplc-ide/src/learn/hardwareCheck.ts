@@ -27,7 +27,7 @@
  */
 import type { FailedAssertion, GradeRecord } from '../../shared/learnProgressModel';
 import { snapshotUri } from './gradeRecord';
-import type { ScenarioExpectation, ScenarioFile } from './lessonPackage';
+import type { ScenarioCondition, ScenarioExpectation, ScenarioFile } from './lessonPackage';
 
 /** One sample read from the board: when, in whole ms since the recording started, and the lesson's inputs and outputs then. */
 export interface HardwareSample {
@@ -48,8 +48,8 @@ export interface HardwareResult {
 
 type Trace = readonly HardwareSample[];
 
-const matches = (condition: Record<string, boolean>, values: HardwareSample['values']): boolean =>
-  Object.entries(condition).every(([signal, value]) => values[signal] === value);
+const matches = (condition: Record<string, ScenarioCondition>, values: HardwareSample['values']): boolean =>
+  Object.entries(condition).every(([signal, value]) => typeof value === 'boolean' && values[signal] === value);
 
 const eventsOf = (scenario: ScenarioFile) => [...scenario.events].sort((left, right) => left.atMs - right.atMs);
 
