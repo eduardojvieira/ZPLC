@@ -25417,7 +25417,7 @@
             {
               "key": "reflect",
               "title": "Reflexionar",
-              "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. Los términos integral y derivativo del bloque `PID_Compact` eliminan ese desvío; el curso de planta en Texto Estructurado tiene una lección sobre él. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
+              "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. Los términos integral y derivativo del bloque `PID_Compact` eliminan ese desvío; el curso de planta en texto estructurado tiene una lección sobre él. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
               "checkpoint": "Explique por qué el mismo error en la escala de la consigna dejaría el tanque vacío."
             }
           ],
