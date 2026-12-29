@@ -338,8 +338,10 @@ and version when the release is cut (see `RELEASING.md`).
 - The boards with a network have room for the answer to a host name that is an alias with no address, and the ESP32-S3 also for
   the first TCP connection that comes in and for the Azure and AWS provisioning at the start. In 2.0.1 these could take more
   stack than their threads had.
-- The ESP32-S3 has memory for a TLS session. In 2.0.1 none could open there, so MQTT with TLS, Azure and AWS ended with an
-  error at the first step. Whole handshakes were made on an emulated core; no connection was made from a board.
+- The ESP32-S3 has memory for a TLS session. In 2.0.1 none could open there, and MQTT with TLS ended with an error at the
+  first step. Whole handshakes were made on an emulated core; no connection was made from a board.
+- A board makes no Azure credential before it knows the time, and asks for the time again. In 2.0.1 it made one that did not
+  expire.
 - The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle and Stop
   answers. The memory of the crypto library has a lock, which two connections at once need.
 - A board that loses its network lease no longer reports the address it had.

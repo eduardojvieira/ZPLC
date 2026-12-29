@@ -1,12 +1,24 @@
 #include <errno.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <mbedtls/platform.h>
 #include <zephyr/ztest.h>
 
 #include "zplc_azure_sas.h"
 
-int64_t zplc_time_get_unix_ms(void) { return 1700000000000LL; }
+static int64_t clock_ms = 1700000000000LL;
+static int64_t answer_ms = -1; /* what the time server says when it is asked again; -1: nothing */
+
+int64_t zplc_time_get_unix_ms(void) { return clock_ms; }
+
+int zplc_time_resync(void) {
+  if (answer_ms < 0) {
+    return -ETIMEDOUT;
+  }
+  clock_ms = answer_ms;
+  return 0;
+}
 
 ZTEST(azure_sas, test_generates_known_sas_token) {
   char token[256];
@@ -17,6 +29,20 @@ ZTEST(azure_sas, test_generates_known_sas_token) {
                     "SharedAccessSignature sr=myhub.azure-devices.net%2Fdevices%2Fzplc-001"
                     "&sig=DEuJ8zQzt8L6ehheLWPOnKhay%2BTWyun64FKQjAJaztg%3D&se=1700003600",
                     "exact SAS token");
+}
+
+/* Before the time is known it reads -1, and a token made with that would be good for ever. */
+ZTEST(azure_sas, test_makes_no_token_without_the_time_and_asks_for_it_again) {
+  char token[256] = "stale";
+
+  clock_ms = -1;
+  zassert_equal(zplc_azure_sas_generate_resource("hub/devices/a", "c2VjcmV0", 3600U, NULL, token, sizeof(token)), -EAGAIN, "%s", token);
+  zassert_equal(token[0], '\0', "no token is left");
+
+  answer_ms = 1700000000000LL;
+  zassert_ok(zplc_azure_sas_generate_resource("hub/devices/a", "c2VjcmV0", 3600U, NULL, token, sizeof(token)));
+  zassert_not_null(strstr(token, "&se=1700003600"), "%s", token);
+  answer_ms = -1;
 }
 
 ZTEST(azure_sas, test_rejects_invalid_key_without_token) {

@@ -130,8 +130,17 @@ int zplc_azure_sas_generate_resource(const char *resource_uri, const char *sas_k
   /* -------------------------------------------------------------- */
   /* 3. Compute expiry epoch = now + expiry_s                        */
   /* -------------------------------------------------------------- */
-  uint64_t now_ms = zplc_time_get_unix_ms();
-  uint64_t expiry_epoch = (now_ms / 1000ULL) + (uint64_t)expiry_s;
+  int64_t now_ms = zplc_time_get_unix_ms();
+  /* The time is asked for once at the start, when the network may not be up. A token made without it would never expire. */
+  if (now_ms < 0 && zplc_time_resync() == 0) {
+    now_ms = zplc_time_get_unix_ms();
+  }
+  if (now_ms < 0) {
+    LOG_ERR("Azure SAS: the time is not known, so no token is made (zplc ntp enable)");
+    rc = -EAGAIN;
+    goto cleanup;
+  }
+  uint64_t expiry_epoch = ((uint64_t)now_ms / 1000ULL) + (uint64_t)expiry_s;
 
   /* -------------------------------------------------------------- */
   /* 4. Build the string-to-sign: "{enc_uri}\n{expiry}"              */
