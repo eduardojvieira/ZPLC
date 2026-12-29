@@ -2,7 +2,7 @@
 
 A layer palletizer builds a full layer of boxes on an infeed, squares them into a tight block, lifts the whole layer with a clamp head and stacks it on a pallet. Packing lines use this layout when boxes arrive in pairs and must leave on pallets in neat, repeated layers.
 
-![The layer-palletizer scene seen from the front. On the left, an infeed belt carries boxes from two lane emitters past a start button and an optical sensor into a walled forming zone. Above the zone, a gantry frame carries a vertical clamp head across to a wooden pallet on the right, with a stack light beside the pallet. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
+![The layer-palletizer scene as the 3D view opens it. On the right, the infeed belt starts with the marks of two emitters side by side, Emitter1 on the near lane and Emitter2 on the far one, with StartButton in front. The belt carries towards the left, past the sensor EyeIn, into the forming zone of the palletizer, between its plates. A tall frame stands over that zone and over the wooden pallet to its left; on it travels the head with its blue jaws, which is down over the zone. StackLight1 stands beside the pallet. Each part has a label with its name, its kind and the variables and signals of the program that are wired to it.](images/machine.en.png)
 
 The station has eight parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 

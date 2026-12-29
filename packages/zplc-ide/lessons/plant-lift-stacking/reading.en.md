@@ -2,7 +2,7 @@
 
 This station gathers workpieces in a crate. An empty crate comes in on a belt, a lift raises it to the height of a feeder, the workpieces are fed into it one at a time, and the full crate is lowered and sent out on a second belt. Real plants fill crates and trays like this before the next machine takes them away.
 
-![The lift-stacking scene seen from the front. A belt conveyor runs from the left to the middle, where a lift stands in a frame; above the lift a feeder belt runs towards the back of the scene; a second belt leaves the lift to the right and ends at an open crate bin. The start button, three sensors, a stack light and the two item emitters are marked. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
+![The lift-stacking scene as the 3D view opens it. A line on the floor crosses the picture at an angle, from the right, farther away, to the left, closer: the belt FloorIn, where a frame over the belt marks CrateSource; the lift Lift1 between its posts; and the belt FloorOut, which ends at the bin CrateBin. Behind the lift, the belt Feeder stands on tall legs and comes from the back to the upper level of the lift, with PartSource at its far end and CountEye at its near end. CrateEye stands in front of the lift, OutEye is at the end of FloorOut with StackLight1 in front of it, and StartButton stands beside the start of FloorIn. Each part has a label with its name, its kind and the variables and signals of the program that are wired to it.](images/machine.en.png)
 
 The station has twelve parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 

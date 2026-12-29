@@ -2,7 +2,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import type { Role } from '../look';
 import { STACK_LIGHT } from './operator';
-import { boxedCable, clamp01, fromView, num, sibling, steadyCable, tidy } from './palletizer';
+import { boxedCable, clamp01, fromView, num, sibling, steadyCable } from './palletizer';
 import {
   box,
   extrusion,
@@ -12,6 +12,7 @@ import {
   piece,
   rod,
   tagPlate,
+  tidy,
   type ModelBuilder,
   type ModelContext,
   type Piece,
@@ -273,7 +274,7 @@ function machineWorks(view: PartView, context: ModelContext): Piece[] {
   const [lo, hi, floor] = [-h / 2, h / 2, tidy(-view.pose.p[1])];
   const width = viewWidth * inset;
   const front = width / 2 - wall / 2;
-  const doors = context.parts!.filter((p) => p.part === 'machining-door' && p.id.startsWith(`${view.id}-`));
+  const doors = (context.now ?? context.parts)!.filter((p) => p.part === 'machining-door' && p.id.startsWith(`${view.id}-`));
   const raised = Math.min(1, ...doors.map((d) => clamp01(num(d.state.fraction))));
   const busy = view.state.busy === true;
   // The clamps and the head come in as the doors close. A cycle publishes its progress at each step, so this view is looked at again too.

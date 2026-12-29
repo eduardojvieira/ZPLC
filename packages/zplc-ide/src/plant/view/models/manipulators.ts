@@ -21,6 +21,7 @@ import {
   FACING,
   floorBox,
   isClear,
+  mastOf,
   piece,
   pieceExtent,
   placed,
@@ -30,6 +31,9 @@ import {
   slotted,
   TAG,
   tagPlate,
+  TELESCOPE,
+  telescopeStages,
+  tidy,
   type Aim,
   type ModelBuilder,
   type ModelContext,
@@ -53,11 +57,7 @@ export const MANIPULATOR = {
   guide: { thick: 0.012, height: 0.072, rail: 0.016, beyond: 0.1 }, // two rails on one plate, on the face of a beam
   runner: 0.012, // the blocks that ride on them
   carriage: { width: 0.16, height: 0.16, thick: 0.03 },
-  /**
-   * The telescope: a housing on the carriage, its bottom `clear` above the bottom of the pad at the top of the stroke, and as many
-   * stages as keep the travel of each within `stage`. A stage stays `hold` inside the one before; `lip` staggers their ends.
-   */
-  mast: { size: 0.104, clear: 0.14, stage: 0.3, hold: 0.06, lip: 0.006, slide: 0.044, step: 0.014, cover: 0.03 },
+  mast: TELESCOPE,
   motor: { flange: 0.012, length: 0.08, size: 0.064, cap: 0.022 },
   bearing: { length: 0.05, size: 0.07 }, // at the driven end of each rail of a gantry, joined by a shaft
   /** A cable chain: how long a link is, and how many of them lie round the bend; `spare` is the least that lies flat on each side of it. */
@@ -84,8 +84,6 @@ const BEHIND = MANIPULATOR.mast.size / 2 + MANIPULATOR.carriage.thick + MANIPULA
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-/** A size without the noise of the sums it comes from: a shape that differs in the last digit would be made again at every step. */
-const tidy = (v: number): number => Math.round(v * 1e6) / 1e6;
 /** A cable with its points so tidied: they are sums too. */
 const steady = (p: Piece): Piece =>
   p.shape.kind === 'tube'
@@ -475,22 +473,13 @@ function chainArm(carriageTop: number, over: number, place: ChainPlace): Piece {
 /** How far in front of the telescope its motor stands. */
 const IN_FRONT = (MANIPULATOR.mast.size + MANIPULATOR.motor.size) / 2 + 0.01;
 
-/** The housing of the telescope: how high its two ends are, and how many stages come out of it. */
-function mastOf({ base, strokeY }: Site): { bottom: number; top: number; count: number; reach: number } {
-  const { mast } = MANIPULATOR;
-  const count = Math.max(1, Math.ceil(strokeY / mast.stage - 1e-9));
-  const reach = tidy(strokeY / count);
-  const bottom = base + strokeY + mast.clear;
-  return { bottom, top: bottom + tidy(reach + mast.hold + 0.01), count, reach };
-}
-
 /** The vertical axis: a telescope that a servo motor in front of its housing drives, its last stage on the head at `headTop`. */
 function telescope(site: Site, headTop: number): Piece[] {
   const { mast, motor } = MANIPULATOR;
-  const { bottom, top, count, reach } = mastOf(site);
+  const tube = mastOf(site);
+  const { bottom, top } = tube;
   const { size } = mast;
-  const tall = tidy(reach + mast.hold);
-  const last = tidy(tall + mast.clear - site.padHalf - headTop);
+  const last = tidy(tidy(tube.reach + mast.hold) + mast.clear - site.padHalf - headTop);
   return [
     piece('mast', box([size, tidy(top - bottom), size]), [0, (top + bottom) / 2, 0], 'painted'),
     piece('guide-y', box([size + 0.016, 0.02, size + 0.016], 0.003), [0, bottom + 0.01, 0], 'steel'),
@@ -502,13 +491,7 @@ function telescope(site: Site, headTop: number): Piece[] {
       'housing',
     ),
     ...servo('y', [0, top, IN_FRONT], '-y'),
-    ...Array.from({ length: count - 1 }, (_, i) => {
-      const k = i + 1;
-      const wide = tidy(mast.slide + mast.step * (count - k));
-      const end = bottom - mast.lip * k - (site.out * k) / count;
-      return piece(`stage-${k}`, box([wide, tall, wide], 0.003), [0, end + tall / 2, 0], 'steel');
-    }),
-    piece('slide', slotted(mast.slide, mast.slide, last, 'y'), [0, headTop + last / 2, 0], 'frame'),
+    ...telescopeStages(tube, site.out, headTop, last),
   ];
 }
 

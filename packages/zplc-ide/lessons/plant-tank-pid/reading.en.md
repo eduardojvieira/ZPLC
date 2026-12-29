@@ -2,7 +2,7 @@
 
 This station is a continuous level-control tank: instead of on/off level switches and fixed valves, a level transmitter reports the liquid height as a raw integer, and proportional valves open to any percentage from 0 to 100 %. Two potentiometers on the operator panel set the target level and a manual drain disturbance, a numeric display shows the level in metres, and a green lamp indicates when the level is on target.
 
-![The tank-level-control scene seen from the front. A tall clear tank on four feet stands in the centre with proportional inlet and outlet valves. To the left, two potentiometers on pedestals provide the SetPoint and DrainPot knobs. To the right stand a three-lamp stack light and a digital numeric display on a pedestal. Callout boxes show each part's name, kind and wired signals.](images/machine.en.png)
+![The tank-level-control scene as the 3D view opens it. A tall clear tank stands on short feet in the centre, with a level scale from 0 to 1 on its right side. A proportional inlet valve is on the pipe at its top, and a proportional outlet valve on the pipe at its foot. On the left stand two potentiometers on pedestals: SetPoint in front and DrainPot behind it. On the right stand a stack light with three lamps and, on a taller pedestal, the numeric display LevelDisplay with red digits. Five labels give each part its name, its kind and its variables and signals.](images/machine.en.png)
 
 The station has five parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 

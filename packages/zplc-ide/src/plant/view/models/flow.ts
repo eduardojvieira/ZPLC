@@ -5,6 +5,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { catalogue } from '../../core/catalogue';
 import type { Role } from '../look';
+import { footprintsOf } from '../rehearsal';
 import { BELT } from './conveyors';
 import { diverterWorks, pusherWorks, stopWorks } from './pneumatics';
 import {
@@ -21,11 +22,15 @@ import {
   rod,
   rotate,
   slotted,
+  pieceExtent,
   tagPlate,
+  tagSize,
+  type BinPlace,
   type Gate,
   type ModelContext,
   type ModelFamily,
   type Piece,
+  type Zone,
 } from './shared';
 
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
@@ -112,10 +117,43 @@ function emitterGate(view: PartView, { width, rail }: Gate): Piece[] {
   return pieces;
 }
 
+/** How high over a band an emitter may be to be the one that feeds it. */
+const DROP = 0.3;
+
+/**
+ * What goods can appear on, and how far something stands out of its top there: the edges of the keys that turn in rollers and in chains,
+ * the arrow of a turntable, the joints of the band of a lift. The marks lie over that.
+ */
+const CARRIES: Readonly<Record<string, number>> = { belt: 0, roller: 0.0025, 'chain-transfer': 0.0025, turntable: 0.0045, lift: 0.001 };
+
+/** The conveyor an emitter puts its items on, and what of its band, or of its rollers, is flat there; null when there is none under it. */
+export function zoneOf(view: PartView, parts: readonly PartView[]): { belt: PartView; zone: Omit<Zone, 'plates'> } | null {
+  for (const belt of parts) {
+    const over = CARRIES[belt.part];
+    if (over === undefined) continue;
+    const [length, thickness, width] = belt.pose.size;
+    const at = rotate(conjugate(belt.pose.q), [0, 1, 2].map((i) => view.pose.p[i]! - belt.pose.p[i]!) as unknown as Vec3);
+    const down = at[1] - thickness / 2;
+    if (Math.abs(at[0]) > length / 2 || Math.abs(at[2]) > width / 2 || down < -0.02 || down > DROP) continue;
+    const back = conjugate(view.pose.q);
+    const [x, , z] = rotate(back, [0, 1, 2].map((i) => belt.pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
+    const flat = rotate(back, rotate(belt.pose.q, [length / 2 - BELT.drum, 0, width / 2]));
+    const [hx, hz] = [Math.abs(flat[0]), Math.abs(flat[2])];
+    return { belt, zone: { min: [x - hx, z - hz], max: [x + hx, z + hz], down: down - over } };
+  }
+  return null;
+}
+
 function emitterModel(view: PartView, context: ModelContext): Piece[] {
   const { size, mark, bar, thickness } = EMITTER;
-  const h = size / 2;
-  const y = 0.001 + thickness / 2; // just above the surface, so the band does not cover it
+  const { zone } = context;
+  // Just above the surface, so the band does not cover it.
+  const y = 0.001 + thickness / 2 - (zone?.down ?? 0);
+  /** The corner on one side: half the size off, or as far as the band goes, where a mark would hang in the air. */
+  const corner = (sign: 1 | -1, axis: 0 | 1): number => {
+    const far = zone ? sign * (sign > 0 ? zone.max : zone.min)[axis] : size;
+    return sign * Math.max(2 * bar, Math.min(size / 2, far));
+  };
   const pieces: Piece[] = [];
   for (const [i, sx, sz] of [
     [0, -1, -1],
@@ -123,14 +161,16 @@ function emitterModel(view: PartView, context: ModelContext): Piece[] {
     [2, -1, 1],
     [3, 1, 1],
   ] as const) {
-    pieces.push(piece(`corner-${i}-x`, box([mark, thickness, bar], 0), [sx * (h - mark / 2), y, sz * (h - bar / 2)], 'zone'));
+    const [x, z] = [corner(sx, 0), corner(sz, 1)];
+    const [long, deep] = [Math.min(mark, Math.abs(x)), Math.min(mark, Math.abs(z)) - bar];
     pieces.push(
-      piece(`corner-${i}-z`, box([bar, thickness, mark - bar], 0), [sx * (h - bar / 2), y, sz * (h - bar - (mark - bar) / 2)], 'zone'),
+      piece(`corner-${i}-x`, box([long, thickness, bar], 0), [x - (sx * long) / 2, y, z - (sz * bar) / 2], 'zone'),
+      piece(`corner-${i}-z`, box([bar, thickness, deep], 0), [x - (sx * bar) / 2, y, z - sz * (bar + deep / 2)], 'zone'),
     );
   }
   // A pallet is wider than the gate and is set down from above.
   if (context.gate && context.scenePart?.config.kind !== 'pallet') pieces.push(...emitterGate(view, context.gate));
-  return pieces;
+  return zone ? [...pieces, ...zone.plates] : pieces;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -186,17 +226,22 @@ function stopBladeModel(view: PartView, context: ModelContext): Piece[] {
 /** `stroke` is the last resort of strokeM: the view carries the fraction of the stroke, not the stroke (see `strokeOf`). */
 export const PUSHER = { stroke: 0.6, cylinder: { radius: 0.04, length: 0.35 }, rod: 0.012, gap: 0.05, leg: 0.04, rail: 0.04 } as const;
 
-/** The stroke of a pusher: its scene part's strokeM, else the default the catalogue declares, else `PUSHER.stroke`. */
-function strokeOf(context: ModelContext): number {
+/**
+ * The stroke of a pusher: its scene part's strokeM, else what the way it has gone from its place at rest says, else the default the
+ * catalogue declares, else `PUSHER.stroke`.
+ */
+function strokeOf(view: PartView, context: ModelContext): number {
   const set = context.scenePart?.config.strokeM;
   if (typeof set === 'number' && set > 0) return set;
+  const [f, rest] = [num(view.state.fraction, 0), context.parts?.find(({ id }) => id === view.id)];
+  if (f > 0 && rest) return Math.hypot(...view.pose.p.map((v, i) => v - rest.pose.p[i]!)) / f;
   const field = catalogue.get('pusher')?.config.strokeM;
   // ponytail: a view without a scene part (the scene bounds) draws the default stroke; pass the scene to `snapshotBounds` if that matters.
   return field?.default !== undefined && typeof field.default === 'number' ? field.default : PUSHER.stroke;
 }
 
 function pusherModel(view: PartView, context: ModelContext): Piece[] {
-  const stroke = strokeOf(context);
+  const stroke = strokeOf(view, context);
   if (context.parts) return pusherWorks(view, stroke, context.way);
   const { cylinder, rod: rodRadius, gap, leg, rail } = PUSHER;
   const [width, height, thickness] = view.pose.size;
@@ -371,6 +416,8 @@ export const REMOVER = {
   rimWidth: 0.045,
   collarHeight: 0.04,
   footRise: 0.05,
+  /** How far a rib stands out of its wall. */
+  rib: 0.004,
 } as const;
 
 function perimeter(
@@ -392,8 +439,216 @@ function perimeter(
   ];
 }
 
-function removerModel(view: PartView): Piece[] {
-  const [width, height, depth] = view.pose.size;
+/**
+ * Round a bin (PL-11): how far its frame stays from a conveyor; how much of it has to be left past the end of the one that feeds it for it
+ * to stand there; how far off that end it may be; the most that a conveyor along its side takes from it; and the room over the band for the
+ * goods; and how far an arm or a pusher sends them.
+ */
+const BIN = { clear: 0.02, left: 0.35, off: 0.3, least: 0.1, goods: 0.42, sent: 1 } as const;
+
+/** What something takes of the floor, in the frame of a bin. */
+type Floor = Pick<BinPlace, 'min' | 'max'>;
+
+/** Whether an arm or a pusher stands so near a conveyor that it can send goods across it, and on it, askew. */
+function isSentTo(conveyor: PartView['pose'], parts: readonly PartView[]): boolean {
+  return parts.some(({ part, pose }) => {
+    if (part !== 'pusher' && part !== 'diverter-arm') return false;
+    const back = conjugate(pose.q);
+    const [x, , z] = rotate(back, [0, 1, 2].map((i) => conveyor.p[i]! - pose.p[i]!) as unknown as Vec3);
+    const [hx, , hz] = rotate(back, rotate(conveyor.q, [conveyor.size[0] / 2, 0, conveyor.size[2] / 2])).map(Math.abs) as [
+      number,
+      number,
+      number,
+    ];
+    return Math.abs(x) < hx + pose.size[0] / 2 && Math.abs(z) < hz + BIN.sent;
+  });
+}
+
+/**
+ * A bin past the end of its conveyor, with room for the goods of its scene as they come. One is taken when its middle is in the volume, so
+ * half of it goes in; and an arm or a pusher sends it in turned, at the edge of the band, unless it is too long to turn between the rails.
+ * A bin too narrow for that, and any that is `sent` its goods so, is as wide as one round the end of the conveyor, whose half width with
+ * its
+ * rails is `frame`: as far as another conveyor leaves it, and past another bin that stands beside its mouth.
+ */
+function roomFor(
+  goods: ReadonlyArray<readonly [length: number, width: number]>,
+  place: Floor,
+  side: BinPlace['mouth']['side'],
+  [w, , d]: Vec3,
+  frame: number,
+  beside: readonly Floor[],
+  bins: readonly Floor[],
+  sent: boolean,
+): Floor {
+  const [i, j] = side === 'w' || side === 'e' ? ([0, 1] as const) : ([1, 0] as const);
+  const first = side === 'w' || side === 'n';
+  /** From where to where it goes, the way that the goods go. */
+  const along = ({ min, max }: Floor): [number, number] => (first ? [min[i], max[i]] : [-max[i], -min[i]]);
+  const post = LEVELLING_FOOT.pad + REMOVER.post / 2;
+  const wall = post + 0.01;
+  let [long, wide] = [0, 0];
+  for (const [a, b] of goods) {
+    const turned = Math.hypot(a, b) / 2;
+    long = Math.max(long, turned > frame ? a / 2 : turned);
+    wide = Math.max(wide, turned > frame ? b / 2 : turned);
+  }
+  let [from, till] = along(place);
+  till = Math.max(till, long + wall - [w, d][i]! / 2);
+  const reach = [-place.min[j], place.max[j]] as [number, number];
+  if (wide > 0 && (sent || wide + wall > [w, d][j]! / 2))
+    for (const k of [0, 1] as const) {
+      const inner = ({ min, max }: Floor): number => (k === 0 ? -max[j] : min[j]);
+      const near = (other: Floor): boolean => along(other)[0] < till && along(other)[1] > from && inner(other) > 0;
+      const out = Math.min(frame + BIN.clear + post, ...beside.filter(near).map(inner));
+      const past = Math.max(from, ...bins.filter((other) => near(other) && inner(other) < out).map((other) => along(other)[1] + 0.01));
+      if (out > reach[k] && till - past > BIN.least + 2 * wall) [from, reach[k]] = [past, out];
+    }
+  const [lo, hi] = first ? [from, till] : [-till, -from];
+  return i === 0 ? { min: [lo, -reach[0]], max: [hi, reach[1]] } : { min: [-reach[0], lo], max: [reach[1], hi] };
+}
+
+/**
+ * Where a bin stands. The plant takes an item away in a volume that reaches over the end of the conveyor that feeds it: a closed box of
+ * that size has its legs in the band, and the goods come in through its wall. So a bin is open where they come in, and it stands past the
+ * end of the conveyor when enough of its length is left there, or else round that end; or, `perched`, on the rails of that end, where it
+ * is no wider than the conveyor. Null when no conveyor feeds it.
+ */
+export function binPlace(view: PartView, parts: readonly PartView[], perched = false): BinPlace | null {
+  const [w, h, d] = view.pose.size;
+  const min: [number, number] = [-w / 2, -d / 2];
+  const max: [number, number] = [w / 2, d / 2];
+  const back = conjugate(view.pose.q);
+  let mouth: BinPlace['mouth'] | undefined;
+  let frame = 0;
+  let sent = false;
+  const beside: Floor[] = [];
+  for (const { part, pose } of parts) {
+    if (part !== 'belt' && part !== 'roller') continue;
+    const [x, y, z] = rotate(back, [0, 1, 2].map((i) => pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
+    const along = rotate(back, rotate(pose.q, [1, 0, 0]));
+    const i = Math.abs(along[0]) > 0.99 ? 0 : 1; // the way the conveyor runs: along x, or along z
+    if (i === 1 && Math.abs(along[2]) < 0.99) continue;
+    const j = i === 0 ? 1 : 0;
+    const [length, thickness, width] = pose.size;
+    const middle = [x, z] as const;
+    const across = width / 2 + BELT.rail.width;
+    const top = y + thickness / 2;
+    const under = top + BELT.rail.lip - BELT.rail.height;
+    if (under > h / 2 || top < -h / 2 - 0.2) continue;
+    const from = middle[i]! < 0 ? 1 : -1; // the way to the bin
+    const end = middle[i]! + (from * length) / 2;
+    const [reach, long] = [from > 0 ? end - min[i]! : max[i]! - end, max[i]! - min[i]!];
+    if (Math.abs(middle[j]!) > 0.1 || reach < -BIN.off || reach > long + BIN.least) {
+      const half = i === 0 ? ([length / 2, across] as const) : ([across, length / 2] as const);
+      beside.push({ min: [x - half[0], z - half[1]], max: [x + half[0], z + half[1]] });
+      continue;
+    }
+    const over = reach > 0 && long - reach < BIN.left;
+    mouth = { side: i === 0 ? (from > 0 ? 'w' : 'e') : from > 0 ? 'n' : 's', top, under, over, perched: over && perched };
+    frame = across;
+    sent = isSentTo(pose, parts);
+    if (reach <= 0) continue;
+    if (!mouth.over) {
+      if (from > 0) min[i] = end + 0.01;
+      else max[i] = end - 0.01;
+    } else {
+      const { pad } = LEVELLING_FOOT;
+      const half = perched ? across - BELT.rail.width / 2 + pad : across + BIN.clear + REMOVER.post / 2 + pad;
+      const past = pad + 0.01 + (perched ? REMOVER.post / 2 : 0);
+      min[j] = Math.min(min[j]!, middle[j]! - half);
+      max[j] = Math.max(max[j]!, middle[j]! + half);
+      if (from > 0) max[i] = Math.max(max[i]!, end + past);
+      else min[i] = Math.min(min[i]!, end - past);
+    }
+  }
+  if (!mouth) return null;
+  if (!mouth.over) {
+    const bins = parts.flatMap((other): Floor[] => {
+      if (other.part !== 'remover' || other.id === view.id || Math.abs(other.pose.p[1] - view.pose.p[1]) > (other.pose.size[1] + h) / 2)
+        return [];
+      const [x, , z] = rotate(back, [0, 1, 2].map((i) => other.pose.p[i]! - view.pose.p[i]!) as unknown as Vec3);
+      const [rx, , rz] = rotate(back, rotate(other.pose.q, [other.pose.size[0] / 2, 0, other.pose.size[2] / 2])).map(Math.abs) as [
+        number,
+        number,
+        number,
+      ];
+      return [{ min: [x - rx, z - rz], max: [x + rx, z + rz] }];
+    });
+    const room = roomFor(footprintsOf(parts), { min, max }, mouth.side, view.pose.size, frame, beside, bins, sent);
+    [min[0], min[1], max[0], max[1]] = [...room.min, ...room.max];
+  }
+  // Another conveyor that runs along its side: it is that much narrower.
+  for (const other of beside) {
+    const bites = [max[0] - other.min[0], other.max[0] - min[0], max[1] - other.min[1], other.max[1] - min[1]] as const;
+    const bite = Math.min(...bites);
+    if (bite <= 0 || bite > BIN.least) continue;
+    const side = bites.indexOf(bite);
+    const k = side < 2 ? 0 : 1;
+    if (side % 2 === 0) max[k] -= bite + 0.01;
+    else min[k] += bite + 0.01;
+  }
+  return { min, max, mouth };
+}
+
+function removerModel(view: PartView, context: ModelContext): Piece[] {
+  if (!context.parts) return binBox(view, view.pose.size);
+  const { min, max, mouth } = context.bin ?? { min: [0, 0], max: [0, 0], mouth: undefined };
+  const size: Vec3 = mouth ? [max[0] - min[0], view.pose.size[1], max[1] - min[1]] : view.pose.size;
+  const pieces = binBox(view, size, mouth);
+  // Its name on every wall, over the ribs, high enough to be seen over the frame of a conveyor.
+  const [wallX, wallZ] = ['wall-s', 'wall-e'].map((slot) => pieces.find((p) => p.slot === slot)!) as [Piece, Piece];
+  const [half, high] = [pieceExtent(wallX), pieceExtent(wallX)[1]];
+  const [sideHalf, out] = [pieceExtent(wallZ), REMOVER.rib + 0.001];
+  const y = wallX.at[1] + high - tagSize(view.name, 2 * half[0] * 0.85).height / 2 - 0.02;
+  pieces.push(
+    ...tagPlate('back', view.name, [0, y, -(wallX.at[2] + half[2] + out)], FACING.back, 2 * half[0] * 0.85),
+    ...tagPlate('front', view.name, [0, y, wallX.at[2] + half[2] + out], FACING.front, 2 * half[0] * 0.85),
+    ...tagPlate('left', view.name, [-(wallZ.at[0] + sideHalf[0] + out), y, 0], FACING.left, 2 * sideHalf[2] * 0.85),
+    ...tagPlate('right', view.name, [wallZ.at[0] + sideHalf[0] + out, y, 0], FACING.right, 2 * sideHalf[2] * 0.85),
+  );
+  if (!mouth) return pieces;
+  // Open where the goods come in: on that side there is only what is under the frame of the conveyor, or higher than the goods on it.
+  const plate = { n: 'back', s: 'front', w: 'left', e: 'right' }[mouth.side];
+  const [cx, cz] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
+  return (mouth.perched ? onRails(pieces, mouth) : pieces)
+    .filter((p) => {
+      if (p.slot.startsWith(`tag-${plate}`) || (mouth.over && (p.slot === 'floor' || p.slot === `rail-bot-${mouth.side}`))) return false;
+      if (!new RegExp(`^(wall|collar|rib|rim|rail-top|rail-bot)-${mouth.side}(-|$)`).test(p.slot)) return true;
+      const tall = pieceExtent(p)[1];
+      return p.at[1] + tall <= mouth.under || p.at[1] - tall >= mouth.top + BIN.goods;
+    })
+    .map((p) => ({ ...p, at: [p.at[0] + cx, p.at[1], p.at[2] + cz] }));
+}
+
+/** A bin whose two sides, and the posts where the goods come in, stand on the rails of the conveyor and not on the floor. */
+function onRails(pieces: readonly Piece[], { side, top }: BinPlace['mouth']): Piece[] {
+  const rail = top + BELT.rail.lip;
+  const sides = side === 'w' || side === 'e' ? '[ns]' : '[we]';
+  const posts = { w: '[02]', e: '[13]', n: '[01]', s: '[23]' }[side];
+  const gone = new RegExp(`^((collar|rail-bot|brace)-${sides}|(leg|stem|foot)-${posts})$`);
+  const cut = new RegExp(`^((wall|rib)-${sides}(-\\d)?|post-${posts})$`);
+  return pieces.flatMap((p) => {
+    if (gone.test(p.slot)) return [];
+    if (!cut.test(p.slot)) return [p];
+    const isPost = p.slot.startsWith('post');
+    const foot = rail + (isPost ? 0.006 : 0.004);
+    const head = p.at[1] + pieceExtent(p)[1];
+    const at: Vec3 = [p.at[0], (head + foot) / 2, p.at[2]];
+    if (isPost) {
+      const plate = box([0.07, 0.006, BELT.rail.width], 0.001);
+      return [
+        { ...p, at, shape: slotted(REMOVER.post, REMOVER.post, head - foot, 'y') },
+        piece(`post-foot-${p.slot.at(-1)}`, plate, [p.at[0], rail + 0.003, p.at[2]], 'steel', true, sides === '[ns]' ? 0 : Math.PI / 2),
+      ];
+    }
+    return p.shape.kind === 'box' ? [{ ...p, at, shape: { ...p.shape, size: [p.shape.size[0], head - foot, p.shape.size[2]] } }] : [p];
+  });
+}
+
+/** The bin itself, `size` round its middle; with a `mouth` its floor lies under the frame of the conveyor there. */
+function binBox(view: PartView, size: Vec3, mouth?: BinPlace['mouth']): Piece[] {
+  const [width, height, depth] = size;
   const floor = -view.pose.p[1];
   const top = height / 2;
   const binBottom = Math.max(floor, -height / 2);
@@ -402,7 +657,8 @@ function removerModel(view: PartView): Piece[] {
   const cx = Math.max(0, width / 2 - pad);
   const cz = Math.max(0, depth / 2 - pad);
   const footGap = reachDown > MIN_STAND ? 0 : Math.min(REMOVER.footRise, Math.max(0.03, (top - binBottom) * 0.15));
-  const frameBottom = binBottom + footGap;
+  const lowest = mouth ? Math.max(floor + REMOVER.footRise, mouth.under - REMOVER.rail - 0.004) : Infinity;
+  const frameBottom = Math.min(binBottom + footGap, lowest);
   const availH = Math.max(0.08, top - frameBottom);
   const post = Math.min(REMOVER.post, cx > 0 ? cx : width * 0.2, cz > 0 ? cz : depth * 0.2);
   const rail = Math.min(REMOVER.rail, availH * 0.15, post);
@@ -435,7 +691,7 @@ function removerModel(view: PartView): Piece[] {
     ...perimeter('collar', collarY, collarH, wallT + 0.006, wallX, wallZ, wallXPos, wallZPos, 'steel'),
   ];
   const ribT = 0.012;
-  const ribOut = 0.004;
+  const ribOut = REMOVER.rib;
   for (const [side, sz] of [
     ['n', -1],
     ['s', 1],

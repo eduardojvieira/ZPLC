@@ -2,7 +2,7 @@
 
 This station runs a fixed batch of three boxes along a belt conveyor. At the start of `Belt1`, `Emitter1` places the boxes beside `StartButton`, and a little further on the entrance sensor `EyeIn` sees each of them. At the end of the belt, the exit sensor `EyeOut` watches the boxes leave into a remover chute, and an indicator light `DoneLight` shows when the batch is done.
 
-![The counted-queue scene seen from the front. A belt conveyor on legs runs from left to right. Near the left end, cyan corner marks show the emitter zone, with StartButton behind the belt and the optical sensor EyeIn further right. Near the right end stand the optical sensor EyeOut, the indicator lamp DoneLight, and a boxed remover chute at the far end. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
+![The counted-queue scene as the 3D view opens it. One belt conveyor on legs crosses the picture at an angle. At its start, on the right and farther away, cyan corner marks show where Emitter1 puts a box, and StartButton stands on a pedestal beyond that end. Two diffuse optical sensors are on the near rail: EyeIn close to the start, and EyeOut close to the other end. That end, on the left and closer, leads into the bin Remover1, and DoneLight stands on a pedestal in front of the bin. Seven labels give each part its name and its kind, and all but the bin also their variable and signal.](images/machine.en.png)
 
 The station has seven parts. `Remover1` takes away any box that reaches the end of the belt and is not wired to the PLC; your program tracks the batch through the two optical sensors.
 
