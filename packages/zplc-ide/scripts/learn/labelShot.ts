@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { draw, openStage, partRect, project, type Stage } from '../plant/stage';
+import { zoneOf } from '../../src/plant/view/models/flow';
 import {
   COMPACT_COLUMN_WIDTH_PX,
   FOOTER,
@@ -28,6 +29,7 @@ import {
   effectiveLabelTextPx,
   labelBoxesForParts,
   layoutLabels,
+  seenPoint,
   type LabelLayout,
 } from './labelLayout';
 
@@ -87,14 +89,25 @@ function wrapLegend(text: string, maxWidth: number, measure: CanvasRenderingCont
 
 /**
  * Where a part is on the frame: its position projected (a sensor's head, a belt's middle; the centre of a drawn box would land in
- * a sensor's beam), or the centre of its drawn box when the position is off the frame.
+ * a sensor's beam), or the centre of its drawn box when the position is off the frame; and where another part stands before that, the
+ * nearest point at which the part itself is seen. An emitter is where its marks lie, and
+ * a vision sensor where its camera hangs.
  */
 function anchorOf(stage: Stage, id: string): [number, number] | null {
-  const view = stage.core.snapshot().parts.find((part) => part.id === id);
-  const at = view ? project(stage, new THREE.Vector3(...view.pose.p)) : null;
-  if (at && at[0] >= 0 && at[1] >= 0 && at[0] <= stage.canvas.width && at[1] <= stage.canvas.height) return at;
+  const { parts } = stage.core.snapshot();
+  const view = parts.find((part) => part.id === id);
+  const { width, height } = stage.canvas;
+  const [x, y, z] = view?.pose.p ?? [0, 0, 0];
+  const emits = view?.part === 'emitter';
+  // The middle of its marks, or of the camera that looks down at its field from as high as the field is wide.
+  const up = emits ? -(zoneOf(view, parts)?.zone.down ?? 0) : view?.part === 'vision-sensor' ? view.pose.size[0] + 0.06 : 0;
+  const at = view ? project(stage, new THREE.Vector3(x, y + up, z)) : null;
   const rect = partRect(stage, id);
-  return rect ? [rect.x + rect.w / 2, rect.y + rect.h / 2] : null;
+  const isOn = at && at[0] >= 0 && at[1] >= 0 && at[0] <= width && at[1] <= height;
+  if (isOn && emits) return at;
+  const from: [number, number] | null = isOn ? at : rect ? [rect.x + rect.w / 2, rect.y + rect.h / 2] : null;
+  if (!from || !rect) return from;
+  return seenPoint(from, rect, (px, py) => stage.renderer.pick!([(2 * px) / width - 1, 1 - (2 * py) / height]) === id);
 }
 
 export async function machineShot(

@@ -292,6 +292,26 @@ export function layoutLabels(labels: readonly LabelBox[], frame: { w: number; h:
   return layoutBands(labels, frame);
 }
 
+/**
+ * Where a leader line ends on its part: at `from` when the part is what is seen there; else at the point of the part that is seen the
+ * nearest to it, away from the edges of what is seen when there is such a point; else, when no part of it is seen, at `from`.
+ */
+export function seenPoint(
+  from: [number, number],
+  rect: { x: number; y: number; w: number; h: number },
+  isSeen: (x: number, y: number) => boolean,
+): [number, number] {
+  if (isSeen(...from)) return from;
+  const step = Math.max(3, Math.sqrt((rect.w * rect.h) / 900));
+  const [across, down] = [Math.floor(rect.w / step), Math.floor(rect.h / step)];
+  const at = (i: number, j: number): [number, number] => [rect.x + (i + 0.5) * step, rect.y + (j + 0.5) * step];
+  const rows = Array.from({ length: down }, (_, j) => Array.from({ length: across }, (_, i) => isSeen(...at(i, j))));
+  const seen = rows.flatMap((row, j) => row.flatMap((is, i) => (is ? [{ i, j, at: at(i, j) }] : [])));
+  const inner = seen.filter(({ i, j }) => [-1, 0, 1].every((dj) => [-1, 0, 1].every((di) => rows[j + dj]?.[i + di])));
+  const far = ({ at: [x, y] }: { at: [number, number] }) => Math.hypot(x - from[0], y - from[1]);
+  return (inner.length > 0 ? inner : seen).sort((a, b) => far(a) - far(b))[0]?.at ?? from;
+}
+
 type Segment = [[number, number], [number, number]];
 const turn = (a: [number, number], b: [number, number], c: [number, number]) =>
   Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
