@@ -4,12 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import { testPreview } from './testPreview';
 
 /** A passed run of `length` scans of 10 ms whose only output changes at the given times. */
-const shownTimes = (
-  length: number,
-  changesAt: readonly number[],
-  checkedAt: readonly number[] = [],
-  namedAt: readonly number[] = [],
-) => {
+const shownTimes = (length: number, changesAt: readonly number[], checkedAt: readonly number[] = [], namedAt: readonly number[] = []) => {
   const trace = Array.from({ length }, (_, scan) => ({
     atMs: scan * 10,
     outputs: { 'P.Lamp': changesAt.filter((at) => at <= scan * 10).length % 2 === 1 },

@@ -18,6 +18,14 @@
     { "kind": "ALWAYS", "condition": { "fact:spilledL:Tank1": false } },
     { "kind": "AT", "atMs": 2000, "condition": { "TankLevel.Green": false } },
     { "kind": "AT", "atMs": 35000, "condition": { "TankLevel.Green": false } },
-    { "kind": "AT", "atMs": 69000, "condition": { "TankLevel.Green": true, "TankLevel.LevelShown": { "min": 0.45, "max": 0.5 }, "fact:level:Tank1": { "min": 0.45, "max": 0.5 } } }
+    {
+      "kind": "AT",
+      "atMs": 69000,
+      "condition": {
+        "TankLevel.Green": true,
+        "TankLevel.LevelShown": { "min": 0.45, "max": 0.5 },
+        "fact:level:Tank1": { "min": 0.45, "max": 0.5 }
+      }
+    }
   ]
 }

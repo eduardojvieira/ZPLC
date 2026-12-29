@@ -7,9 +7,7 @@
         "src/AnalogLevel.st": "(*\n * Analog Level - scale the raw counts of an analog input to a level in percent and light two lamps.\n *)\n\nPROGRAM AnalogLevel\n\nVAR_INPUT\n    Enable AT %IX0.0 : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    Warn AT %QX0.0 : BOOL;\n    HighLevel AT %QX0.1 : BOOL;\nEND_VAR\n\nVAR\n    Ramp : DINT := 0;\n    Raw : DINT := 0;\n    Scaled : DINT := 0;\n    Quot : DINT := 0;\n    Level : DINT := 0;\nEND_VAR\n\nIF Enable THEN\n    Ramp := Ramp + 410;\nEND_IF;\nRaw := LIMIT(0, Ramp, 4095);\n\nScaled := Raw * 100;\nQuot := Scaled / 4095;\nLevel := LIMIT(0, Quot, 100);\n\nWarn := Level >= 50;\nHighLevel := Level >= 75;\n\nEND_PROGRAM\n",
         "zplc.json": "{\"schemaVersion\":2,\"name\":\"ld_analog_scaling_starter\",\"version\":\"1.0.0\",\"target\":{\"board\":\"posix\"},\"tasks\":[{\"name\":\"MainTask\",\"trigger\":\"cyclic\",\"interval_ms\":10,\"priority\":1,\"programs\":[\"AnalogLevel.st\"]}]}"
       },
-      "remove": [
-        "src/AnalogLevel.ld.json"
-      ]
+      "remove": ["src/AnalogLevel.ld.json"]
     },
     {
       "intent": "the high level lamp uses GT with 74 instead of GE with 75, which is the same for a whole number",

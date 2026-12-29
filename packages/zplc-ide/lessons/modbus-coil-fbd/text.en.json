@@ -55,7 +55,5 @@
       "text": "Rd reads only while its EN is TRUE, and DONE of Wr is TRUE once the coil has been written. Draw a wire from Wr.DONE to Rd.EN. Do not wire Send to Rd.EN: the read could then run before the write is done."
     }
   ],
-  "faultCases": [
-    "The starter writes coil 4 but Rd never reads it back, so Echo stays OFF."
-  ]
+  "faultCases": ["The starter writes coil 4 but Rd never reads it back, so Echo stays OFF."]
 }

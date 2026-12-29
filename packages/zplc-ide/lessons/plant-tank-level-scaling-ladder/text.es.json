@@ -55,7 +55,5 @@
       "text": "Use una caja por operación: MOVE lleva un valor crudo a una variable REAL, DIV lo convierte en metros, SUB da el error y MUL la apertura. ¿Qué debe hacer LIMIT antes de que la válvula tome esa apertura? Para la luz verde, dos comparaciones en serie dicen que el nivel no está por debajo de la banda ni por encima."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda."
-  ]
+  "faultCases": ["El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda."]
 }

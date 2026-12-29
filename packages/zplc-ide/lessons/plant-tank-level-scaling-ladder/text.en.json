@@ -55,7 +55,5 @@
       "text": "Take one box for each operation: MOVE brings a raw value into a REAL variable, DIV turns it into metres, SUB gives the error and MUL the opening. What must LIMIT do before the valve takes that opening? For the green light, two comparisons in series say that the level is not below the band and not above it."
     }
   ],
-  "faultCases": [
-    "The starter has no rungs: the inlet never opens, so the tank stays empty and never reaches its band."
-  ]
+  "faultCases": ["The starter has no rungs: the inlet never opens, so the tank stays empty and never reaches its band."]
 }
