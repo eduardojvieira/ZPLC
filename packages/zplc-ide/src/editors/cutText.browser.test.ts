@@ -45,7 +45,12 @@ const FBD: SeedFile = { name: 'Texts.fbd.json', language: 'FBD', content: JSON.s
 
 const open = async (app: BrowserApp, file: SeedFile) => {
   await app.open(file);
-  await app.until('the nodes', `document.querySelectorAll('.react-flow__node .zplc-visual-node').length >= 2`);
+  // React Flow keeps a node hidden until it has measured it, and a hidden node takes no focus
+  await app.until(
+    'the nodes',
+    `(() => { const nodes = [...document.querySelectorAll('.react-flow__node .zplc-visual-node')];
+      return nodes.length >= 2 && nodes.every((e) => getComputedStyle(e).visibility === 'visible'); })()`,
+  );
 };
 /** The texts of the nodes that do not fit their room: `sign` says whether they end with "…". */
 const cut = (app: BrowserApp, within = '') =>
@@ -73,7 +78,11 @@ describe('Texts of a diagram (UX-006)', () => {
       expect(found.filter(({ sign }) => !sign)).toEqual([]);
       const ids = await app.eval<string[]>(`[...document.querySelectorAll('.react-flow__node')].map((n) => n.dataset.id)`);
       for (const id of ids) {
-        await app.eval(`(document.querySelector('.react-flow__node[data-id="${id}"]').focus(), true)`);
+        const focused = await app.eval<boolean>(
+          `(() => { const e = ` +
+            `document.querySelector('.react-flow__node[data-id="${id}"]'); e.focus(); return document.activeElement === e; })()`,
+        );
+        expect(focused).toBe(true);
         expect(await cut(app, `[data-id="${id}"]`)).toEqual([]);
         await app.eval(`(document.activeElement.blur(), true)`);
         const at = await app.eval<{ x: number; y: number }>(
