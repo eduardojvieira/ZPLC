@@ -4,8 +4,8 @@
  */
 import type { PartView, Quat, Vec3 } from '../../contracts';
 import type { Role } from '../look';
+import { MANIPULATOR, mastOf, telescopeStages } from './manipulators';
 import {
-  aboutZ,
   AIM,
   box,
   cable,
@@ -144,7 +144,7 @@ export function diagBrace(slotName: string, p0: Vec3, p1: Vec3, thickness: numbe
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Layer palletizer: a portal over the belt and the pallet, a carriage with a mast that rises through it, a clamp whose jaws are combs, a
+// Layer palletizer: a portal over the belt and the pallet, a carriage with a telescope for a mast, a clamp whose jaws are combs, a
 // pusher on its stand, and the two forming plates. The jaws pass between the strips of the pusher and of the side plate (PL-11).
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -173,8 +173,9 @@ export const PALLETIZER = {
   },
   /** From the zone to the end beams of the portal; from the zone to its legs, and the least those stand from the middle. */
   portal: { endBeam: 0.03, legs: 0.26, legsFrom: 0.56 },
-  mast: { size: 0.05, foot: 0.01, above: 0.17 }, // above: over the rails with the head down
-  drive: { x: 0.045, z: 0.036, pulley: 0.022, pinion: 0.018 }, // the radii of the motors and of what they turn
+  mast: { foot: 0.01 },
+  valve: { size: [0.05, 0.06, 0.04], at: [0, 0.066, -0.042] },
+  drive: { x: 0.045, z: 0.036, pulley: 0.022, spindle: 0.018 }, // the radii of the motors and of what they turn
   /** The pusher's yokes: past the open jaws, and over and under the middle; its cylinder and the bushings of its guide rods. */
   yoke: { from: 0.18, depth: 0.04, height: 0.03, low: -0.12, high: 0.16 },
   push: { radius: 0.026, gap: 0.03, y: 0.02, bushing: 0.24 },
@@ -451,56 +452,40 @@ export const palletizerRails: ModelBuilder = (view, context) => {
   return out;
 };
 
+/** The telescope of the vertical axis, over the part's origin: the same as that of a gantry, and as high up as it comes. */
+const palletizerTube = (strokeY: number): ReturnType<typeof mastOf> => mastOf({ base: 0, strokeY });
+
 /**
- * The mast that carries the head, over the part's origin and at the height of the head. It keeps its length and rises through the
- * carriage, so it stands out over the portal while the head is up, as a real one does.
+ * The mast that carries the head: a housing on the carriage, and the stages that come out of it down to the head. So nothing rises over
+ * the portal while the head is up, where the top of the picture would cut it. The air of the head comes down inside.
  */
-function palletizerMast({ railY, y, strokeY }: PalletizerCell, plateBottom: number, switchY: number): Piece[] {
-  const { padThickness, mast } = PALLETIZER;
-  const { bend, thick } = CHAIN_GUIDE;
-  const w = mast.size;
-  const low = padThickness + mast.foot;
-  const high = railY + mast.above;
-  const length = tidy(high - low);
-  const middle = low + y + length / 2;
-  const hoseZ = -w / 2 - 0.004;
-  const chain = cableChain('chain-z', -(high + y), [-(high + strokeY), -high], -plateBottom);
+function palletizerMast({ y, strokeY }: PalletizerCell): Piece[] {
+  const { mast } = MANIPULATOR;
+  const tube = palletizerTube(strokeY);
+  const { bottom, top, reach } = tube;
+  const foot = PALLETIZER.padThickness + PALLETIZER.mast.foot;
+  const last = tidy(reach + mast.hold + mast.clear - foot);
   return [
-    piece('column', slotted(w, w, length, 'y'), [0, middle, 0], 'frame'),
-    piece('rack-z', box([0.006, tidy(length - 0.02), 0.02], 0), [w / 2 + 0.003, middle, 0], 'steel'),
-    piece('mast-arm', box([0.11, 0.012, 0.04], 0), [-0.03, high + y + 0.006, 0], 'steel'),
-    // The flags that the switches of the vertical axis see.
-    piece('flag-min', box([0.012, 0.03, 0.004], 0), [-0.018, switchY + y, w / 2 + 0.002], 'steel'),
-    piece('flag-max', box([0.012, 0.03, 0.004], 0), [0.018, switchY + y - strokeY, w / 2 + 0.002], 'steel'),
-    steadyCable(
-      'mast-hose',
-      [
-        [-0.008, high + y, hoseZ],
-        [-0.008, middle, hoseZ],
-        [-0.008, low + y + 0.158, hoseZ],
-      ],
-      0.004,
-      'hose',
-    ),
-    ...placed(chain, [-w / 2 - 0.02 - thick / 2 - bend, 0, 0], aboutZ(-Math.PI / 2)),
+    piece('mast', box([mast.size, tidy(top - bottom), mast.size]), [0, (top + bottom) / 2, 0], 'painted'),
+    piece('mast-ring', box([mast.size + 0.016, 0.02, mast.size + 0.016], 0), [0, bottom + 0.01, 0], 'steel'),
+    ...telescopeStages(tube, strokeY - y, foot + y, last).map((p) => (p.slot === 'slide' ? { ...p, slot: 'column' } : p)),
   ];
 }
 
-/** The carriage on the rails: a plate with a slot for the mast and its chain, its bearings, the motor and pinion of the mast. */
+/** The carriage on the rails: a plate with a slot for the mast, its bearings, and the motor that drives the telescope. */
 function palletizerCarriage(cell: PalletizerCell, [bottom, top]: readonly [number, number], switchY: number): Piece[] {
-  const { rail, railGap, mast, drive } = PALLETIZER;
+  const { rail, railGap, drive } = PALLETIZER;
   const { railY, y, strokeY, head } = cell;
-  const { bend, thick: chainThick } = CHAIN_GUIDE;
-  const [middle, thick, half] = [(bottom + top) / 2, tidy(top - bottom), mast.size / 2];
-  const [x0, x1, z, slot] = [-0.16, 0.13, railGap + rail / 2, 0.036];
+  const [middle, thick, half] = [(bottom + top) / 2, tidy(top - bottom), MANIPULATOR.mast.size / 2];
+  const [x0, x1, z, slot] = [-0.16, 0.13, railGap + rail / 2, half + 0.002];
   const outline: Section = [
     [x0, -z],
     [x1, -z],
     [x1, z],
     [x0, z],
     [x0, slot],
-    [half + 0.01, slot],
-    [half + 0.01, -slot],
+    [slot, slot],
+    [slot, -slot],
     [x0, -slot],
   ];
   // From the plate over the rail to the upper run of the toothed belt.
@@ -512,11 +497,12 @@ function palletizerCarriage(cell: PalletizerCell, [bottom, top]: readonly [numbe
     [0.066, 0.025],
     [0, 0.025],
   ];
-  const [r, pinionX, pinionY] = [drive.z, half + 0.006 + drive.pinion, railY + 0.105];
-  const gearZ = -0.03 - r;
-  const motor = gearMotor('drive-z', [pinionX, pinionY, gearZ], { radius: r, body: 0.1, shaft: 0.03, turned: -y / drive.pinion });
+  // Its shaft goes into the back of the housing, to the spindle of the telescope.
+  const [r, motorY] = [drive.z, railY + 0.09];
+  const gearZ = -half - 0.018 - r;
+  const motor = gearMotor('drive-z', [0, motorY, gearZ], { radius: r, body: 0.1, shaft: 0.02, turned: -y / drive.spindle });
   const [gx, gy, gz] = motor.gland;
-  const seat = tidy(pinionY - r - top);
+  const seat = tidy(motorY - r - top);
   return [
     piece('carriage', extrusion(outline, thick, 'y'), [0, middle, 0], 'housing'),
     ...[-1, 1].flatMap((sx) =>
@@ -531,10 +517,9 @@ function palletizerCarriage(cell: PalletizerCell, [bottom, top]: readonly [numbe
     ),
     piece('lug', extrusion(lug, 0.06, 'x'), [0, top, 0.105], 'steel'),
     ...motor.pieces,
-    piece('drive-z-foot', box([0.07, seat, 0.06], 0), [pinionX, top + seat / 2, gearZ], 'steel'),
-    piece('pinion', rod(drive.pinion, 0.022, 'z'), [pinionX, pinionY, 0], 'steel'),
-    // Where the two chains end: the vertical one at the plate's slot, that of the X axis under an arm behind.
-    piece('chain-anchor', box([0.03, thick, 2 * slot], 0), [-half - 0.02 - chainThick / 2 - 2 * bend, middle, 0], 'steel'),
+    piece('drive-z-foot', box([0.07, seat, 0.06], 0), [0, top + seat / 2, gearZ], 'steel'),
+    // What holds the housing in the slot, and the arm behind where the chain of the X axis ends.
+    piece('mast-bolster', box([tidy(-half - x0), thick, 2 * slot], 0), [(x0 - half) / 2, middle, 0], 'steel'),
     piece('chain-arm', box([0.05, thick, 0.06], 0), [0.025, middle, -z - 0.03], 'steel'),
     steadyCable(
       'drive-z-cable',
@@ -546,8 +531,8 @@ function palletizerCarriage(cell: PalletizerCell, [bottom, top]: readonly [numbe
       ],
       0.004,
     ),
-    ...endSwitch('y-min', [-0.02, switchY, half + 0.018], [0, 0.016, 0], atEnd(head, 'yAtMin', y <= NEAR)),
-    ...endSwitch('y-max', [0.018, switchY, half + 0.018], [0, 0.016, 0], atEnd(head, 'yAtMax', y >= strokeY - NEAR)),
+    ...endSwitch('y-min', [-0.02, switchY, half + 0.014], [0, 0.016, 0], atEnd(head, 'yAtMin', y <= NEAR)),
+    ...endSwitch('y-max', [0.018, switchY, half + 0.014], [0, 0.016, 0], atEnd(head, 'yAtMax', y >= strokeY - NEAR)),
   ];
 }
 
@@ -559,7 +544,7 @@ export const palletizerColumn: ModelBuilder = (view, context) => {
     const railTop = cell.railY + PALLETIZER.rail / 2;
     const plate = [railTop + 0.002, railTop + 0.02] as const;
     const switchY = plate[1] + 0.011;
-    const pieces = [...palletizerMast(cell, plate[0], switchY), ...palletizerCarriage(cell, plate, switchY)];
+    const pieces = [...palletizerMast(cell), ...palletizerCarriage(cell, plate, switchY)];
     return shifted(pieces, [cell.origin[0] + cell.x, cell.origin[1], cell.origin[2]]);
   }
   const { carriage: car } = PALLETIZER;
@@ -701,7 +686,8 @@ function clampSide(id: string, side: 1 | -1, [w, , d]: Vec3, close: number): Pie
     ...{ aim: side > 0 ? '+z' : '-z', radius, gap, stroke },
     extended: 1 - close,
   });
-  const valve: Vec3 = [-side * 0.025, 0.15, -0.045];
+  const [, valveY, valveZ] = PALLETIZER.valve.at;
+  const valve: Vec3 = [-side * 0.025, valveY, valveZ];
   const fingerTop = top + arm.thick + 0.01;
   const length = fingerTop + top + jaw.depth;
   return [
@@ -755,7 +741,8 @@ export const palletizerHead: ModelBuilder = (view, context) => {
     return [
       pad,
       piece('mast-foot', box([0.1, mast.foot, 0.1], 0), [0, (padThickness + mast.foot) / 2, 0], 'steel'),
-      piece('valve', box([0.05, 0.07, 0.04], 0), [0, 0.15, -0.045], 'collar'),
+      // Bolted to the last stage of the mast, which brings its air down, over the jaws and under the housing.
+      piece('valve', box(PALLETIZER.valve.size, 0), PALLETIZER.valve.at, 'collar'),
       ...clampSide('a', -1, view.pose.size, close),
       ...clampSide('b', 1, view.pose.size, close),
       ...shifted(portalLive(cell), cell.origin),

@@ -634,14 +634,15 @@ function floating(pieces: readonly Placed[]): string[] {
 }
 
 /**
- * What may slide inside what: a rod in its cylinder or its bushing, a fan about its hub, the bend of a chain over its links. Everything
- * else that moves against something keeps clear of it.
+ * What may slide inside what: a rod in its cylinder or its bushing, a fan about its hub, the bend of a chain over its links, the stages of
+ * a telescope in its housing and in each other. Everything else that moves against something keeps clear of it.
  */
 const SLIDES = [
   [/-rod$/, /-(barrel|cap-front|cap-rear|gland)$/],
   [/guide-rod/, /bushing/],
   [/-fan$/, /-hub$/],
   [/chain-.-bend$/, /chain-.-(run|still)-/],
+  [/-beam\/(column|stage-\d)$/, /-beam\/(mast|mast-ring|stage-\d)$/],
 ] as const;
 const slides = (a: string, b: string) => SLIDES.some(([x, y]) => (x.test(a) && y.test(b)) || (x.test(b) && y.test(a)));
 
@@ -852,6 +853,15 @@ describe('PL-10 the layer palletizer is a machine', () => {
     expect([...found]).toEqual([]);
   });
 
+  // One bar as long as the stroke rose a metre over the portal with the head: the top of the opening picture, which is fitted to the
+  // machine at rest, cut it nearly all the time.
+  it('PL-05 its mast is a telescope: nothing of it ever rises over what the opening view is fitted to', async () => {
+    const heights = (await run(palletizing as unknown as PlantSceneFile, slowly(strokes, 250))).map((s) =>
+      Math.max(...standing(s, mine).map((p) => p.max[1])),
+    );
+    expect(Math.max(...heights) - heights[0]!).toBeLessThan(0.001);
+  });
+
   it('PL-10 it has a motor for each axis, a cylinder for the pusher and for each jaw, hoses, cables and its name', async () => {
     const [rest] = await poses();
     const slots = rest!.map((p) => p.name.split('/')[1]!);
@@ -864,7 +874,8 @@ describe('PL-10 the layer palletizer is a machine', () => {
       'drive-x-cable',
       'push-supply',
       'chain-x-bend',
-      'chain-z-bend',
+      // The vertical axis had a cable chain up the mast: a telescope brings its lines down inside.
+      'stage-3',
     ])
       expect(slots).toContain(want);
     const names = rest!.filter((p) => p.piece.shape.kind === 'text').map((p) => (p.piece.shape as { text: string }).text);
