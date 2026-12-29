@@ -219,6 +219,14 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
 
     `again` opens the port once more and gives a new tester: after a pulled cable the old one never works again. The first try can
     end a line that was cut half way, so one refusal is not the end. Nothing cuts it half way (`stopping`).
+
+    The stop is the first thing that goes through a port that `again` opened: nothing here asks who is there. That is the tool of a
+    person, who looks at the board and named its port. Where nobody looks (serial_bench.py) `again` asks first, and then:
+
+        the image of the run answers        its tester comes back, and the stop goes
+        nothing answers, or too late        the same: silence is no other board, and a program that goes on is worse than one stop too many
+        another image answers               `again` closes the port and raises, so that board gets nothing. It is tried again for the time that
+                                            is left, and then the answer is False: the program of the run was not seen to stop
     """
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     end, opened = clock() + seconds, None
@@ -445,19 +453,19 @@ class ZPLCTester:
         except json.JSONDecodeError:
             return {}
 
-    def build_identity(self) -> dict:
+    def build_identity(self, timeout: float = 5.0) -> dict:
         """Which firmware image this is (REL-023): the object of `zplc sys build --json`, or the one `zplc version` prints.
 
         {} when the image reports neither (an older image, or a device that shows nothing): the record then says it does not know.
         """
-        match = re.search(r"\{.*\}", self.send("zplc sys build --json"), re.DOTALL)
+        match = re.search(r"\{.*\}", self.send("zplc sys build --json", timeout=timeout), re.DOTALL)
         try:
             found = json.loads(match.group(0)) if match else {}
         except json.JSONDecodeError:
             found = {}
         if isinstance(found, dict) and set(found) == set(IDENTITY_KEYS):
             return found
-        return parse_identity_text(self.send("zplc version"))
+        return parse_identity_text(self.send("zplc version", timeout=timeout))
 
     def io_identity(self) -> dict:
         """Which board I/O description the image was built from (IO-004): `zplc sys io --json`, else the line `zplc sys io` prints; {} when it reports none."""

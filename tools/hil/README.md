@@ -230,7 +230,9 @@ changed, that is missing or that `pack` did not put there stops `flash` and `run
 
 **One board at a time.** `flash` and `run` go on only when exactly one port has the USB identifiers of the board; no option and no variable names another
 port. The RP2040-Zero has the identifiers of the Pico. Then the board must say that it runs an image of the folder (commit, clean tree, options, target and USB stack):
-before that, `run` sends nothing that changes it. When the port was opened again, the board is asked once more, and another one gets nothing.
+before that, `run` sends nothing that changes it. When the port was opened again, the board is asked once more. One that names another
+image gets nothing, not even a stop, and the run fails. One that says nothing of itself, or says it late, fails the step and still gets its
+stop, because silence is no proof of another board. Two boards with the same image cannot be told apart: do not change them during a run.
 
 **What needs hands is a pause.** `--hands` names the pauses that somebody at the board agreed to do: `power` (the cable out and in), `bootsel` (write the
 image on the Pico, by copying it to its drive) and `button` (the BOOT button of the ESP32-S3, used only if a part of the board holds its pin). Each one is printed as

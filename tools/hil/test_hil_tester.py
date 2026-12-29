@@ -406,6 +406,14 @@ class SecondCtrlC(unittest.TestCase):
         self.assertIn("Stop is in progress", errors.getvalue())
 
 
+    def test_a_port_that_was_opened_again_gets_the_stop_first(self):
+        """Nothing is asked before it: a person is there, and named the port. The bench by serial port asks in its own `again`."""
+        board, ticks = RunningBoard(), iter(range(100))
+        board.running, whole, sent = True, board.handle, []
+        board.handle = lambda line: (sent.append(line), whole(line))[1]
+        self.assertTrue(zplc_tester.leave_stopped(None, lambda: ZPLCTester(transport=board), 3, lambda: next(ticks), lambda _: None))
+        self.assertEqual(sent[0], "zplc stop")
+
     def test_a_ctrl_c_while_the_port_closes_does_not_lose_the_answer(self):
         before = {number: signal.getsignal(number) for number in [*zplc_tester.ENDS, signal.SIGINT]}
         for number, handler in before.items():

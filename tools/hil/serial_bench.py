@@ -64,6 +64,7 @@ import zplc_boards  # noqa: E402  (hil_steps puts its folder on the path)
 from hil_devices import DeviceError  # noqa: E402
 from hil_ports import DeviceRefused, PortError, require_board_serial_port  # noqa: E402
 from language_tester import fixtures_of  # noqa: E402
+from checked_line import LineError  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, CompileError, UploadError, end_like_ctrl_c, leave_stopped, stopping  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -92,6 +93,7 @@ FORCES_MAX = 8  # ZPLC_FORCE_MAX_ENTRIES
 SPARE = 0x2100  # work memory that no program of this bench uses
 FLOOD = 20  # answers asked for and not read before the stop: about 20 KB
 STOP_WITHIN_MS = 5000
+WHO_S = 1.5  # for each of the two commands that ask a board who it is, when its program may be running: the stop waits for them
 RELEASE_S = 30.0  # how long the end of a run asks a board to stop, with its port opened again as often as it takes
 ESP_CHIP = {"esp32s3_devkitc": "esp32s3"}  # what `flash` writes, and the chip that esptool must find there
 POWER_CUT = ("power_on", "brown_out")
@@ -353,19 +355,41 @@ class SerialChain(run_chain.Chain):
             self.uptime = uptime
         return found
 
-    def who(self) -> dict:
-        """The image that answers at the port."""
-        for _ in range(3):
-            if found := self.tester.build_identity():
-                return {key: found.get(key) for key in ("commit", "dirty", "board", "options_hash")}
-            self.wait(0.5)
-        return {}
+    def who(self, tester) -> dict:
+        """The image that answers at the port, or {} when none says what it is in time."""
+        found = tester.build_identity(WHO_S * max(1.0, self.tester.pace))
+        return {key: found.get(key) for key in ("commit", "dirty", "board", "options_hash")} if found else {}
+
+    def same_board(self, tester) -> bool:
+        """True when the image of this run answers, False when nothing says what it is. Another one gets nothing: its port is closed,
+        because a closed port takes no command, not even a stop, and this raises."""
+        found = self.who(tester)
+        if found in ({}, self.me):
+            return bool(found)
+        tester.ser.close()
+        raise DeviceError(f"another board answers at the port now (commit {found['commit']}, for {found['board']}): "
+                          "nothing was sent that changes it")
+
+    def open_device(self):
+        super().open_device()
+        opened = self.tester.again
+
+        def again():
+            """The port once more, for `leave_stopped`, which says there what each answer means."""
+            tester = opened()
+            with suppress(OSError, LineError):  # a port that takes no question may still take a stop
+                self.same_board(tester)
+            return tester
+
+        if opened is not None:
+            self.tester.again = again
 
     def reconnect(self, seconds: float = 30.0) -> None:
+        """The port once more, for a step that goes on: only with the image of this run. A board that does not say what it is fails the
+        step, and its port stays open for the stop that ends it."""
         super().reconnect(seconds)
-        if self.known and (found := self.who()) != self.me:
-            self.tester.ser.close()  # a closed port takes no command, not even a stop
-            raise AssertionError(f"another board answers at the port now (commit {found.get('commit')}, for {found.get('board')}): nothing was sent that changes it")
+        if self.known and not any(self.same_board(self.tester) for _ in range(3)):
+            raise AssertionError("the board does not say which image it runs, now that its port was opened again")
 
     def awake(self) -> None:
         """The board answers. One that restarted took its port with it: it is opened again."""

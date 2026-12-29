@@ -39,6 +39,7 @@ import validate_plant_io_evidence  # noqa: E402
 import zplc_boards  # noqa: E402  (hil_steps puts its folder on the path)
 from hil_ports import DeviceRefused, PortError  # noqa: E402
 from test_hil_bench import Clock, FakeBoard, fake_compile  # noqa: E402
+from zplc_tester import leave_stopped  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "emulator"))
 from native_sim import NativeSim  # noqa: E402
@@ -325,6 +326,7 @@ class Owner:
         return ([(self.device.port, *USB[self.device.board["ide_id"]], "")] if self.device.there else []) + self.others
 
 
+CHANGES = re.compile(r"zplc (start|stop|reset|load|data|pin pull|link|dbg force|config)")  # what changes a board
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 OPTIONS = "HARDWARE_WATCHDOG=y,HARDWARE_WATCHDOG_TIMEOUT_MS=1000,HIL_IMAGE=y,HIL_PINS=y,RETAIN_PERSIST=y"
 USB = {"rpi_pico": (0x2E8A, 0x000A), "esp32s3_devkitc": (0x303A, 0x1001)}
@@ -518,7 +520,7 @@ class StartTests(RunCase):
                 device.identity.update(changes)
                 self.assertEqual(self.bench_run(device=device), 1)
                 self.assertIn(words, self.result("handshake")[1])
-                self.assertEqual([c for c in device.commands if re.match(r"zplc (start|stop|reset|load|data|pin pull|link|dbg force|config)", c)], [])
+                self.assertEqual([c for c in device.commands if CHANGES.match(c)], [])
                 self.assertIn("nothing was sent that changes the board", self.owner.said[-3])
                 self.assertIsNone(self.evidence())
 
@@ -839,8 +841,76 @@ class HoweverItEndsTests(RunCase):
 
         self.assertEqual(self.bench_run(chain_class=Swapped), 1)
         self.assertIn("another board", self.result("output-pins")[1])
-        self.assertEqual([c for c in self.other.commands if re.match(r"zplc (start|stop|reset|load|data|pin pull|link|dbg force|config)", c)], [])
+        self.assertEqual([c for c in self.other.commands if CHANGES.match(c)], [])
         self.assertIn("MAY BE RUNNING", self.result("release")[1])
+
+    def test_another_board_gets_no_stop_from_a_step_that_opens_the_port_again(self):
+        """What the fixtures and the plant mode do when they end: a first try that fails, and then the port once more."""
+        case = self
+
+        class Swapped(ShortChain):
+            def fixture_step(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                case.device.there = case.device.is_open = False
+                case.other = PinBoard(case.clock, commit="e" * 40)
+                case.device = case.owner.device = case.other
+                case.stopped = leave_stopped(self.tester, self.tester.again)
+
+        self.bench_run(chain_class=Swapped)
+        self.assertFalse(self.stopped, "nobody confirmed that the program of this run is stopped")
+        self.assertIn("zplc sys build --json", self.other.commands)
+        self.assertEqual([c for c in self.other.commands if CHANGES.match(c)], [])
+
+    def test_the_board_of_the_run_gets_its_stop_also_when_it_does_not_say_who_it_is(self):
+        """Silence is not another board. Its shell takes what was typed only `late` seconds after the port was opened, or it
+        answers all but who it is (None): the stop goes, and soon."""
+        class Shy(PinBoard):
+            shy, busy = False, 0.0
+
+            def open(self, port):
+                if self.shy and not self.busy:
+                    self.busy = self.now() + (late or 0) * 1000
+                return super().open(port)
+
+            def write(self, data):
+                self.typed.append(data)
+                if not self.is_open or self.now() >= self.busy:
+                    self.take()
+                return len(data)
+
+            def take(self):
+                while self.typed:
+                    super().write(self.typed.pop(0))
+
+            @property
+            def in_waiting(self):
+                if self.is_open and self.now() >= self.busy:
+                    self.take()
+                return super().in_waiting
+
+            def answer(self, line):
+                return "" if self.shy and late is None and re.search(r"sys build|version", line) else super().answer(line)
+
+        class Step(ShortChain):
+            def output_pins(self):
+                self.deploy_program("hold")
+                self.tester.send("zplc start", wait_for="OK:")
+                board, self.tester.ser.shy, self.tester.ser.is_open = self.tester.ser, True, False
+                if through == "again":
+                    began = board.now()
+                    assert leave_stopped(self.tester, self.tester.again)
+                    assert board.state != "running" and board.now() - began < 10_000, board.now() - began
+                self.tester.send("zplc status --json")  # through the port that was closed: the step ends here
+
+        for through in ("again", "release"):
+            for late in (None, 0.5, 4, 8):
+                with self.subTest(through=through, late=late):
+                    device = Shy(self.clock)
+                    device.typed = []
+                    self.bench_run("--steps", "output-pins", chain_class=Step, device=device)
+                    self.assertIn("the port is gone", self.result("output-pins")[1])
+                    self.assertLeftSafe()
 
 
 class FlashTests(RunCase):
