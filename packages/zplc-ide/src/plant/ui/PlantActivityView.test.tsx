@@ -161,15 +161,15 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
     try {
       const { user } = dom.render(<PlantActivityView />);
       const openButton = () => dom.screen.queryByRole('button', { name: dom.t('command.view.showInspector') });
-      expect(openButton()).toBeNull();
+      expect(openButton() === null).toBe(true);
       dom.act(() => usePlantEdit.getState().editor!.select(part.id));
       expect(dom.screen.getByText(dom.t('plantEditor.settingsInInspector', { name: part.name }))).toBeTruthy();
       await user.click(openButton()!);
       expect(opened).toEqual(['view.showInspector']);
       expect(useShellLayout.getState().secondaryVisible).toBe(true);
-      expect(openButton()).toBeNull();
+      expect(openButton() === null).toBe(true);
       dom.act(() => useShellLayout.getState().setSecondaryVisible(false));
-      expect(openButton()).toBeTruthy();
+      expect(openButton() !== null).toBe(true);
       openButton()!.focus();
       await user.keyboard('{Enter}');
       expect(opened).toEqual(['view.showInspector', 'view.showInspector']);
