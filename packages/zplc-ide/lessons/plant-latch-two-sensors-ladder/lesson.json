@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-latch-two-sensors-ladder",
-  "version": 9,
+  "version": 10,
   "order": 1122,
   "module": 12,
   "level": "advanced",
-  "prerequisites": ["plant-belt-to-sensor"],
-  "languages": ["LD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-belt-to-sensor"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {

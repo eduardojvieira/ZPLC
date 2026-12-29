@@ -1,13 +1,20 @@
 {
   "schemaVersion": 1,
   "id": "plant-counted-queue-ladder",
-  "version": 10,
+  "version": 11,
   "order": 1123,
   "module": 12,
   "level": "advanced",
-  "prerequisites": ["plant-latch-two-sensors", "edge-counter-pulses"],
-  "languages": ["LD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-latch-two-sensors",
+    "edge-counter-pulses"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {

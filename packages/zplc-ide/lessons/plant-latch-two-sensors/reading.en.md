@@ -2,7 +2,7 @@
 
 This station moves one crate from the start of a belt to its far end using only two optical sensors. Unlike the first station, there is no push button and no emitter: the crate is already on the belt in front of `EyeA`, and the belt must carry it across the empty stretch until `EyeB` sees it and stops it.
 
-![The latch-between-two-sensors scene seen from the front. A belt conveyor on legs runs from left to right. A cardboard crate sits at the left end of the belt in front of a diffuse optical sensor labeled EyeA on a post behind the belt. Further to the right, a second diffuse optical sensor labeled EyeB stands behind the belt looking across it. Each wired part has a label with its name, its kind and its signal; the crate has no signal.](images/machine.en.png)
+![The latch-between-two-sensors scene as the 3D view opens it. The belt conveyor Belt1 stands on legs and crosses the picture at an angle. At its start, on the right and farther away, a cardboard box lies on the belt in front of the diffuse optical sensor EyeA. Nearer the other end, on the left and closer, a second diffuse optical sensor, EyeB, sends a thin dotted red line across the belt. Both sensors are on the near rail. Four labels give each part its name and its kind, and the belt and the sensors also their variable and signal.](images/machine.en.png)
 
 The station has four parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 
