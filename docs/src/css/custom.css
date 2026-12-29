@@ -335,9 +335,8 @@ a {
   color: var(--zplc-ink);
 }
 
-/* the word and the keys that the box shows until it is used. On the landing and the download page (`plugin-pages`) they keep the look
-   that was approved with them */
-html:not(.plugin-pages) {
+/* the word and the keys that the box shows until it is used: a text like any other, with the contrast of one */
+:root {
   --ifm-navbar-search-input-placeholder-color: var(--zplc-ink-2);
 }
 

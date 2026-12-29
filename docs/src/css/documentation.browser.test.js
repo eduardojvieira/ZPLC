@@ -42,6 +42,9 @@ const PAGES = {
   'a page that does not exist': 'docs/no-such-page/',
 };
 
+/** The landing and the download page: what they share with the documentation is the bar above them. */
+const OTHERS = ['', 'download/'];
+
 const scratch = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'site-documentation-'));
 let server;
 let browser;
@@ -205,10 +208,14 @@ for (const scheme of ['light', 'dark'])
     `every text can be read in ${scheme}`,
     async () => {
       const problems = [];
-      for (const page of Object.values(PAGES)) {
-        await open(page, 1440, scheme);
-        problems.push(...(await cdp.evaluate(FAINT)).map((problem) => `/${page}: ${problem}`));
-      }
+      for (const page of [...Object.values(PAGES), ...OTHERS])
+        for (const [language, width] of [
+          ['', 1440],
+          ['es/', 390],
+        ]) {
+          await open(language + page, width, scheme);
+          problems.push(...(await cdp.evaluate(FAINT)).map((problem) => `/${language}${page} at ${width}: ${problem}`));
+        }
       // the list of the search, with its first result chosen
       await open(PAGES['a page of steps'], 1440, scheme);
       await cdp.evaluate(`document.querySelector('.navbar__search-input').focus()`);
