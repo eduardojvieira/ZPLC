@@ -2,7 +2,7 @@
 
 This is a goods line that climbs. A box enters at the lowest level, lift A raises it to level 2, a transfer belt carries it to lift B, lift B raises it to level 3, and an outfeed belt delivers it to a bin. Warehouses and factories with several floors move goods like this, one lift for each climb.
 
-![The three-level-lifts scene seen from the front, rising from left to right: an infeed belt at the lowest level, lift A, a transfer belt at the second level, lift B, and an outfeed belt at the third level that ends at a bin. The start button, the emergency stop, a stack light, the box source and three sensors are marked. Each part has a label with its name, its kind and its wired signal.](images/machine.en.png)
+![The three-level-lifts scene as the 3D view opens it. The line starts on the right, closer, and climbs towards the left: the belt Infeed at the lowest level, with cyan corner marks where Source1 puts a box; the lift LiftA; the belt Transfer at the second level; the lift LiftB; and the belt Outfeed at the third level, on tall legs, which ends at the bin TopBin. The sensor EyeFoot looks at the platform of LiftA, EyeMid at that of LiftB, and EyeTop at the end of Outfeed. A panel beside the start of Infeed carries the green StartButton and, closer, the red emergency stop EStop1 on a yellow box. StackLight1 stands between Infeed and LiftA. Each part has a label with its name, its kind and the variables and signals of the program that are wired to it.](images/machine.en.png)
 
 The line has thirteen parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 
