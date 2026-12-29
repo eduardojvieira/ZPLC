@@ -33,14 +33,29 @@ type LoadedProjectWithMigration = LoadedProject & {
 // Vite Glob Imports - Build-time file discovery
 // =============================================================================
 
-// Every file of the projects, once: a glob of its own for a kind of file would add each path again to what loads at start (IDE-015).
-const projectAssetModules = import.meta.glob<string>('/projects/**/*', { query: '?raw', import: 'default', eager: true });
+// The small manifests stay in the start chunk so the Welcome screen lists every example at once (IDE-015). The files of the
+// projects are in one chunk of their own that loads the first time one is opened.
+const projectConfigModules = import.meta.glob<string>('/projects/*/zplc.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
-const filesNamed = (path: RegExp): Record<string, string> =>
-  Object.fromEntries(Object.entries(projectAssetModules).filter(([name]) => path.test(name)));
+const SOURCE_FILE = /^\/projects\/[^/]+\/src\/[^/]+\.(st|il|ld\.json|fbd\.json|sfc\.json)$/;
+const sourceModulesOf = (modules: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(modules).filter(([name]) => SOURCE_FILE.test(name)));
 
-const projectConfigModules = filesNamed(/^\/projects\/[^/]+\/zplc\.json$/);
-const projectSourceModules = filesNamed(/^\/projects\/[^/]+\/src\/[^/]+\.(st|il|ld\.json|fbd\.json|sfc\.json)$/);
+let projectAssets: Promise<Record<string, string>> | null = null;
+function loadProjectFilesOnce(): Promise<Record<string, string>> {
+  projectAssets ??= import('./projectAssets').then(
+    (module) => module.projectAssetModules,
+    (error: unknown) => {
+      projectAssets = null;
+      throw error;
+    },
+  );
+  return projectAssets;
+}
 
 // =============================================================================
 // Project Discovery
@@ -98,7 +113,7 @@ export function getAvailableProjects(): ProjectInfo[] {
 /**
  * Load a project by its folder ID
  */
-export function loadProject(projectId: string): LoadedProjectWithMigration | null {
+export async function loadProject(projectId: string): Promise<LoadedProjectWithMigration | null> {
   const configPath = `/projects/${projectId}/zplc.json`;
   const configContent = projectConfigModules[configPath];
 
@@ -114,7 +129,7 @@ export function loadProject(projectId: string): LoadedProjectWithMigration | nul
       return null;
     }
     const zplcConfig = parsed.project;
-    const files = loadProjectFiles(projectId);
+    const files = loadProjectFiles(projectId, await loadProjectFilesOnce());
     const config = zplcConfigToProjectConfig(zplcConfig);
 
     return {
@@ -138,22 +153,28 @@ export function loadProject(projectId: string): LoadedProjectWithMigration | nul
 }
 
 /** Return every bundled file except the manifest, preserving its project-relative path. */
-export function loadProjectAssets(projectId: string): ProjectCopyFile[] | null {
+export async function loadProjectAssets(projectId: string): Promise<ProjectCopyFile[] | null> {
   const prefix = `/projects/${projectId}/`;
-  if (!(`${prefix}zplc.json` in projectAssetModules)) return null;
-  const files = Object.entries(projectAssetModules)
-    .filter(([path]) => path.startsWith(prefix) && path !== `${prefix}zplc.json`)
-    .map(([path, content]) => ({ path: path.substring(prefix.length), content }));
-  files.sort((a, b) => a.path.localeCompare(b.path));
-  return files;
+  if (!(`${prefix}zplc.json` in projectConfigModules)) return null;
+  try {
+    const modules = await loadProjectFilesOnce();
+    const files = Object.entries(modules)
+      .filter(([path]) => path.startsWith(prefix) && path !== `${prefix}zplc.json`)
+      .map(([path, content]) => ({ path: path.substring(prefix.length), content }));
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    return files;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * Load all source files for a project from the src/ directory
  */
-function loadProjectFiles(projectId: string): ProjectFile[] {
+function loadProjectFiles(projectId: string, projectAssetModules: Record<string, string>): ProjectFile[] {
   const files: ProjectFile[] = [];
   const srcPrefix = `/projects/${projectId}/src/`;
+  const projectSourceModules = sourceModulesOf(projectAssetModules);
 
   for (const [path, content] of Object.entries(projectSourceModules)) {
     if (!path.startsWith(srcPrefix)) continue;
@@ -211,7 +232,7 @@ const DEFAULT_PROJECT_ID = 'blinky';
 /**
  * Load the default project (blinky)
  */
-export function loadDefaultProject(): LoadedProjectWithMigration | null {
+export function loadDefaultProject(): Promise<LoadedProjectWithMigration | null> {
   return loadProject(DEFAULT_PROJECT_ID);
 }
 
@@ -229,16 +250,22 @@ export function getDefaultProjectId(): string {
 /**
  * Get file content by project and filename (looks in src/)
  */
-export function getFileContent(projectId: string, filename: string): string | null {
-  // Try src/ path first
-  const srcPath = `/projects/${projectId}/src/${filename}`;
-  if (projectSourceModules[srcPath]) {
-    return projectSourceModules[srcPath];
-  }
+export async function getFileContent(projectId: string, filename: string): Promise<string | null> {
+  if (!(`${`/projects/${projectId}/`}zplc.json` in projectConfigModules)) return null;
+  try {
+    const projectSourceModules = sourceModulesOf(await loadProjectFilesOnce());
+    // Try src/ path first
+    const srcPath = `/projects/${projectId}/src/${filename}`;
+    if (projectSourceModules[srcPath]) {
+      return projectSourceModules[srcPath];
+    }
 
-  // Fallback: try without src/ (for backwards compatibility)
-  const directPath = `/projects/${projectId}/${filename}`;
-  return projectSourceModules[directPath] || null;
+    // Fallback: try without src/ (for backwards compatibility)
+    const directPath = `/projects/${projectId}/${filename}`;
+    return projectSourceModules[directPath] || null;
+  } catch {
+    return null;
+  }
 }
 
 /**

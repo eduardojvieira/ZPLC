@@ -49,6 +49,8 @@ function startChunks(): string[] {
 
 const allChunks = (): string[] => [...new Set(Object.values(manifest).map((chunk) => chunk.file))].filter((file) => file.endsWith('.js'));
 
+const kilobytes = (files: Iterable<string>) => [...files].reduce((sum, file) => sum + readFileSync(join(outDir, file)).length, 0) / 1024;
+
 beforeAll(async () => {
   outDir = mkdtempSync(join(tmpdir(), 'zplc-welcome-bundle-'));
   await buildPage('production', outDir);
@@ -84,6 +86,63 @@ describe('the chunks the Welcome screen loads at start (IDE-015)', () => {
     expect(lazyModules.some((source) => source.endsWith('src/components/settings/ProjectSettings.tsx'))).toBe(true);
     expect(lazyModules.some((source) => /src\/editors\/ld\/LDEditor\.tsx$/.test(source))).toBe(true);
     expect(kilobytes(start)).toBeLessThan(kilobytes(lazy));
+  });
+
+  it('stay under 3,455 KB: measure with bun packages/zplc-ide/scripts/startBundle.ts', () => {
+    expect(kilobytes(startChunks())).toBeLessThan(3_455);
+  });
+
+  it('matches the start size stated in the developer page in both languages within 5 %', () => {
+    const measured = kilobytes(startChunks());
+    const pages = [
+      join(packageRoot, '..', '..', 'docs', 'docs', 'development', 'ide-internals.md'),
+      join(packageRoot, '..', '..', 'docs', 'i18n', 'es', 'docusaurus-plugin-content-docs', 'current', 'development', 'ide-internals.md'),
+    ];
+    for (const page of pages) {
+      const row = readFileSync(page, 'utf8')
+        .split('\n')
+        .find((line) => /JavaScript (?:loaded at start|cargado al inicio)/.test(line));
+      expect(row).toBeDefined();
+      const number = /(?:about|unos)\s+([0-9][0-9.,]*)\s+KB/.exec(row!)?.[1];
+      expect(number).toBeDefined();
+      const stated = Number(number!.replace(/[.,]/g, ''));
+      expect(Math.abs(measured - stated) / stated).toBeLessThanOrEqual(0.05);
+    }
+  });
+
+  it('the project chunk holds one file of each source kind and the scenario files', () => {
+    const start = new Set(startChunks());
+    const projectChunks = allChunks().filter(
+      (file) => !start.has(file) && sourcesOf(file).some((source) => /\/projects\/[^/]+\/src\//.test(source)),
+    );
+    expect(projectChunks).toHaveLength(1);
+    const sources = sourcesOf(projectChunks[0]!);
+    for (const sample of [
+      'projects/alarm_latch/src/AlarmLatch.st?raw',
+      'projects/blinky_il/src/main.il?raw',
+      'projects/blinky/src/main.ld.json?raw',
+      'projects/batch_count_fbd/src/BatchCount.fbd.json?raw',
+      'projects/blinky_sfc/src/main.sfc.json?raw',
+      'projects/alarm_latch/tests/alarm-latch.scenario.json?raw',
+    ])
+      expect({ sample, found: sources.some((source) => source.endsWith(sample)) }).toEqual({ sample, found: true });
+  });
+
+  it('holds no example project file and no lesson content: both come in one chunk when they are needed', () => {
+    const start = new Set(startChunks());
+    const startModules = [...start].flatMap(sourcesOf);
+    const projectFiles = startModules.filter(
+      (source) => /\/projects\/[^/]+\/.+/.test(source) && !/\/projects\/[^/]+\/zplc\.json\?raw$/.test(source),
+    );
+    expect(projectFiles).toEqual([]);
+    const startProjectManifests = startModules.filter((source) => /\/projects\/[^/]+\/zplc\.json\?raw$/.test(source));
+    expect(startProjectManifests.length).toBeGreaterThan(0);
+    const contentKey = Object.keys(manifest).find((key) => key.endsWith('src/generated/lessonContent.json'));
+    expect(contentKey).toBeDefined();
+    expect(start.has(manifest[contentKey!]!.file)).toBe(false);
+    const lazy = allChunks().filter((file) => !start.has(file));
+    const projectChunks = lazy.filter((file) => sourcesOf(file).some((source) => /\/projects\/[^/]+\/src\//.test(source)));
+    expect(projectChunks).toHaveLength(1);
   });
 });
 

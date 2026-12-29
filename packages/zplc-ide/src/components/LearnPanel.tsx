@@ -1,6 +1,8 @@
 import { BookOpen, Copy, FlaskConical, Info, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX, lessonHasReading } from '../learn/lessonCatalog';
+import { useLessonContentStatus } from '../learn/useLessonContent';
+import { LessonContentNotice } from './LessonContentNotice';
 import { buildCourseView, trackSupport } from '../learn/course';
 import { useLearnUi } from '../learn/learnUi';
 import { useLearnProgress } from '../learn/progressState';
@@ -30,6 +32,7 @@ import { TestVerdict } from './TestVerdict';
 
 export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresentation?: WorkspaceTestPresentation }) {
   const { t, tn } = useT();
+  const contentStatus = useLessonContentStatus();
   const setActiveConsoleTab = useIDEStore((state) => state.setActiveConsoleTab);
   const projectOpenError = useIDEStore((state) => state.projectOpenError);
   const projectSession = useIDEStore((state) => state.projectSession);
@@ -150,8 +153,25 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
         : '';
   // The manifest names the reference solution as `src/<file>`; the example loader keys files by their name under src.
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
-  const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
   const solutionShown = progress?.lessons[lesson.id]?.solutionShown === true || shownHere.has(lesson.id);
+  const solutionKey =
+    solutionShown && !hideSolutions && /\.(st|il)$/i.test(solutionFile) ? `${lesson.referenceExampleId}:${solutionFile}` : null;
+  const [solution, setSolution] = useState<{ key: string; text: string | null } | null>(null);
+  const solutionText = solution?.key === solutionKey ? solution.text : null;
+  useEffect(() => {
+    let cancelled = false;
+    if (!solutionKey) return undefined;
+    void getFileContent(lesson.referenceExampleId, solutionFile)
+      .then((text) => {
+        if (!cancelled) setSolution({ key: solutionKey, text });
+      })
+      .catch(() => {
+        if (!cancelled) setSolution({ key: solutionKey, text: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [solutionKey, lesson.referenceExampleId, solutionFile]);
   const testsLabel = t('learn.openTests');
   const masteryCopy = mastered.has(lesson.id) ? t('learn.completed') : t('learn.notCompleted');
   // A run on a board is labelled apart from the course pass, which is graded in simulation (LRN-024).
@@ -161,6 +181,22 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
     : trackSupport(LESSON_INDEX, lesson.id, 'hardware', locale).supported
       ? t('learn.hardware.lesson.notPassed')
       : '';
+
+  if (contentStatus !== 'ready')
+    return (
+      <section aria-labelledby="learn-title" className="min-h-full p-3 font-sans text-sm text-[var(--color-surface-200)]">
+        <div className="mx-auto max-w-3xl space-y-4">
+          <header className="border-b border-[var(--color-surface-600)] pb-3">
+            <h2 id="learn-title" tabIndex={-1} className="flex items-center gap-2 text-base font-semibold text-[var(--color-surface-100)]">
+              <BookOpen size={17} aria-hidden="true" />
+              {lesson.title}
+            </h2>
+            <p className="mt-1 max-w-[68ch] leading-5 text-[var(--color-surface-300)]">{lesson.summary}</p>
+          </header>
+          <LessonContentNotice />
+        </div>
+      </section>
+    );
 
   return (
     <section aria-labelledby="learn-title" className="min-h-full p-3 font-sans text-sm text-[var(--color-surface-200)]">
@@ -385,7 +421,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
                 {starting ? t('learn.workspacePreparing') : t('learn.openWorkspace')}
               </Button>
             )}
-            {lessonEntry?.reading && (
+            {lessonEntry && lessonHasReading(lessonEntry) && (
               <Button variant="secondary" size="sm" data-learn-read-again onClick={() => useLearnUi.getState().openReading(lesson.id)}>
                 <BookOpen size={14} aria-hidden="true" />
                 {t('learnReading.view.readAgain')}

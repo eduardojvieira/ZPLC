@@ -20,6 +20,7 @@ import { LearnHome } from './components/LearnHome';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { NewProjectDialog } from './components/NewProjectDialog';
 import { useLearnUi } from './learn/learnUi';
+import { loadLessonContent } from './learn/lessonCatalog';
 import { useProjectTitle } from './learn/useProjectTitle';
 import { CloseGuard } from './components/CloseGuard';
 import { SerialPortChooser } from './components/SerialPortChooser';
@@ -152,6 +153,12 @@ function App() {
 
   // A file that is not UTF-8 is said when it is opened: a save changes its encoding (RB-15).
   useEffect(startEncodingNotice, []);
+
+  // The lesson texts load after the project opens; a failure stops only the lessons, never the workbench.
+  useEffect(() => {
+    if (!isProjectOpen) return;
+    void loadLessonContent().catch(() => undefined);
+  }, [isProjectOpen]);
 
   // The workbench code is fetched when a project opens; a failure to fetch it is shown with a way to try again.
   useEffect(() => {

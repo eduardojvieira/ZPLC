@@ -14,11 +14,11 @@ type ProjectLoaderModule = typeof import('../utils/projectLoader');
 export const projectLoaderStub = (overrides: Record<string, unknown> = {}): ProjectLoaderModule => {
   const stub: ProjectLoaderModule = {
     getAvailableProjects: () => [],
-    loadProject: () => null,
-    loadProjectAssets: () => null,
-    loadDefaultProject: () => null,
+    loadProject: async () => null,
+    loadProjectAssets: async () => null,
+    loadDefaultProject: async () => null,
     getDefaultProjectId: () => 'blinky',
-    getFileContent: () => null,
+    getFileContent: async () => null,
     projectExists: () => false,
     getLanguageFromFilename,
     getFileExtension: (language) => ({ ST: '.st', IL: '.il', LD: '.ld.json', FBD: '.fbd.json', SFC: '.sfc.json' })[language],

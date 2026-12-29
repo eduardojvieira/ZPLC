@@ -12,7 +12,7 @@ import { FaceplatePanel } from '../components/FaceplatePanel';
 import { Button, Select } from '../ui';
 import type { DebugController } from '../hooks/useDebugController';
 import { useDeclaredInputs } from '../hooks/useDeclaredInputs';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import { useT } from '../i18n';
 import { refusalText } from '../runtime/refusalText';
 import { faceplateUnavailable } from '../runtime/faceplateState';

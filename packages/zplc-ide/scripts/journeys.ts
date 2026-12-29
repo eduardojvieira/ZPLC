@@ -48,6 +48,10 @@ import { attachEmulatedDevice } from './emulatedDevice';
 import { findTextOutOfBox } from './textFit';
 import { JOURNEYS_013 } from './journeys013';
 import { practiceFromReading } from './journeys/learnReading';
+
+/** The stage titles of a lesson from the full generated index, which journey scripts read outside bun test. */
+export const journeyLessonStageTitles = (lessonId: string): string[] =>
+  LESSON_INDEX.lessons.find(({ id }) => id === lessonId)?.text.en.stages.map(({ title }) => title) ?? [];
 import { JOURNEYS_014 } from './journeys014';
 import { journeysLdBlockPanel } from './journeys/ldBlockPanel';
 import { journeysLdLessonSiblings } from './journeys/ldLessonSiblings';
@@ -8045,7 +8049,7 @@ export const JOURNEYS: Journey[] = [
       const shownCheckpoint = await app.eval<string>(
         `document.querySelector('[aria-label="Secondary sidebar"] [data-guide-stage] summary')?.getAttribute('aria-label') ?? ''`,
       );
-      const stageTitles = lesson.stages.map(({ title }) => title);
+      const stageTitles = journeyLessonStageTitles(lesson.id);
       assert(
         stageTitles.length > 1 && new Set(stageTitles).size === stageTitles.length && shownCheckpoint.includes(stageTitles[0]!),
         `The checkpoint disclosures share a name: ${JSON.stringify({ shownCheckpoint, stageTitles })}`,

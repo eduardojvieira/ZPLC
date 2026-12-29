@@ -244,6 +244,8 @@ and version when the release is cut (see `RELEASING.md`).
 - In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the **Live I/O** rows stack
   one cell per line, each led by its column name, and the replay of a run shows the whole name of its scenario.
 - A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...".
+- ZPLC no longer reads every example project and the text of every lesson before it shows its window: the examples load when
+  you open the first one, and the lessons after the window shows.
 - A sidebar that was hidden when ZPLC started opens at 280 px. In 2.0 it could open at its minimum of 200 px.
 - With reduced motion set in the system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
 - Drop-downs take exactly the control height of the chosen density.

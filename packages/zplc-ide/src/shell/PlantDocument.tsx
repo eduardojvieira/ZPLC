@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { LabPanel } from '../components/LabPanel';
 import { recordedLabScenes } from '../components/labPlayback';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import type { DebugController } from '../hooks/useDebugController';
 import { useT } from '../i18n';
 import { PlantPanel, type PlantPanelProps } from '../plant/ui/PlantPanel';
