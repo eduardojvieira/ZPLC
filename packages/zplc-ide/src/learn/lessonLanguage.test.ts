@@ -285,6 +285,62 @@ describe('WS-13, WS-14, WS-16, WS-18 and CS-17 keep the Spanish words of the cou
     });
     expect(Object.values(labEs).some((value) => /CAMINAR/.test(value))).toBe(false);
   });
+
+  it('WS-13, WS-14 and WS-17 the Spanish lessons, readings, catalogs and learn pages use the review words', () => {
+    const prose = (markdown: string): string =>
+      markdown
+        .replace(/^---\n[\s\S]*?\n---\n/, '')
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/`[^`]*`/g, '');
+    const learnDocs = join(DOCS, 'i18n/es/docusaurus-plugin-content-docs/current/learn');
+    const docs = markdownFiles(learnDocs)
+      .filter((file) => !file.endsWith('/glossary.md') && !file.endsWith('/course-outline.md'))
+      .map((file) => [relative(learnDocs, file), prose(readFileSync(file, 'utf8'))] as const);
+    const texts: ReadonlyArray<readonly [string, string]> = [
+      ...lessonTexts(),
+      ...packages.filter((lesson) => lesson.reading).map((lesson) => [`${lesson.id} reading`, prose(lesson.reading!.es)] as const),
+      ...Object.entries(es).map(([key, value]) => [`catalog ${key}`, value] as const),
+      ...docs,
+    ];
+    const wrongWords: ReadonlyArray<readonly [RegExp, string]> = [
+      [/\bLadder\b/, 'diagrama de escalera'],
+      [/\btransici[oó]n (?:positiva|negativa)\b|\bflanco (?:positivo|negativo)\b/i, 'flanco ascendente or descendente'],
+      [/\bpreset\b/i, 'valor preestablecido'],
+      [/\bpreselecci[oó]n\b/i, 'valor preestablecido'],
+      [/\bCAMINAR\b/, 'WALK'],
+      [/\bfirmware de aprendizaje\b|\bplacas? de aprendizaje\b/i, 'placa del estudiante'],
+      [/\bpetici[oó]n\b/i, 'solicitud'],
+      [/\bparadas? de emergencia\b/i, 'paro de emergencia'],
+      [/\bc[oó]digo inicial\b/i, 'proyecto inicial'],
+      [/\bpal[eé]s?\b/i, 'tarima'],
+      [/\bmaquinado\b/i, 'mecanizado'],
+      [/\bvisualizador\b/i, 'indicador numérico'],
+      [/\bluz de columna\b/i, 'torre de luces'],
+      [/\bcuentas? (?:analógicas? )?en bruto\b|\bvalores? brutos?\b|\bINT bruto\b/i, 'cuentas, valor crudo'],
+    ];
+    const wrong = texts.flatMap(([at, text]) =>
+      wrongWords.flatMap(([pattern, use]) => {
+        const found = text.match(pattern);
+        return found ? [`${at}: ${found[0]} (use ${use})`] : [];
+      }),
+    );
+    const BOX_LESSONS = new Set([
+      'ld-compare-math',
+      'ld-analog-scaling',
+      'plant-timed-tank-ladder',
+      'plant-weight-sorting-ladder',
+      'plant-belt-transfer-ladder',
+      'plant-colour-separation-ladder',
+    ]);
+    for (const lesson of packages) {
+      const text = [readable(lesson.texts.es).join('\n'), lesson.reading ? prose(lesson.reading.es) : ''].join('\n');
+      for (const pattern of BOX_LESSONS.has(lesson.id) ? [/\bcuadros?\b/i, /\bbloques?\b/i] : [/\bcuadros?\b/i]) {
+        const found = text.match(pattern);
+        if (found) wrong.push(`${lesson.id}: ${found[0]}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
 });
 
 describe('LRN-029 the starter files do not repeat the task in English (WS-05)', () => {

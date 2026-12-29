@@ -498,7 +498,7 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'debugger.loaded': 'Se cargaron {bytes} bytes. Puntos de interrupción establecidos: {count}.',
   'debugger.deployedStopped': 'Programa cargado y detenido: {bytes} bytes. Puntos de interrupción establecidos: {count}.',
   'debugger.breakpointSyncUnavailable': 'La sincronización de puntos de interrupción no está disponible en el runtime activo',
-  'debugger.mapNotTied': 'El mapa de depuración no se puede asociar al programa',
+  'debugger.mapNotTied': 'El mapa de depuración no se puede enlazar al programa',
   'debugger.disconnected': 'Sesión de depuración desconectada',
   'debugger.releaseUnconfirmed':
     'Se desconectó, pero no se pudo confirmar la liberación de los forzados. Vuelva a conectar y verifique antes de operar.',

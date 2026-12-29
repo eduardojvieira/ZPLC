@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Llenar y vaciar con temporizadores en diagrama de escalera",
-  "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y un paro de emergencia.",
+  "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con temporizadores TON en peldaños, un arranque de panel y un paro de emergencia.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. No dice nada sobre un tanque, una válvula o un sensor reales, sus tiempos ni su seguridad.",
   "objectives": [
     "Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.",

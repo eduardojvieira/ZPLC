@@ -30,7 +30,7 @@ Observe los rangos crudos: el transmisor del tanque informa de `0` a `27648` (un
 
 Una tarjeta de entrada analógica convierte una tensión o una corriente en un número entero (`INT`). El tanque informa de `0` a `27648` para `0` a `1 m`, y cada potenciómetro del panel informa de `0` a `1000`. Escale cada valor crudo una sola vez a unidades de ingeniería (`REAL`: metros, porcentaje) y haga el control en esas unidades.
 
-Ladder no tiene líneas de fórmula. Cada operación es una **caja** colocada en un peldaño: sus entradas a la izquierda y su resultado a la derecha, escrito en una variable. La corriente del peldaño habilita la caja: en un peldaño que sale del riel izquierdo sin ningún contacto, la caja se ejecuta en cada ciclo de escaneo.
+El diagrama de escalera no tiene líneas de fórmula. Cada operación es una **caja** colocada en un peldaño: sus entradas a la izquierda y su resultado a la derecha, escrito en una variable. La corriente del peldaño habilita la caja: en un peldaño que sale del riel izquierdo sin ningún contacto, la caja se ejecuta en cada ciclo de escaneo.
 
 - **MOVE** copia un valor en una variable. Mover el `INT` `LevelRaw` a una variable `REAL` da el mismo valor como `REAL`.
 - **DIV**, **MUL** y **SUB** dividen, multiplican y restan sus dos entradas.
