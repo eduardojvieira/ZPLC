@@ -10533,7 +10533,7 @@
     },
     {
       "id": "plant-weight-sorting",
-      "version": 13,
+      "version": 14,
       "order": 163,
       "module": 16,
       "level": "advanced",
@@ -13799,7 +13799,7 @@
     },
     {
       "id": "plant-weight-sorting-ladder",
-      "version": 14,
+      "version": 15,
       "order": 1163,
       "module": 16,
       "level": "advanced",
