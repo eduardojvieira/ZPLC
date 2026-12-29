@@ -633,8 +633,8 @@ a {
   overflow-x: auto;
 }
 
-/* its place, before a script draws it: about the height of the drawings, so the text under it hardly moves (src/theme/Mermaid) */
-.zplc-diagram {
+/* its place until a script draws it: about the height of the drawings, so the text under it hardly moves (src/theme/Mermaid) */
+.zplc-diagram:not(:has(svg)) {
   min-height: 9rem;
 }
 
