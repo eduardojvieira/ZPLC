@@ -1384,6 +1384,8 @@ describe('a session with the real firmware on native_sim, not a physical board',
     expect(adapter.framed).toBe(true);
     await adapter.stop();
     const link = (adapter as unknown as { link: DeviceLink }).link;
+    // With no session, Stop also goes by the text line, and that answer can come before any STOP frame is sent.
+    await (adapter as unknown as { ensureSession(link: DeviceLink): Promise<void> }).ensureSession(link);
     const request = link.request.bind(link);
     let secondStartedAt = 0;
     let afterSecond = 0;

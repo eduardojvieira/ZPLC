@@ -1,29 +1,21 @@
 import Layout from '@theme/Layout';
-import Boards from '../components/LandingPage/Boards';
-import Closing from '../components/LandingPage/Closing';
-import Debug from '../components/LandingPage/Debug';
 import Hero from '../components/LandingPage/Hero';
+import Inside from '../components/LandingPage/Inside';
 import Languages from '../components/LandingPage/Languages';
-import Learn from '../components/LandingPage/Learn';
-import Portability from '../components/LandingPage/Portability';
-import Specs from '../components/LandingPage/Specs';
-import styles from '../components/LandingPage/LandingPage.module.css';
-import { useLandingPageContent } from '../components/LandingPage/content';
+import Machines from '../components/LandingPage/Machines';
+import Steps from '../components/LandingPage/Steps';
+import { useTexts } from '../texts';
 
 export default function Home() {
-  const { home } = useLandingPageContent();
-
+  const { home } = useTexts();
   return (
     <Layout title={home.metaTitle} description={home.metaDescription}>
-      <main className={styles.page}>
+      <Languages />
+      <main className="zplc-page">
         <Hero />
-        <Portability />
-        <Boards />
-        <Languages />
-        <Debug />
-        <Learn />
-        <Specs />
-        <Closing />
+        <Steps />
+        <Machines />
+        <Inside />
       </main>
     </Layout>
   );

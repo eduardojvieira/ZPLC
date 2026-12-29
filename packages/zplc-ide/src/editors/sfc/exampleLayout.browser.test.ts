@@ -95,17 +95,32 @@ const runsThrough = (wires: Wire[], parts: Part[]): string[] =>
       .map(({ element, part }) => `the wire ${id} and ${element} (${part})`),
   );
 
+interface Transition {
+  fromStep?: string;
+  fromSteps?: string[];
+  toStep?: string;
+  toSteps?: string[];
+}
+
 test('no two elements of a bundled chart are drawn on top of each other, no wire runs through one, and none is cut', async () => {
   const app = await browserApp();
   const found: string[] = [];
   for (const chart of CHARTS) {
     const content = readFileSync(join(PROJECTS, chart), 'utf8');
-    const { steps, transitions } = JSON.parse(content) as { steps: unknown[]; transitions: unknown[] };
+    const { steps, transitions } = JSON.parse(content) as { steps: unknown[]; transitions: Transition[] };
+    const wireCount = transitions.reduce((total, transition) => {
+      const from = transition.fromSteps ?? (transition.fromStep ? [transition.fromStep] : []);
+      const to = transition.toSteps ?? (transition.toStep ? [transition.toStep] : []);
+      return total + from.length + to.length;
+    }, 0);
     await app.open({ name: basename(chart), language: 'SFC', content });
+    // React Flow draws a wire only after it has measured both ends of it.
     await app.until(
       `the elements of ${chart}`,
       `document.querySelectorAll('.sfc-step-box').length === ${steps.length} && ` +
-        `document.querySelectorAll('[data-sfc-guard]').length === ${transitions.length} && document.fonts.status === 'loaded'`,
+        `document.querySelectorAll('[data-sfc-guard]').length === ${transitions.length} && ` +
+        `document.querySelectorAll('.react-flow__edge .sfc-edge-path').length === ${wireCount} && ` +
+        `document.fonts.status === 'loaded'`,
     );
     const parts = await partsOf(app);
     expect(parts.length).toBeGreaterThanOrEqual(steps.length + 2 * transitions.length);

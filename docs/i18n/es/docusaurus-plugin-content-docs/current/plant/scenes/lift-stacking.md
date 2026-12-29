@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/lift-stacking. Do not edit. >>> */}
 
-{/* capture-pending: plant/scenes/lift-stacking.png (SR-18) */}
+{/* capture-pending: plant/scenes/lift-stacking.webp (SR-18) */}
 
 Reúna hasta cinco piezas en un cajón con un elevador. Un cajón espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro del cajón, y el cajón lleno se baja y sale.
 
