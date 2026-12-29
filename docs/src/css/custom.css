@@ -340,6 +340,13 @@ a {
   --ifm-navbar-search-input-placeholder-color: var(--zplc-ink-2);
 }
 
+/* its keys are for a window with room for them: in a narrower box they would cover the end of its word */
+@media (max-width: 996px) {
+  .navbar [class*="searchHintContainer"] {
+    display: none;
+  }
+}
+
 /* the list of the search: its first result is the one that Enter opens */
 :root {
   --search-local-modal-background: var(--zplc-panel);

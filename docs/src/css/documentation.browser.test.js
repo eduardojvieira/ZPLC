@@ -299,6 +299,31 @@ test(
 );
 
 test(
+  'the keys of the search box leave its word whole',
+  async () => {
+    const covered = [];
+    for (const page of [PAGES['a page of steps'], ...OTHERS])
+      for (const language of ['', 'es/'])
+        for (const width of [577, 768, 996, 997, 1024]) {
+          await open(language + page, width);
+          const over = await cdp.evaluate(`(() => {
+            const input = document.querySelector('.navbar__search-input');
+            const keys = document.querySelector('.navbar kbd')?.getBoundingClientRect();
+            if (!keys?.width) return 0;
+            const { font, paddingLeft, borderLeftWidth } = getComputedStyle(input);
+            const pen = document.createElement('canvas').getContext('2d');
+            pen.font = font;
+            const start = input.getBoundingClientRect().left + parseFloat(borderLeftWidth) + parseFloat(paddingLeft);
+            return Math.round(start + pen.measureText(input.placeholder).width - keys.left);
+          })()`);
+          if (over > 0) covered.push(`/${language}${page} at ${width}: by ${over} px`);
+        }
+    expect(covered).toEqual([]);
+  },
+  LIMIT,
+);
+
+test(
   'a link inside a text is underlined',
   async () => {
     for (const page of [PAGES['a page of steps'], PAGES['notes and warnings'], PAGES['the first page']]) {
