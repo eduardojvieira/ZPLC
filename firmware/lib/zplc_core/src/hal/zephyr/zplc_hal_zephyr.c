@@ -976,14 +976,15 @@ zplc_hal_result_t zplc_hal_net_get_ip(char *buf, size_t len) {
     return ZPLC_HAL_ERROR;
   }
 
-  struct net_if_ipv4 *ipv4 = iface->config.ip.ipv4;
-  if (!ipv4 || net_ipv4_is_addr_unspecified(&ipv4->unicast[0].ipv4.address.in_addr)) {
+  /* Not the first entry of the table: the address of a lease that ended stays written there. */
+  const struct in_addr *address = net_if_ipv4_get_global_addr(iface, NET_ADDR_PREFERRED);
+  if (address == NULL) {
     if (buf && len > 0)
       buf[0] = '\0';
     return ZPLC_HAL_ERROR;
   }
 
-  net_addr_ntop(AF_INET, &ipv4->unicast[0].ipv4.address.in_addr, buf, len);
+  net_addr_ntop(AF_INET, address, buf, len);
   return ZPLC_HAL_OK;
 #else
   if (buf && len > 0) {

@@ -524,6 +524,13 @@ static int boot_fieldbus(void) {
 #endif
 }
 
+#if defined(CONFIG_MQTT_LIB) && defined(CONFIG_ZPLC_SCHEDULER)
+BUILD_ASSERT(CONFIG_MAIN_STACK_SIZE >= 8192, "boot_cloud() provisions on the main thread, which needs the stack of the cloud worker");
+#endif
+#if defined(CONFIG_XTENSA) && defined(CONFIG_NET_TCP_ISN_RFC6528)
+BUILD_ASSERT(CONFIG_NET_RX_STACK_SIZE >= 2560, "a TCP connection that comes in computes SHA-256 on the receive thread of the network");
+#endif
+
 static int boot_cloud(void) {
 #ifdef CONFIG_MQTT_LIB
   int result;
