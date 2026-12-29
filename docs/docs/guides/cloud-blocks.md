@@ -64,6 +64,11 @@ A device that connects to Azure IoT Hub, with provisioning and cloud-to-device m
 }
 ```
 
+With a stored Azure key, the board makes a credential that expires `azureSasExpirySec` seconds after the current time, so it has to know
+the time. The time server is off by default: turn it on in the Terminal with `zplc ntp enable`, and choose another one with
+`zplc ntp server <name>`. Without the time the board makes no credential, says so in its log, and asks for the time again at the next
+attempt to connect.
+
 A device that uses AWS IoT fleet provisioning with a claim certificate:
 
 ```json zplc-fragment

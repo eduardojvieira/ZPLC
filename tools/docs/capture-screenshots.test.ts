@@ -9,6 +9,7 @@ import {
   captureCommandOf,
   checkManifest,
   failingProblems,
+  GALLERY_SCENES,
   imageSize,
   imagesOf,
   JOURNEY,
@@ -24,6 +25,7 @@ import {
   type Manifest,
   type RecordedImage,
 } from './capture-screenshots';
+import { LANDING_RUN_FILES } from './landing-run';
 
 /** A PNG that is only its signature and a header: enough to carry a size. */
 function png(width: number, height: number, tag = 0): Uint8Array {
@@ -190,7 +192,7 @@ describe('the pictures of the recorded screen-reader check are captured ones too
 describe('a capture still to be taken fails the check until it is taken from the candidate (PUB-003, U3-D2)', () => {
   it('names the page and the file of every capture-pending marker, in pages and site sources alike', () => {
     const page = 'docs/docs/release-notes/whats-new.md';
-    const landing = 'docs/src/components/LandingPage/content.js';
+    const landing = 'docs/src/components/LandingPage/recordedRun.js';
     const problems = pendingCaptures([
       {
         page,
@@ -198,12 +200,12 @@ describe('a capture still to be taken fails the check until it is taken from the
           'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\n' +
           'More {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
       },
-      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-in-motion-en.webp (PUB-003)' },
+      { page: landing, text: '// capture-pending: landing/run/run.json (SR-17)' },
     ]);
     expect(problems).toEqual([
       { where: page, message: 'capture pending: whats-new/guide-en.png is still to be taken from the candidate' },
       { where: page, message: 'capture pending: whats-new/outline-en.png is still to be taken from the candidate' },
-      { where: landing, message: 'capture pending: landing/plant-in-motion-en.webp is still to be taken from the candidate' },
+      { where: landing, message: 'capture pending: landing/run/run.json is still to be taken from the candidate' },
     ]);
   });
 
@@ -236,6 +238,14 @@ describe('a capture still to be taken fails the check until it is taken from the
     if (pending.length > 0) expect(written).toContain(`${pending.length} capture`);
   });
 
+  // the command writes run.json with its 60 pictures or none of them, so one marker stands for the set
+  it('waits for the run of the landing page with the marker of its run.json', () => {
+    const page = 'docs/src/components/LandingPage/recordedRun.js';
+    expect(pendingCaptures([{ page, text: '// capture-pending: landing/run/run.json (SR-17)' }])).toEqual([
+      { where: page, message: 'capture pending: landing/run/run.json is still to be taken from the candidate' },
+    ]);
+  });
+
   it('finds nothing on a page with no marker', () => {
     expect(pendingCaptures([{ page: 'docs/docs/index.md', text: 'No capture is pending here: ![a](/img/a.png)' }])).toEqual([]);
   });
@@ -257,9 +267,13 @@ describe('the capture commands', () => {
     expect(captureCommandOf('learn/lesson-checked-es.png')).toBe('bun run docs:screenshots -- --learn');
     expect(captureCommandOf('screens/learn-reading-en.png')).toBe('bun run docs:screenshots -- --screens');
     expect(captureCommandOf('screens/guide-watch.png')).toBe('bun run docs:screenshots -- --screens');
-    for (const { id } of SCENE_INDEX) expect(captureCommandOf(sceneFile(id))).toBe('bun run docs:screenshots -- --scenes');
-    expect(captureCommandOf('plant/scenes/no-such-scene.png')).toBeUndefined();
-    for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png', 'landing/plant-in-motion-es.webp'])
+    for (const { id } of SCENE_INDEX)
+      for (const mode of ['light', 'dark'] as const)
+        expect(captureCommandOf(sceneFile(id, mode))).toBe('bun run docs:screenshots -- --scenes');
+    for (const file of LANDING_RUN_FILES) expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --landing');
+    expect(captureCommandOf('landing/run/plant-light-00.webp')).toBeUndefined();
+    expect(captureCommandOf('plant/scenes/no-such-scene.webp')).toBeUndefined();
+    for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png'])
       expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --site');
     expect(captureCommandOf('whats-new/plant-colour-separation-en.png')).toBeUndefined();
   });
@@ -267,19 +281,54 @@ describe('the capture commands', () => {
 
 // SR-18: scripts/plant/capture.ts of the IDE package draws the scenes; this tool only calls it, once, and takes the frames it names.
 describe('the pictures of the scenes', () => {
-  it('are asked of the plant capture script in one size, mode and quality, for every shipped scene', () => {
+  it('are asked of the plant capture script in one size and quality, light and dark, for every shipped scene', () => {
     const ids = SCENE_INDEX.map(({ id }) => id);
     expect(sceneCaptureArguments('/scratch').join(' ')).toBe(
-      `scripts/plant/capture.ts --out /scratch --scenes ${ids.join(',')} --sizes 1280x720 --modes light --levels high --no-states`,
+      `scripts/plant/capture.ts --out /scratch --scenes ${ids.join(',')} --sizes 1280x720 --modes light,dark --levels high --no-states ` +
+        `--webp 82 --small 320x180`,
     );
-    expect(sceneFrame('belt-to-sensor')).toBe('belt-to-sensor-1280x720-light-high.png');
+    expect(sceneFrame('belt-to-sensor')).toBe('belt-to-sensor-1280x720-light-high.webp');
+    expect(sceneFrame('belt-to-sensor', 'dark')).toBe('belt-to-sensor-1280x720-dark-high.webp');
+    expect(sceneFrame('belt-to-sensor', 'dark', true)).toBe('belt-to-sensor-1280x720-dark-high-small.webp');
+    // the scene pages show the light one; the gallery of the landing page has one for each theme
+    expect(sceneFile('belt-to-sensor')).toBe('plant/scenes/belt-to-sensor.webp');
+    expect(sceneFile('belt-to-sensor', 'dark')).toBe('plant/scenes/belt-to-sensor-dark.webp');
+  });
+
+  it('have a small one, light and dark, only for the scenes of the gallery', () => {
+    expect(sceneFile('tank-level-control', 'light', true)).toBe('plant/scenes/tank-level-control-small.webp');
+    expect(sceneFile('tank-level-control', 'dark', true)).toBe('plant/scenes/tank-level-control-dark-small.webp');
+    const small = SCENE_INDEX.filter(({ id }) => captureCommandOf(sceneFile(id, 'dark', true)) !== undefined).map(({ id }) => id);
+    expect(small.sort()).toEqual([...GALLERY_SCENES].sort());
+    expect(small).toHaveLength(5);
   });
 
   it('fail the check when the manifest does not list them, as every other picture does', () => {
-    const stray = 'docs/static/img/plant/scenes/belt-to-sensor.png';
+    const stray = 'docs/static/img/plant/scenes/belt-to-sensor.webp';
     expect(checkManifest(manifest(), [], read, ['docs/static/img/tutorials/a.png', stray]).map((problem) => problem.where)).toEqual([
       stray,
     ]);
+  });
+});
+
+// SR-17: run.json says when each picture of the run was taken, so it is recorded and checked as the pictures are.
+describe('the data of the run on the landing page', () => {
+  const run = new TextEncoder().encode('{"end":690}');
+  const path = 'docs/static/img/landing/run/run.json';
+  const recorded = (): Manifest => ({
+    ...manifest([]),
+    data: [{ file: 'landing/run/run.json', step: 'The run', sha256: digest(run), commit: 'a'.repeat(40) }],
+  });
+
+  it('passes as the command wrote it, and fails when a person edits or removes it', () => {
+    expect(checkManifest(recorded(), [], () => run, [path])).toEqual([]);
+    const edited = checkManifest(recorded(), [], () => new TextEncoder().encode('{"end":700}'), [path]);
+    expect(edited.map(({ message }) => message)).toEqual([expect.stringContaining('-- --landing')]);
+    expect(checkManifest(recorded(), [], () => undefined, [])[0]!.message).toContain('is listed and is not in docs/static/img');
+  });
+
+  it('fails a picture or data of the folder that the manifest does not list', () => {
+    expect(checkManifest(manifest([]), [], read, [path, 'docs/static/img/landing/run/plant-light.webm'])).toHaveLength(2);
   });
 });
 

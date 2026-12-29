@@ -1,5 +1,8 @@
 # Site image plan
 
+**History since 2026-12-22.** The redesign of the site shows real captures and no generated image, and the files of this plan left the
+site (`design-brief.md`, Images; `docs/static/img/generated/README.md`). The plan stays as the record of how they were made.
+
 The images the new site needs: (a) five illustrations that the owner generates with Antigravity and drops at the paths below,
 the hero first, and (b) the real captures still to be taken. Diagrams (the scan timing diagram, the course chart, the HAL
 terminal strip, and the architecture in phase 2) are drawn by the site in SVG and HTML, never generated. No real board,

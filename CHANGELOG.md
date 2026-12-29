@@ -331,12 +331,19 @@ and version when the release is cut (see `RELEASING.md`).
 - **The bench tools stop a compared program on close or kill.** They wait for link loss on the board's clock and
   describe the echo LEDs as lighting and blinking.
 - The board firmware is built with Zephyr 4.5.1, where 2.0 used 4.4.2. It corrects lost characters in long answers over the
-  USB port of the Raspberry Pi Pico, the Arduino Opta and the GIGA, and a store that could be written at a wrong place after
-  a restart on the Nucleo-H743ZI. These are corrections of Zephyr, not measured on a board by this project.
-- On the Raspberry Pi Pico, the RP2040-Zero and the ESP32-S3, a thread that overruns its stack stops the firmware instead of
-  writing over another one. The STM32 boards had this protection.
-- The ESP32-S3 has room for the first TCP connection that comes in and, like the Nucleo-H743ZI and the Arduino Opta, for the
-  Azure and AWS provisioning at the start. In 2.0.1 they could take more stack than their threads had.
+  USB port of the Arduino Opta and the GIGA, and a store that could be written at a wrong place after a restart on the
+  Nucleo-H743ZI. These are corrections of Zephyr, not measured on a board by this project.
+- On the Raspberry Pi Pico, the RP2040-Zero and the ESP32-S3, the firmware notices a thread that overran its stack: the outputs
+  go safe and the board starts again in STOP. The STM32 boards stop such a thread before it writes past the end, as in 2.0.1.
+- The boards with a network have room for the answer to a host name that is an alias with no address, and the ESP32-S3 also for
+  the first TCP connection that comes in and for the Azure and AWS provisioning at the start. In 2.0.1 these could take more
+  stack than their threads had.
+- The ESP32-S3 has memory for a TLS session. In 2.0.1 none could open there, and MQTT with TLS ended with an error at the
+  first step. Whole handshakes were made on an emulated core; no connection was made from a board.
+- A board makes no Azure credential before it knows the time, and asks for the time again. In 2.0.1 it made one that did not
+  expire.
+- The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle and Stop
+  answers. The memory of the crypto library has a lock, which two connections at once need.
 - A board that loses its network lease no longer reports the address it had.
 - The STM32F746G Discovery uses its hardware random number generator, so it can hold a key and offer authenticated sessions.
   Its Modbus RTU port (D0, D1 and D9) is in the board reference; it was built and not named.

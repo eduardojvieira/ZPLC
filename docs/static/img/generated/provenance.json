@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "licence": "Original illustrations made for ZPLC (P17, SCN-003): generated from generic prompts that name no product, brand or logo. Distributed under the MIT License of the repository (LICENSE).",
+  "left": "2026-12-22: the thirteen files left the site with the landing page that showed them (SR-10 of specs/014-zplc-2-1-release-quality/site-redesign.md). Real captures of ZPLC say what they illustrated. The entries below stay as their record, and the files are in the history of the repository, last in f922b2a55.",
   "assets": {
     "hero-rung-to-terminal.avif": {
       "tool": "Antigravity CLI (agy) 1.4.5 image generation tool, run in a scratch folder outside the repository",
