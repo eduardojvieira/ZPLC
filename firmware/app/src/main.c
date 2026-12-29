@@ -524,14 +524,14 @@ static int boot_fieldbus(void) {
 #endif
 }
 
-#if defined(CONFIG_MQTT_LIB) && defined(CONFIG_ZPLC_SCHEDULER)
-BUILD_ASSERT(CONFIG_MAIN_STACK_SIZE >= 8192, "boot_cloud() provisions on the main thread, which needs the stack of the cloud worker");
+#ifdef CONFIG_MQTT_LIB
+BUILD_ASSERT(CONFIG_MAIN_STACK_SIZE >= 8192, "boot_cloud() provisions on the thread that starts the services, which needs the stack of the cloud worker");
 #endif
 #if defined(CONFIG_XTENSA) && defined(CONFIG_NET_TCP_ISN_RFC6528)
 BUILD_ASSERT(CONFIG_NET_RX_STACK_SIZE >= 2560, "a TCP connection that comes in computes SHA-256 on the receive thread of the network");
 #endif
-#if defined(CONFIG_XTENSA) && defined(CONFIG_DNS_RESOLVER)
-BUILD_ASSERT(CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE >= 2400, "a DNS answer with no address is asked again on the thread of the socket services");
+#ifdef CONFIG_DNS_RESOLVER
+BUILD_ASSERT(CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE >= (IS_ENABLED(CONFIG_XTENSA) ? 2400 : 2048), "a DNS answer with no address is asked again on the thread of the socket services");
 #endif
 
 static int boot_cloud(void) {
@@ -607,7 +607,7 @@ static void services_thread_entry(void *arg1, void *arg2, void *arg3) {
   start_services();
 }
 
-K_THREAD_STACK_DEFINE(services_thread_stack, 4096);
+K_THREAD_STACK_DEFINE(services_thread_stack, CONFIG_MAIN_STACK_SIZE); /* what the main thread has where it starts them */
 static struct k_thread services_thread;
 #endif
 

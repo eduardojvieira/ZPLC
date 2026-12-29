@@ -331,13 +331,13 @@ and version when the release is cut (see `RELEASING.md`).
 - **The bench tools stop a compared program on close or kill.** They wait for link loss on the board's clock and
   describe the echo LEDs as lighting and blinking.
 - The board firmware is built with Zephyr 4.5.1, where 2.0 used 4.4.2. It corrects lost characters in long answers over the
-  USB port of the Raspberry Pi Pico, the Arduino Opta and the GIGA, and a store that could be written at a wrong place after
-  a restart on the Nucleo-H743ZI. These are corrections of Zephyr, not measured on a board by this project.
+  USB port of the Arduino Opta and the GIGA, and a store that could be written at a wrong place after a restart on the
+  Nucleo-H743ZI. These are corrections of Zephyr, not measured on a board by this project.
 - On the Raspberry Pi Pico, the RP2040-Zero and the ESP32-S3, a thread that overruns its stack stops the firmware instead of
   writing over another one. The STM32 boards had this protection.
-- The ESP32-S3 has room for the first TCP connection that comes in, and for the answer to a host name that is an alias with no
-  address. Like the Nucleo-H743ZI and the Arduino Opta, it has room for the Azure and AWS provisioning at the start. In 2.0.1
-  these could take more stack than their threads had.
+- The boards with a network have room for the answer to a host name that is an alias with no address, and the ESP32-S3 also for
+  the first TCP connection that comes in and for the Azure and AWS provisioning at the start. In 2.0.1 these could take more
+  stack than their threads had.
 - A board that loses its network lease no longer reports the address it had.
 - The STM32F746G Discovery uses its hardware random number generator, so it can hold a key and offer authenticated sessions.
   Its Modbus RTU port (D0, D1 and D9) is in the board reference; it was built and not named.
