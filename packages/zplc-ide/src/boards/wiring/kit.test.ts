@@ -30,7 +30,8 @@ describe('the learner kit of the course (LRN-014, LRN-016)', () => {
     const en = voltageLimit.en.join(' ');
     const es = voltageLimit.es.join(' ');
     for (const fact of ['3.3 V', '5 V', 'VBUS', 'VSYS', '3V3', '10 mA', '330 Ω', '50 mA']) {
-      expect({ fact, en: en.includes(fact), es: es.includes(fact) }).toEqual({ fact, en: true, es: true });
+      // Spanish writes the decimals with a comma, as the rest of the course does
+      expect({ fact, en: en.includes(fact), es: es.includes(fact.replace('.', ',')) }).toEqual({ fact, en: true, es: true });
     }
     expect(en).toMatch(/mains/);
     expect(es).toMatch(/red eléctrica/);
