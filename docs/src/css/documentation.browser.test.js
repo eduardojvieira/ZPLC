@@ -222,6 +222,32 @@ for (const scheme of ['light', 'dark'])
   );
 
 test(
+  'the pages without a sidebar start where the mark of the site does',
+  async () => {
+    for (const page of [PAGES['a page that does not exist'], PAGES['the pages of a tag'], PAGES['the results of a search']])
+      for (const width of [390, 1440]) {
+        await open(page, width);
+        const [mark, title] = await cdp.evaluate(`['.navbar__brand, .navbar__toggle', '.main-wrapper h1'].map((one) =>
+          Math.round([...document.querySelectorAll(one)].find((found) => found.clientWidth).getBoundingClientRect().left))`);
+        expect({ page, width, from: Math.abs(title - mark) }).toEqual({ page, width, from: 0 });
+      }
+  },
+  LIMIT,
+);
+
+test(
+  'a name in a table of a phone is not cut inside a word',
+  async () => {
+    await open(PAGES['a wide table'], 390);
+    const cut = await cdp.evaluate(`[...document.querySelectorAll('.markdown td > code')]
+      .filter((code) => /^\\w+$/.test(code.textContent) && code.getClientRects().length > 1)
+      .map((code) => code.textContent)`);
+    expect(cut).toEqual([]);
+  },
+  LIMIT,
+);
+
+test(
   'a link inside a text is underlined',
   async () => {
     for (const page of [PAGES['a page of steps'], PAGES['notes and warnings'], PAGES['the first page']]) {

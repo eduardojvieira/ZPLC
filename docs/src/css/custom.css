@@ -581,12 +581,11 @@ html:not(.plugin-pages) {
   font-weight: 600;
 }
 
-/* on a phone a column keeps room for words, and the table scrolls inside its own box, as Infima lets it */
+/* on a phone a column keeps room for words and names, and the table scrolls inside its own box, as Infima lets it */
 @media (max-width: 640px) {
   .markdown :is(th, td) {
     min-width: 8.5rem;
     padding-right: var(--zplc-space-4);
-    overflow-wrap: anywhere;
   }
 }
 
@@ -863,7 +862,8 @@ html:not(.plugin-pages) {
   margin-left: 0;
 }
 
-.container:has(> .row > :is(.col > .hero__title, main.col--offset-2)),
+.container:has(> .row > .col > .hero__title),
+.container:has(> .row > main.col--offset-2),
 .main-wrapper > .container:has(> .row [class*="searchQueryInput"]) {
   max-width: calc(var(--zplc-container) + 2 * var(--zplc-gutter));
   padding-inline: var(--zplc-gutter);
@@ -880,6 +880,7 @@ html:not(.plugin-pages) {
   text-wrap: balance;
 }
 
+.hero__title ~ p,
 .docs-wrapper main.col--offset-2 article > p,
 [class*="searchQueryInput"],
 [class*="searchResultItem"] {
