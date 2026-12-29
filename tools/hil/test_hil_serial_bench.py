@@ -154,6 +154,10 @@ class SerialBenchTests(Quiet):
             bench.flash(Path("rpi_pico.uf2"))
             self.assertGreaterEqual(self.time.now, 30)
             self.assertIn("rpi_pico.uf2", self.said[0])
+        two = self.bench(hands=("bootsel",), plan=((0, [PICO, ("/dev/ttyACM1", *PICO[1:])]),))
+        with self.assertRaises(DeviceRefused):  # with two boards nobody can say which one is written
+            two.flash(Path("rpi_pico.uf2"))
+        self.assertEqual(self.said, [])
         with self.assertRaises(benches.Unsupported):  # the ESP32-S3 has no BOOTSEL: it is written before the run
             self.bench(hands=("bootsel",), board="esp32s3_devkitc").flash(Path("esp32s3_devkitc.bin"))
 
@@ -559,6 +563,17 @@ class StepsFindTheirFaultTests(RunCase):
         self.assertEqual(self.steps["output-pins"]["result"], "skipped", "the first failure ends the run")
         self.assertRegex(self.owner.said[-3], "MAY BE RUNNING.*DO0: on at the pin")
 
+    def test_a_board_that_restarts_by_itself_fails_the_step_whatever_it_measured(self):
+        class Restarts(ShortChain):
+            def atomic_write(self):
+                self.tester.ser.power_cycle("brown_out")
+                return "all good"
+
+        self.assertEqual(self.bench_run(chain_class=Restarts), 1)
+        self.assertEqual(self.result("atomic-write")[0], "fail")
+        self.assertIn("restarted by itself in this step (brown_out)", self.result("atomic-write")[1])
+        self.assertEqual(self.result("watchdog-reset-time")[0], "pass", "a restart that the step is about is no fault")
+
     def test_a_restart_that_was_not_a_power_cut(self):
         self.assertEqual(self.bench_run("--steps", "power-cycle-retain", "--hands", "power", does=("power",), defects=("not-a-power-cut",)), 1)
         self.assertIn("not a power cut", self.result("power-cycle-retain")[1])
@@ -660,6 +675,14 @@ class HoweverItEndsTests(RunCase):
         self.assertEqual(self.bench_run("--steps", "output-pins", chain_class=Cut), 1)
         self.assertEqual(self.record["result"], "fail")
         self.assertLeftSafe()
+
+    def test_a_port_that_does_not_close_does_not_lose_the_record(self):
+        class Stuck(ShortChain):
+            def scan_jitter(self):
+                self.tester.close = mock.Mock(side_effect=OSError("gone"))
+
+        self.assertEqual(self.bench_run("--steps", "scan-jitter-10min", chain_class=Stuck), 0)
+        self.assertEqual(self.record["result"], "pass")
 
     def test_an_error_that_nobody_expected(self):
         class Broken(ShortChain):
