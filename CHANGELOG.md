@@ -37,7 +37,8 @@ and version when the release is cut (see `RELEASING.md`).
   signals to your variables in the plant map editor, which also writes the declarations. **Undo** and **Redo** of the Edit
   menu act on the scene, bindings included; its problems are in the **Problems** tab under Plant; and an edited scene
   counts as unsaved work when you save all, close the project or the window, run a lesson **Check** or export the project.
-- The **Plant** activity of the rail lists the parts and signals of the open plant, and **Show the plant** opens the plant.
+- The **Plant** activity of the rail lists the signals of the open plant and the parts of a scene while you edit it, and
+  **Show the plant** opens the plant.
 - **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board
   whose firmware offers plant I/O: it asks for confirmation first, names the inputs that keep reading their terminals and
   says that only the pins are held, not Modbus or MQTT. The status bar shows the mode with its mirroring mark and response
@@ -508,10 +509,9 @@ loop) or manual.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`. Evidence: host.
-- A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
-  For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does
-  not build the alarm text. Compare your text with the reference solution. Checking the texts and numbers of a program is
-  planned for 2.2. Evidence: host.
+- A scenario checks `BOOL` outputs, numeric program variables and the facts of a plant, not text. For the same reason
+  **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does not build the alarm
+  text. Compare your text with the reference solution. Checking the texts of a program is planned for 2.2. Evidence: host.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
   from a client outside ZPLC. Evidence: manual (a decision of this release, not a measurement).
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home

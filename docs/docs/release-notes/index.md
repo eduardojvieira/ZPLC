@@ -29,8 +29,9 @@ repository.
   above the diagram, opened by **Variables**, lists the variables of the program and declares a new one while you draw;
   in a chart it also edits the actions of a step and the priority of a transition.
 - **Work with the Guide and the Plant activity.** An open lesson is the **Lesson** view of the right sidebar, with its
-  stages, hints and **Check**. The Plant activity of the rail lists the parts and signals of the open plant, **Show the
-  plant** opens the plant beside the program, and the problems of a scene are in the **Problems** tab under Plant.
+  stages, hints and **Check**. The Plant activity of the rail lists the signals of the open plant and the parts of a scene
+  while you edit it, **Show the plant** opens the plant beside the program, and the problems of a scene are in the
+  **Problems** tab under Plant.
 - **Let an AI agent work through MCP.** The installer now carries `zplc-mcp`. An agent can write project files that pass a
   check first, debug in a simulation private to it with breakpoints in any of the five languages, and read a long trace in
   pieces; it also reads the scene, the plant map, the scenarios, the goal of the open lesson and the file formats. An
@@ -202,6 +203,33 @@ repository.
   the echo LEDs as lighting and blinking. In 2.0.1 they could compile a program for another memory size, take a paused
   or unknown state for stopped, and share the port without a write limit; the plant I/O bench tool is new in 2.1.
 
+### Board firmware and network
+
+- The board firmware is built with Zephyr 4.5.1, where 2.0 used 4.4.2. It corrects lost characters in long answers over
+  the USB port of the Arduino Opta and the GIGA, and a store that could be written at a wrong place after a restart on
+  the Nucleo-H743ZI. These are corrections of Zephyr, not measured on a board by this project.
+- On the Raspberry Pi Pico, the RP2040-Zero and the ESP32-S3, the firmware notices a thread that overran its stack: the
+  outputs go safe and the board starts again in STOP. The STM32 boards stop such a thread before it writes past the end,
+  as in 2.0.1. The boards with a network have room for the answer to a host name that is an alias with no address, for
+  the first TCP connection that comes in and for the cloud provisioning at the start.
+- The ESP32-S3 has memory for a TLS session; in 2.0.1 none could open there, and MQTT with TLS ended with an error at
+  the first step. Whole handshakes were made on an emulated core; no connection was made from a board.
+- A board makes no Azure credential before it knows the time, and asks for the time again; in 2.0.1 it made one that did
+  not expire. A verified TLS connection checks the dates of the certificate, so it needs the time too: enable the time
+  server with `zplc ntp enable` (or `zplc ntp server <name>` on a plant with no way to the internet). The ESP32-S3 also
+  reads certificates signed with SHA-384.
+- `zplc ntp sync` is refused while a program runs, because Stop would wait for the time server, and says when the server
+  is off. In 2.0.1 it answered that the time was -1.
+- `zplc config reset` forgets the Wi-Fi network and its password too. In 2.0.1 they stayed on the ESP32-S3.
+- The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle
+  and Stop answers. The memory of the crypto library has a lock, which two connections at once need. A board that loses
+  its network lease no longer reports the address it had.
+- The STM32F746G Discovery uses its hardware random number generator, so it can hold a key and offer authenticated
+  sessions. Its Modbus RTU port (D0, D1 and D9) is in the board reference; it was built and not named.
+- On the Nucleo-H743ZI, a power cut while the board saves no longer ends its saves. In 2.0.1 a cut in the middle of a
+  record left what was stored readable and refused every later deploy, setting and RETAIN save until a programmer
+  erased the flash. Shown on a simulated flash with the same blocks and sectors, not on a board.
+
 ### The plant
 
 - A scene you edited and did not save counts as unsaved work: closing the project or the window offers to save it, the
@@ -219,8 +247,12 @@ repository.
 ### Learn
 
 - The checks of some lessons are stricter: they now refuse the mistake that the lesson is about, and a program that starts a
-  machine by itself when a stop is released or a guard closes. A lesson that you passed stays passed; if you run **Check** on
+  machine by itself when a stop is released or a guard closes. **Check** also refuses more wrong programs: a division by
+  4096 or a missing limit in the analog scaling lesson, and a read block started by the wrong signal in the Modbus lesson.
+  When a number is wrong, it says which number it saw. A lesson that you passed stays passed; if you run **Check** on
   it again, your old program may fail. **Continue** stays in your learning path.
+- The task of a lesson is in the Guide only, and no longer in the comments of its starter project. The simulation has one
+  name in the whole interface.
 - The course has 113 lessons in 20 modules, where 2.0 had 68 in 12, and four paths; 14 lessons are in Structured Text and
   in Ladder. Modules 12 to 19 teach with simulated plants. The Ladder path has 26 lessons instead
   of 21; it gains the TP pulse timer and the CTUD counter and closes modules 4, 5 and 7 with three programs written from
@@ -281,6 +313,8 @@ repository.
   scenes.
 - In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…". A long project name at the
   head of the Project view takes a line of its own and wraps instead of ending in "...".
+- ZPLC no longer reads every example project and the text of every lesson before it shows its window: the examples load
+  when you open the first one, and the lessons after the window shows.
 - A sidebar that was hidden when ZPLC started opens at 280 px. In 2.0 it could open at its minimum of 200 px.
 - With reduced motion set in the system, the Inspector opens and stays open.
 - Drop-downs take the control height of the chosen density.
@@ -327,6 +361,8 @@ repository.
 
 ### The documentation site
 
+- The documentation has the design of the rest of the site: shorter lines, tables and notes that read better on a phone, a
+  diagram whose words can be read there, and code that shows `>=` and `<>` as the signs that you type.
 - In Spanish, the navbar shows "ZPLC" whole at 1024 px, and the search box, the search page, the color mode name, the
   admonition titles and the new-tab link label read in Spanish.
 

@@ -58,8 +58,9 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
   and filters its lessons by title or id.
 - **The reading frame.** A lesson with a reading page opens it first, over the workbench. **Practice** closes the page
   and lays out the lesson beside the editor; **Lesson layout** arranges the workbench again at any time.
-- **The Plant activity.** The activity rail has a **Plant** entry that lists the parts and signals of the open plant. The
-  problems of a scene are in the **Problems** tab under Plant, and selecting one selects its part.
+- **The Plant activity.** The activity rail has a **Plant** entry that lists the signals of the open plant, and the parts
+  of a scene while you edit it. The problems of a scene are in the **Problems** tab under Plant, and selecting one selects
+  its part.
 - **The Inspector.** The right sidebar holds the Inspector, with the form of the selected part of a scene.
 - **The gear.** The gear of the command bar opens **Preferences**. The settings of the project open from **Project settings**,
   in the Project activity or at the top of Preferences.

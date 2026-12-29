@@ -30,9 +30,9 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   una nueva mientras usted dibuja; en un diagrama funcional secuencial también edita las acciones de un paso y la
   prioridad de una transición.
 - **Trabajar con la Guía y la actividad Planta.** Una lección abierta es la vista **Lección** de la barra lateral derecha,
-  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista los componentes y las
-  señales de la planta abierta, **Mostrar la planta** abre la planta junto al programa, y los problemas de una escena
-  están en la pestaña **Problemas** bajo Planta.
+  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista las señales de la planta
+  abierta y los componentes de una escena mientras usted la edita, **Mostrar la planta** abre la planta junto al programa,
+  y los problemas de una escena están en la pestaña **Problemas** bajo Planta.
 - **Dejar que un agente de IA trabaje por MCP.** El instalador incluye ahora `zplc-mcp`. Un agente puede escribir archivos
   del proyecto que antes pasan una comprobación, depurar en una simulación privada con puntos de interrupción en cualquiera
   de los cinco lenguajes y leer una traza larga por partes; también lee la escena, el mapa de la planta, los escenarios, el
@@ -219,6 +219,33 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   desconocido por detenido y compartir el puerto sin límite de escritura; la herramienta de banco de E/S de planta es
   nueva en 2.1.
 
+### Firmware de la placa y red
+
+- El firmware de las placas se compila con Zephyr 4.5.1, donde 2.0 usaba 4.4.2. Corrige caracteres perdidos en respuestas
+  largas por el puerto USB de la Arduino Opta y la GIGA, y un guardado que podía escribirse en un lugar equivocado tras un
+  reinicio en la Nucleo-H743ZI. Son correcciones de Zephyr, no medidas en una placa por este proyecto.
+- En la Raspberry Pi Pico, la RP2040-Zero y la ESP32-S3, el firmware nota un hilo que desbordó su pila: las salidas pasan
+  a estado seguro y la placa arranca de nuevo en STOP. Las placas STM32 detienen ese hilo antes de que escriba más allá
+  del final, como en 2.0.1. Las placas con red tienen lugar para la respuesta a un nombre de host que es un alias sin
+  dirección, para la primera conexión TCP que llega y para el aprovisionamiento en la nube al arrancar.
+- La ESP32-S3 tiene memoria para una sesión TLS; en 2.0.1 ninguna podía abrirse allí, y MQTT con TLS terminaba con un
+  error en el primer paso. Se hicieron saludos completos en un núcleo emulado; no se hizo ninguna conexión desde una placa.
+- Una placa no crea una credencial de Azure antes de conocer la hora, y vuelve a pedir la hora; en 2.0.1 creaba una que
+  no expiraba. Una conexión TLS verificada comprueba las fechas del certificado, así que también necesita la hora: active
+  el servidor de hora con `zplc ntp enable` (o `zplc ntp server <nombre>` en una planta sin salida a internet). La
+  ESP32-S3 además lee certificados firmados con SHA-384.
+- `zplc ntp sync` se rechaza mientras corre un programa, porque Detener esperaría al servidor de hora, y dice cuándo el
+  servidor está apagado. En 2.0.1 respondía que la hora era -1.
+- `zplc config reset` también olvida la red Wi-Fi y su contraseña. En 2.0.1 permanecían en la ESP32-S3.
+- El arranque de los servicios corre debajo del ciclo de escaneo: mientras se abre una conexión en la nube, un programa
+  que arranca conserva su ciclo y Detener responde. La memoria de la biblioteca criptográfica tiene un candado, que dos
+  conexiones a la vez necesitan. Una placa que pierde su concesión de red ya no informa la dirección que tenía.
+- La STM32F746G Discovery usa su generador de números aleatorios de hardware, así que puede guardar una clave y ofrecer
+  sesiones autenticadas. Su puerto Modbus RTU (D0, D1 y D9) está en la referencia de placas; se compiló y no se nombró.
+- En la Nucleo-H743ZI, un corte de energía mientras la placa guarda ya no termina sus guardados. En 2.0.1 un corte en
+  medio de un registro dejaba lo guardado legible y rechazaba cada carga, ajuste y guardado de RETAIN posterior hasta que
+  un programador borrara la flash. Se mostró en una flash simulada con los mismos bloques y sectores, no en una placa.
+
 ### La planta
 
 - Una escena que usted editó y no guardó cuenta como trabajo sin guardar: al cerrar el proyecto o la ventana se ofrece
@@ -239,9 +266,13 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 ### Aprender
 
 - Las comprobaciones de algunas lecciones son más estrictas: ahora rechazan el error del que trata la lección y un programa
-  que arranca una máquina por sí solo cuando se suelta una parada o se cierra una protección. Una lección que usted aprobó
-  sigue aprobada; si vuelve a pulsar **Comprobar**, es posible que su programa anterior no pase. **Continuar** se mantiene en
-  su ruta de aprendizaje.
+  que arranca una máquina por sí solo cuando se suelta una parada o se cierra una protección. **Comprobar** también
+  rechaza más programas equivocados: una división por 4096 o un límite que falta en la lección de escalado analógico, y un
+  bloque de lectura iniciado por la señal equivocada en la lección de Modbus. Cuando un número está mal, dice qué número
+  vio. Una lección que usted aprobó sigue aprobada; si vuelve a pulsar **Comprobar**, es posible que su programa anterior
+  no pase. **Continuar** se mantiene en su ruta de aprendizaje.
+- La tarea de una lección está solo en la Guía, y ya no en los comentarios de su proyecto inicial. La simulación tiene un
+  solo nombre en toda la interfaz.
 - El curso tiene 113 lecciones en 20 módulos, donde 2.0 tenía 68 en 12, y cuatro rutas; 14 lecciones están en texto
   estructurado y en escalera. Los módulos 12 a 19 enseñan con plantas simuladas. La ruta de escalera tiene 26
   lecciones en lugar de 21; gana el temporizador de pulso TP y el contador CTUD, y cierra los módulos 4, 5 y 7 con tres
@@ -306,6 +337,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - En una barra lateral o un panel estrechos, un resultado de búsqueda muestra su línea completa en lugar de terminar en "…".
   Un nombre de proyecto largo a la cabeza de la vista Proyecto toma una línea propia y se ajusta en lugar de terminar en
   "...".
+- ZPLC ya no lee todos los proyectos de ejemplo y el texto de todas las lecciones antes de mostrar su ventana: los
+  ejemplos se cargan al abrir el primero, y las lecciones después de que aparece la ventana.
 - Una barra lateral que estaba oculta al iniciar ZPLC se abre a 280 px. En 2.0 podía abrirse en su mínimo de 200 px.
 - Con el movimiento reducido activado en el sistema, el Inspector se abre y permanece abierto.
 - Las listas desplegables toman la altura de control de la densidad elegida.
@@ -357,6 +390,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ### El sitio de documentación
 
+- La documentación tiene el diseño del resto del sitio: líneas más cortas, tablas y notas que se leen mejor en un teléfono,
+  un diagrama cuyas palabras se pueden leer allí, y código que muestra `>=` y `<>` como los signos que usted escribe.
 - En español, la barra de navegación muestra "ZPLC" completo a 1024 px, y el cuadro de búsqueda, la página de búsqueda,
   el nombre del modo de color, los títulos de las advertencias y el rótulo de los enlaces que abren una pestaña nueva se
   leen en español.

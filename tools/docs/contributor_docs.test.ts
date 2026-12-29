@@ -183,6 +183,19 @@ describe('changelog: what changed for a user, what breaks, how to migrate and wh
     expect(unstructured).toEqual([]);
   });
 
+  it('keeps the 2.1.0 notes and changelog in step with the tree: numeric scenarios, firmware and the time server', () => {
+    const unreleased = unreleasedSection(text('CHANGELOG.md'));
+    expect(unreleased).not.toContain('A scenario checks only the `BOOL` outputs');
+    for (const file of [
+      'docs/docs/release-notes/index.md',
+      'docs/i18n/es/docusaurus-plugin-content-docs/current/release-notes/index.md',
+    ]) {
+      const page = text(file);
+      expect({ file, zephyr: page.includes('Zephyr 4.5.1') }).toEqual({ file, zephyr: true });
+      expect({ file, ntp: page.includes('zplc ntp enable') }).toEqual({ file, ntp: true });
+    }
+  });
+
   it('prints the breaking changes, the migration and the limits in the notes of a release', () => {
     const unreleased = unreleasedSection(changelog);
     const parts = changelogParts(unreleased.replace(/^## Unreleased$/m, '## 2.0.0-rc.4 - 2026-10-20'), '2.0.0-rc.4');

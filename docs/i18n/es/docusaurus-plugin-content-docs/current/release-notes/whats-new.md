@@ -64,9 +64,9 @@ lista todas las lecciones.
 - **El marco de lectura.** Una lección con página de lectura la abre primero, sobre el banco de trabajo. **Practicar**
   cierra la página y dispone la lección junto al editor; **Disposición de la lección** vuelve a disponer el entorno de
   trabajo en cualquier momento.
-- **La actividad Planta.** La barra de actividades tiene una entrada **Planta** que lista los componentes y las señales de la
-  planta abierta. Los problemas de una escena están en la pestaña **Problemas** bajo Planta, y al elegir uno se selecciona
-  su componente.
+- **La actividad Planta.** La barra de actividades tiene una entrada **Planta** que lista las señales de la planta abierta,
+  y los componentes de una escena mientras usted la edita. Los problemas de una escena están en la pestaña **Problemas**
+  bajo Planta, y al elegir uno se selecciona su componente.
 - **El Inspector.** La barra lateral derecha contiene el Inspector, con el formulario del componente seleccionado de una
   escena.
 - **El engranaje.** El engranaje de la barra de comandos abre **Preferencias**. Los ajustes del proyecto se abren con
