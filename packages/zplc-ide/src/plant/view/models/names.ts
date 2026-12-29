@@ -207,7 +207,8 @@ export function fitNames(
           .map((points) => 2 * points.filter((point) => between[0]!.some((solid) => hides(solid, point))).length > points.length);
         return lost.includes(true) && lost.includes(false);
       };
-      // One that is before another name must hide no more of it when it grows; from higher up, a twentieth of it at the most.
+      // One that is before another name must hide no more of it when it grows or goes elsewhere; from higher up, a twentieth of it at the
+      // most.
       const names = others.filter(({ slot }) => PLATE.test(slot) && !HOLDER.test(slot)).map(pointsOf);
       const behind = eyes.map((eye) => names.filter((points) => blocks(points[points.length >> 1]!, eye, grown(region, NEAR))));
       const leaves = (at: Solid, before: Solid): boolean =>
@@ -251,7 +252,7 @@ export function fitNames(
               [at!, ...(solid.part === view.id ? [] : holds)].every((b) => depthOf(b, solid) <= TOUCH),
             ),
           )
-          .filter(({ other }) => !isCut({ ...other, scale: 1 }))
+          .filter(({ other, bodies }) => bodies.every((body) => leaves(body, made)) && !isCut({ ...other, scale: 1 }))
           .map(({ other, bodies }) => ({ other, far: Number(other.arm ?? false), share: seen(bodies[0]!) }));
         // Near its post before far from it, on an arm; then where the most of it is seen; and of those, where its letters are the largest.
         const [best] = free.sort((a, b) => a.far - b.far || b.share - a.share);

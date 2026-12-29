@@ -109,6 +109,7 @@ describe('PL-20 the names are read from where a scene opens', () => {
       for (const [width, height] of [
         [1280, 720],
         [507, 256],
+        [644, 471], // a plate that moved stood before another one behind it: OutLeft read "OutLef"
       ] as const)
         for (const { name, slot, text, seen } of lettersOf(id, width, height)) {
           const read = Array.from(text, (letter, k) => (seen[k]! < 0.5 ? '_' : letter)).join('');
