@@ -222,8 +222,10 @@ export function fitNames(
         return lost.includes(true) && lost.includes(false);
       };
       // One that is before another name must hide no more of it when it grows or goes elsewhere; from higher up, a twentieth of it at the
-      // most.
-      const behind = eyes.map((eye) => names.filter((points) => blocks(points[points.length >> 1]!, eye, region, NEAR)));
+      // most. The sign at the end of a panel and those on its long sides are seen past each other too.
+      const mates = withNames(pieces, fits).filter((p) => plateOf(p) !== undefined && (plateOf(p) === 'end') !== (id === 'end'));
+      const signs = [...names, ...solidsOf(view, mates).map(pointsOf)];
+      const behind = eyes.map((eye) => signs.filter((points) => blocks(points[points.length >> 1]!, eye, region, NEAR)));
       const leaves = (at: Solid, was: Solid): boolean =>
         eyes.every((eye, i) =>
           behind[i]!.every(

@@ -23,9 +23,9 @@ interface Shown {
   seen: number;
 }
 
+const sceneOf = (id: string) => JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
 /** A scene opened as the renderer does it in a picture of this size, with what is read there. */
-function open(id: string, width: number, height: number) {
-  const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+function open(id: string, width: number, height: number, scene = sceneOf(id)) {
   const rest = rehearse(scene)!;
   planScene(rest.parts, rest.strokes);
   const opened = openingView(rest, snapshotBounds(rest)!, width / height, scene.cameras[0]);
@@ -60,8 +60,8 @@ function open(id: string, width: number, height: number) {
 }
 
 /** Of each letter of the names that face who opens the scene, the share that is seen past the drawn pieces, each a box in its own frame. */
-function lettersOf(id: string, width: number, height: number) {
-  const { rest, at, eye } = open(id, width, height);
+function lettersOf(id: string, width: number, height: number, scene = sceneOf(id)) {
+  const { rest, at, eye } = open(id, width, height, scene);
   const drawn = rest.parts.map((view) => ({ view, pieces: partModel(view, { ...contextOf(view, rest.parts), eye }) ?? [] }));
   const turn = (p: Piece) => p.q ?? ([0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)] as const);
   const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -85,9 +85,13 @@ function lettersOf(id: string, width: number, height: number) {
       /** How square it stands to them: 1 when they look straight at it, 0 when they see its edge. */
       const square = (face[0] * to[0] + face[1] * to[1] + face[2] * to[2]) / Math.hypot(...to);
       if (square <= 0) return [];
+      // The other signs of the same machine stand before it as those of another do.
+      const own = p.slot.replace(/-text.*/, '');
       const solids = drawn.flatMap((other) =>
         other.pieces
-          .filter((q) => q.visible && q.shape.kind !== 'text' && !(other.view === view && q.slot.startsWith('tag')))
+          .filter(
+            (q) => q.visible && q.shape.kind !== 'text' && !(other.view === view && (q.slot === 'tag-body' || q.slot.startsWith(own))),
+          )
           .map((q) => [other.view, q, solidsOf(other.view, [q])] as const),
       );
       const seen = Array.from(text, (_, k) => {
@@ -117,6 +121,20 @@ describe('PL-20 the names are read from where a scene opens', () => {
         }
     expect(cut).toEqual([]);
   }, 240_000);
+
+  // With the green button at the end of the panel that is seen, its sign on the long side grew past that end and across its "n".
+  it('no sign of a control on a panel crosses its sign at the end, whichever of them is there', () => {
+    const lifts = sceneOf('three-level-lifts');
+    const other: Record<string, string> = { EStop1: 'StartButton', StartButton: 'EStop1' };
+    const parts = lifts.parts.map((part) =>
+      other[part.name] ? { ...part, position: lifts.parts.find(({ name }) => name === other[part.name])!.position } : part,
+    );
+    const ends = [lifts, { ...lifts, parts }].flatMap((scene) =>
+      lettersOf('three-level-lifts', 1280, 720, scene).filter(({ slot }) => slot.startsWith('tag-end')),
+    );
+    expect([...new Set(ends.map(({ name }) => name))]).toEqual(['EStop1', 'StartButton']);
+    expect(ends.filter(({ seen }) => seen.some((share) => share < 1)).map(({ name, text }) => `${name}: ${text}`)).toEqual([]);
+  }, 60_000);
 
   // In the view of a lesson the sign of StackLight1 grew over the outlet of the tank and the water that falls into its drain.
   it('PL-23 no sign that grows hides where a tank empties', () => {
