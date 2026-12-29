@@ -4,7 +4,7 @@
  * (LRN-041) are the only run controls on screen. `applyLessonLayout` is what Practice and "Lesson layout" do.
  */
 import { create } from 'zustand';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import { useLearnUi } from '../learn/learnUi';
 import { findFileInTree, fileTreeFileId } from '../utils/fileSystem';
 import { useIDEStore } from './useIDEStore';

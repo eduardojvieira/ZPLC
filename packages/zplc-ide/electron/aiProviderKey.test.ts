@@ -187,7 +187,12 @@ describe('the key belongs to the origin of its address (AI-17)', () => {
     const replace = () => {
       if (!going) return;
       writeFileSync(`${file}.next`, written[turn++ % 2]!);
-      renameSync(`${file}.next`, file);
+      try {
+        renameSync(`${file}.next`, file);
+      } catch (error) {
+        // Windows does not replace a file that a request has open at that moment: the next turn does
+        if (process.platform !== 'win32' || (error as { code?: string }).code !== 'EPERM') throw error;
+      }
       setImmediate(replace);
     };
     replace();

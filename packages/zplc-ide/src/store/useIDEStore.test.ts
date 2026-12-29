@@ -49,12 +49,21 @@ const migrationPreview = {
 };
 let loadedExample: { zplcConfig: typeof DEFAULT_ZPLC_CONFIG; migrationPreview: null } | null = null;
 let loadedExampleAssets: Array<{ path: string; content: string }> | null = null;
+let loadProjectFor: (projectId: string) => unknown = () => loadedExample;
+let loadAssetsFor: (projectId: string) => unknown = () => loadedExampleAssets;
 await mock.module('../utils/projectLoader', () =>
-  projectLoaderStub({ loadProject: () => loadedExample, loadProjectAssets: () => loadedExampleAssets }),
+  projectLoaderStub({
+    loadProject: (id: string) => loadProjectFor(id) as never,
+    loadProjectAssets: (id: string) => loadAssetsFor(id) as never,
+  }),
 );
 // A mock outlives its file: the files after this one get the shared stub back, not the last example a test copied.
 afterAll(async () => {
   await mock.module('../utils/projectLoader', () => projectLoaderStub());
+});
+afterEach(() => {
+  loadProjectFor = () => loadedExample;
+  loadAssetsFor = () => loadedExampleAssets;
 });
 
 const { useIDEStore, onNativeTraceCleared } = await import('./useIDEStore');
@@ -826,6 +835,93 @@ describe('useIDEStore folder opening', () => {
     );
     expect(useIDEStore.getState().projectName).toBe('newer-project');
     expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('Copied example project'))).toBe(false);
+  });
+
+  it('opens only the latest of two example presses that wait for their files', async () => {
+    const first = deferred<{ zplcConfig: typeof DEFAULT_ZPLC_CONFIG; migrationPreview: null }>();
+    const second = deferred<{ zplcConfig: typeof DEFAULT_ZPLC_CONFIG; migrationPreview: null }>();
+    const firstLoad = deferred<Array<{ path: string; content: string }>>();
+    const secondLoad = deferred<Array<{ path: string; content: string }>>();
+    loadProjectFor = (projectId) => (projectId === 'first' ? first.promise : second.promise);
+    loadAssetsFor = (projectId) => (projectId === 'first' ? firstLoad.promise : secondLoad.promise);
+    let pickerCalls = 0;
+    const destination = exampleDestination('latest');
+    await withDirectoryPicker(
+      async () => {
+        pickerCalls += 1;
+        return destination.handle;
+      },
+      async () => {
+        const older = useIDEStore.getState().copyExampleProjectToFolder('first');
+        const newer = useIDEStore.getState().copyExampleProjectToFolder('second');
+        await Promise.resolve();
+        expect(pickerCalls).toBe(0);
+        second.resolve({ zplcConfig: { ...DEFAULT_ZPLC_CONFIG, name: 'Second' }, migrationPreview: null });
+        secondLoad.resolve([{ path: 'src/main.st', content: 'PROGRAM Second END_PROGRAM' }]);
+        await expect(newer).resolves.toBe(true);
+        first.resolve({ zplcConfig: { ...DEFAULT_ZPLC_CONFIG, name: 'First' }, migrationPreview: null });
+        firstLoad.resolve([{ path: 'src/main.st', content: 'PROGRAM First END_PROGRAM' }]);
+        await expect(older).resolves.toBe(false);
+      },
+    );
+    expect(pickerCalls).toBe(1);
+    expect(useIDEStore.getState().projectName).toBe('Second');
+    expect(destination.files.get('src/main.st')).toBe('PROGRAM Second END_PROGRAM');
+  });
+
+  it('does not put a project in the store when its files arrive after another project opened', async () => {
+    const pending = deferred<{ zplcConfig: typeof DEFAULT_ZPLC_CONFIG; migrationPreview: null }>();
+    const pendingAssets = deferred<Array<{ path: string; content: string }>>();
+    loadProjectFor = () => pending.promise;
+    loadAssetsFor = () => pendingAssets.promise;
+    useIDEStore.getState().clearConsole();
+    let pickerCalls = 0;
+    await withDirectoryPicker(
+      async () => {
+        pickerCalls += 1;
+        return validFolder('newer-project');
+      },
+      async () => {
+        const copying = useIDEStore.getState().copyExampleProjectToFolder('example');
+        await expect(useIDEStore.getState().openProjectFromFolder()).resolves.toBe(true);
+        pending.resolve({ zplcConfig: { ...DEFAULT_ZPLC_CONFIG, name: 'Example' }, migrationPreview: null });
+        pendingAssets.resolve([{ path: 'src/main.st', content: 'PROGRAM Example END_PROGRAM' }]);
+        await expect(copying).resolves.toBe(false);
+      },
+    );
+    expect(pickerCalls).toBe(1);
+    expect(useIDEStore.getState().projectName).toBe('newer-project');
+    expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('Copied example project'))).toBe(false);
+  });
+
+  it('says in both languages that the files of an example could not be loaded, without opening a folder', async () => {
+    const { useAppSettings } = await import('./useAppSettings');
+    const previous = useAppSettings.getState().settings.language;
+    loadProjectFor = () => Promise.reject(new Error('chunk failed'));
+    loadAssetsFor = () => Promise.reject(new Error('chunk failed'));
+    const { config } = seedCleanProject();
+    useIDEStore.getState().clearConsole();
+    let pickerCalls = 0;
+    await withDirectoryPicker(
+      () => {
+        pickerCalls += 1;
+        return new Promise(() => undefined);
+      },
+      async () => {
+        try {
+          useAppSettings.setState({ settings: { ...useAppSettings.getState().settings, language: 'en' } });
+          await expect(useIDEStore.getState().copyExampleProjectToFolder('missing_example')).resolves.toBe(false);
+          expect(useIDEStore.getState().projectOpenError).toBe('Failed to load example project: missing_example');
+          useAppSettings.setState({ settings: { ...useAppSettings.getState().settings, language: 'es' } });
+          await expect(useIDEStore.getState().copyExampleProjectToFolder('missing_example')).resolves.toBe(false);
+          expect(useIDEStore.getState().projectOpenError).toBe('No se pudo cargar el proyecto de ejemplo: missing_example');
+        } finally {
+          useAppSettings.setState({ settings: { ...useAppSettings.getState().settings, language: previous } });
+        }
+      },
+    );
+    expect(pickerCalls).toBe(0);
+    expect(useIDEStore.getState().projectConfig).toBe(config);
   });
 
   describe('starting the Learn course from the Welcome screen', () => {

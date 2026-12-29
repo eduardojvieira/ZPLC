@@ -60,7 +60,10 @@ export function useGuideCommands(): void {
   }, []);
 }
 
-/** `learn.check` (GDE-004): the Guide hands over the function its Check button calls; the command is listed while a Guide is shown. */
-export function useGuideCheckCommand(check: () => void): void {
-  useEffect(() => bindCommands({ 'learn.check': check }), [check]);
+/**
+ * `learn.check` (GDE-004): the Guide hands over the function its Check button calls; the command is listed while a Guide is shown.
+ * Null is a Guide with no Check button, while the texts of the lessons are not loaded: it has no place for the result.
+ */
+export function useGuideCheckCommand(check: (() => void) | null): void {
+  useEffect(() => (check ? bindCommands({ 'learn.check': check }) : undefined), [check]);
 }

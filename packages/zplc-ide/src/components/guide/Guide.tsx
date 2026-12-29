@@ -4,7 +4,9 @@
  * index's, unchanged.
  */
 import { useEffect, useRef, useState } from 'react';
-import { LESSON_INDEX } from '../../generated/lessonIndex';
+import { LESSON_INDEX, lessonHasReading } from '../../learn/lessonCatalog';
+import { useLessonContentStatus } from '../../learn/useLessonContent';
+import { LessonContentNotice } from '../LessonContentNotice';
 import { buildCourseView, trackSupport } from '../../learn/course';
 import { useLearnUi } from '../../learn/learnUi';
 import { useLearnProgress } from '../../learn/progressState';
@@ -44,6 +46,7 @@ import { GuideStages } from './GuideStages';
 export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation?: WorkspaceTestPresentation }) {
   const { t } = useT();
   const { locale }: { locale: LearnLocale } = useT();
+  const contentStatus = useLessonContentStatus();
   const setActiveConsoleTab = useIDEStore((state) => state.setActiveConsoleTab);
   const projectOpenError = useIDEStore((state) => state.projectOpenError);
   const projectSession = useIDEStore((state) => state.projectSession);
@@ -72,12 +75,13 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const workspace = useLearnUi((state) => state.workspace);
   const [confirm, setConfirm] = useState<'solution' | 'reset' | null>(null);
   const [resetStatus, setResetStatus] = useState<'idle' | 'working' | 'done' | 'failed'>('idle');
+  const [startFailure, setStartFailure] = useState<{ lessonId: string; message: string } | null>(null);
   const [shownHere, setShownHere] = useState<ReadonlySet<string>>(new Set());
   // the stage open in GuideStages: another lesson starts again at its first stage
   const openStage = useLearnUi((state) => (state.stage?.lessonId === lessonId ? state.stage.index : 0));
   const lessons = learnLessonCatalog[locale];
   const lesson = lessons.find((candidate) => candidate.id === lessonId) ?? lessons[0]!;
-  const stageKey = lesson.stageKeys[Math.min(openStage, lesson.stageKeys.length - 1)] ?? lesson.stageKeys[0]!;
+  const stageKey = lesson.stageKeys[Math.min(openStage, lesson.stageKeys.length - 1)] ?? lesson.stageKeys[0] ?? '';
   useLessonStageMirror(lesson.id, stageKey);
   const lessonView = ordered.find((candidate) => candidate.id === lesson.id);
   const locked = lessonView?.state === 'locked';
@@ -106,7 +110,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const runCheck = () => {
     if (!lessonCheck.running(lesson.id)) void lessonCheck.run(lesson.id);
   };
-  useGuideCheckCommand(runCheck);
+  useGuideCheckCommand(contentStatus === 'ready' ? runCheck : null);
   // The end of a check is brought to the top of the Guide, wherever the person was reading: a jump, so nothing moves under reduced motion,
   // and the focus stays where it is. It is announced here once; a check that gave no grade is announced by its own status line.
   const settled = lessonCheck.settled(lesson.id);
@@ -165,11 +169,32 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const startNext = async (id: string) => {
     if (starting || !folderAccess) return;
     setResetStatus('idle');
-    await useLearnUi.getState().startLesson(id);
+    setStartFailure(null);
+    const opened = await useLearnUi.getState().startLesson(id);
+    if (opened) return;
+    const message = useIDEStore.getState().projectOpenError;
+    if (message) setStartFailure({ lessonId: lesson.id, message });
   };
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
-  const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
   const solutionShown = progress?.lessons[lesson.id]?.solutionShown === true || shownHere.has(lesson.id);
+  const solutionKey =
+    solutionShown && !hideSolutions && /\.(st|il)$/i.test(solutionFile) ? `${lesson.referenceExampleId}:${solutionFile}` : null;
+  const [solution, setSolution] = useState<{ key: string; text: string | null } | null>(null);
+  const solutionText = solution?.key === solutionKey ? solution.text : null;
+  useEffect(() => {
+    let cancelled = false;
+    if (!solutionKey) return undefined;
+    void getFileContent(lesson.referenceExampleId, solutionFile)
+      .then((text) => {
+        if (!cancelled) setSolution({ key: solutionKey, text });
+      })
+      .catch(() => {
+        if (!cancelled) setSolution({ key: solutionKey, text: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [solutionKey, lesson.referenceExampleId, solutionFile]);
   const masteryCopy = mastered.has(lesson.id) ? t('learn.completed') : t('learn.notCompleted');
   const passedOnHardware = progress?.lessons[lesson.id]?.hardware != null;
   const hardwareCopy = passedOnHardware
@@ -200,6 +225,16 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     total: siblings.length,
     ...(path || !lessonView ? {} : { module: lessonView.module }),
   };
+
+  if (contentStatus !== 'ready')
+    return (
+      <section aria-labelledby="learn-title" className="flex h-full min-h-0 flex-col font-sans text-sm text-[var(--color-surface-200)]">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+          <GuideHeader title={lesson.title} position={position} />
+          <LessonContentNotice />
+        </div>
+      </section>
+    );
 
   return (
     <section aria-labelledby="learn-title" className="flex h-full min-h-0 flex-col font-sans text-sm text-[var(--color-surface-200)]">
@@ -396,6 +431,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
       </div>
 
       <GuideActionBar
+        error={startFailure?.lessonId === lesson.id ? startFailure.message : null}
         check={{
           available: checkAvailable,
           running: lessonCheck.running(lesson.id),
@@ -406,7 +442,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
         onOpenTests={() => setActiveConsoleTab('tests')}
         resetRef={resetButton}
         reset={{ enabled: workspaceOpen, working: resetStatus === 'working', onReset: () => setConfirm('reset') }}
-        onReadAgain={lessonEntry?.reading ? () => useLearnUi.getState().openReading(lesson.id) : null}
+        onReadAgain={lessonEntry && lessonHasReading(lessonEntry) ? () => useLearnUi.getState().openReading(lesson.id) : null}
         next={
           nextLesson
             ? { title: nextLesson.title, disabled: nextLesson.state === 'locked' || starting, onNext: () => void startNext(nextLesson.id) }

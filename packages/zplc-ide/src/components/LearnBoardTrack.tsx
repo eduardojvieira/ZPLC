@@ -4,7 +4,7 @@
  * container, so narrow viewports keep the full course readable. Choosing a board connects to nothing (LRN-015).
  */
 import type { ReactNode } from 'react';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import { useT } from '../i18n';
 import { buildCourseView } from '../learn/course';
 import { LEARNER_BOARDS, isLearnerBoard, useLearnBoard, type LearnerBoard } from '../learn/learnBoard';

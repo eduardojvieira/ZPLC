@@ -1,4 +1,4 @@
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from './lessonCatalog';
 
 /**
  * A lesson that talks to the Modbus TCP server or the MQTT broker that the simulation starts says so in its hardware reason

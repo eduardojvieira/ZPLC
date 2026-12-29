@@ -139,7 +139,7 @@ const check = (wanted: 'passed' | 'failed', before = '') =>
 /** The solution of the plant lesson typed over its starter, as a person who selects all and types does (journey 1, step 15). */
 const typeSolution =
   `const { getFileContent } = await import('/src/utils/projectLoader.ts'); ` +
-  `const solution = getFileContent('motor_plant', 'MotorPlant.st'); ` +
+  `const solution = await getFileContent('motor_plant', 'MotorPlant.st'); ` +
   `if (!solution) return 'no solution of the plant lesson'; ` +
   `const tab = await until(() => [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.includes('MotorPlant.st'))); ` +
   `if (!tab) return 'no MotorPlant.st tab'; tab.click(); ` +

@@ -1,4 +1,4 @@
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from './lessonCatalog';
 import { useT } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { useLearnUi } from './learnUi';

@@ -71,7 +71,7 @@ La primera pantalla es Bienvenida. No debe pagar por los editores, así que la c
 
 - los fragmentos que carga la página de entrada al inicio contienen la pantalla de Bienvenida y ninguno de `monaco-editor`, `@xyflow`, el editor de código, los editores de escalera, FBD y SFC, ni la configuración del proyecto;
 - el editor de código, la configuración del proyecto y el editor de escalera tienen cada uno un fragmento propio que no se carga al inicio;
-- los fragmentos de inicio juntos son más pequeños que los que se cargan al usarse;
+- los fragmentos de inicio juntos son más pequeños que los que se cargan al usarse, no llegan a 3.455 KB y no contienen ningún archivo de proyecto de ejemplo ni contenido de lecciones: estos se cargan en un fragmento propio la primera vez que se necesitan;
 - la vista 3D y su motor de física (`three`, `jolt-physics`) no están en ningún fragmento de inicio, y el fragmento de la planta no llega a 6 MB;
 - la aplicación empaquetada no contiene mapas de fuentes y sí contiene la página y sus scripts;
 - de Monaco solo se incluyen el núcleo del editor y el lenguaje texto estructurado, con el worker del editor y ningún worker de lenguaje.
@@ -80,17 +80,17 @@ La misma compilación se revisa en cuanto a la red (LRN-030): la política de se
 
 ### Línea base medida
 
-La prueba fija una regla, no un número. Estos tamaños provienen de una compilación de producción de este árbol en una máquina de desarrollo Linux el 2026-12-23, sin mapas de fuentes, así que tómelos como una línea base para comparar y no como un límite:
+La prueba fija una regla y un límite para el inicio, no todos los números. La fila del inicio proviene de una compilación de producción de este árbol con mapas de fuentes el 2026-12-28, medida con `bun packages/zplc-ide/scripts/startBundle.ts`: los bytes de cada fragmento de inicio se reparten entre sus fuentes según su longitud. Las demás filas provienen de una compilación de producción del 2026-12-23, sin mapas de fuentes, así que tómelas como una línea base para comparar y no como un límite:
 
 | Medida                                                         | Valor                           |
 | -------------------------------------------------------------- | ------------------------------- |
-| JavaScript cargado al inicio (entrada y vendor de React)       | unos 9.000 KB en 2 fragmentos   |
+| JavaScript cargado al inicio (todos los fragmentos de inicio)  | unos 3.290 KB en 6 fragmentos   |
 | JavaScript de toda la compilación                              | unos 18.520 KB en 86 fragmentos |
 | CSS de toda la compilación                                     | unos 250 KB                     |
 | El fragmento de Monaco, que se carga al abrir un proyecto      | unos 3.690 KB                   |
 | El núcleo de la planta y `three`, que se cargan con una planta | unos 3.700 KB y 750 KB          |
 
-Para medir de nuevo, ejecute `bun test packages/zplc-ide/scripts/welcomeBundle.test.ts` para las reglas, y `vite build` en `packages/zplc-ide` con `build.manifest` activado para leer los tamaños de `dist/.vite/manifest.json`.
+Para medir el inicio de nuevo, ejecute `bun packages/zplc-ide/scripts/startBundle.ts`: imprime los fragmentos de inicio y el tamaño por carpeta. Ejecute `bun test packages/zplc-ide/scripts/welcomeBundle.test.ts` para las reglas y el límite. Para las demás filas, ejecute `vite build` en `packages/zplc-ide` con `build.manifest` activado para leer los tamaños de `dist/.vite/manifest.json`.
 
 ### Tamaño de los módulos
 

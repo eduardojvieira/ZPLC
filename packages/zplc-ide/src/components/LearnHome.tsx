@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { LEARN_PROGRESS_MAX_BYTES, type LearnProgress } from '../../shared/learnProgressModel';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import { useT } from '../i18n';
 import { buildCourseView, continueTarget } from '../learn/course';
 import { useLearnUi } from '../learn/learnUi';

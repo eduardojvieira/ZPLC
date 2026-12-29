@@ -1,6 +1,6 @@
 /** Reads the stores once when the palette opens and builds every provider over that snapshot. */
 import { translatorFor, type Locale } from '../../i18n';
-import { LESSON_INDEX } from '../../generated/lessonIndex';
+import { LESSON_INDEX } from '../../learn/lessonCatalog';
 import { useLearnUi } from '../../learn/learnUi';
 import { openConfigEditorFromNavigator } from '../../navigator/openConfigEditor';
 import { useProjectSources } from '../../store/projectSources';

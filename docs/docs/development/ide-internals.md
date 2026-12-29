@@ -71,7 +71,7 @@ The first screen is Welcome. It must not pay for the editors, so the build split
 
 - the chunks the entry page loads at start contain the Welcome screen and none of `monaco-editor`, `@xyflow`, the code editor, the Ladder, FBD and SFC editors, or the project settings;
 - the code editor, the project settings and the Ladder editor each have a chunk of their own that is not loaded at start;
-- the start chunks together are smaller than the chunks that load on use;
+- the start chunks together are smaller than the chunks that load on use, stay under 3,455 KB, and hold no example project file or lesson content: those load in a chunk of their own when first needed;
 - the 3D view and its physics engine (`three`, `jolt-physics`) are in no start chunk, and the plant chunk stays under 6 MB;
 - the packaged application holds no source map and still holds the page and its scripts;
 - only the editor core and the Structured Text language of Monaco are bundled, with the editor worker and no language worker.
@@ -80,17 +80,17 @@ The same build is checked for the network (LRN-030): the content security policy
 
 ### Measured baseline
 
-The test sets a rule, not a number. These sizes are from a production build of this tree on a Linux development machine on 2026-12-23, with source maps off, so treat them as a baseline to compare against and not as a limit:
+The test sets a rule and a limit for the start, not every number. The start row is from a production build of this tree with source maps on 2026-12-28, measured with `bun packages/zplc-ide/scripts/startBundle.ts`: each start chunk's bytes are shared out among its sources by source length. The other rows are from a production build on 2026-12-23, with source maps off, so treat them as a baseline to compare against and not as a limit:
 
-| Measure                                             | Value                        |
-| --------------------------------------------------- | ---------------------------- |
-| JavaScript loaded at start (entry and React vendor) | about 9,000 KB in 2 chunks   |
-| JavaScript in the whole build                       | about 18,520 KB in 86 chunks |
-| CSS in the whole build                              | about 250 KB                 |
-| The Monaco chunk, loaded when a project opens       | about 3,690 KB               |
-| The plant core and `three`, loaded with a plant     | about 3,700 KB and 750 KB    |
+| Measure                                         | Value                        |
+| ----------------------------------------------- | ---------------------------- |
+| JavaScript loaded at start (all start chunks)   | about 3,290 KB in 6 chunks   |
+| JavaScript in the whole build                   | about 18,520 KB in 86 chunks |
+| CSS in the whole build                          | about 250 KB                 |
+| The Monaco chunk, loaded when a project opens   | about 3,690 KB               |
+| The plant core and `three`, loaded with a plant | about 3,700 KB and 750 KB    |
 
-To measure again, run `bun test packages/zplc-ide/scripts/welcomeBundle.test.ts` for the rules, and `vite build` in `packages/zplc-ide` with `build.manifest` on to read the sizes from `dist/.vite/manifest.json`.
+To measure the start again, run `bun packages/zplc-ide/scripts/startBundle.ts`: it prints the start chunks and the size by folder. Run `bun test packages/zplc-ide/scripts/welcomeBundle.test.ts` for the rules and the limit. For the other rows, run `vite build` in `packages/zplc-ide` with `build.manifest` on to read the sizes from `dist/.vite/manifest.json`.
 
 ### Module size
 

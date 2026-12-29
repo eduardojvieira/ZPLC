@@ -115,9 +115,10 @@ El texto marca cada tiempo y cada valor que cita, para que el CI pueda compararl
 | `{{ui:learn.check}}`       | `Comprobar`               | La clave existe en el catálogo de ese idioma: un control se nombra como lo nombra la aplicación.    |
 
 ```bash
-bun tools/ci/generate-lesson-index.ts                  # escribe packages/zplc-ide/src/generated/lessonIndex.ts
+bun tools/ci/generate-lesson-index.ts                  # escribe lessonIndex.ts, lessonIndex.json, lessonIds.ts,
+                                                       # lessonCatalog.json y lessonContent.json
 bun tools/ci/generate-lesson-index.ts --update-hashes  # tras editar un escenario: fija su hash y sube la versión
-bun tools/ci/generate-lesson-index.ts --check          # lo que corre CI: el archivo es lo que producen los paquetes
+bun tools/ci/generate-lesson-index.ts --check          # lo que corre CI: los archivos son lo que producen los paquetes
 bun run --cwd packages/zplc-ide test src/learn         # CI de lecciones; defina ZPLC_NATIVE_SIM_BIN para las pruebas con runtime
 ```
 

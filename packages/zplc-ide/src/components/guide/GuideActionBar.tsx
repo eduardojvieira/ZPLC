@@ -4,6 +4,8 @@ import { useT } from '../../i18n';
 import { Button } from '../../ui';
 
 export interface GuideActionBarProps {
+  /** Why the last attempt to start the next lesson failed, shown beside the button. */
+  error?: string | null;
   check: { available: boolean; running: boolean; canRun: boolean; onCheck(): void; onCancel(): void };
   /** Where the host has no lesson check, the way to a result is the Tests tab, as in 2.0. */
   onOpenTests(): void;
@@ -19,7 +21,7 @@ export interface GuideActionBarProps {
 }
 
 /** Fixed at the bottom edge of the sidebar: Check first (primary), then Reset, Read again and Solution (GDE-003). */
-export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgain, onSolution, next, passed }: GuideActionBarProps) {
+export function GuideActionBar({ error, check, onOpenTests, resetRef, reset, onReadAgain, onSolution, next, passed }: GuideActionBarProps) {
   const { t } = useT();
   return (
     <section
@@ -94,6 +96,11 @@ export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgai
           </Button>
         )}
       </div>
+      {error && (
+        <p role="alert" data-guide-start-error className="mt-2 break-words text-xs text-[var(--color-accent-red)]">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
