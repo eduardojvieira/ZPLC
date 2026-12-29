@@ -17,7 +17,7 @@
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n/en';
 import type { ProjectInfo } from './projectLoader';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 
 export type ExampleLanguage = 'ST' | 'LD' | 'IL' | 'FBD' | 'SFC';
 export type ExampleLevel = 'beginner' | 'intermediate' | 'advanced';

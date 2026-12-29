@@ -1,5 +1,5 @@
 import type { WorkspaceTestPresentation } from './workspaceTestPresentation';
-import { LESSON_IDS, LESSON_INDEX, type LessonId } from '../generated/lessonIndex';
+import { LESSON_IDS, LESSON_INDEX, onLessonContentInstalled, type LessonId } from '../learn/lessonCatalog';
 import { createLearnContentV1, validateLearnContentV1, type VersionedLearnLesson } from './learnContent.v1';
 import type { FailedAssertion } from '../../shared/learnProgressModel';
 import { failedAssertionsOf } from '../learn/gradeRecord';
@@ -249,9 +249,16 @@ export function gradeRecordedScenarioLesson(
   return { kind: 'unavailable' };
 }
 
-export const learnLessonCatalog: Readonly<Record<LearnLocale, readonly VersionedLearnLesson[]>> = Object.freeze({
-  es: createLearnContentV1('es', LESSON_INDEX.lessons),
-  en: createLearnContentV1('en', LESSON_INDEX.lessons),
-});
+function buildLearnLessonCatalog(): Readonly<Record<LearnLocale, readonly VersionedLearnLesson[]>> {
+  const catalog = Object.freeze({
+    es: createLearnContentV1('es', LESSON_INDEX.lessons),
+    en: createLearnContentV1('en', LESSON_INDEX.lessons),
+  });
+  if (!validateLearnContentV1(catalog)) throw new Error('Learn content v1 locale parity failed');
+  return catalog;
+}
 
-if (!validateLearnContentV1(learnLessonCatalog)) throw new Error('Learn content v1 locale parity failed');
+export let learnLessonCatalog: Readonly<Record<LearnLocale, readonly VersionedLearnLesson[]>> = buildLearnLessonCatalog();
+onLessonContentInstalled(() => {
+  learnLessonCatalog = buildLearnLessonCatalog();
+});

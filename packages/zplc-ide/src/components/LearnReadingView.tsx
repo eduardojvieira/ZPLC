@@ -7,7 +7,9 @@
  */
 import { BookOpen } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
+import { useLessonContentStatus } from '../learn/useLessonContent';
+import { LessonContentNotice } from './LessonContentNotice';
 import { useT } from '../i18n';
 import { buildCourseView } from '../learn/course';
 import { useLearnUi } from '../learn/learnUi';
@@ -29,6 +31,7 @@ export function LearnReadingView() {
 
 function ReadingSurface({ lessonId }: { lessonId: string }) {
   const { t, locale } = useT();
+  const contentStatus = useLessonContentStatus();
   // A board that is fed keeps its stop in the status bar, above this page: the keyboard has to reach it (LNK-008).
   const feeding = useFeedGuarded();
   const root = useRef<HTMLElement>(null);
@@ -132,7 +135,11 @@ function ReadingSurface({ lessonId }: { lessonId: string }) {
             {entry.text[locale].title}
           </h1>
         </div>
-        {parsed && parsed.errors.length === 0 && entry.reading ? (
+        {contentStatus !== 'ready' ? (
+          <div className="mt-4">
+            <LessonContentNotice />
+          </div>
+        ) : parsed && parsed.errors.length === 0 && entry.reading ? (
           <>
             <ReadingPage
               lessonId={lessonId}

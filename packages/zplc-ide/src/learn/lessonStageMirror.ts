@@ -23,9 +23,13 @@ export function clearLessonStage(): void {
     .catch(() => undefined);
 }
 
-/** Reports the stage now and on each change of lesson or stage; the file stays while the lesson stays open. */
+/**
+ * Reports the stage now and on each change of lesson or stage; the file stays while the lesson stays open. With the texts of the
+ * lessons not loaded there is no stage: the file goes, so that it does not name the stage of a lesson from before.
+ */
 export function useLessonStageMirror(lessonId: string, stage: string): void {
   useEffect(() => {
+    if (stage === '') return clearLessonStage();
     void bridge()
       ?.report({ lessonId, stage })
       .catch(() => undefined);

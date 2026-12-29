@@ -10,7 +10,7 @@ await stubMonaco();
 const { useAppSettings } = await import('../store/useAppSettings');
 const { useLearnUi } = await import('../learn/learnUi');
 const { useLearnProgress } = await import('../learn/progressState');
-const { LESSON_INDEX } = await import('../generated/lessonIndex');
+const { LESSON_INDEX } = await import('../learn/lessonCatalog');
 const { courseOrder } = await import('../learn/course');
 const { LearnHome } = await import('./LearnHome');
 

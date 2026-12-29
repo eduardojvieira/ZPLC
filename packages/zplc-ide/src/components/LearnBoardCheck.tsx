@@ -4,7 +4,7 @@
  * starts or stops anything (LRN-015): it reads a session the learner opened, through `src/runtime/boardSession.ts`.
  */
 import { useRef, useState } from 'react';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from '../learn/lessonCatalog';
 import { useT } from '../i18n';
 import {
   boardCheckReadiness,

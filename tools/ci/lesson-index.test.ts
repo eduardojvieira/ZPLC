@@ -266,6 +266,16 @@ describe('the reading pages in the generated index (LRN-042)', () => {
   });
 });
 
+describe('the contributing page names the files the generator writes', () => {
+  it('lists every generated lesson file in both languages', () => {
+    const files = ['lessonIndex.ts', 'lessonIndex.json', 'lessonIds.ts', 'lessonCatalog.json', 'lessonContent.json'];
+    for (const page of ['docs/docs/contributing/index.md', 'docs/i18n/es/docusaurus-plugin-content-docs/current/contributing/index.md']) {
+      const text = readFileSync(join(ROOT, page), 'utf8');
+      for (const file of files) expect({ page, file, found: text.includes(file) }).toEqual({ page, file, found: true });
+    }
+  });
+});
+
 describe('the paths of the course in the generated index (LRN-043)', () => {
   const pathOf = (lessons: string[]) => ({
     id: 'ladder',

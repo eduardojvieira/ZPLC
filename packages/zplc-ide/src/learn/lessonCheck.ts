@@ -25,7 +25,7 @@ import { scenarioRun, type TestRunResult, type TestsRunOptions, type ToolEvidenc
 import { artifactEvidence, evidence } from '../cli/toolEvidence';
 import { readWorkspace, readWorkspaceProjectFile, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
 import { assertTaskProgramCardinality, compileMultiTaskProject } from '../compiler';
-import { LESSON_INDEX } from '../generated/lessonIndex';
+import { LESSON_INDEX } from './lessonCatalog';
 import { createPlantCore } from '../plant/core/plantCore';
 import { parseScene } from '../plant/core/scene';
 import { readMapText } from '../plant/mapText';
