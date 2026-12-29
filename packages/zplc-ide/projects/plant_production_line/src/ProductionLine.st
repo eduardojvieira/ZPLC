@@ -80,10 +80,10 @@ VAR_OUTPUT
     Divert     AT %QX0.4 : BOOL;  (* Arm1.divert: send a blank to machine B *)
     (* MachineA.feed: run the belt inside machine A *)
     FeedA      AT %QX0.5 : BOOL;
-    (* MachineA.start: a rising edge starts a 3 s cycle *)
+    (* MachineA.start: a rising edge starts a 4 s cycle *)
     StartA     AT %QX0.6 : BOOL;
     FeedB      AT %QX1.0 : BOOL;  (* MachineB.feed *)
-    (* MachineB.start: a rising edge starts a 6 s cycle *)
+    (* MachineB.start: a rising edge starts a 7 s cycle *)
     StartB     AT %QX1.1 : BOOL;
     (* Beacon.green: four lids and four bases are made *)
     Green      AT %QX1.2 : BOOL;

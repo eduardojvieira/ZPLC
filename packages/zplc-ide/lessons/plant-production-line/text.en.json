@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, count the blanks: eight arrive, one every six seconds, and the arm sends every second one to machine B; machine A needs 3 s per cycle and machine B 6 s, so each makes four.",
+      "body": "Before running, count the blanks: eight arrive, one every six seconds, and the arm sends every second one to machine B; machine A needs 4 s per cycle and machine B 7 s, so each makes four.",
       "checkpoint": "A machine starts a cycle only when it reports one blank at rest, and a Start at any other moment is a misfire: misfires stays at zero."
     },
     {
