@@ -14,8 +14,8 @@
         "ram": ["RAM"]
       },
       "measured": {
-        "flash": 193272,
-        "ram": 188344
+        "flash": 193264,
+        "ram": 189368
       },
       "budget": {
         "flash": 203008,
@@ -29,7 +29,7 @@
         "ram": ["RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 232532,
+        "flash": 232524,
         "ram": 247436
       },
       "budget": {
@@ -44,8 +44,8 @@
         "ram": ["iram0_0_seg", "dram0_0_seg", "ext_dram_seg", "rtc_slow_seg"]
       },
       "measured": {
-        "flash": 1093220,
-        "ram": 2546432
+        "flash": 1093204,
+        "ram": 2613664
       },
       "budget": {
         "flash": 1147904,
@@ -59,8 +59,8 @@
         "ram": ["RAM", "SRAM0", "DTCM"]
       },
       "measured": {
-        "flash": 330024,
-        "ram": 228916
+        "flash": 330016,
+        "ram": 229748
       },
       "budget": {
         "flash": 346624,
@@ -74,8 +74,8 @@
         "ram": ["BACKUP_SRAM", "RAM", "ITCM", "DTCM", "SRAM0", "SRAM1", "SRAM2", "SRAM3", "SRAM4"]
       },
       "measured": {
-        "flash": 392996,
-        "ram": 420788
+        "flash": 392988,
+        "ram": 425716
       },
       "budget": {
         "flash": 412672,
@@ -90,7 +90,7 @@
       },
       "measured": {
         "flash": 410864,
-        "ram": 414964
+        "ram": 419892
       },
       "budget": {
         "flash": 431616,
@@ -104,8 +104,8 @@
         "ram": ["RAM"]
       },
       "measured": {
-        "flash": 181980,
-        "ram": 185072
+        "flash": 181972,
+        "ram": 186096
       },
       "budget": {
         "flash": 191232,
