@@ -6,7 +6,6 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { themes as prismThemes } from 'prism-react-renderer';
 
 import { previewCaptures, siteCaptures } from './site-captures.js';
 
@@ -224,9 +223,26 @@ const config = {
         ],
         copyright: `Copyright © 2026 ZPLC contributors. Released under the MIT licence. ZPLC ${releaseTag}.`,
       },
+      // the colours of code and of diagrams are tokens of src/css/custom.css, so one theme serves the light and the dark look
       prism: {
-        theme: prismThemes.oneLight,
-        darkTheme: prismThemes.oneDark,
+        theme: {
+          plain: { color: 'var(--zplc-ink)', backgroundColor: 'var(--zplc-panel)' },
+          styles: [
+            { types: ['comment', 'prolog', 'cdata'], style: { color: 'var(--zplc-ink-3)', fontStyle: 'italic' } },
+            { types: ['keyword', 'tag', 'property', 'atrule', 'directive'], style: { color: 'var(--zplc-cobalt)' } },
+            { types: ['number', 'boolean', 'constant', 'class-name', 'builtin'], style: { color: 'var(--zplc-code-value)' } },
+            { types: ['string', 'char', 'attr-value', 'regex', 'url'], style: { color: 'var(--zplc-code-string)' } },
+            { types: ['operator', 'punctuation'], style: { color: 'var(--zplc-ink-2)' } },
+          ],
+        },
+      },
+      mermaid: {
+        theme: { light: 'base', dark: 'base' },
+        options: {
+          fontFamily: 'Inter, "Inter Fallback", sans-serif',
+          themeVariables: { fontSize: '13px' },
+          flowchart: { nodeSpacing: 20, rankSpacing: 22, padding: 6, wrappingWidth: 100 },
+        },
       },
     }),
 };
