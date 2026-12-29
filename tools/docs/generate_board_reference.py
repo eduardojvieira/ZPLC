@@ -146,7 +146,7 @@ def mermaid_diagram(boards: list[dict[str, object]], spanish: bool) -> list[str]
     network_label = "Capacidad de red" if spanish else "Network-capable"
     lines = [
         "```mermaid",
-        "flowchart TD",
+        "flowchart LR",
         f'  serial["{serial_label}"]',
         f'  network["{network_label}"]',
     ]

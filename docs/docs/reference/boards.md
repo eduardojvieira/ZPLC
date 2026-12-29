@@ -18,7 +18,7 @@ Support level of the boards, derived from their evidence records ([Hardware supp
 ## Topology
 
 ```mermaid
-flowchart TD
+flowchart LR
   serial["Serial-focused"]
   network["Network-capable"]
   b1["Raspberry Pi Pico (RP2040)"]

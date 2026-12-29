@@ -284,6 +284,21 @@ test(
 );
 
 test(
+  'the diagram of the boards fits beside the contents of its page',
+  async () => {
+    for (const language of ['', 'es/']) {
+      await open(language + PAGES['a diagram of many boxes'], 1440);
+      const [drawing, box] = await cdp.evaluate(`(() => {
+        const { scrollWidth, clientWidth } = document.querySelector('.docusaurus-mermaid-container');
+        return [scrollWidth, clientWidth];
+      })()`);
+      expect(drawing).toBeLessThanOrEqual(box);
+    }
+  },
+  LIMIT,
+);
+
+test(
   'a link inside a text is underlined',
   async () => {
     for (const page of [PAGES['a page of steps'], PAGES['notes and warnings'], PAGES['the first page']]) {
