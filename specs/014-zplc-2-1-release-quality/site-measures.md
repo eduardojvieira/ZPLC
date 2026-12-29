@@ -27,9 +27,41 @@ several pages fell 10 points or more under its median. Measure again on a quiet 
 | A scene, belt to sensor   | W0    | 95          | 91 93 95 98 98 | 100 / 100                   | 100 | 902 ms        | 178 ms        | 0            | 453 KiB |
 
 **What is under the bar.** The long page: the colours of a code sample, 3.07 and 3.51 to 1 in light and 4.38 to 1 in dark, where 4.5
-is asked. It was so before W0 and is the work of W3.
+is asked. It was so before W0 and is the work of W3. Settled: see the documentation in the new design, below.
 
 **The search index**, which a browser loads on the first search: English 6.72 MB before W0 and 9.03 MB after it (1.68 and 2.04 MB with
 gzip), Spanish 7.04 and 9.51 MB (1.76 and 2.13 MB). It grew because the 239 pages that were hidden are in it (SR-07).
 
 **Not measured**: the site by keyboard, and widths of 360 and 390 px.
+
+## The documentation in the new design (SR-22)
+
+2026-12-29, headless Chromium 159, the two builds served from the same machine. **Before** is the documentation of `48b81ba3d`; the texts
+of the two are the same. `docs/src/css/documentation.browser.test.js` holds the site to these figures, on one page of each kind; 24 of
+its 26 tests fail on the build of before.
+
+| What                                                         | Before                          | After                             |
+| ------------------------------------------------------------ | ------------------------------- | --------------------------------- |
+| Longest line of a text, at 1440 px                           | 85 to 112 characters            | 78 to 86                         |
+| Longest line of a text, at 1024 px                           | 59 to 86                        | 59 to 86                          |
+| Longest line of a text, at 360 and 390 px                    | 41 to 52                        | 41 to 52                          |
+| Lowest contrast of a text                                    | 2.46 to 1 (the search)          | 5.77 to 1                         |
+| Lowest contrast in a sample of code                          | 3.07 to 1 light, 4.38 dark      | 5.77 to 1 or more                 |
+| Lighthouse accessibility, `reference/plant-map-file`         | 96 / 96                         | 100 / 100                         |
+| Lighthouse accessibility, `runtime/persistence`              | 97 / 97                         | 100 / 100                         |
+| Highest layout shift, 16 kinds, 360 to 1440 px               | 0.150                           | 0.065 (a page with a diagram)     |
+| Layout shift of the results of a search, 1440 px             | 0.877 (seen while it was built) | 0                                 |
+| Horizontal scroll of the page, at 360, 390, 1024 and 1440 px | none                            | none                              |
+| Words of a diagram, at 390 px                                | 4 px                            | 13 px, in a box that scrolls      |
+| A lesson, everything a new browser fetches, with gzip        | 462 KiB                         | 455 KiB                           |
+
+**Every page.** After the change the 949 pages of the documentation, in both languages, were opened at 360 px in dark and at 1024 and
+1440 px in light: no text under WCAG 2.2 AA, nothing out of the window, no layout shift of 0.1. One line has 91 characters, in
+`plant/parts/process`.
+
+**By keyboard**: from the top of a page to its first links in the text, every stop shows its focus.
+
+**Under the bar, and left as it was approved**: the word and the keys in the search box of the landing and the download page, 3.18 and
+3.00 to 1 in light. Lighthouse does not see them. The documentation has them at 6.38 to 1.
+
+**Not measured**: performance. The machine was loaded and one page got 94 and then 55.

@@ -103,6 +103,8 @@ The same type, colours and rhythm (SR-22), in `docs/src/css/custom.css` and with
   table, a sample of code, a picture and a diagram use the whole width, and scroll inside their own box when the window is narrower.
 - **Space separates the parts, not lines.** 48 px over a section, none of the rules that the theme draws under a heading. The title has
   the size of the one of the download page, and the first paragraph is the line under it, in `--zplc-ink-2`.
+- **The text does not move.** The documentation asks for Inter with the page (`docs/src/theme/DocsRoot`), and not once the style sheet
+  names it: a title or a first paragraph with one line less in Inter than in its fallback would move everything under it.
 - **A table is a data sheet**: 2 px of ink under its head, 1 px between its rows, no box and no stripes.
 - **Code** has the colours of the editor of the application. Structured Text has a grammar here
   (`docs/src/theme/prism-include-languages.js`), because the highlighter of the theme has none.
