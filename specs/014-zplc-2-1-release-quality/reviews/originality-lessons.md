@@ -30,9 +30,11 @@ No copied paragraph, program, mark or picture was found. Three corrections were 
 The comment in `packages/zplc-compiler/src/compiler/stdlib/process.ts` that claimed anti-windup for `PID_Compact` was corrected in
 `a4b860705`; nothing was renamed and the reference was not changed.
 
-## Questions for the owner
+## Decided by the owner on 2026-12-29
 
-- **O-04:** should the controller keep the name `PID_Compact`?
-- **O-05:** does the set of 21 scenes answer one by one to the scenes of that product?
+- **O-04:** the controller keeps the name `PID_Compact` in 2.1. The reference and the two lessons that use it say that it is
+  ZPLC's own block and what it does not do. A neutral name is an idea for 2.2.
+- **O-05:** the set of 21 scenes answers one by one to a list of scenes of that product. It is accepted as it is. Scenes of
+  our own are an idea for 2.2.
 
 This is a comparison and not a legal opinion.

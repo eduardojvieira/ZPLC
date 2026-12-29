@@ -288,7 +288,7 @@ Names are working names (design default). The last column records which scene of
 | 5 | Two-axis assembly | Put a lid on each base with a two-axis pick and place | Manipulators, flow control | Assembler |
 | 6 | Two-axis assembly, numeric | The same with numeric positions | Manipulators | Assembler (Analog) |
 | 7 | Stacker-crane warehouse | Store boxes in a rack and retrieve them | Stations | Automated Warehouse |
-| 8 | Buffer and release | Accumulate up to five boxes and release them one by one | Flow control | Holding Station |
+| 8 | Buffer and release | Accumulate up to five boxes and release them one by one | Flow control | Buffer Station |
 | 9 | Merge two lines | Join two conveyor routes into one | Conveyors, flow control | Converge Station |
 | 10 | Lift with stacking | Gather up to five items into a stackable crate with a lift | Conveyors, items | Elevator (Advanced) |
 | 11 | Three-level lifts | Move items between three levels with two lifts | Conveyors | Elevator (Basic) |

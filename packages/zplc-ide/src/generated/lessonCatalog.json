@@ -8155,7 +8155,7 @@
     },
     {
       "id": "plant-latch-two-sensors",
-      "version": 8,
+      "version": 9,
       "order": 122,
       "module": 12,
       "level": "advanced",
@@ -8171,8 +8171,8 @@
       "unsupported": {
         "hardware": {
           "reason": {
-            "en": "The box travels from sensor A to sensor B on a simulated belt; a learner board has no belt to carry it between the two sensors.",
-            "es": "La caja viaja del sensor A al sensor B sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores."
+            "en": "The box travels between two sensors on a simulated belt; a learner board has no belt to carry it between the two sensors.",
+            "es": "La caja viaja entre dos sensores sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -8227,7 +8227,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "From sensor A to sensor B",
+          "title": "Carry a crate between two sensors",
           "summary": "Sequence a move with a set and a reset: run the belt from sensor A until the box reaches sensor B.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -8239,7 +8239,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Del sensor A al sensor B",
+          "title": "Llevar un cajón de un sensor a otro",
           "summary": "Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sensor A hasta que la caja llegue al sensor B.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -8255,7 +8255,7 @@
     },
     {
       "id": "plant-counted-queue",
-      "version": 10,
+      "version": 11,
       "order": 123,
       "module": 12,
       "level": "advanced",
@@ -8343,7 +8343,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "Load and unload three boxes",
+          "title": "Count a batch of three boxes",
           "summary": "Count boxes with two counters to run a fixed batch: load three, unload three, then light Done.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -8355,7 +8355,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Cargar y descargar tres cajas",
+          "title": "Contar un lote de tres cajas",
           "summary": "Cuente cajas con dos contadores para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -8988,7 +8988,7 @@
     },
     {
       "id": "plant-buffer-release",
-      "version": 11,
+      "version": 12,
       "order": 141,
       "module": 14,
       "level": "advanced",
@@ -9102,7 +9102,7 @@
       "text": {
         "en": {
           "title": "Accumulate and release",
-          "summary": "Model a buffer station as a state machine: load five boxes, hold them at a blade, and release one per button press.",
+          "summary": "Model a holding station as a state machine: load five boxes, hold them at a blade, and release one per button press.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
             "Model a station as steps and transitions, one step for each thing the station does.",
@@ -9114,7 +9114,7 @@
         },
         "es": {
           "title": "Acumular y liberar",
-          "summary": "Modele una estación de búfer como una máquina de estados: cargue cinco cajas, retenga en un tope retráctil y libere una por cada pulsación del pulsador.",
+          "summary": "Modele una estación de espera como una máquina de estados: cargue cinco cajas, retenga en un tope retráctil y libere una por cada pulsación del pulsador.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
             "Modele una estación con pasos y transiciones, un paso por cada cosa que hace la estación.",
@@ -9129,7 +9129,7 @@
     },
     {
       "id": "plant-merge-lines",
-      "version": 12,
+      "version": 13,
       "order": 142,
       "module": 14,
       "level": "advanced",
@@ -9455,7 +9455,7 @@
     },
     {
       "id": "plant-assembler",
-      "version": 13,
+      "version": 14,
       "order": 152,
       "module": 15,
       "level": "advanced",
@@ -9623,7 +9623,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "Assemble lids and bases",
+          "title": "Put a lid on each base",
           "summary": "Model a two-axis assembler as a chart: take a lid from one belt, set it on a base on another belt, and repeat three times.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -9635,7 +9635,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Ensamblar tapas y bases",
+          "title": "Poner una tapa en cada base",
           "summary": "Modele un ensamblador de dos ejes como un diagrama: tome una tapa de una cinta, colóquela sobre una base en otra cinta y repita tres veces.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -9651,7 +9651,7 @@
     },
     {
       "id": "plant-assembler-numeric",
-      "version": 12,
+      "version": 13,
       "order": 153,
       "module": 15,
       "level": "advanced",
@@ -9854,7 +9854,7 @@
     },
     {
       "id": "plant-layer-palletizer",
-      "version": 12,
+      "version": 13,
       "order": 154,
       "module": 15,
       "level": "advanced",
@@ -11709,7 +11709,7 @@
     },
     {
       "id": "plant-production-line",
-      "version": 10,
+      "version": 11,
       "order": 174,
       "module": 17,
       "level": "advanced",
@@ -12819,7 +12819,7 @@
     },
     {
       "id": "plant-latch-two-sensors-ladder",
-      "version": 9,
+      "version": 10,
       "order": 1122,
       "module": 12,
       "level": "advanced",
@@ -12891,7 +12891,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "From sensor A to sensor B in Ladder",
+          "title": "Carry a crate between two sensors in Ladder",
           "summary": "Hold a belt on between two sensors: run the belt when sensor A sees a box and stop it when the box reaches sensor B.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -12903,7 +12903,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Del sensor A al sensor B en diagrama de escalera",
+          "title": "Llevar un cajón de un sensor a otro en diagrama de escalera",
           "summary": "Mantenga una cinta en marcha entre dos sensores: arranque la cinta cuando el sensor A vea una caja y deténgala cuando llegue al sensor B.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
@@ -12919,7 +12919,7 @@
     },
     {
       "id": "plant-counted-queue-ladder",
-      "version": 10,
+      "version": 11,
       "order": 1123,
       "module": 12,
       "level": "advanced",
@@ -13007,7 +13007,7 @@
       "hardware": null,
       "text": {
         "en": {
-          "title": "Load and unload three boxes in Ladder",
+          "title": "Count a batch of three boxes in Ladder",
           "summary": "Count boxes to run a fixed batch: load three, unload three, then light Done.",
           "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
           "objectives": [
@@ -13019,7 +13019,7 @@
           "faultCases": []
         },
         "es": {
-          "title": "Cargar y descargar tres cajas en diagrama de escalera",
+          "title": "Contar un lote de tres cajas en diagrama de escalera",
           "summary": "Cuente cajas para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
