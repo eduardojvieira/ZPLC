@@ -2973,6 +2973,17 @@ static int cmd_ntp_server(const struct shell *sh, size_t argc, char **argv) {
 static int cmd_ntp_sync(const struct shell *sh, size_t argc, char **argv) {
   ARG_UNUSED(argc);
   ARG_UNUSED(argv);
+  if (!zplc_config_get_ntp_enabled()) {
+    shell_error(sh, "ERROR: the time server is off (zplc ntp enable)");
+    return -EPERM;
+  }
+#ifdef CONFIG_ZPLC_SCHEDULER
+  /* Stop comes by this thread, and the server can take 12 s to answer. */
+  if (zplc_sched_get_state() == ZPLC_SCHED_STATE_RUNNING) {
+    shell_error(sh, "ERROR: a program is running; stop it first, because Stop would wait for the time server");
+    return -EBUSY;
+  }
+#endif
   shell_print(sh, "Triggering NTP re-sync...");
   int ret = zplc_time_resync();
   if (ret == 0) {

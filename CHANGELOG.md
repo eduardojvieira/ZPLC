@@ -341,7 +341,11 @@ and version when the release is cut (see `RELEASING.md`).
 - The ESP32-S3 has memory for a TLS session. In 2.0.1 none could open there, and MQTT with TLS ended with an error at the
   first step. Whole handshakes were made on an emulated core; no connection was made from a board.
 - A board makes no Azure credential before it knows the time, and asks for the time again. In 2.0.1 it made one that did not
-  expire.
+  expire. A verified TLS connection checks the dates of the certificate, so it needs the time too: `zplc ntp enable`. The
+  ESP32-S3 also reads certificates signed with SHA-384.
+- `zplc ntp sync` is refused while a program runs, because Stop would wait for the time server, and says when the server is
+  off. In 2.0.1 it answered that the time was -1.
+- A plant frame answers the outputs of the sequence that it names, also when a scan runs in the middle.
 - The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle and Stop
   answers. The memory of the crypto library has a lock, which two connections at once need.
 - A board that loses its network lease no longer reports the address it had.

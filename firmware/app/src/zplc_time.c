@@ -152,7 +152,7 @@ int zplc_time_resync(void) {
   return -ENOTSUP;
 #else
   if (!zplc_config_get_ntp_enabled()) {
-    return 0;
+    return -EPERM;
   }
 
   char server[64];

@@ -75,7 +75,7 @@ The Communication Map of the controller can override a Modbus **server** binding
 A controller that was never configured is safe on a plant network:
 
 - **No broker.** MQTT is off and no broker address is stored. Nothing resolves or connects until an operator names a server and turns MQTT on. With MQTT on and no broker, the client reports `-EDESTADDRREQ` in `zplc mqtt status` and does not try.
-- **TLS, verified.** The default transport is TLS on port 8883, and the broker's certificate is checked against the CA you installed. Plain TCP (`mqtt_transport 0`) and TLS without verification (`mqtt_security 1`) are explicit settings, never the default.
+- **TLS, verified.** The default transport is TLS on port 8883, and the broker's certificate is checked against the CA you installed. Plain TCP (`mqtt_transport 0`) and TLS without verification (`mqtt_security 1`) are explicit settings, never the default. The dates of the certificate are checked too, so the board has to know the time: turn the time server on with `zplc ntp enable`. Without the time a verified connection does not open, and the log says why. A plant with no way to the internet needs a time server of its own (`zplc ntp server <name>`).
 - **Verification stays on in release firmware.** `mqtt_security 1` is refused unless the image was built with `CONFIG_ZPLC_MQTT_ALLOW_INSECURE_TLS=y`, and an image that does not allow it ignores a stored value of 1. In an image that allows it, `zplc mqtt status` shows `tls-verify: OFF` and `zplc status` shows a warning for as long as the setting stands.
 
 The security setting only means something on a TLS transport. With plain TCP or WS the session has no TLS whatever `mqtt_security` says, and the status shows `tls-verify: n/a`.

@@ -9,7 +9,7 @@ tags: [reference, generated]
 
 {/* >>> GENERATED (tools/docs/generate_source_references.ts): reference/kconfig. Do not edit. >>> */}
 
-El módulo del runtime ZPLC define 52 símbolos de Kconfig. Se fija uno en el `prj.conf` de una aplicación o en un overlay de placa como `CONFIG_<SÍMBOLO>=valor`; un símbolo que depende de otro solo está disponible mientras ese otro esté habilitado.
+El módulo del runtime ZPLC define 53 símbolos de Kconfig. Se fija uno en el `prj.conf` de una aplicación o en un overlay de placa como `CONFIG_<SÍMBOLO>=valor`; un símbolo que depende de otro solo está disponible mientras ese otro esté habilitado.
 
 Esta tabla se lee del archivo fuente `firmware/zephyr/Kconfig`; su texto es el de la propia fuente, por eso es igual en inglés y en español.
 

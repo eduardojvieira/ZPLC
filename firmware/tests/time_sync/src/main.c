@@ -61,6 +61,7 @@ static int64_t clock_s(void) {
 
 ZTEST(time_sync, test_a_tls_session_waits_for_the_time_and_then_the_clock_is_right) {
   ntp_enabled = false;
+  zassert_equal(zplc_time_resync(), -EPERM, "a server that is off is not asked, and that is no success");
   zassert_equal(zplc_time_require(), -EAGAIN, "NTP is off, as it is by default");
   zassert_true(clock_s() < 60, "and the clock is still in 1970");
 
