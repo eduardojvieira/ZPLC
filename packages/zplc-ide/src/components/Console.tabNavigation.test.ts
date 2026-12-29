@@ -44,7 +44,7 @@ describe('Console tab boundary', () => {
     expect(source).toContain('Cancelling…');
     expect(source).toContain('onClick={() => { void run(); }}');
     expect(source).toContain('Run this scenario again');
-    expect(source).toContain('aria-label="Run {id} again on native POSIX"');
+    expect(source).toContain('aria-label="Run {id} again in simulation"');
     expect(source).not.toContain('It may differ from the project open in the editor.');
   });
 
