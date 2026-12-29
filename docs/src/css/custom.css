@@ -33,16 +33,39 @@
   src: url("/fonts/JetBrainsMono-Bold-latin.woff2") format("woff2");
 }
 
-/* A local fallback with the metrics of Inter: while Inter loads, text is set in it at the same size and line height, so
-   the swap does not move the lines (no layout shift). The overrides are the ones commonly used for Inter over Arial. */
+/* A local fallback with the metrics of Inter: while Inter loads, text is set in it at the same size and line height, so the swap does
+   not move the lines (no layout shift). The sizes were measured on the text of the documentation, in English and in Spanish: a
+   fallback 1 % too wide already gives some paragraphs one line more. The bold has a face of its own, or it would be drawn from the
+   regular one and be narrower. */
 @font-face {
   font-family: "Inter Fallback";
+  font-weight: 400 500;
   src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-  font-display: swap;
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
+  ascent-override: 91.22%;
+  descent-override: 22.71%;
   line-gap-override: 0%;
-  size-adjust: 107.12%;
+  size-adjust: 106.2%;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Bold");
+  ascent-override: 95.73%;
+  descent-override: 23.83%;
+  line-gap-override: 0%;
+  size-adjust: 101.2%;
+}
+
+/* and the titles one of theirs: Inter draws its large letters closer to each other (its optical size), which the other fonts do not */
+@font-face {
+  font-family: "Inter Title Fallback";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Bold");
+  ascent-override: 101.76%;
+  descent-override: 25.33%;
+  line-gap-override: 0%;
+  size-adjust: 95.2%;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
@@ -67,8 +90,12 @@
   --zplc-amber: #835300;
   --zplc-red: #a33838;
   --zplc-selection: rgba(36, 93, 143, 0.2);
+  /* the types and the texts of a sample of code, as the editor of the application has them */
+  --zplc-code-value: #1c6b66;
+  --zplc-code-string: #5d558f;
 
   --zplc-font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --zplc-font-title: "Inter", "Inter Title Fallback", var(--zplc-font-sans);
   --zplc-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
 
   /* type scale: fixed steps for text, fluid steps for the display sizes */
@@ -92,7 +119,8 @@
   --zplc-section: clamp(3.5rem, 2.5rem + 3.5vw, 5.5rem);
   --zplc-gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
   --zplc-container: 88rem;
-  --zplc-measure: 70ch;
+  /* the width of a text to be read: 90 characters at most. Never in ch: the text would wrap again when its font arrives */
+  --zplc-measure: 38rem;
 
   /* shape: a square shell, 2 px controls, 4 px figures (the radii of the application) */
   --zplc-radius-control: 2px;
@@ -147,7 +175,7 @@
   --ifm-global-shadow-lw: none;
   --ifm-global-shadow-md: 0 4px 12px -2px rgba(23, 33, 39, 0.14);
   --ifm-global-shadow-tl: 0 12px 32px -8px rgba(23, 33, 39, 0.22);
-  --ifm-hr-border-color: var(--zplc-rule);
+  --ifm-hr-background-color: var(--zplc-rule);
   --ifm-toc-border-color: var(--zplc-rule);
   --ifm-table-border-color: var(--zplc-rule);
   --ifm-table-head-background: var(--zplc-band);
@@ -168,7 +196,7 @@
   --ifm-footer-link-hover-color: var(--zplc-ink);
   --ifm-footer-title-color: var(--zplc-ink);
   --docusaurus-highlighted-code-line-bg: var(--zplc-cobalt-tint);
-  --doc-sidebar-width: 17.5rem;
+  --doc-sidebar-width: 18.5rem;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
@@ -192,6 +220,8 @@
   --zplc-amber: #e0ae4f;
   --zplc-red: #f07878;
   --zplc-selection: rgba(91, 167, 223, 0.28);
+  --zplc-code-value: #4fc1b3;
+  --zplc-code-string: #b9a8ef;
 
   --ifm-color-primary: #5ba7df;
   --ifm-color-primary-dark: #4799d9;
@@ -236,6 +266,8 @@ kbd,
 pre,
 samp {
   font-variant-numeric: tabular-nums slashed-zero;
+  /* a >= or a <> is drawn as the two signs that a person types, not as the joined one that the font has for it */
+  font-variant-ligatures: none;
 }
 
 /* an image drawn for one colour mode: the other one is hidden, and a lazy image that is hidden is not fetched */
@@ -295,6 +327,43 @@ a {
 
 .navbar-sidebar {
   background-color: var(--zplc-canvas);
+}
+
+.navbar__search-input,
+.navbar [class*="searchBar"] input {
+  border: 1px solid var(--zplc-rule);
+  border-radius: var(--zplc-radius-control);
+  background-color: var(--zplc-band);
+  color: var(--zplc-ink);
+}
+
+/* the word and the keys that the box shows until it is used: a text like any other, with the contrast of one */
+:root {
+  --ifm-navbar-search-input-placeholder-color: var(--zplc-ink-2);
+}
+
+/* its keys are for a window with room for them: in a narrower box they would cover the end of its word */
+@media (max-width: 996px) {
+  .navbar [class*="searchHintContainer"] {
+    display: none;
+  }
+}
+
+/* the list of the search: its first result is the one that Enter opens */
+:root {
+  --search-local-modal-background: var(--zplc-panel);
+  --search-local-modal-shadow: 0 0 0 1px var(--zplc-rule-strong), var(--ifm-global-shadow-md);
+  --search-local-hit-background: var(--zplc-panel);
+  --search-local-hit-shadow: none;
+  --search-local-hit-color: var(--zplc-ink);
+  --search-local-muted-color: var(--zplc-ink-2);
+  --search-local-highlight-color: var(--zplc-cobalt);
+  --search-local-hit-active-color: var(--zplc-on-cobalt);
+}
+
+.navbar [class*="dropdownMenu"],
+.navbar [class*="suggestion"] {
+  border-radius: var(--zplc-radius-control) !important;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
@@ -365,64 +434,246 @@ a {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
- * Documentation pages
+ * Documentation: the text (SR-22)
+ *
+ * The type and the rhythm of the landing page. Space separates the parts of a page; a line is kept for what it means there: the head
+ * of a data sheet (2 px of ink) and its rows (1 px). A text is as wide as it can be read, and what is looked up in columns, a table,
+ * a sample of code, a picture or a diagram, takes the whole column.
  * ------------------------------------------------------------------------------------------------------------------- */
-.markdown {
-  --ifm-h1-font-size: 2.25rem;
-  --ifm-h2-font-size: 1.625rem;
-  --ifm-h3-font-size: 1.25rem;
-  --ifm-h4-font-size: 1.0625rem;
-}
-
-.markdown h1,
-.markdown h2,
-.markdown h3 {
+.markdown > :is(h2, h3, h4) {
   letter-spacing: -0.015em;
+  line-height: 1.25;
   text-wrap: balance;
 }
 
-.markdown h1 {
-  line-height: 1.15;
+.markdown > h2 {
+  --ifm-h2-font-size: 1.625rem;
+  margin: var(--zplc-space-7) 0 var(--zplc-space-3);
+  font-weight: 650;
+  letter-spacing: -0.022em;
 }
 
-/* a technical rule above each part of a page, as the regions of the application are separated */
-.markdown h2 {
-  margin-top: var(--zplc-space-7);
-  padding-top: var(--zplc-space-5);
-  border-top: 1px solid var(--zplc-rule);
+.markdown > h3 {
+  --ifm-h3-font-size: 1.25rem;
+  margin: var(--zplc-space-6) 0 var(--zplc-space-2);
 }
 
-.markdown > p,
-.markdown > ul,
-.markdown > ol,
-.markdown > blockquote {
+.markdown > h4 {
+  --ifm-h4-font-size: 1.0625rem;
+  margin: var(--zplc-space-5) 0 var(--zplc-space-2);
+}
+
+.markdown > h2 + h3 {
+  margin-top: var(--zplc-space-4);
+}
+
+.markdown > header > h1 {
+  margin-bottom: var(--zplc-space-3);
+  font-family: var(--zplc-font-title);
+  font-size: var(--zplc-text-3xl);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+/* the line under the title, as on the landing page */
+.markdown > header + p {
+  color: var(--zplc-ink-2);
+  font-size: 1.0625rem;
+}
+
+.markdown > :is(p, ul, ol, blockquote, .alert, .firmware-flasher) {
   max-width: var(--zplc-measure);
+}
+
+.markdown > :is(p, ul, ol, blockquote) {
   text-wrap: pretty;
 }
 
-.markdown :not(pre) > code {
-  border: 1px solid var(--zplc-rule);
-  padding: 0.1em 0.3em;
+/* a link inside a text differs from it by more than its colour; the mark beside a heading is not one */
+.markdown :is(p, li, th, td, dd) a:not(.button) {
+  text-decoration: underline;
 }
 
+.markdown li + li {
+  margin-top: 0.375rem;
+}
+
+.markdown :not(pre, a) > code {
+  border: 0;
+  padding: 0.125em 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.markdown a > code {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+/* a picture alone in its paragraph is a figure: the whole column and the frame of the landing page */
+.markdown > p:has(> img:only-child) {
+  max-width: none;
+}
+
+.markdown > p > img:only-child {
+  vertical-align: top;
+  border: 1px solid var(--zplc-rule-strong);
+  border-radius: var(--zplc-radius-figure);
+}
+
+.markdown blockquote {
+  --ifm-blockquote-border-color: var(--zplc-rule-strong);
+  --ifm-blockquote-border-left-width: 2px;
+  color: var(--zplc-ink-2);
+}
+
+/* the place an address with an anchor leads to: a heading is seen by itself; in a table, the row and the link that took over the anchor */
+.markdown :target {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--zplc-space-5));
+}
+
+/* ------------------------------------------------------------------------------------------------- tables: a data sheet */
+.markdown table {
+  font-size: var(--zplc-text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.markdown table :is(thead, tr) {
+  border: 0;
+  background: none;
+}
+
+.markdown table thead tr {
+  border-bottom: 2px solid var(--zplc-ink);
+}
+
+.markdown table tbody tr {
+  border-bottom: 1px solid var(--zplc-rule);
+}
+
+.markdown :is(th, td) {
+  border: 0;
+  background: none;
+  padding: var(--zplc-space-3) 1.25rem var(--zplc-space-3) 0;
+  vertical-align: top;
+}
+
+/* the ground of a code that goes on in the next line is wider than its letters: with no room for it the table would scroll */
+.markdown :is(th, td):last-child {
+  padding-right: var(--zplc-space-1);
+}
+
+.markdown th {
+  padding-block: var(--zplc-space-2);
+  vertical-align: bottom;
+  text-align: left;
+  font-weight: 600;
+}
+
+.markdown tr:target,
+.markdown tr:has(:target) {
+  background: var(--zplc-cobalt-tint);
+  box-shadow: inset 2px 0 0 var(--zplc-cobalt);
+}
+
+.markdown :is(tr:target, tr:has(:target)) > :first-child {
+  padding-left: var(--zplc-space-2);
+}
+
+.markdown td :target {
+  font-weight: 600;
+}
+
+/* on a phone a column keeps room for words and names, and the table scrolls inside its own box, as Infima lets it */
+@media (max-width: 640px) {
+  .markdown :is(th, td) {
+    min-width: 8.5rem;
+    padding-right: var(--zplc-space-4);
+  }
+
+  /* a name is whole; a long path breaks, or its column would be wider than the window */
+  .markdown :is(th, td) code {
+    display: inline-block;
+    max-width: 12.5rem;
+    overflow-wrap: break-word;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------- code and diagrams */
 .theme-code-block {
-  --prism-background-color: var(--zplc-panel) !important;
   border: 1px solid var(--zplc-rule);
   border-radius: var(--zplc-radius-figure);
   box-shadow: none;
 }
 
-.markdown table {
-  font-size: var(--zplc-text-sm);
-  font-variant-numeric: tabular-nums;
+.theme-code-block pre {
+  line-height: 1.55;
 }
 
-.markdown th {
-  text-align: left;
-  font-weight: 600;
+.theme-code-block [class*="codeBlockTitle"] {
+  border-bottom: 1px solid var(--zplc-rule);
+  background: var(--zplc-band);
+  font-family: var(--zplc-font-mono);
+  font-size: var(--zplc-text-xs);
 }
 
-/* admonitions: a 1 px frame in the colour of their state, never a thick side stripe */
+.markdown .theme-code-block:hover [class*="buttonGroup"] button {
+  opacity: 1;
+}
+
+/* a diagram keeps the size of its words, and scrolls inside its own box when the window is narrower; its colours are the tokens, over
+   the ones that the drawing carries in itself */
+.docusaurus-mermaid-container {
+  margin-bottom: var(--ifm-leading);
+  overflow-x: auto;
+}
+
+/* its place until a script draws it: about the height of the drawings, so the text under it hardly moves (src/theme/Mermaid) */
+.zplc-diagram:not(:has(svg)) {
+  min-height: 9rem;
+}
+
+/* the width that the drawing gives itself is its `max-width` */
+.docusaurus-mermaid-container > svg {
+  display: block;
+  width: 200rem;
+}
+
+.docusaurus-mermaid-container .node :is(rect, polygon) {
+  fill: var(--zplc-panel) !important;
+  stroke: var(--zplc-ink) !important;
+  stroke-width: 1.5px !important;
+}
+
+.docusaurus-mermaid-container .cluster rect {
+  fill: var(--zplc-band) !important;
+  stroke: var(--zplc-rule-strong) !important;
+}
+
+.docusaurus-mermaid-container :is(.nodeLabel, .edgeLabel, .cluster-label, .cluster-label span, .label) {
+  color: var(--zplc-ink) !important;
+}
+
+.docusaurus-mermaid-container :is(.edgeLabel, .edgeLabel p, .labelBkg) {
+  background-color: var(--zplc-canvas) !important;
+}
+
+.docusaurus-mermaid-container .flowchart-link {
+  stroke: var(--zplc-ink) !important;
+}
+
+.docusaurus-mermaid-container .marker {
+  fill: var(--zplc-ink) !important;
+  stroke: var(--zplc-ink) !important;
+}
+
+/* ------------------------------------------------------------------------------------------------- notes and warnings */
+/* a 1 px frame in the colour of their state, never a thick side stripe */
 .alert {
   --ifm-alert-border-width: 1px;
   --ifm-alert-border-left-width: 1px;
@@ -442,114 +693,36 @@ a {
   --ifm-alert-border-color: color-mix(in srgb, var(--zplc-red) 55%, var(--zplc-rule));
 }
 
-.alert [class*="admonitionHeading"] {
+.markdown .alert [class*="admonitionHeading"] {
+  position: relative;
+  padding-left: 1.875rem;
   color: var(--zplc-cobalt);
+  font-size: var(--zplc-text-md);
+  text-transform: none;
 }
 
-.alert--warning [class*="admonitionHeading"] {
+.alert [class*="admonitionIcon"] {
+  position: absolute;
+  top: -0.2em;
+  left: 0;
+}
+
+/* the theme writes the names of its notes without a capital, for the upper case that this site does not use. The mark is out of the
+   line, or it would be what comes first in it */
+.markdown .alert [class*="admonitionHeading"]::first-letter {
+  text-transform: uppercase;
+}
+
+.markdown .alert--warning [class*="admonitionHeading"] {
   color: var(--zplc-amber);
 }
 
-.alert--danger [class*="admonitionHeading"] {
+.markdown .alert--danger [class*="admonitionHeading"] {
   color: var(--zplc-red);
 }
 
 .alert [class*="admonitionIcon"] svg {
   fill: currentColor;
-}
-
-.menu__link {
-  font-size: var(--zplc-text-sm);
-  /* a label may take two lines, as the Spanish ones do: its lines stay closer to each other than to the next label */
-  line-height: 1.35;
-  text-wrap: pretty;
-  border-radius: var(--zplc-radius-control);
-}
-
-.menu__link--active:not(.menu__link--sublist) {
-  font-weight: 500;
-}
-
-.table-of-contents__link--active {
-  font-weight: 500;
-}
-
-.pagination-nav__link {
-  border-color: var(--zplc-rule);
-  border-radius: var(--zplc-radius-figure);
-  transition: border-color 150ms ease-out;
-}
-
-.pagination-nav__link:hover {
-  border-color: var(--zplc-cobalt);
-}
-
-.footer {
-  border-top: 1px solid var(--zplc-rule);
-}
-
-.footer__title {
-  font-size: var(--zplc-text-sm);
-}
-
-.footer__copyright {
-  font-size: var(--zplc-text-xs);
-}
-
-/* ---------------------------------------------------------------------------------------------------------------------
- * Documentation layout: the page header, the sidebar, the table of contents, code titles, tabs, tables, search, footer
- * ------------------------------------------------------------------------------------------------------------------- */
-.theme-doc-markdown > header > h1,
-.markdown > header > h1 {
-  margin-bottom: var(--zplc-space-6);
-  padding-bottom: var(--zplc-space-4);
-  border-bottom: 1px solid var(--zplc-rule);
-  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-}
-
-.breadcrumbs__link {
-  border-radius: var(--zplc-radius-control);
-  font-size: var(--zplc-text-xs);
-}
-
-.breadcrumbs__item--active .breadcrumbs__link {
-  background: var(--zplc-band);
-  color: var(--zplc-ink);
-}
-
-.theme-doc-sidebar-container {
-  border-right-color: var(--zplc-rule) !important;
-}
-
-.theme-doc-sidebar-menu {
-  padding-block: var(--zplc-space-4);
-}
-
-.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
-  font-weight: 600;
-  color: var(--zplc-ink);
-}
-
-/* the current page: the selection of the application, cobalt text on a cobalt tint with a 2 px cobalt edge */
-.menu__link--active:not(.menu__link--sublist) {
-  box-shadow: inset 2px 0 0 var(--zplc-cobalt);
-}
-
-.table-of-contents {
-  font-size: var(--zplc-text-xs);
-}
-
-.table-of-contents__link:hover {
-  color: var(--zplc-ink);
-}
-
-.theme-code-block [class*="codeBlockTitle"] {
-  border-bottom: 1px solid var(--zplc-rule);
-  background: var(--zplc-band);
-  font-family: var(--zplc-font-mono);
-  font-size: var(--zplc-text-xs);
 }
 
 .tabs__item {
@@ -561,61 +734,227 @@ a {
   border-bottom-color: var(--zplc-cobalt);
 }
 
-.markdown table thead tr {
-  border-bottom: 1.5px solid var(--zplc-rule-strong);
+/* ---------------------------------------------------------------------------------------------------------------------
+ * Documentation: what is around the text
+ * ------------------------------------------------------------------------------------------------------------------- */
+.theme-doc-sidebar-container {
+  border-right-color: var(--zplc-rule) !important;
 }
 
-.markdown th,
-.markdown td {
-  padding: var(--zplc-space-2) var(--zplc-space-3);
-  border-color: var(--zplc-rule);
+/* its labels start where the mark of the navigation bar does */
+.theme-doc-sidebar-container .menu {
+  padding-left: calc(var(--zplc-gutter) - var(--ifm-menu-link-padding-horizontal));
 }
 
-/* a table on a phone: a column keeps room for words, and the table scrolls inside its own box, as Infima lets it */
-@media (max-width: 640px) {
-  .markdown th,
-  .markdown td {
-    min-width: 8.5rem;
-    overflow-wrap: anywhere;
-  }
+.theme-doc-sidebar-menu {
+  padding-block: var(--zplc-space-4);
 }
 
-/* the place an address with an anchor leads to: a heading is seen by itself; in a table, the row and the link that took over the anchor */
-.markdown :target {
-  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--zplc-space-5));
+/* the bars of the sidebar and of the contents are there to be found, not to be seen first */
+.docs-wrapper .thin-scrollbar {
+  scrollbar-color: var(--zplc-rule) transparent;
+  scrollbar-width: thin;
 }
 
-.markdown tr:target,
-.markdown tr:has(:target) {
-  background: var(--zplc-cobalt-tint);
-  box-shadow: inset 2px 0 0 var(--zplc-cobalt);
+.docs-wrapper .thin-scrollbar:hover {
+  scrollbar-color: var(--zplc-rule-strong) transparent;
 }
 
-.markdown td :target {
-  font-weight: 600;
-}
-
-.markdown blockquote {
-  --ifm-blockquote-border-color: var(--zplc-rule-strong);
-  --ifm-blockquote-border-left-width: 2px;
-  color: var(--zplc-ink-2);
-}
-
-.navbar__search-input,
-.navbar [class*="searchBar"] input {
-  border: 1px solid var(--zplc-rule);
+.menu__link {
+  font-size: var(--zplc-text-sm);
+  /* a label may take two lines, as the Spanish ones do: its lines stay closer to each other than to the next label */
+  line-height: 1.35;
+  text-wrap: pretty;
   border-radius: var(--zplc-radius-control);
-  background-color: var(--zplc-band);
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
+  font-weight: 600;
   color: var(--zplc-ink);
 }
 
-.footer {
-  padding-block: var(--zplc-space-8) var(--zplc-space-6);
+/* the current page: the selection of the application, cobalt text on a cobalt tint with a 2 px cobalt edge */
+.menu__link--active:not(.menu__link--sublist) {
+  box-shadow: inset 2px 0 0 var(--zplc-cobalt);
+  font-weight: 500;
 }
 
-/* the footer starts where the navigation bar and the landing page start */
-.footer {
+.docs-wrapper main > .container {
+  padding-inline: var(--zplc-space-7) var(--zplc-gutter);
+}
+
+/* the way to the page, in one line of text; a page that is not in the sidebar has none, and the mark of the bar leads home */
+.breadcrumbs__link {
+  border-radius: var(--zplc-radius-control);
+  color: var(--zplc-ink-2);
+  font-size: var(--zplc-text-xs);
+}
+
+.breadcrumbs__item:first-child .breadcrumbs__link {
+  padding-left: 0;
+}
+
+.breadcrumbs__item--active .breadcrumbs__link {
+  background: none;
+  color: var(--zplc-ink);
+}
+
+.theme-doc-breadcrumbs:not(:has(.breadcrumbs__item + .breadcrumbs__item)) {
+  display: none;
+}
+
+.table-of-contents {
+  font-size: var(--zplc-text-xs);
+}
+
+.table-of-contents code {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+.table-of-contents__link:hover {
+  color: var(--zplc-ink);
+}
+
+.table-of-contents__link--active {
+  font-weight: 500;
+}
+
+/* the contents of the page above its text, on a phone and wherever a third column would leave the text too narrow */
+.theme-doc-toc-mobile {
+  border: 1px solid var(--zplc-rule-strong);
+  border-radius: var(--zplc-radius-control);
+  background: var(--zplc-panel);
+  max-width: var(--zplc-measure);
+}
+
+.theme-doc-toc-mobile > button {
+  min-height: 2.75rem;
+  font-size: var(--zplc-text-sm);
+  font-weight: 600;
+}
+
+@media (min-width: 997px) and (max-width: 1279px) {
+  .theme-doc-toc-mobile {
+    display: block;
+  }
+
+  .docs-wrapper main .row > .col {
+    max-width: 100% !important;
+  }
+
+  .docs-wrapper main .row > .col:has(> .theme-doc-toc-desktop) {
+    display: none;
+  }
+
+  .docs-wrapper main > .container {
+    padding-inline: var(--zplc-space-6);
+  }
+}
+
+@media (max-width: 996px) {
+  .docs-wrapper main > .container {
+    padding-inline: var(--zplc-gutter);
+  }
+
+  /* the title right under it says the same */
+  .breadcrumbs__item--active,
+  .breadcrumbs__item:nth-last-child(2)::after {
+    display: none;
+  }
+}
+
+.pagination-nav__link {
+  border-color: var(--zplc-rule-strong);
+  border-radius: var(--zplc-radius-figure);
+  transition: border-color 150ms ease-out;
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--zplc-cobalt);
+}
+
+/* the pages that the theme writes: the one that does not exist, the tags and the results of a search. They start where every other page
+   does, with its title and its reading width */
+.row > .col--offset-3:has(> .hero__title),
+.docs-wrapper main.col--offset-2 {
+  margin-left: 0;
+}
+
+.container:has(> .row > .col > .hero__title),
+.container:has(> .row > main.col--offset-2),
+.main-wrapper > .container:has(> .row [class*="searchQueryInput"]) {
+  max-width: calc(var(--zplc-container) + 2 * var(--zplc-gutter));
   padding-inline: var(--zplc-gutter);
+}
+
+.hero__title,
+.docs-wrapper main.col--offset-2 h1,
+.main-wrapper > .container:has(> .row [class*="searchQueryInput"]) > h1 {
+  font-family: var(--zplc-font-title);
+  font-size: var(--zplc-text-3xl);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.hero__title ~ p,
+.docs-wrapper main.col--offset-2 article > p,
+[class*="searchQueryInput"],
+[class*="searchResultItem"] {
+  max-width: var(--zplc-measure);
+}
+
+/* how many pages a tag has */
+.docs-wrapper main.col--offset-2 li > a > span {
+  background: var(--zplc-band);
+  color: var(--zplc-ink-2);
+}
+
+/* the results come some time after their page: the footer waits for them out of the window */
+.main-wrapper:has([class*="searchQueryInput"]) {
+  min-height: 100vh;
+}
+
+article[class*="searchResultItem"] {
+  border-bottom-color: var(--zplc-rule);
+}
+
+article[class*="searchResultItem"] > h2 {
+  font-size: 1.25rem;
+}
+
+/* the same number of letters as the text, in its smaller size */
+[class*="searchResultItemPath"] {
+  max-width: 38em;
+}
+
+article > [class*="searchResultItemSummary"] {
+  font-style: normal;
+}
+
+article[class*="searchResultItem"] mark {
+  background: var(--zplc-selection);
+  color: var(--zplc-ink);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * Footer
+ * ------------------------------------------------------------------------------------------------------------------- */
+/* it starts where the navigation bar and the landing page start */
+.footer {
+  border-top: 1px solid var(--zplc-rule);
+  padding: var(--zplc-space-8) var(--zplc-gutter) var(--zplc-space-6);
+}
+
+.footer__title {
+  font-size: var(--zplc-text-sm);
+}
+
+.footer__copyright {
+  font-size: var(--zplc-text-xs);
 }
 
 .footer .container {

@@ -113,7 +113,7 @@
 
 .hint,
 .note {
-  max-width: var(--zplc-measure);
+  max-width: 70ch;
   margin: var(--zplc-space-5) 0 0;
   line-height: 1.55;
   color: var(--zplc-ink-2);

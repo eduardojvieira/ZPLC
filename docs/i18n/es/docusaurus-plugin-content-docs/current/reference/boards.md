@@ -18,7 +18,7 @@ Nivel de compatibilidad de las placas, derivado de sus registros de evidencia ([
 ## Topología
 
 ```mermaid
-flowchart TD
+flowchart LR
   serial["Orientada al puerto serie"]
   network["Capacidad de red"]
   b1["Raspberry Pi Pico (RP2040)"]
