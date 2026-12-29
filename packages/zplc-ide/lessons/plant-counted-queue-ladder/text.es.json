@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Cargar y descargar tres cajas en diagrama de escalera",
+  "title": "Contar un lote de tres cajas en diagrama de escalera",
   "summary": "Cuente cajas para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [

@@ -364,8 +364,8 @@ Your first programs now move real parts. Each one reads a sensor and drives a be
 | `plant-belt-to-sensor-ladder` Move a box to a sensor in Ladder       | Available | LD        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
 | `plant-latch-two-sensors` From sensor A to sensor B                  | Available | ST        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
 | `plant-latch-two-sensors-ladder` From sensor A to sensor B in Ladder | Available | LD        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-counted-queue` Load and unload three boxes                    | Available | ST        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
-| `plant-counted-queue-ladder` Load and unload three boxes in Ladder   | Available | LD        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue` Count a batch of three boxes                   | Available | ST        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue-ladder` Count a batch of three boxes in Ladder  | Available | LD        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
 
 Objectives of the available lessons:
 
@@ -373,8 +373,8 @@ Objectives of the available lessons:
 - **Move a box to a sensor in Ladder**: Start an actuator from a button press and remember that it is running. Stop the actuator when a sensor sees the box.
 - **From sensor A to sensor B**: Use a set and a reset to hold an output between two events. Explain why a sensor that goes dark cannot hold the output by itself.
 - **From sensor A to sensor B in Ladder**: Hold an output on between two sensor events without a separate memory variable. Explain why a sensor that goes dark cannot hold the output by itself.
-- **Load and unload three boxes**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
-- **Load and unload three boxes in Ladder**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
+- **Count a batch of three boxes**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
+- **Count a batch of three boxes in Ladder**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
 
 ## Module 13: Timers and process control: delays, level scaling and a PID loop
 

@@ -364,8 +364,8 @@ Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna un
 | `plant-belt-to-sensor-ladder` Mover una caja hasta un sensor en diagrama de escalera | Disponible | LD        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
 | `plant-latch-two-sensors` Del sensor A al sensor B                                   | Disponible | ST        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
 | `plant-latch-two-sensors-ladder` Del sensor A al sensor B en diagrama de escalera    | Disponible | LD        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-counted-queue` Cargar y descargar tres cajas                                  | Disponible | ST        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
-| `plant-counted-queue-ladder` Cargar y descargar tres cajas en diagrama de escalera   | Disponible | LD        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue` Contar un lote de tres cajas                                   | Disponible | ST        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue-ladder` Contar un lote de tres cajas en diagrama de escalera    | Disponible | LD        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
 
 Objetivos de las lecciones disponibles:
 
@@ -373,8 +373,8 @@ Objetivos de las lecciones disponibles:
 - **Mover una caja hasta un sensor en diagrama de escalera**: Arranque un actuador con la pulsación de un pulsador y recuerde que está en marcha. Detenga el actuador cuando un sensor ve la caja.
 - **Del sensor A al sensor B**: Use un set y un reset para mantener una salida entre dos eventos. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
 - **Del sensor A al sensor B en diagrama de escalera**: Mantenga una salida activa entre dos eventos de sensor sin una variable de memoria aparte. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
-- **Cargar y descargar tres cajas**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
-- **Cargar y descargar tres cajas en diagrama de escalera**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
+- **Contar un lote de tres cajas**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
+- **Contar un lote de tres cajas en diagrama de escalera**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
 
 ## Módulo 13: Temporizadores y control de procesos: retardos, escalado de nivel y un lazo PID
 

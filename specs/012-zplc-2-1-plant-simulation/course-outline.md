@@ -53,7 +53,7 @@ The six lessons that are only FBD, SFC or IL (13.4, 14.1, 15.2, 16.2, 17.1, 17.3
 |---|---|---|---|---|---|---|
 | 12.1 `plant-belt-to-sensor` | Move a box to a sensor | 1 Belt to sensor | ST/LD | Sim + HW* | Start and stop an actuator from a sensor edge. | M1 |
 | 12.2 `plant-latch-two-sensors` | From sensor A to sensor B | 2 Latch between two sensors | ST/LD | Sim + HW* | Sequence a move with set and reset. | M1 |
-| 12.3 `plant-counted-queue` | Load and unload three boxes | 4 Counted queue | ST/LD | Sim | Count items with a counter to run a fixed batch. | M1 |
+| 12.3 `plant-counted-queue` | Count a batch of three boxes | 4 Counted queue | ST/LD | Sim | Count items with a counter to run a fixed batch. | M1 |
 
 ### Module 13: Timers and process control
 

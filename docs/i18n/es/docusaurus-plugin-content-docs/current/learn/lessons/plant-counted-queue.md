@@ -1,12 +1,12 @@
 ---
-title: "Cargar y descargar tres cajas"
+title: "Contar un lote de tres cajas"
 sidebar_label: "plant-counted-queue"
 description: "La lección plant-counted-queue: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Cargar y descargar tres cajas
+# Contar un lote de tres cajas
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-counted-queue. Do not edit. >>> */}
 

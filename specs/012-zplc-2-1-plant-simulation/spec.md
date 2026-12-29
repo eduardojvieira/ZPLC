@@ -284,7 +284,7 @@ Names are working names (design default). The last column records which scene of
 | 1 | Belt to sensor | Move a box to a sensor | Conveyors, sensors | From A to B |
 | 2 | Latch between two sensors | Move a box from sensor A to sensor B with set and reset | Conveyors, sensors | From A to B (Set and Reset) |
 | 3 | Timed tank | Fill and drain a tank with timers | Process, panel | Filling Tank (Timers) |
-| 4 | Counted queue | Load and unload three boxes with counters | Conveyors, sources | Queue of Items (Counters) |
+| 4 | Counted queue | Count a batch of three boxes with counters | Conveyors, sources | Queue of Items (Counters) |
 | 5 | Two-axis assembly | Assemble lids and bases with a two-axis pick and place | Manipulators, flow control | Assembler |
 | 6 | Two-axis assembly, numeric | The same with numeric positions | Manipulators | Assembler (Analog) |
 | 7 | Stacker-crane warehouse | Store boxes in a rack and retrieve them | Stations | Automated Warehouse |
