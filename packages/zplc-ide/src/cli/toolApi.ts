@@ -6,7 +6,7 @@ import { isAbsolute, join, win32 } from 'node:path';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
 import { CANDIDATE_CHANGE_CAP, isCandidateSourcePath } from '../ai/candidatePaths';
 import { manifestSensitivePaths } from '../ai/manifestPrivacy';
-import { loadSceneContext, sceneBindingProblem, sceneBlockOf } from '../learn/sceneRun';
+import { isMapProblem, loadSceneContext, sceneBindingProblem, sceneBlockOf } from '../learn/sceneRun';
 import { createPlantCore } from '../plant/core/plantCore';
 import { markProgramInputs } from './programInputs';
 import { collectUnboundedLoopDiagnostics, safetyDiagnostic } from './safetyDiagnostics';
@@ -37,6 +37,7 @@ import { catalogue } from '../plant/core/catalogue';
 import { validateScene, type SceneProblem } from '../plant/core/scene';
 import type { PlantSceneFile } from '../plant/contracts';
 import { PLANT_KINDS } from '../plants/plantEngine';
+import type { PlantMapV2 } from '../plants/plantMap';
 import {
   SCENARIO_KINDS,
   compileScenario,
@@ -254,6 +255,25 @@ function scenarioDiagnostic(source: WorkspaceScenario, error: unknown): LocatedD
     acceptedValues: accepted && [...accepted],
     detail,
   });
+}
+
+/** A scene scenario that does not bind: a signal of the plant map, with the variables it can name, or a place of the scenario (AI-23). */
+function bindingDiagnostic(
+  source: WorkspaceScenario,
+  { map, mapFile }: { map: PlantMapV2; mapFile: string },
+  debugMap: DebugMap,
+  error: unknown,
+): LocatedDiagnostic {
+  if (!isMapProblem(error)) return scenarioDiagnostic(source, error);
+  const diagnostic = sceneBindingProblem(mapFile, error);
+  const mapped = map.signals[/"([^"]+)": unknown signal /.exec(diagnostic.message)?.[1] ?? ''];
+  if (!mapped) return diagnostic;
+  const region = mapped.direction === 'command' ? 'OPI' : 'IPI';
+  const fits = (name: string) => {
+    const variable = findSignalVariable(debugMap, name)?.variable;
+    return variable?.region === region && variable.type === mapped.type;
+  };
+  return located({ ...diagnostic, acceptedValues: watchableSignals(debugMap).filter(fits) });
 }
 
 /** A scene part the catalogue does not have, or a setting the part does not have, with what it has. */
@@ -999,7 +1019,7 @@ async function runWorkspaceScenarios(
             scenarios.push({ id: scenario.id, path: source.path, compiled: scenario, source });
             continue;
           } catch (error) {
-            return testFailed(operation, [sceneBindingProblem(context.mapFile, error)]);
+            return testFailed(operation, [bindingDiagnostic(source, context, compiled.debugMap, error)]);
           }
         }
         const scenario = compileScenario(source.input, compiled.debugMap);
@@ -1481,7 +1501,7 @@ export async function scenariosCheck(root: string, paths: readonly string[]): Pr
           try {
             scenario = compileScenario(source.input, compiled.debugMap, { port: { core, map: context.map }, scene: context.scene });
           } catch (error) {
-            out.push(sceneBindingProblem(context.mapFile, error));
+            out.push(bindingDiagnostic(source, context, compiled.debugMap, error));
             continue;
           }
         }
