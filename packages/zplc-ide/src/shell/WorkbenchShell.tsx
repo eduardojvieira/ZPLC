@@ -137,9 +137,8 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   }, [density]);
 
   // The Guide shows each time a lesson opens, Restore the starter included; after that it is the person's to close.
-  // A lesson on the Learn activity leaves the primary sidebar of a wide window nothing to show (the lesson is the Guide beside the
-  // editor, `LearnBody` an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail
-  // still opens it. It is hidden once per lesson, so a sidebar the person opened stays open through Restore the starter; leaving the
+  // During a lesson the primary sidebar of a wide window has only the course outline (the lesson is the Guide beside the editor), so
+  // the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail still opens it. It is hidden once per lesson, so a sidebar the person opened stays open through Restore the starter; leaving the
   // lesson brings back only what was hidden here and the person has not changed since. While a lesson starts (`starting`) its project
   // opens before its workspace is set: that gap is not the lesson being left.
   const lessonOpen = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';

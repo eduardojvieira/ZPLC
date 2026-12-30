@@ -5,6 +5,7 @@ import { CONTRAST_PAIRS, THEME_IDS, contrastResults } from '../../theme/tokens';
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../../store/useIDEStore');
+const { publishCommandState } = await import('../../commands/bus');
 const { InstanceMonitor } = await import('./InstanceMonitor');
 
 describe('Function-block instance monitor (UX-001, UX-025) in a DOM', () => {
@@ -50,6 +51,16 @@ describe('Function-block instance monitor (UX-001, UX-025) in a DOM', () => {
     }
     expect(dom.screen.getByText(dom.t('editors.fbd.offline'))).toBeTruthy();
     expect(isFocused(document.body)).toBe(false);
+  });
+
+  it('LF-01 says Live only while the program runs: the session stays after a stop, and its values are not live', () => {
+    dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, mode: 'simulation' } } as never);
+    dom.render(<InstanceMonitor instanceName="Timer1" blockType="TON" onClose={() => undefined} />);
+    const says = { running: 'editors.fbd.live', paused: 'studio.status.state.paused', idle: 'studio.status.state.stopped' } as const;
+    for (const [vmState, key] of Object.entries(says)) {
+      dom.act(() => publishCommandState({ vmState }));
+      for (const other of Object.values(says)) expect(dom.screen.queryByText(dom.t(other)) !== null).toBe(other === key);
+    }
   });
 
   // UXV F-043: the type captions and the auto-added hint were coloured with --color-surface-500, a rule token (2.12:1).

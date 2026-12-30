@@ -21,6 +21,7 @@ import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
+import { useRunNotice } from '../hooks/useRunNotice';
 import type { DebugMap } from '../compiler';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
@@ -179,6 +180,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // With a plant bound the plant session's state decides: it runs in lock-step and leaves the debug controller paused (PLS-003, D-26).
   const plantBound = transport.kind === 'plant';
   const isRunning = plantBound ? transport.state === 'running' : vmState === 'running';
+  useRunNotice(isRunning);
   const isPaused = plantBound ? transport.state === 'paused' || transport.state === 'held' : vmState === 'paused';
   // A simulation that has not started its session is stopped too: Run starts it (FLW-008).
   const isStopped = plantBound

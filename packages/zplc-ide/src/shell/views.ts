@@ -5,18 +5,13 @@
  */
 import { createElement, lazy, Suspense, type ComponentType, type ReactElement } from 'react';
 import type { MessageKey } from '../i18n';
-import { useT } from '../i18n';
 import type { CommandId } from '../commands/registry';
 import type { ActivityView } from '../store/useShellLayout';
-import { useLearnUi } from '../learn/learnUi';
-import { useIDEStore } from '../store/useIDEStore';
 import { LearnOutline } from '../components/learn/LearnOutline';
 import { ProjectExplorer } from '../components/ProjectExplorer';
 import { WorkbenchInspector } from '../components/WorkbenchInspector';
 import { PlantActivityView } from '../plant/ui/PlantActivityView';
 import { GuideView } from '../components/guide/GuideView';
-import { useShellDensity } from './shellDensity';
-import { lessonSurface } from './shellRouting';
 import { SearchView } from './SearchView';
 import { TestsView } from './TestsView';
 import type { SecondaryView } from './useSelection';
@@ -29,27 +24,12 @@ export interface SidebarView {
   Body: ComponentType;
 }
 
-/**
- * On the Learn rail the lesson is the Guide of the secondary sidebar (GDE-001); the primary view is then an empty labelled region.
- * With no lesson open it is the course outline (GDE-002), and so it is in the small window, where the person chooses between the two.
- */
-function LearnBody() {
-  const { t } = useT();
-  const workspace = useLearnUi((state) => state.workspace);
-  const session = useIDEStore((state) => state.projectSession);
-  const compact = useShellDensity() === 'compact';
-  if (!compact && lessonSurface('learn', workspace !== null && workspace.session === session) === 'secondary') {
-    return createElement('div', { role: 'region', 'aria-label': t('shell.activity.learn') });
-  }
-  return createElement(LearnOutline);
-}
-
 export const PRIMARY_VIEWS: Record<ActivityView, SidebarView> = {
   project: { surface: 'activity.project', titleKey: 'shell.activity.project', command: 'view.showProject', Body: ProjectExplorer },
   search: { surface: 'activity.search', titleKey: 'shell.activity.search', command: 'view.showSearch', Body: SearchView },
   tests: { surface: 'activity.tests', titleKey: 'shell.activity.tests', command: 'view.tests', Body: TestsView },
   plant: { surface: 'activity.plant', titleKey: 'shell.activity.plant', command: 'view.showPlant', Body: PlantActivityView },
-  learn: { surface: 'activity.learn', titleKey: 'shell.activity.learn', command: 'view.showLearn', Body: LearnBody },
+  learn: { surface: 'activity.learn', titleKey: 'shell.activity.learn', command: 'view.showLearn', Body: LearnOutline },
 };
 
 // A chunk of its own: the Assistant holds the review panels and, through them, Monaco, which the Welcome screen must not load (IDE-015).

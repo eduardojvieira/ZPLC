@@ -7,6 +7,7 @@ import { useT } from '../../i18n';
 import { Button, cx } from '../../ui';
 import { navigationTarget } from '../../ui/logic/keyboard';
 import type { QuizData } from '../readingTypes';
+import { afterVerdict } from './quizVerdict';
 
 export function Quiz({ data }: { data: QuizData }) {
   const { t } = useT();
@@ -62,7 +63,7 @@ export function Quiz({ data }: { data: QuizData }) {
       <div role="status" data-quiz-result={result ? (result.correct ? 'correct' : 'incorrect') : undefined} className="mt-2 text-sm">
         {result && (
           <>
-            <strong>{t(result.correct ? 'learnReading.quiz.correct' : 'learnReading.quiz.incorrect')}</strong> {result.feedback}
+            <strong>{t(result.correct ? 'learnReading.quiz.correct' : 'learnReading.quiz.incorrect')}</strong> {afterVerdict(result)}
           </>
         )}
       </div>

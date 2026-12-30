@@ -160,8 +160,12 @@ itNative(
 
     await force();
     expect(forces()).toBe(1);
+    // LF-02: the notice of the run goes away with it, and does not stay beside Stopped until its 6 s end
+    const started = () => notices().filter(({ title }) => title === dom.t('studio.flow.done.run')).length;
+    expect(started()).toBe(1);
     await user.click(press('toolbar.stop.label'));
     await dom.waitFor(() => expect(controller.vmState).toBe('idle'));
+    expect(started()).toBe(0);
     expect(await controller.adapter!.listForcedValues()).toEqual([]);
     await dom.waitFor(() => expect(forces()).toBe(0));
     expect(releaseAll()).toBeNull();
