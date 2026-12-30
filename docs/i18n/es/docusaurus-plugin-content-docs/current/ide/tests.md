@@ -15,13 +15,13 @@ Una prueba de un proyecto de ZPLC es un archivo de escenario en la carpeta `test
 
 Elija **Pruebas** en la barra de actividades. La barra lateral principal lista las pruebas del proyecto, una fila por archivo de escenario, con su último resultado; al elegir una fila se ven sus expectativas. El resultado es uno de estos: **Sin ejecutar**, **Aprobada**, **Fallida** o **Anterior a las fuentes**. Un resultado pasa a ser anterior a las fuentes en cuanto cambia un programa; sigue en la lista, marcado, hasta que la prueba se ejecuta de nuevo. Un archivo que no es un escenario válido aparece con "Este archivo no es una prueba válida." Al elegir la actividad Pruebas también se muestra la pestaña **Resultados de las pruebas** del panel de resultados.
 
-| Acción                        | Qué hace                                                                                                   |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Ejecutar** en una fila      | Ejecuta esa prueba sola y deja como estaba el resultado de las demás.                                      |
-| **Ejecutar todas**            | Ejecuta todas las pruebas del proyecto.                                                                    |
-| **Ejecutar las que fallaron** | Vuelve a ejecutar las pruebas cuyo último resultado falló. Si no hay ninguna, lo indica y no ejecuta nada. |
-| **Nueva prueba**              | Escribe una primera prueba para el primer programa del proyecto y la abre (vea [Nueva prueba](#new-test)). |
-| **Cancelar**                  | Detiene una ejecución en curso, con su simulación.                                                         |
+| Acción                    | Qué hace                                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Ejecutar** en una fila  | Ejecuta esa prueba sola y deja como estaba el resultado de las demás.                                      |
+| **Ejecutar todas**        | Ejecuta todas las pruebas del proyecto.                                                                    |
+| **Ejecutar las fallidas** | Vuelve a ejecutar las pruebas cuyo último resultado falló. Si no hay ninguna, lo indica y no ejecuta nada. |
+| **Nueva prueba**          | Escribe una primera prueba para el primer programa del proyecto y la abre (vea [Nueva prueba](#new-test)). |
+| **Cancelar**              | Detiene una ejecución en curso, con su simulación.                                                         |
 
 Nada pregunta qué `zplc.json` usar: la ejecución toma el proyecto abierto. Un documento modificado no impide la ejecución. La preferencia **Antes de ejecutar y compilar** decide qué ocurre con él: **Guardar el proyecto primero** lo guarda, y **Preguntar antes de guardar** pregunta. Ejecutar pruebas requiere la aplicación de escritorio.
 
@@ -39,9 +39,9 @@ La lista de pruebas es una sola parada de Tab. En ella, Arriba y Abajo pasan de 
 
 La pestaña se abre en la última ejecución, en este orden:
 
-1. **El veredicto, en una oración**: "3 de 3 pruebas pasaron", o "1 de 3 pruebas pasaron" cuando dos fallaron.
+1. **El veredicto, en una oración**: "3 de 3 pruebas aprobadas", o "1 de 3 pruebas aprobadas" cuando dos fallaron.
 2. **Pruebas que fallaron.** Para cada expectativa que falló: qué exige (por ejemplo "La condición debe cumplirse"), su tiempo y, para cada señal, el valor esperado y el valor observado, como en `BeltCommand: se esperaba TRUE, se observó FALSE`. La siguen dos enlaces: **Paso de la prueba** abre el archivo de escenario en esa expectativa, y **Ese momento en los valores registrados** abre Detalles con esa muestra marcada.
-3. **Pruebas que pasaron**, plegadas bajo **Pruebas que pasaron (N)**.
+3. **Pruebas aprobadas**, plegadas bajo **Pruebas aprobadas (N)**.
 4. **Detalles**, cerrado: el registro completo de la ejecución, con las muestras de la traza registrada, los hash del programa y de la traza (los primeros 8 dígitos, con **Copiar el hash** para el valor completo) y la compilación que usó la ejecución.
 
 El veredicto lleva una insignia que indica el límite del resultado: **Resultado en simulación**. Su descripción emergente dice que un resultado en simulación no es evidencia de una lámpara física, de tiempos del hardware, de HIL ni de certificación. La pestaña lo indica allí y en ningún otro lugar.

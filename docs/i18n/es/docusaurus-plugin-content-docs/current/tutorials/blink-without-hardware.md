@@ -127,13 +127,13 @@ enumera cada campo.
 1. Abra la pestaña **Resultados de las pruebas**. La ejecución toma el proyecto abierto: no hay que elegir ningún archivo.
 2. Pulse **Ejecutar pruebas**.
 
-La pestaña dice **1 de 1 pruebas pasaron**, con la insignia **Resultado en simulación** al lado. Si una prueba falla, la
+La pestaña dice **1 de 1 pruebas aprobadas**, con la insignia **Resultado en simulación** al lado. Si una prueba falla, la
 pestaña la lista en **Pruebas que fallaron** con lo que esperaba y lo que observó cada comprobación. El desplegable **Detalles**,
 cerrado de forma predeterminada, conserva el registro completo de la ejecución. La prueba ejecutó su programa guardado en el
 simulador, sin interfaz y con un reloj virtual, así que tarda un momento y no espera 2,1 segundos. Un resultado en
 simulación no es evidencia de hardware, de tiempos, de HIL ni de certificación.
 
-![La pestaña Resultados de las pruebas informando que 1 de 1 pruebas pasaron como resultado en simulación](/img/tutorials/blink-6-scenario-es.png)
+![La pestaña Resultados de las pruebas con 1 de 1 pruebas aprobadas como resultado en simulación](/img/tutorials/blink-6-scenario-es.png)
 
 Puede ejecutar la misma prueba sin la aplicación, desde una terminal en la raíz de una copia del repositorio, una vez que
 `bun run setup` haya construido el runtime:
@@ -170,7 +170,7 @@ LED_Output := LedState;
 END_PROGRAM
 ```
 
-Ejecute el escenario de nuevo. La pestaña dice ahora **0 de 1 pruebas pasaron**, y **Pruebas que fallaron** empieza con la
+Ejecute el escenario de nuevo. La pestaña dice ahora **0 de 1 pruebas aprobadas**, y **Pruebas que fallaron** empieza con la
 comprobación a los 250 ms: `Blinky.LED_Output: se esperaba falso, se observó verdadero`. El escenario todavía espera que la
 salida esté apagada en ese instante. Para eso sirve un escenario: dice qué debe hacer el programa y avisa cuando
 un cambio lo rompe. Devuelva los tiempos a `T#500ms`, o edite el escenario, y vuelve a pasar.

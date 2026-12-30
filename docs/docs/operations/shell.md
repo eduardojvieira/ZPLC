@@ -93,9 +93,9 @@ After `zplc config reset` the board stops using and showing the Wi-Fi, MQTT and 
 
 On two kinds of board, one direct command erases the whole memory as an extra step. It also takes the firmware, the program and the retained values, so [flash the firmware](../guides/flash-firmware.md) again after it. These are the commands that the makers of the tools document; they have not been run on a board for this page.
 
-| Board | Command |
-| --- | --- |
-| ESP32-S3-DevKitC-1 | `esptool --chip esp32s3 --port <port> erase-flash` |
+| Board                                       | Command                                             |
+| ------------------------------------------- | --------------------------------------------------- |
+| ESP32-S3-DevKitC-1                          | `esptool --chip esp32s3 --port <port> erase-flash`  |
 | Raspberry Pi Pico and Waveshare RP2040-Zero | `picotool erase -a`, with the board in BOOTSEL mode |
 
 For the other boards, 2.1 has no tested procedure. On the Arduino GIGA R1, the Arduino Opta and the STM32F746G Discovery the data is in the external memory ([where each board keeps it](../runtime/persistence.md)): erasing the internal flash does not touch it, and on the two Arduino boards it removes their bootloader.

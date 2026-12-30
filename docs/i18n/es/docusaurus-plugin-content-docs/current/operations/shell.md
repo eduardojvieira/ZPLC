@@ -93,10 +93,10 @@ Después de `zplc config reset` la placa deja de usar y de mostrar las claves de
 
 En dos tipos de placa, un comando directo borra toda la memoria como paso extra. También se lleva el firmware, el programa y los valores retenidos, así que después [grabe el firmware](../guides/flash-firmware.md) otra vez. Son los comandos que documentan los fabricantes de las herramientas; no se ejecutaron en una placa para esta página.
 
-| Placa | Comando |
-| --- | --- |
-| ESP32-S3-DevKitC-1 | `esptool --chip esp32s3 --port <puerto> erase-flash` |
-| Raspberry Pi Pico y Waveshare RP2040-Zero | `picotool erase -a`, con la placa en modo BOOTSEL |
+| Placa                                     | Comando                                              |
+| ----------------------------------------- | ---------------------------------------------------- |
+| ESP32-S3-DevKitC-1                        | `esptool --chip esp32s3 --port <puerto> erase-flash` |
+| Raspberry Pi Pico y Waveshare RP2040-Zero | `picotool erase -a`, con la placa en modo BOOTSEL    |
 
 Para las otras placas, la 2.1 no trae un procedimiento probado. En la Arduino GIGA R1, la Arduino Opta y la STM32F746G Discovery los datos están en la memoria externa ([dónde los guarda cada placa](../runtime/persistence.md)): borrar la flash interna no los toca, y en las dos Arduino se lleva el bootloader.
 
