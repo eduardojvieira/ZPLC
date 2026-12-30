@@ -22,6 +22,7 @@ import {
   MIN_STAND,
   piece,
   placed,
+  pointGap,
   rod,
   rotate,
   slotted,
@@ -540,11 +541,14 @@ function segment(cell: number, name: string, x: number, y: number, z: number): P
   return piece(`d${cell}-${name}`, box(size, 0), [x + dx, y + dy, z], 'signalRed');
 }
 
-/** The decimal point of the cell centred at `x`: a dot in the gap after the digit, on its baseline. */
+/** The decimal point, a dot wider than a segment, and the gap between two digits that holds it. */
+const POINT = { dot: 0.005, gap: pointGap(0.005, NUMERIC_DISPLAY.bar) } as const;
+
+/** The decimal point of the cell centred at `x`: a dot in the middle of the gap after the digit, on its baseline. */
 function decimalPoint(cell: number, x: number, y: number, z: number): Piece {
-  const { height: h, pitch } = NUMERIC_DISPLAY;
-  const dot = 0.005; // wider than a segment, and in the middle of the gap, so it does not merge with the digit at scene size
-  return piece(`d${cell}-dp`, box([dot, dot, 0.002], 0), [x + pitch / 2, y - h / 2 + dot / 2, z], 'signalRed');
+  const { height: h, width: w } = NUMERIC_DISPLAY;
+  const { dot, gap } = POINT;
+  return piece(`d${cell}-dp`, box([dot, dot, 0.002], 0), [x + (w + gap) / 2, y - h / 2 + dot / 2, z], 'signalRed');
 }
 
 /**
@@ -559,7 +563,7 @@ function displayDecimals(context: ModelContext, wholeCells: number): number {
 }
 
 function numericDisplayModel(view: PartView, context: ModelContext): Piece[] {
-  const { window: win, pitch, maxCells } = NUMERIC_DISPLAY;
+  const { window: win, pitch, width, maxCells } = NUMERIC_DISPLAY;
   const { value, min, max } = view.state;
   const range = typeof min === 'number' && typeof max === 'number' ? { min, max } : { min: 0, max: 100 };
   const places = Math.max(String(Math.round(Math.abs(range.min))).length, String(Math.round(Math.abs(range.max))).length);
@@ -571,13 +575,14 @@ function numericDisplayModel(view: PartView, context: ModelContext): Piece[] {
   const v = typeof value === 'number' ? at(value) : NaN;
   const fixed = v === 0 ? (0).toFixed(decimals) : v.toFixed(decimals);
   // Outside the range (or no number): a dash in every cell. Otherwise the digits, right-aligned, with the minus just before them;
-  // the decimal point lights on the cell before the decimals and takes no cell of its own.
+  // the decimal point lights in the wider gap before the decimals and takes no cell of its own.
   const inRange = v >= at(range.min) && v <= at(range.max);
   const digits = inRange ? fixed.replace('.', '').padStart(cells) : '-'.repeat(cells);
   const point = inRange && decimals > 0 ? cells - decimals - 1 : -1;
   const face = ENCLOSURE.size[2] / 2;
   const y = ENCLOSURE.top - ENCLOSURE.size[1] / 2;
-  const x = (i: number) => (i - (cells - 1) / 2) * pitch;
+  const spread = decimals > 0 ? POINT.gap - (pitch - width) : 0;
+  const x = (i: number) => (i - (cells - 1) / 2) * pitch + (i < whole ? -spread : spread) / 2;
   return [
     ...controlBox(view, 'housing', context.station),
     piece('window', box([win[0], win[1], 0.002], 0), [0, y, face + 0.001], 'lens'),

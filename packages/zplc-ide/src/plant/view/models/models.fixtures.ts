@@ -30,3 +30,6 @@ export const shown = (pieces: readonly Piece[], prefix: string) => pieces.filter
 export const bottom = (p: Piece) => p.at[1] - pieceExtent(p)[1];
 /** The highest point of a piece in the part's frame. */
 export const top = (p: Piece) => p.at[1] + pieceExtent(p)[1];
+/** The free width between the decimal point of a readout and the lit segment nearest to it, on the side with less of it. */
+export const pointRoom = (lit: readonly Piece[], point: Piece) =>
+  Math.min(...lit.filter((p) => p !== point).map((p) => Math.abs(p.at[0] - point.at[0]) - pieceExtent(p)[0] - pieceExtent(point)[0]));

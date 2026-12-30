@@ -12,7 +12,7 @@ import { cameraPosition, firstViewCamera, fitCamera } from '../camera';
 import { snapshotBounds } from '../geometry';
 import { contextOf, modelBounds, partModel, pieceExtent, rotate, type Piece } from './index';
 import { rasterize, worldBoxes } from './raster.fixtures';
-import { beltToSensor, bottom, slot, top } from './models.fixtures';
+import { beltToSensor, bottom, pointRoom, slot, top } from './models.fixtures';
 import { EMERGENCY_STOP, isStand, NUMERIC_DISPLAY, OPERATOR, POTENTIOMETER, PUSH_BUTTON } from './operator';
 
 const plant = beltToSensor();
@@ -462,6 +462,17 @@ describe('numeric display decimals (plan-vis E1 finding, VIS-003)', () => {
 
   it('keeps a dash in every cell outside the range, as before, one cell per digit including the decimals', async () => {
     expect(await text({ type: 'REAL', min: 0, max: 1, unit: 'm', decimals: 2 }, 5)).toBe('---');
+  });
+
+  it('leaves more than a stroke of a digit free on each side of the decimal point, so 0.28 does not read as 028', async () => {
+    // At the opening view of tank-level-control in 1280 x 720 a stroke is 1.3 pixels wide.
+    for (const [config, value] of [
+      [{ type: 'REAL', min: 0, max: 1, unit: 'm', decimals: 2 }, 0.28],
+      [{ type: 'REAL', min: -10, max: 10, unit: 'V', decimals: 1 }, -8.8],
+    ] as const) {
+      const digits = (await drawn(config, value)).filter((p) => /^d\d+-/.test(p.slot));
+      expect(pointRoom(digits, digits.find((p) => p.slot.endsWith('-dp'))!) / NUMERIC_DISPLAY.bar).toBeGreaterThanOrEqual(1.25);
+    }
   });
 
   it('keeps the longest text of the range and decimals inside the window', async () => {
