@@ -70,7 +70,7 @@ In the lesson: with the setting missing or on, the write is refused and the last
 
 ## 6. Reproduce
 
-`scripts/mcp/`. Replace `/home/claude/rev5/full` by a worktree at the source above with `bun install` and `bun run build:compiler && bun run build:runtime` done, and copy the projects the scripts name into `ws/`.
+`scripts/mcp/`. In the scripts, replace the path of the reviewer's copy by a worktree at the source above with `bun install` and `bun run build:compiler && bun run build:runtime` done, and copy the projects the scripts name into `ws/`.
 `probe.mjs` lists tools and inputs; `walk1.mjs` and `walk2.mjs` are the Ladder lesson; `walk5.mjs` and `walk6.mjs` the tank station (the file kept is the last attempt; the first ones had two programs in one task, an output already in use, and an exact number for a real fact);
 `les.mjs zplc-learn-policy.v1.json` the lesson with the classroom setting; `bound.mjs` the boundary; `legacy.mjs` the handshakes; `sweep.mjs` the 267 projects, with its result in `sweep.json`.
 
