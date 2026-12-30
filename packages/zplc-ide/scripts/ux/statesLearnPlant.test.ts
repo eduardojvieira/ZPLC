@@ -120,4 +120,33 @@ describe('XR-03 two captures of different names are never the same picture', () 
     expect(duplicatePictures(dir)).toEqual([]);
     for (const group of SAME_PICTURE) expect(group.reason.length).toBeGreaterThan(20);
   });
+
+  const page = (name: string, parts: string[]) =>
+    Object.fromEntries(parts.map((body, at) => [`${name}--1440x900-light-en${at === 0 ? '' : `--part-${at + 1}`}`, body]));
+
+  it('compares whole pages: two lessons that share most of their reading are two pages', () => {
+    const dir = write(folder(), {
+      ...page('lesson.change-scene.reading', ['A', 'the Structured Text program', 'C']),
+      ...page('lesson.change-scene-ladder.reading', ['A', 'the Ladder program', 'C']),
+    });
+    expect(duplicatePictures(dir)).toEqual([]);
+  });
+
+  it('fails on two whole pages with the same parts, and on a state that shows a part of its page because it was never reached', () => {
+    const twice = write(folder(), {
+      ...page('lesson.one.reading', ['A', 'B', 'C']),
+      ...page('lesson.two.reading', ['A', 'B', 'C']),
+    });
+    expect(duplicatePictures(twice).map((entry) => entry.reason)).toEqual([
+      '1440x900-light-en: the picture of lesson.one.reading is the same as lesson.two.reading (XR-03: one name, one state on screen)',
+    ]);
+    // a state of a page has one picture, and the page has all of its parts
+    const running = (body: string) =>
+      duplicatePictures(
+        write(folder(), { ...page('learn.reading--normal', ['A', 'B', 'C']), ...page('learn.reading--try-it-running', [body]) }),
+      ).map((entry) => entry.surface);
+    expect(running('A')).toEqual(['learn.reading']);
+    expect(running('C')).toEqual(['learn.reading']);
+    expect(running('the try-it running')).toEqual([]);
+  });
 });
