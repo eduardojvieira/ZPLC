@@ -237,7 +237,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   ESP32-S3 además lee certificados firmados con SHA-384.
 - `zplc ntp sync` se rechaza mientras corre un programa, porque Detener esperaría al servidor de hora, y dice cuándo el
   servidor está apagado. En 2.0.1 respondía que la hora era -1.
-- Después de `zplc config reset` la placa ya no usa ni muestra la red Wi-Fi y su contraseña. En 2.0.1 la ESP32-S3 las seguía
+- Después de `zplc config reset` y de un reinicio la placa ya no usa ni muestra la red Wi-Fi y su contraseña. En 2.0.1 la ESP32-S3 las seguía
   usando. Los datos viejos pueden seguir legibles en la memoria: vea los límites conocidos.
 - El arranque de los servicios corre debajo del ciclo de escaneo: mientras se abre una conexión en la nube, un programa
   que arranca conserva su ciclo y Detener responde. La memoria de la biblioteca criptográfica tiene un candado, que dos
@@ -579,10 +579,11 @@ lazo) o manual.
   número. Evidencia: host.
 - La vista inicial de la planta deja espacio alrededor de algunas escenas, y _Paletizado de tres ejes_ se abre descentrada.
   Mueva la cámara, o elija **Encuadrar la escena**. Queda para 2.2. Evidencia: host (capturas de pantalla).
-- Después de `zplc config reset` una placa deja de usar y de mostrar las claves del Wi-Fi, de MQTT y de Azure, y después de
-  `zplc cert erase` ya no tiene el certificado ni la clave privada, pero los datos viejos pueden seguir legibles en su memoria
-  para quien tenga la placa y un programador. Lo mismo vale para una clave que usted cambió por otra. Antes de entregar una
-  placa, cambie esas claves y revoque el certificado de cliente: vea
+- Después de `zplc config reset` y de un reinicio una placa deja de usar y de mostrar las claves del Wi-Fi, de MQTT y de
+  Azure, y después de `zplc cert erase` ya no tiene el certificado ni la clave privada que usted cargó, pero los datos viejos
+  pueden seguir legibles en su memoria para quien tenga la placa y un programador. Lo mismo vale para una clave que usted
+  cambió por otra. El certificado y la clave que una placa recibió del aprovisionamiento de flota de AWS quedan enteros:
+  ningún comando los quita. Antes de entregar una placa, cambie esas claves y revoque esos certificados: vea
   [Antes de entregar la placa a otra persona](../operations/shell.md#antes-de-entregar-la-placa-a-otra-persona). Vale para
   todas las placas. Borrar los datos viejos está previsto para la 2.2. Evidencia: host (una flash simulada); no se midió
   ninguna placa.

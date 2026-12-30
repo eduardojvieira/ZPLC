@@ -148,7 +148,7 @@ measured on a board. On the RP2040 boards and the ESP32-S3 a thread that overrun
 restarts the board in STOP. The ESP32-S3 has memory for a TLS session and reads certificates signed with SHA-384.
 A verified TLS connection checks the certificate dates and an Azure credential needs the time, so turn the time server on
 with `zplc ntp enable` (or `zplc ntp server <name>` on a plant with no way to the internet); `zplc ntp sync` is refused
-while a program runs. After `zplc config reset` the board no longer uses or shows the Wi-Fi network and its password; the old
+while a program runs. After `zplc config reset` and a restart the board no longer uses or shows the Wi-Fi network and its password; the old
 data can still be readable in the memory ([what to do before you hand a board over](../operations/shell.md#before-you-hand-the-board-to-someone-else)). A power cut while the
 Nucleo-H743ZI saves no longer ends its saves (shown on a simulated flash, not on a board). The STM32F746G Discovery uses
 its hardware random number generator, so it can hold a key and offer authenticated sessions; its Modbus RTU port (D0, D1

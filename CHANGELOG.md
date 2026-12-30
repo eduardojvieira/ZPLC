@@ -361,7 +361,7 @@ and version when the release is cut (see `RELEASING.md`).
   ESP32-S3 also reads certificates signed with SHA-384.
 - `zplc ntp sync` is refused while a program runs, because Stop would wait for the time server, and says when the server is
   off. In 2.0.1 it answered that the time was -1.
-- After `zplc config reset` the board no longer uses or shows the Wi-Fi network and its password. In 2.0.1 the ESP32-S3 kept
+- After `zplc config reset` and a restart the board no longer uses or shows the Wi-Fi network and its password. In 2.0.1 the ESP32-S3 kept
   using them. The old data can still be readable in the memory: see the known limits.
 - A plant frame answers the outputs of the sequence that it names, also when a scan runs in the middle.
 - The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle and Stop
@@ -548,11 +548,12 @@ loop) or manual.
   **Continue the path:** before any lesson is passed. Left to 2.2. Evidence: host (screen captures).
 - The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
   Evidence: host (read in the code; the screen captures find no way to open it).
-- After `zplc config reset` a board stops using and showing the Wi-Fi, MQTT and Azure keys, and after `zplc cert erase` it no
-  longer has the certificate or the private key, but the old data can still be readable in its memory for a person who has
-  the board and a programmer. The same holds for a key that was replaced with another. Before a board is handed over, change
-  those keys and revoke the client certificate: see `docs/docs/operations/shell.md`. It holds for every board. Erasing the old
-  data is planned for 2.2. Evidence: host (a simulated flash); no board was measured.
+- After `zplc config reset` and a restart a board stops using and showing the Wi-Fi, MQTT and Azure keys, and after
+  `zplc cert erase` it no longer has the certificate or the private key that you uploaded, but the old data can still be
+  readable in its memory for a person who has the board and a programmer. The same holds for a key that you replaced with
+  another. The certificate and key that a board received from AWS fleet provisioning stay whole: no command removes them.
+  Before you hand a board over, change those keys and revoke those certificates: see
+  `docs/docs/operations/shell.md`. It holds for every board. Erasing the old data is planned for 2.2. Evidence: host (a simulated flash); no board was measured.
 - In a very low window, a long list of files to recover can be taller than the window, and the dialog does not scroll.
   Evidence: host (read in the code).
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
