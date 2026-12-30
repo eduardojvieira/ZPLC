@@ -204,11 +204,12 @@ export const EDITOR_ROUTES: Route[] = [
     state: 'live values',
     launch: 'simulation',
     script: withRunning(`${WATCH} ${STEADY}`),
-    // the smallest window has room for one row under the sticky head: the last one, HighAlarm
+    // the smallest window has room for one row under the sticky head: the last one, HighAlarm. It is judged by its Force box, as the
+    // forced state is: the row itself passes the edge of the window by a part of a pixel
     marker:
       `${shown('[role="tabpanel"][aria-labelledby="console-tab-watch"]')} && [...document.querySelectorAll('tbody tr')]` +
       `.some((r) => ['Level 84', 'HighAlarm TRUE'].includes(r.firstElementChild?.textContent + ' ' + r.children[1]?.innerText.trim()) && ` +
-      `${shownAt('r')})`,
+      `${shownAt("r.querySelector('input')")})`,
     after: RELEASE,
   },
   {
