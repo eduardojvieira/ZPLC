@@ -102,7 +102,9 @@ export function InstanceMonitor({ instanceName, blockType, onClose }: InstanceMo
       ? 'editors.fbd.live'
       : program === 'paused' || program === 'held'
         ? 'studio.status.state.paused'
-        : 'studio.status.state.stopped';
+        : program === 'error' || program === 'faulted'
+          ? 'studio.status.state.fault'
+          : 'studio.status.state.stopped';
   const addWatchVariable = useIDEStore((state) => state.addWatchVariable);
 
   // Get port definitions for this block type

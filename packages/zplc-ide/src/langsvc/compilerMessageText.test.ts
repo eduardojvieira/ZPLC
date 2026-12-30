@@ -750,7 +750,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[] | Promise<st
   // test files
   'compiler.test.signalNoTask': [
     () => scenario({}, { 'Fill.Lamp': true }),
-    ['no existe la señal Fill.Lamp: ninguna tarea ejecuta un programa Fill'],
+    ['no existe la señal Fill.Lamp: ninguna tarea ejecuta un programa Fill (los nombres distinguen mayúsculas y minúsculas)'],
   ],
   'compiler.test.signal': [() => scenario({}, { 'Main.Lmap': true }), ['el programa no tiene la señal Main.Lmap']],
   'compiler.test.align': [() => expects({ atMs: 5 }), ['expectations[0].atMs debe ser múltiplo de tickMs']],
