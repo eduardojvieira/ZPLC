@@ -471,7 +471,8 @@ describe('numeric display decimals (plan-vis E1 finding, VIS-003)', () => {
       [{ type: 'REAL', min: -10, max: 10, unit: 'V', decimals: 1 }, -8.8],
     ] as const) {
       const digits = (await drawn(config, value)).filter((p) => /^d\d+-/.test(p.slot));
-      expect(pointRoom(digits, digits.find((p) => p.slot.endsWith('-dp'))!) / NUMERIC_DISPLAY.bar).toBeGreaterThanOrEqual(1.25);
+      const point = digits.find((p) => p.slot.endsWith('-dp'))!;
+      expect(pointRoom(digits, point) / NUMERIC_DISPLAY.bar).toBeGreaterThanOrEqual(1.25);
     }
   });
 
