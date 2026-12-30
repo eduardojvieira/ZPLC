@@ -20,6 +20,7 @@ import {
   openPlate,
   piece,
   pluggedCable,
+  pointGap,
   rod,
   rotate,
   slotted,
@@ -217,23 +218,22 @@ const SEGMENTS: Readonly<Record<string, string>> = {
 
 /**
  * `text` (digits, '-' and '.') right-aligned in `cells` seven-segment cells `h` tall, on a face that looks along +z, the row centred
- * on `at`: slots `<prefix><cell>-<a..g>` and `point-<cell>`, each segment shown only while lit.
+ * on `at`: slots `<prefix><cell>-<a..g>` and `point-<cell>`, each segment shown only while lit. The gap with the point is wider.
  */
 function readout(prefix: string, text: string, cells: number, at: Vec3, h: number, role: Role): Piece[] {
   const [w, t, depth] = [0.55 * h, 0.14 * h, 0.002];
   const pitch = w + 0.35 * h;
-  const chars: string[] = [];
-  const points = new Set<number>();
-  for (const c of text)
-    if (c === '.') points.add(chars.length - 1);
-    else chars.push(c);
+  const gap = pointGap(t, t);
+  const chars = text.replace('.', '');
   const shift = cells - chars.length;
+  const point = text.includes('.') ? shift + text.indexOf('.') - 1 : -1; // the cell the point follows
+  const spread = point < 0 ? 0 : gap - (pitch - w);
   const across = box([w - 2 * t, t, depth], 0);
   const upright = box([t, h / 2 - t, depth], 0);
   const pieces: Piece[] = [];
   for (let k = 0; k < cells; k++) {
     const on = SEGMENTS[chars[k - shift] ?? ''] ?? '';
-    const x = at[0] + (k - (cells - 1) / 2) * pitch;
+    const x = at[0] + (k - (cells - 1) / 2) * pitch + (k <= point ? -spread : spread) / 2;
     const [y, z] = [at[1], at[2]];
     const [left, right] = [x - w / 2 + t / 2, x + w / 2 - t / 2];
     const segments: Array<[string, Piece['shape'], number, number]> = [
@@ -246,7 +246,7 @@ function readout(prefix: string, text: string, cells: number, at: Vec3, h: numbe
       ['g', across, x, y],
     ];
     for (const [s, shape, sx, sy] of segments) pieces.push(piece(`${prefix}${k}-${s}`, shape, [sx, sy, z], role, on.includes(s)));
-    pieces.push(piece(`point-${k}`, box([t, t, depth], 0), [x + w / 2 + 0.17 * h, y - h / 2 + t / 2, z], role, points.has(k - shift)));
+    pieces.push(piece(`point-${k}`, box([t, t, depth], 0), [x + (w + gap) / 2, y - h / 2 + t / 2, z], role, k === point));
   }
   return pieces;
 }

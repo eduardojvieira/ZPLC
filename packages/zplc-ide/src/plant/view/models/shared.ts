@@ -198,6 +198,11 @@ export function isClear(view: PartView, parts: readonly PartView[], lo: Vec3, hi
 export const box = (size: Vec3, bevel = 0.004): PieceShape => ({ kind: 'box', size, bevel });
 export const rod = (radius: number, length: number, axis: Axis): PieceShape => ({ kind: 'cylinder', radius, length, axis });
 export const extrusion = (section: Section, length: number, axis: Axis): PieceShape => ({ kind: 'extrusion', section, length, axis });
+/**
+ * The gap of a seven-segment readout that holds the decimal point: the point, `dot` wide, with 1.4 strokes of a digit free on each side.
+ * With less, the point merges with the digits at the opening view of a scene, where a stroke is about one pixel wide.
+ */
+export const pointGap = (dot: number, stroke: number): number => dot + 2 * 1.4 * stroke;
 /** A cable or a hose through `points` of the part's frame: the piece stands in the middle of the box that holds them. */
 export function cable(slot: string, points: readonly Vec3[], radius: number, role: Role = 'cable'): Piece {
   const at = [0, 1, 2].map((i) => {

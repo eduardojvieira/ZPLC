@@ -802,6 +802,27 @@ describe('display preferences reach the renderer', () => {
     expect(outlinesOf(scenes[0]).filter((o) => o.kind === 'line').length).toBe(pieces.length);
   });
 
+  it('VIS-009 the digits of a readout get no outline, which is as thick as their strokes and would fill them', async () => {
+    const { createPlantCore } = await import('../core/plantCore');
+    const part = { id: 'it', part: 'scale', name: 'It', position: [0, 0.5, 0] as [number, number, number], rotationYDeg: 0, config: {} };
+    const core = await createPlantCore({ ...scene, parts: [part] });
+    core.advance(5);
+    const scale = core.snapshot().parts.find((p) => p.id === 'it')!;
+    core.dispose();
+    const { r, scenes } = build();
+    r.setSnapshot({ items: [], parts: [scale] } as unknown as Parameters<typeof r.setSnapshot>[0]);
+    r.setPalette?.(hc);
+    type Node = { children?: Node[]; isLine?: boolean; userData?: { slot?: string } };
+    const lined: string[] = [];
+    const visit = (o: Node): void => {
+      if (o.userData?.slot && o.children?.some((c) => c.isLine)) lined.push(o.userData.slot);
+      o.children?.forEach(visit);
+    };
+    (scenes[0]!.children as Node[]).forEach(visit);
+    expect(lined).toContain('display');
+    expect(lined.filter((slot) => /^(digit|point)-/.test(slot))).toEqual([]);
+  });
+
   it('PRT-003 a real curved conveyor of radius 1.2 is drawn as an arc whose radii and angle follow its config', async () => {
     const { createPlantCore } = await import('../core/plantCore');
     const config = { radius: 1.2, width: 0.5 };
