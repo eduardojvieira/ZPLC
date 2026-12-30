@@ -166,9 +166,9 @@ const notesInput = (level: Level): RunResults => ({
 });
 
 const LEVEL_TEXT: Record<Level, string> = {
-  'cross-build': 'cross-build (the firmware builds for the board and fits its flash and RAM budget; it has not been flashed or run on it)',
+  'cross-build': 'cross-build (the firmware builds for the board and fits its flash and RAM budget; no run on the board has passed)',
   'serial-hil':
-    'serial-hil (a program ran this image on the real board through its serial port and it passed; nobody measured an output from outside)',
+    'serial-hil (a program ran the bench image that the record names, not this file, on the real board through its serial port, and it passed; nobody measured an output from outside)',
   'human-hil': 'human-hil (a person ran a recorded procedure on the board, and the record names the firmware version and image it covers)',
 };
 
