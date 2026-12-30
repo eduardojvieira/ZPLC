@@ -569,16 +569,16 @@ class BenchSteps:
         self.deploy_program(program, **values)
         started = self.now()
         self.tester.send("zplc start")
+        driven, status = None, {}
         try:
-            self.wait(0.05)
-            try:
-                driven = self.outputs()
-            except AssertionError:  # the shell is starved already: the latch is what ends the wait, not this read
-                driven = None
-            status = self.status()
             # an overrunning scan can starve the shell, whose answer is then missing: only a latched fault ends the wait
             while status.get("fault", {}).get("reason") in (None, "none") and self.now() - started < FAULT_WAIT_S * 1000:
-                self.wait(0.1)
+                self.wait(0.05)
+                if not driven:  # a slow emulator has not run its first scan at the first look
+                    try:
+                        driven = self.outputs()
+                    except AssertionError:  # no answer: look again
+                        pass
                 status = self.status()
             latched_after = self.now() - started
             after = self.outputs()

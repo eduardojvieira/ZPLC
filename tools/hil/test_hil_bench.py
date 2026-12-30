@@ -132,8 +132,9 @@ class FakeBoard(hil_devices.ShellDevice):
 
     def program_outputs(self):
         if self.state == "running":
-            return {"timer": int(self.now() - self.started >= self.PT + (400 if "timer-slow" in self.defects else 0)),
-                    "deploy-a": 0x05, "deploy-b": 0x0A, "overrun": 1, "fault": 1, "hang": 1}.get(self.program, 0)
+            running = self.now() - self.started  # the first scan of a task comes one interval after the start
+            return {"timer": int(running >= self.PT + (400 if "timer-slow" in self.defects else 0)), "deploy-a": 0x05,
+                    "deploy-b": 0x0A, "overrun": int(running >= 1), "fault": int(running >= 10), "hang": 1}.get(self.program, 0)
         if self.state == "error" and {"overrun-keeps-outputs", "fault-keeps-outputs"} & self.defects:
             return 1
         return 0
