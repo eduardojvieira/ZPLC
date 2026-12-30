@@ -41,10 +41,13 @@ it('does not say that no problem was found under a problem of the live check', (
   const panel = (live: unknown[]) => (
     <ProblemsPanel summary="" live={live as never} buildMessages={[]} checked={false} fileTree={null as never} onActivate={() => {}} />
   );
+  // the way to compile stays, with a live problem or without one
+  const compile = () => dom.screen.queryByRole('button', { name: dom.t('command.build.compile') });
   const view = dom.render(panel([{ type: 'error', message: "Unknown identifier 'Valve'", file: 'src/Motor.st', line: 3 }]));
   expect(document.body.textContent).toContain("Unknown identifier 'Valve'");
   expect(dom.screen.queryByText(dom.t('panel.problems.empty.title'))).toBeNull();
   expect(dom.screen.getByText(dom.t('panel.problems.empty.unchecked'))).toBeTruthy();
+  expect(compile()).not.toBeNull();
   view.rerender(panel([]));
   expect(dom.screen.getByText(dom.t('panel.problems.empty.title'))).toBeTruthy();
 });

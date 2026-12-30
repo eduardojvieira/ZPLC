@@ -30,7 +30,7 @@ export function CommandBarCenter() {
     <>
       <div className="flex min-w-0 flex-1 items-center justify-center px-2">
         <Tooltip content={projectTitle} placement="bottom" describes={false}>
-          <span data-project-name data-tooltip={projectTitle ?? undefined} className="truncate text-sm text-[var(--color-surface-200)]">
+          <span data-project-name data-tooltip={projectTitle || undefined} className="truncate text-sm text-[var(--color-surface-200)]">
             {projectTitle}
           </span>
         </Tooltip>

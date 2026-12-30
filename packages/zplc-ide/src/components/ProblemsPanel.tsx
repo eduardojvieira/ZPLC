@@ -63,10 +63,6 @@ export function ProblemsPanel({
             {t('panel.problems.earlierBuild')}
           </p>
         )}
-        {/* with a problem of the live check below, the build says its own state here: "No problems found" would deny that problem */}
-        {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && live.length > 0 && (
-          <p className="px-2 py-1 text-xs text-[var(--color-surface-300)]">{buildState}</p>
-        )}
         {buildMessages.length === 0
           ? null
           : orderProblems(buildMessages).map((msg, idx) => {
@@ -222,8 +218,14 @@ export function ProblemsPanel({
           })}
         </section>
       )}
-      {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && live.length === 0 && (
-        <CommandEmptyState title={t('panel.problems.empty.title')} description={buildState} actions={['build.compile']} region="problems" />
+      {/* under a problem of the live check it says only what the build knows: "No problems found" would deny that problem */}
+      {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && (
+        <CommandEmptyState
+          title={live.length > 0 ? buildState : t('panel.problems.empty.title')}
+          description={live.length > 0 ? undefined : buildState}
+          actions={['build.compile']}
+          region="problems"
+        />
       )}
     </div>
   );
