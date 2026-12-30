@@ -320,6 +320,11 @@ and version when the release is cut (see `RELEASING.md`).
   command line showed them. The live check of Structured Text obeys the `warnings` option of the project. The tab no longer
   says "No problems found" under a problem of the live check.
 - The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
+- The monitor of a function block says **Live** only while the program runs, and **Paused** or **Stopped** when it does not. In
+  2.0.1 it said **Live** beside a stopped program.
+- The dialog of a deploy that is refused because the program and the firmware are of different versions is whole in the language
+  of the interface, and says what to do. In 2.0.1 a part of it was in English in every language.
+- A right answer of a self-check in a lesson gives its verdict once: "Correct. Yes." is now "Correct."
 - **`zplc-hil` repeats Stop and force release until confirmed.** It warns in capitals when the program may still be
   running.
 - **`zplc-hil` stops the board on signals.** It handles SIGINT (Ctrl+C), SIGTERM and SIGHUP (not on Windows); a second
@@ -560,6 +565,8 @@ loop) or manual.
 
 ### Details for contributors
 
+- Every reader of the support level of a board knows `serial-hil`: ZPLC, the MCP server, the manifest of the release and its notes.
+  `scripts/release/evidence-level-readers.test.ts` asks each of them and fails when two disagree.
 - Zephyr 4.5.1 (`west.yml`): run `west update` in your workspace. The firmware needs CMake 3.28; the runtime of your computer
   still builds with 3.20. A board overlay declares its partitions with `compatible = "zephyr,mapped-partition"`.
 - FRZ-004: `tools/ci/scope-list.test.ts` fails when a row of the 2.1.0 scope list says that a commit is merged, or not

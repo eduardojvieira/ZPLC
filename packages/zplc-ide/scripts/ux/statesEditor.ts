@@ -425,7 +425,8 @@ export const EDITOR_ROUTES: Route[] = [
     state: 'failed',
     script: page(
       `const { showDeployRefusal } = await import('/src/components/deployConfirm.tsx'); ` +
-        `const { draftMismatchMessage } = await import('/src/runtime/draftCounter.ts'); const { t } = await import('/src/i18n/index.ts'); ` +
+        `const { draftMismatchMessage } = await import('/src/runtime/draftCounter.ts'); ` +
+        `const { t } = await import('/src/i18n/index.ts'); ` +
         `const { DeviceAdmissionError } = await import('/src/runtime/deviceHandshake.ts'); window.__uxvDeployAnswer = 'asking'; ` +
         `const { deployRefusalText } = await import('/src/runtime/refusalText.ts'); ` +
         `const refusal = new DeviceAdmissionError('ZPLC_DEVICE_BYTECODE_ABI_MISMATCH', draftMismatchMessage(5, 6)); ` +
