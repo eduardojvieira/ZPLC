@@ -36,6 +36,7 @@ afterEach(() => {
 function installLayoutMocks() {
   let groupWidth = 1366;
   const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  const ownRect = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect');
   const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
   const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
   const originalRO = globalThis.ResizeObserver;
@@ -147,7 +148,9 @@ function installLayoutMocks() {
       groupWidth = width;
     },
     restore: () => {
-      HTMLElement.prototype.getBoundingClientRect = originalRect;
+      // inherited before: a copy left here would hide what a later file of the same process puts on Element.prototype
+      if (ownRect) Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', ownRect);
+      else Reflect.deleteProperty(HTMLElement.prototype, 'getBoundingClientRect');
       if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalOffsetWidth);
       if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalOffsetHeight);
       for (const [name, original] of originalOffsets) if (original) Object.defineProperty(HTMLElement.prototype, name, original);
