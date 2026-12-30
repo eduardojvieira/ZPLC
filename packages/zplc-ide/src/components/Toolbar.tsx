@@ -21,6 +21,7 @@ import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
+import { useRunNotice } from '../hooks/useRunNotice';
 import type { DebugMap } from '../compiler';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
@@ -180,6 +181,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const plantBound = transport.kind === 'plant';
   const isRunning = plantBound ? transport.state === 'running' : vmState === 'running';
   const isPaused = plantBound ? transport.state === 'paused' || transport.state === 'held' : vmState === 'paused';
+  useRunNotice(isRunning ? 'running' : isPaused ? 'paused' : 'stopped');
   // A simulation that has not started its session is stopped too: Run starts it (FLW-008).
   const isStopped = plantBound
     ? transport.state === 'stopped' || transport.state === 'faulted'

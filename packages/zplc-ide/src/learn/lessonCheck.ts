@@ -33,7 +33,7 @@ import { faultOfRun } from '../runtime/programFault';
 import { compileScenario, runScenario } from '../test-engine';
 import { buildSources } from '../utils/programSourceResolution';
 import { findMisfit, type NamedScenario } from './lessonMisfit';
-import { loadSceneContext, SCENE_FILE_MAX_BYTES, sceneBindingProblem } from './sceneRun';
+import { isMapProblem, loadSceneContext, SCENE_FILE_MAX_BYTES, sceneBindingProblem } from './sceneRun';
 import { gradeRecordOf, type ObservedAssertion, type TraceSample } from './gradeRecord';
 import { parseScenarioFile, type LessonIndexEntry } from './lessonPackage';
 
@@ -165,8 +165,8 @@ async function runSceneLesson(
     try {
       compiled = compileScenario(scenarioInput, compiledProject.debugMap, { port: { core, map }, scene });
     } catch (error) {
-      // The engine names the signal or the variable it could not bind; the map is where the learner fixes it.
-      return fail(sceneBindingProblem(mapFile, error));
+      // The engine names the signal or the variable it could not bind.
+      return fail(sceneBindingProblem(isMapProblem(error) ? mapFile : lesson.scenario.path, error));
     }
     if (compiled.tickMs !== compiledProject.tickMs)
       return fail(

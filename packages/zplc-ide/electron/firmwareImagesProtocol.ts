@@ -8,12 +8,14 @@
  * board or runs a flasher: a person starts the flash (AGENTS.md rule 8).
  */
 
+import { isSupportLevel, type SupportLevel } from '../src/boards/supportLevel.js';
+
 export { FIRMWARE_IMAGES_CHANNEL } from './ipcContract.js';
 
 export const FIRMWARE_MANIFEST_SCHEMA = 'zplc.firmware-release/1';
 
 export type FirmwareFormat = 'uf2' | 'bin' | 'elf';
-export type FirmwareEvidenceLevel = 'cross-build' | 'human-hil';
+export type FirmwareEvidenceLevel = SupportLevel;
 /** Whether the file is inside this installation, and whether it is the file the manifest describes. */
 export type FirmwareBundled = 'verified' | 'missing' | 'changed';
 
@@ -86,7 +88,7 @@ export function parseFirmwareImage(value: unknown, bundled: FirmwareBundled): Fi
   if (typeof displayName !== 'string' || displayName.length === 0 || displayName.length > 128) return undefined;
   if (format !== 'uf2' && format !== 'bin' && format !== 'elf') return undefined;
   if (role !== 'flash' && role !== 'debug') return undefined;
-  if (evidenceLevel !== 'cross-build' && evidenceLevel !== 'human-hil') return undefined;
+  if (!isSupportLevel(evidenceLevel)) return undefined;
   if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0 || typeof learner !== 'boolean') return undefined;
   if (!file.endsWith(`.${format}`)) return undefined;
   const flash = flashOf(value.flash);

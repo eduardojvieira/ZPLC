@@ -11,6 +11,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseJunit } from '../../tools/ci/check-expected-failures';
+import { isEvidenceLevel } from './firmware-images';
 import type { AssetResult, CheckState, ChannelStateName, Platform, RunResults, SigningState } from './release-notes';
 
 export interface ClassifiedAsset {
@@ -73,8 +74,7 @@ function firmwareLevels(directory: string): Map<string, NonNullable<AssetResult[
       images?: Array<{ file?: string; evidenceLevel?: string }>;
     };
     for (const image of manifest.images ?? []) {
-      if (typeof image.file === 'string' && (image.evidenceLevel === 'cross-build' || image.evidenceLevel === 'human-hil'))
-        levels.set(image.file, image.evidenceLevel);
+      if (typeof image.file === 'string' && isEvidenceLevel(image.evidenceLevel)) levels.set(image.file, image.evidenceLevel);
     }
   }
   return levels;

@@ -3,7 +3,7 @@ import type { CompilerMemoryProfile } from '@zplc/compiler';
 import boardManifest from '../../../../firmware/app/boards/boards.json';
 import { descriptionHash, imageExtent, readBoardIo, type BoardIoDescription } from '../boards/boardIo';
 import { EVIDENCE_RECORDS } from '../boards/evidenceRecords';
-import { supportLevelFromRecords } from '../boards/supportLevel';
+import { supportLevelFromRecords, type SupportLevel } from '../boards/supportLevel';
 
 export const NETWORK_INTERFACE = {
   NONE: 'none',
@@ -24,7 +24,7 @@ interface BoardProfile {
   network: NetworkInterfaceKind;
   zephyrBoard: string;
   memory: CompilerMemoryProfile;
-  validationLevel: 'cross-build' | 'human-hil';
+  validationLevel: SupportLevel;
   /** Records that name this board, the firmware version and the image they were made on (IO-015). */
   evidenceCount: number;
   /** The channels of the board with their pins (IO-001, IO-003). */
@@ -123,7 +123,7 @@ export function getZephyrBoardTarget(board: string | undefined): string | undefi
 export function getBoardEvidenceSummary(board: string | undefined):
   | Readonly<{
       zephyrBoard: string;
-      validationLevel: 'cross-build' | 'human-hil';
+      validationLevel: SupportLevel;
       evidenceCount: number;
     }>
   | undefined {

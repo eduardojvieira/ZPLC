@@ -86,6 +86,8 @@ describe('UX-019 deploy comparison of the project and the device', () => {
     expect(row(minor, 'abi').message).toContain('Rebuild the program or install matching firmware');
     const draft = compareDeployFacts(withDevice({ draft: 7 }), t);
     expect(row(draft, 'abi')).toMatchObject({ status: 'mismatch', device: '1.0, contract draft 7' });
+    // LF-05: it was the sentence of the firmware, in English in every language and with nothing to do
+    expect(row(draft, 'abi').message).toContain('Rebuild the program or install matching firmware');
     const none = compareDeployFacts(withDevice({ draft: null }), t);
     expect(row(none, 'abi')).toMatchObject({ status: 'mismatch', device: '1.0, no contract draft' });
     expect(minor.blocked && draft.blocked && none.blocked).toBe(true);

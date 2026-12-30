@@ -117,7 +117,7 @@ describe('the image of the selected board (REL-025)', () => {
   it('labels the image with the evidence level of its board in the words of the hardware support page', () => {
     const shown = presentFirmwareImage(all, 'rpi_pico', studio);
     expect(shown.kind === 'ready' && shown.evidence).toContain('cross-build');
-    expect(shown.kind === 'ready' && shown.evidence).toContain('has not been flashed or run on the board');
+    expect(shown.kind === 'ready' && shown.evidence).toContain('No run on the board has passed');
     const proven = presentFirmwareImage(result([{ ...pico, evidenceLevel: 'human-hil' }]), 'rpi_pico', studio);
     expect(proven.kind === 'ready' && proven.evidence).toContain('check that it names this one');
   });
@@ -201,7 +201,7 @@ describe('the flashing steps (REL-025)', () => {
       expect(rp2040).toContain(`Copie ${pico.file}`);
       expect(noFlashNotice()).toContain('La aplicación ZPLC no graba');
       const shown = presentFirmwareImage(result([pico, esp]), 'esp32s3_devkitc', studio);
-      expect(shown.kind === 'ready' && shown.evidence).toContain('No se ha grabado');
+      expect(shown.kind === 'ready' && shown.evidence).toContain('Ninguna ejecución en la placa pasó');
     } finally {
       useAppSettings.getState().update({ language: before });
     }

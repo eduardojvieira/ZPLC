@@ -10,9 +10,9 @@ import { createPlantCore } from '../../core/plantCore';
 import { paletteFor } from '../displayModes';
 import { partColour } from '../look';
 import { modelBounds, partModel, pieceExtent } from './index';
-import { beltToSensor, bottom, shown, slot, top } from './models.fixtures';
+import { beltToSensor, bottom, pointRoom, shown, slot, top } from './models.fixtures';
 import type { Piece } from './shared';
-import { LIMIT_SWITCH, sensorMount, SENSORS } from './sensors';
+import { LIMIT_SWITCH, SCALE, sensorMount, SENSORS } from './sensors';
 
 const plant = beltToSensor();
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
@@ -321,6 +321,12 @@ describe('scale (VIS-014, VIS-016)', () => {
     // A reading of up to 200 kg fits the five cells.
     const heavy = { ...view('scale'), signals: { ...view('scale').signals, 'Scale1.weight': 187.25 } };
     expect(readout(model(heavy), 'digit-', 5)).toBe('187.25');
+    // The decimal point has more than a stroke of a digit free on each side, and the widest reading stays inside the display.
+    const lit = shown(model(heavy), '').filter((p) => /^(digit|point)-/.test(p.slot));
+    const point = lit.find((p) => p.slot.startsWith('point-'))!;
+    expect(pointRoom(lit, point) / (0.14 * SCALE.digit)).toBeGreaterThanOrEqual(1.25);
+    const display = slot(model(heavy), 'display');
+    for (const p of lit) expect(Math.abs(p.at[0] - display.at[0]) + pieceExtent(p)[0]).toBeLessThan(pieceExtent(display)[0]);
   });
 
   it(

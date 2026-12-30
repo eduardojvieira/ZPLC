@@ -65,7 +65,7 @@ west build -b <board> firmware/app -- -DEXTRA_CONF_FILE=diagnostic.conf
 - `zplc config get` muestra la configuración. Una contraseña, una clave o un nombre de usuario aparece como `(set)` o `(not set)`, y ningún comando ni línea de registro imprime su valor.
 - `zplc config set <clave> <valor>` cambia un ajuste en memoria.
 - `zplc config save` escribe cada ajuste que informa `config get`, y las anulaciones del mapeo Modbus, en el almacén no volátil que usa el programa. Imprime `OK: Config saved` solo después de escribir todas las entradas. Si no, imprime `ERROR: Failed to save config: <código>` y termina con ese código, donde `-134` significa que el firmware no guarda ajustes.
-- `zplc config reset` pone los valores por defecto en memoria y los guarda, así que también rigen después del próximo reinicio. Olvida los nombres, las contraseñas y las claves de la configuración, incluida la red Wi-Fi; reinicie la placa para salir de una red a la que ya se unió. Un certificado que usted cargó se borra con `zplc cert erase`.
+- `zplc config reset` pone los valores por defecto en memoria y los guarda, así que también rigen después del próximo reinicio. La placa deja de usar y de mostrar los nombres, las contraseñas y las claves de la configuración, incluida la red Wi-Fi; reinicie la placa después, porque hasta entonces una conexión Wi-Fi o MQTT ya abierta sigue abierta, y la placa sigue publicando y recibiendo por ella. Un certificado que usted cargó se quita con `zplc cert erase`. Después de cualquiera de los dos comandos, los datos viejos pueden seguir legibles en la memoria de la placa: vea [Antes de entregar la placa a otra persona](#antes-de-entregar-la-placa-a-otra-persona).
 
 Un dispositivo que nunca se configuró tiene MQTT apagado, sin broker, y TLS con certificado verificado cuando se enciende MQTT ([Valores por defecto seguros](../runtime/connectivity.md#valores-por-defecto-seguros)). `zplc config set mqtt_security 1` desactiva la verificación. Una imagen de versión la rechaza con `ERROR: this firmware cannot turn TLS certificate verification off`. Una imagen compilada con `CONFIG_ZPLC_MQTT_ALLOW_INSECURE_TLS=y` la acepta, imprime una advertencia y muestra `tls-verify: OFF` en `zplc mqtt status` y en `zplc status` mientras siga activa.
 
@@ -82,7 +82,29 @@ Un dispositivo que nunca se configuró tiene MQTT apagado, sin broker, y TLS con
 
 ## Instale certificados TLS
 
-Un broker protegido, como AWS IoT Core, necesita certificados en la placa. `zplc cert status` muestra si el certificado de la CA, el certificado de cliente y la clave privada están instalados, y sus tamaños. Para guardar uno, ejecute `zplc cert begin <ca|client|key> <tamaño>`, envíe los datos con `zplc cert chunk <hex>` las veces que haga falta y luego `zplc cert commit`. `zplc cert erase <ca|client|key>` quita uno. Ningún comando imprime un certificado o una clave guardados.
+Un broker protegido, como AWS IoT Core, necesita certificados en la placa. `zplc cert status` muestra si el certificado de la CA, el certificado de cliente y la clave privada están instalados, y sus tamaños. Para guardar uno, ejecute `zplc cert begin <ca|client|key> <tamaño>`, envíe los datos con `zplc cert chunk <hex>` las veces que haga falta y luego `zplc cert commit`. `zplc cert erase <ca|client|key>` quita uno que usted guardó así: la placa ya no lo tiene, pero sus datos pueden seguir legibles en la memoria, incluida la clave privada. No quita el certificado y la clave que la placa recibió del aprovisionamiento de flota de AWS, y `zplc cert status` no los muestra. Ningún comando imprime un certificado o una clave guardados.
+
+## Antes de entregar la placa a otra persona
+
+Después de `zplc config reset` y de un reinicio la placa deja de usar y de mostrar las claves del Wi-Fi, de MQTT y de Azure, y después de `zplc cert erase` ya no tiene el certificado ni la clave privada que usted cargó. Los datos viejos pueden seguir legibles en la memoria para quien tenga la placa y un programador. También puede seguir allí una clave o un certificado que usted cambió por otro. Eso vale para todas las placas.
+
+El certificado y la clave que una placa recibió del aprovisionamiento de flota de AWS quedan enteros: ningún comando los quita, y quien tenga la placa puede usarlos desde su consola, sin programador.
+
+Antes de entregar una placa:
+
+1. Cambie la contraseña de la red Wi-Fi, la de MQTT y la clave de Azure, cada una donde se creó.
+2. Revoque el certificado de cliente, también el que la placa haya recibido del aprovisionamiento de flota de AWS, y el certificado de reclamación si usó uno.
+3. Si guardó una red en una ESP32-S3 con `wifi cred add`, un comando de Zephyr y no de ZPLC, quítela con `wifi cred delete <SSID>`: `zplc config reset` no la toca.
+4. Reinicie la placa.
+
+En dos tipos de placa, un comando directo borra toda la memoria como paso extra. También se lleva el firmware, el programa y los valores retenidos, así que después [grabe el firmware](../guides/flash-firmware.md) otra vez. Son los comandos que documentan los fabricantes de las herramientas (antes de la versión 5, esptool lo escribe `erase_flash`); no se ejecutaron en una placa para esta página.
+
+| Placa                                     | Comando                                              |
+| ----------------------------------------- | ---------------------------------------------------- |
+| ESP32-S3-DevKitC-1                        | `esptool --chip esp32s3 --port <puerto> erase-flash` |
+| Raspberry Pi Pico y Waveshare RP2040-Zero | `picotool erase -a`, con la placa en modo BOOTSEL    |
+
+Para las otras placas, la 2.1 no trae un procedimiento probado. En la Arduino GIGA R1, la Arduino Opta y la STM32F746G Discovery los datos están en la memoria externa ([dónde los guarda cada placa](../runtime/persistence.md)): borrar la flash interna no los toca, y en las dos Arduino se lleva el bootloader.
 
 ## Comprobaciones de hardware
 

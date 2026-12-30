@@ -402,10 +402,12 @@ export const SAME_PICTURE: Array<{ names: string[]; reason: string }> = [
 
 /**
  * XR-03: the pictures of a run folder, by SHA-256 of their bytes; two of different names in one condition are a failure of the run
- * unless SAME_PICTURE lists them together. A page's parts (`--part-N`) count as the name of their page.
+ * unless SAME_PICTURE lists them together. A page and its parts (`--part-N`) are compared whole (owner, 2026-12-30): two pages are the
+ * same only when every part is, so two lessons that share most of their reading are two pages. A state of a page has one picture: it is
+ * the page itself when that picture is one of its parts, which is what a state that was never reached shows.
  */
 export function duplicatePictures(folder: string): Array<{ surface: string; reason: string }> {
-  const groups = new Map<string, Array<{ name: string; file: string }>>();
+  const conditions = new Map<string, Map<string, Set<string>>>();
   for (const file of readdirSync(folder)
     .filter((entry) => entry.endsWith('.png'))
     .sort()) {
@@ -414,20 +416,35 @@ export function duplicatePictures(folder: string): Array<{ surface: string; reas
     if (at < 0) continue;
     const condition = segments[at]!;
     const name = [...segments.slice(0, at), ...segments.slice(at + 1)].filter((segment) => !/^part-\d+$/.test(segment)).join('--');
-    const key = `${condition} ${createHash('sha256')
-      .update(readFileSync(join(folder, file)))
-      .digest('hex')}`;
-    groups.set(key, [...(groups.get(key) ?? []), { name, file }]);
+    const pages = conditions.get(condition) ?? new Map<string, Set<string>>();
+    conditions.set(condition, pages);
+    const parts = pages.get(name) ?? new Set<string>();
+    pages.set(name, parts);
+    parts.add(
+      createHash('sha256')
+        .update(readFileSync(join(folder, file)))
+        .digest('hex'),
+    );
   }
+  const within = (parts: Set<string>, page: Set<string>) => [...parts].every((part) => page.has(part));
   const found: Array<{ surface: string; reason: string }> = [];
-  for (const [key, entries] of groups) {
-    const names = [...new Set(entries.map((entry) => entry.name))];
-    if (names.length < 2 || SAME_PICTURE.some((group) => names.every((name) => group.names.includes(name)))) continue;
-    const [first, ...others] = names;
-    found.push({
-      surface: first!.split('--')[0]!,
-      reason: `${key.split(' ')[0]}: the picture of ${first} is the same as ${others.join(', ')} (XR-03: one name, one state on screen)`,
-    });
+  for (const [condition, pages] of conditions) {
+    const told = new Set<string>();
+    for (const [name, parts] of pages) {
+      if (told.has(name)) continue;
+      const others = [...pages.keys()].filter(
+        (other) =>
+          other !== name &&
+          (within(parts, pages.get(other)!) || within(pages.get(other)!, parts)) &&
+          !SAME_PICTURE.some((group) => group.names.includes(name) && group.names.includes(other)),
+      );
+      if (others.length === 0) continue;
+      for (const each of [name, ...others]) told.add(each);
+      found.push({
+        surface: name.split('--')[0]!,
+        reason: `${condition}: the picture of ${name} is the same as ${others.join(', ')} (XR-03: one name, one state on screen)`,
+      });
+    }
   }
   return found;
 }

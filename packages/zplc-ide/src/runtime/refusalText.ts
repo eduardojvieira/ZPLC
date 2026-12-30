@@ -35,7 +35,15 @@ function simulationCode(message: string): SimulationCode | undefined {
 export function deployRefusalText(error: DeviceAdmissionError, t: Translator['t']): string | null {
   if (error.code === DEVICE_ADMISSION_CODE.RESULT_UNKNOWN) return null;
   const reason = t(`refusal.deploy.${error.code}`);
-  return error.detail ? `${reason} (${error.detail.replace(/\.$/, '')})` : reason;
+  return error.detail ? `${reason} (${numbersOf(error.detail, t).replace(/\.$/, '')})` : reason;
+}
+
+/** The detail of a refusal is in English, as the firmware and the log say it. The two that give numbers have words of their own (LF-05). */
+function numbersOf(detail: string, t: Translator['t']): string {
+  const [, program, board] = /contract draft (\w+), this runtime is draft (\w+)$/.exec(detail) ?? [];
+  if (program && board) return t('refusal.deploy.drafts', { program: program.replace('none', '0'), board: board.replace('none', '0') });
+  const [, size, max] = /^The program is (\d+) bytes and this device accepts at most (\d+)\.$/.exec(detail) ?? [];
+  return size && max ? t('deploy.mismatch.size', { size, max }) : detail;
 }
 
 /** The title of the same: a program that the board refused was sent, at least in part. */

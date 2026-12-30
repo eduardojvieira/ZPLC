@@ -26,6 +26,7 @@ import {
   scenarioRun,
   startToolExecution,
   symbolsList,
+  scenariosCheck,
   testsRun,
   toolchainInspect,
   withToolExecution,
@@ -3681,6 +3682,51 @@ describe('AIX-013 diagnostics name the place and the accepted values, and projec
           detail: expect.stringContaining('expectations[0].kind'),
         },
       ]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('AI-23 a map that names a program with no task says so, in the map, with the variables that the signal can name', async () => {
+    const map = example('plant-map');
+    (map.signals as Record<string, { point: string }>)['EyeFar.detect']!.point = 'Fill.Start';
+    const root = await beltWorkspace({
+      'scene.json': example('scene'),
+      'plant-map.json': map,
+      'tests/belt.scenario.json': example('scenario', 1),
+    });
+    try {
+      const run = await testsRun(root);
+      expect(run.evidence.diagnostics as unknown[]).toEqual([
+        {
+          code: 'SCENE_BINDING_INVALID',
+          message:
+            'Invalid test scenario: scene map: "EyeFar.detect": unknown signal Fill.Start: ' +
+            'no program Fill runs in a task (names are case-sensitive)',
+          path: 'plant-map.json',
+          acceptedValues: ['Belt.EyeFar', 'Belt.Start'],
+        },
+      ]);
+      expect((await scenariosCheck(root, ['tests/belt.scenario.json'])) as unknown[]).toEqual(run.evidence.diagnostics as unknown[]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('AI-23 an expectation that is wrong is a problem of the scenario, not of the map', async () => {
+    const scenario = example('scenario', 1);
+    set(scenario, 'expectations.0.kind', 'SOON');
+    const root = await beltWorkspace({
+      'scene.json': example('scene'),
+      'plant-map.json': example('plant-map'),
+      'tests/belt.scenario.json': scenario,
+    });
+    try {
+      const run = await testsRun(root);
+      expect(run.evidence.diagnostics as unknown[]).toMatchObject([
+        { code: 'TEST_SCENARIO_INVALID', path: 'tests/belt.scenario.json', jsonPath: 'expectations[0].kind', found: 'SOON' },
+      ]);
+      expect((await scenariosCheck(root, ['tests/belt.scenario.json'])) as unknown[]).toEqual(run.evidence.diagnostics as unknown[]);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

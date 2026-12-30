@@ -220,7 +220,8 @@ repository.
   reads certificates signed with SHA-384.
 - `zplc ntp sync` is refused while a program runs, because Stop would wait for the time server, and says when the server
   is off. In 2.0.1 it answered that the time was -1.
-- `zplc config reset` forgets the Wi-Fi network and its password too. In 2.0.1 they stayed on the ESP32-S3.
+- After `zplc config reset` and a restart the board no longer uses or shows the Wi-Fi network and its password. In 2.0.1 the ESP32-S3 kept
+  using them. The old data can still be readable in the memory: see the known limits.
 - The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle
   and Stop answers. The memory of the crypto library has a lock, which two connections at once need. A board that loses
   its network lease no longer reports the address it had.
@@ -531,6 +532,13 @@ manual.
   **Watch** says so. An enumeration declared in a program or as a global shows its number. Evidence: host.
 - The opening view of the plant leaves room around some scenes, and _Three-axis palletizing_ opens off centre. Move the
   camera, or choose **Fit scene**. Left to 2.2. Evidence: host (screen captures).
+- After `zplc config reset` and a restart a board stops using and showing the Wi-Fi, MQTT and Azure keys, and after
+  `zplc cert erase` it no longer has the certificate or the private key that you uploaded, but the old data can still be
+  readable in its memory for a person who has the board and a programmer. The same holds for a key that you replaced with
+  another. The certificate and key that a board received from AWS fleet provisioning stay whole: no command removes them.
+  Before you hand a board over, change those keys and revoke those certificates: see
+  [Before you hand the board to someone else](../operations/shell.md#before-you-hand-the-board-to-someone-else). It holds
+  for every board. Erasing the old data is planned for 2.2. Evidence: host (a simulated flash); no board was measured.
 - In a very low window, a long list of files to recover can be taller than the window, and the dialog does not scroll.
   Evidence: host (read in the code).
 - In a Spanish lesson the program stays in English, its names and comments included. This is a decision of the course.

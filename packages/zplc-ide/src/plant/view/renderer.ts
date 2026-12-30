@@ -929,8 +929,9 @@ export function createRenderer(
       if (!part || !OUTLINED_PARTS.has(part)) continue;
       if (entry.key === 'model')
         for (const mesh of entry.pieces.values()) {
-          const shape = (mesh.userData as { shape: PieceShape }).shape;
-          if (shape.kind === 'text') continue; // an outline as thick as its strokes would hide the name
+          const { shape, slot } = mesh.userData as { shape: PieceShape; slot: string };
+          // An outline as thick as its strokes would hide a name, and fill the digits of a readout.
+          if (shape.kind === 'text' || /^(digit|point|code)-/.test(slot)) continue;
           const key = `piece:${JSON.stringify(shape)}`;
           out.push({ mesh, key, geometry: () => new THREE.EdgesGeometry(pieceGeometry(THREE, addons, shape, true), 30) });
         }

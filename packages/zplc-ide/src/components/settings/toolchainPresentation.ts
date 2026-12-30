@@ -1,4 +1,5 @@
 import { t, type MessageKey } from '../../i18n';
+import { isSupportLevel } from '../../boards/supportLevel';
 const CHECK_IDS = [
   'repository-manifest',
   'west',
@@ -147,7 +148,7 @@ function validBoards(value: unknown): value is Array<Record<string, unknown>> {
       typeof board.validationLevel !== 'string' ||
       !/^[a-z0-9][a-z0-9_]{0,63}$/.test(board.ideId) ||
       !/^[a-z0-9][a-z0-9_/-]{0,127}$/.test(board.zephyrBoard) ||
-      !['cross-build', 'human-hil'].includes(board.validationLevel) ||
+      !isSupportLevel(board.validationLevel) ||
       ideIds.has(board.ideId) ||
       zephyrBoards.has(board.zephyrBoard)
     )
@@ -302,7 +303,7 @@ export function presentFirmwareBuildResult(value: unknown): FirmwareBuildPresent
     !IDE_ID.test(summary.board.ideId) ||
     typeof summary.board.zephyrBoard !== 'string' ||
     !ZEPHYR_BOARD.test(summary.board.zephyrBoard) ||
-    !['cross-build', 'human-hil'].includes(summary.board.validationLevel as string) ||
+    !isSupportLevel(summary.board.validationLevel) ||
     !validArtifact(summary.artifact) ||
     !validArtifact(evidence.artifacts[0]) ||
     JSON.stringify(summary.artifact) !== JSON.stringify(evidence.artifacts[0]) ||

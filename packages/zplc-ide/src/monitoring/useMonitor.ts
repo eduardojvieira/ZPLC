@@ -93,10 +93,14 @@ const NOTHING: Monitor = { active: false, executing: false, states: new Map(), v
 /** Before its first scan a program is loaded and has not executed. A runtime that reports no cycles does not say so. */
 const hasScanned = (): boolean => vmInfoNow()?.cycles !== 0;
 
-/** With a plant its session's state decides: it leaves the program paused between steps (PLS-003). */
-function useExecuting(): boolean {
+/** The state of the program. With a plant its session's state decides: it leaves the program paused between steps (PLS-003). */
+export function useProgramState(): string {
   const { vmState } = useCommandState();
-  const state = useRegisteredPlantTransport()?.state ?? vmState;
+  return useRegisteredPlantTransport()?.state ?? vmState;
+}
+
+function useExecuting(): boolean {
+  const state = useProgramState();
   const scanned = useSyncExternalStore(subscribeVmInfo, hasScanned);
   return scanned && (state === 'running' || state === 'paused' || state === 'held');
 }

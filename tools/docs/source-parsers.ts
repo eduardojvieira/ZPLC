@@ -11,6 +11,8 @@
 //   parseScenarioFormat packages/zplc-ide/src/test-engine/index.ts   the fields, kinds and limits of a scenario file
 //   parseProtocol       firmware/apps/posix_host/src/native_runtime_session.c   the request methods and their parameters
 
+import ts from 'typescript';
+
 import { flattenConcatenations } from '../ci/source-text';
 
 // ---------------------------------------------------------------------------
@@ -298,15 +300,28 @@ export interface Mcp {
   resources: McpResource[];
 }
 
+/** The keys of the first object literal inside `node`, whatever each value is; undefined when it has none. */
+function firstObjectKeys(node: ts.Node): string[] | undefined {
+  if (ts.isObjectLiteralExpression(node))
+    return node.properties.flatMap((property) => (property.name && 'text' in property.name ? [property.name.text] : []));
+  return ts.forEachChild(node, firstObjectKeys);
+}
+
+/** The input names of each `const X_INPUT = z.object({ ... })`. */
+function mcpInputs(source: string): Map<string, string[]> {
+  const inputs = new Map<string, string[]>();
+  for (const statement of ts.createSourceFile('server.ts', source, ts.ScriptTarget.Latest).statements)
+    for (const { name, initializer } of ts.isVariableStatement(statement) ? statement.declarationList.declarations : [])
+      if (ts.isIdentifier(name) && name.text.endsWith('_INPUT') && initializer) {
+        const keys = firstObjectKeys(initializer);
+        if (keys) inputs.set(name.text, keys);
+      }
+  return inputs;
+}
+
 export function parseMcp(source: string): Mcp {
   const text = flattenConcatenations(source);
-  const inputs = new Map<string, string[]>();
-  for (const match of text.matchAll(/^const (\w+_INPUT) = z\s*\.object\(\{([\s\S]*?)\}\)\s*\.strict\(\);/gm)) {
-    inputs.set(
-      match[1]!,
-      [...match[2]!.matchAll(/(\w+):\s*z\s*\./g)].map((field) => field[1]!),
-    );
-  }
+  const inputs = mcpInputs(source);
   const annotations = new Map<string, boolean>();
   for (const match of text.matchAll(/^const (\w+) = \{\s*readOnlyHint: (true|false)/gm)) annotations.set(match[1]!, match[2] === 'true');
   const registered = new RegExp(

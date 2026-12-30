@@ -849,7 +849,8 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await dom.act(async () => (document.querySelector('[data-activity="learn"]') as HTMLElement).click());
     await dom.settle();
     expect(useShellLayout.getState().activityView).toBe('learn');
-    expect(primary()).not.toBeNull();
+    // LF-03: with the course outline in it, as with no lesson open; it was an empty column
+    expect(primary()!.querySelector('[role="tree"]')).not.toBeNull();
   });
 
   it('F-029 outside a lesson the Learn activity keeps the primary sidebar, which shows the course outline', async () => {

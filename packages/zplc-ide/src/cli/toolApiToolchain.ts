@@ -4,7 +4,7 @@ import { spawnAllowed, type SpawnEntry, type ToolchainProbe } from '../../shared
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { load } from 'js-yaml';
-import { supportLevelFromFiles } from '../boards/supportLevel';
+import { supportLevelFromFiles, type SupportLevel } from '../boards/supportLevel';
 import { directoryIdentity, runFirmwareBuild, sameDirectoryIdentity } from './firmwareBuildRunner';
 import { type ToolDiagnostic } from './workspace';
 import { evidence, failed, type ToolArtifact, type ToolEvidence, type ToolResult } from './toolEvidence';
@@ -25,7 +25,7 @@ export interface ToolchainSummary {
   scope: 'local-firmware-build-prerequisites';
   ready: boolean;
   checks: ToolchainCheck[];
-  boards: Array<{ ideId: string; zephyrBoard: string; validationLevel: string }>;
+  boards: Array<{ ideId: string; zephyrBoard: string; validationLevel: SupportLevel }>;
 }
 export interface ToolchainInspectResult {
   ok: boolean;
@@ -33,12 +33,12 @@ export interface ToolchainInspectResult {
   evidence: ToolEvidence;
 }
 export interface BoardsListSummary {
-  boards: Array<{ boardId: string; ideId: string; zephyrBoard: string; validationLevel: 'cross-build' | 'human-hil' }>;
+  boards: Array<{ boardId: string; ideId: string; zephyrBoard: string; validationLevel: SupportLevel }>;
 }
 export type BoardsListResult = ToolResult<BoardsListSummary>;
 export interface FirmwareBuildPlan {
   schemaVersion: 1;
-  board: { boardId: string; ideId: string; zephyrBoard: string; validationLevel: 'cross-build' | 'human-hil' };
+  board: { boardId: string; ideId: string; zephyrBoard: string; validationLevel: SupportLevel };
   applicationPath: 'firmware/app';
   expectedArtifacts: Array<{ role: 'cross-build-evidence'; relativePath: 'zephyr/zephyr.elf'; required: true }>;
 }

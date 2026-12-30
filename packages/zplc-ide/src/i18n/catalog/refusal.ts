@@ -62,6 +62,7 @@ export const refusalEn = {
     'The firmware of the board talks to ZPLC in another version. Install the firmware of this version of ZPLC.',
   'refusal.deploy.ZPLC_DEVICE_BYTECODE_ABI_MISMATCH':
     'The program and the firmware of the board are of different versions. Build the program again; if it repeats, install the firmware of this version of ZPLC.',
+  'refusal.deploy.drafts': 'contract draft {program} against {board}',
   'refusal.deploy.ZPLC_DEVICE_ARTIFACT_INVALID': 'The build is not a complete program. Build it again.',
   'refusal.deploy.ZPLC_DEVICE_ARTIFACT_TOO_LARGE':
     'The program is too large for this board. Make it smaller or use a board with more memory.',
@@ -138,6 +139,7 @@ export const refusalEs: Record<keyof typeof refusalEn, string> = {
     'El firmware de la placa se comunica con ZPLC en otra versión. Instale el firmware de esta versión de ZPLC.',
   'refusal.deploy.ZPLC_DEVICE_BYTECODE_ABI_MISMATCH':
     'El programa y el firmware de la placa son de versiones distintas. Compile el programa de nuevo; si se repite, instale el firmware de esta versión de ZPLC.',
+  'refusal.deploy.drafts': 'borrador de contrato {program} frente a {board}',
   'refusal.deploy.ZPLC_DEVICE_ARTIFACT_INVALID': 'La compilación no es un programa completo. Compílelo de nuevo.',
   'refusal.deploy.ZPLC_DEVICE_ARTIFACT_TOO_LARGE':
     'El programa es demasiado grande para esta placa. Redúzcalo o use una placa con más memoria.',

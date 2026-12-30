@@ -4,7 +4,6 @@
  * translator, and nothing here talks to a device. A value the device does not report is shown as such, never guessed.
  */
 import type { Translator } from '../i18n';
-import { draftMismatchMessage } from '../runtime/draftCounter';
 import type { HeldProgram } from './heldProgram';
 
 export interface DeployFacts {
@@ -125,9 +124,7 @@ export function compareDeployFacts(facts: DeployFacts, t: Translator['t']): Depl
       status: device === null ? 'unreported' : abiMatches ? 'match' : 'mismatch',
       message:
         device !== null && !abiMatches
-          ? project.abi !== null && device.draft !== project.abi.draft
-            ? draftMismatchMessage(project.abi.draft, device.draft)
-            : t('deploy.mismatch.abi', { project: projectAbi, device: abiText(device.abi.major, device.abi.minor, device.draft) })
+          ? t('deploy.mismatch.abi', { project: projectAbi, device: abiText(device.abi.major, device.abi.minor, device.draft) })
           : null,
     },
     {

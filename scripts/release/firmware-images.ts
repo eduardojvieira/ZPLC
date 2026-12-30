@@ -28,7 +28,12 @@ export const SCHEMA = 'zplc.firmware-release/1';
 export const LEARNER_BOARDS: readonly string[] = ['rpi_pico', 'esp32s3_devkitc'];
 
 export type ImageFormat = 'uf2' | 'bin' | 'elf';
-export type EvidenceLevel = 'cross-build' | 'human-hil';
+export const EVIDENCE_LEVELS = ['cross-build', 'serial-hil', 'human-hil'] as const;
+export type EvidenceLevel = (typeof EVIDENCE_LEVELS)[number];
+
+export function isEvidenceLevel(value: unknown): value is EvidenceLevel {
+  return typeof value === 'string' && (EVIDENCE_LEVELS as readonly string[]).includes(value);
+}
 
 export interface BoardEntry {
   board_id: string;
@@ -431,11 +436,12 @@ export function evidenceLevels(root = ROOT): Record<string, EvidenceLevel> {
 }
 
 /**
- * The level that the manifest of a release gives a board. ZPLC reads the manifest and refuses one with a level it does not
- * know, and it knows two: a board at `serial-hil` (a program ran it, and nobody watched) is given the lower one.
+ * The level that the manifest of a release gives a board, as the evidence records derive it. ZPLC reads the manifest and
+ * refuses a level it does not know, so a level nobody knows stops the release instead of being lowered.
  */
 export function manifestLevel(level: string): EvidenceLevel {
-  return level === 'human-hil' ? level : 'cross-build';
+  if (isEvidenceLevel(level)) return level;
+  throw new Error(`unknown support level ${JSON.stringify(level)}: a release manifest cannot carry it`);
 }
 
 function loadBoards(root = ROOT): BoardEntry[] {

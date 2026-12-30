@@ -65,7 +65,7 @@ west build -b <board> firmware/app -- -DEXTRA_CONF_FILE=diagnostic.conf
 - `zplc config get` shows the configuration. A password, a key or a user name appears as `(set)` or `(not set)`, and no command and no log line prints its value.
 - `zplc config set <key> <val>` changes a setting in memory.
 - `zplc config save` writes every setting that `config get` reports, and the Modbus mapping overrides, to the non-volatile store the program uses. It prints `OK: Config saved` only after every entry was written. Otherwise it prints `ERROR: Failed to save config: <code>` and exits with that code, where `-134` means the firmware keeps no stored settings.
-- `zplc config reset` puts the defaults in memory and saves them, so they apply after the next reboot too. It forgets the names, passwords and keys of the configuration, the Wi-Fi network included; restart the board to leave a network that it already joined. A certificate that you uploaded goes out with `zplc cert erase`.
+- `zplc config reset` puts the defaults in memory and saves them, so they apply after the next reboot too. The board stops using and showing the names, passwords and keys of the configuration, the Wi-Fi network included; restart the board after it, because until then a Wi-Fi or MQTT connection that is already open stays open, and the board goes on publishing and receiving through it. A certificate that you uploaded goes out with `zplc cert erase`. After either command the old data can still be readable in the memory of the board: see [Before you hand the board to someone else](#before-you-hand-the-board-to-someone-else).
 
 A device that was never configured has MQTT off, no broker, and TLS with a verified certificate when you turn MQTT on ([Secure defaults](../runtime/connectivity.md#secure-defaults)). `zplc config set mqtt_security 1` turns verification off. A release image refuses it with `ERROR: this firmware cannot turn TLS certificate verification off`. An image built with `CONFIG_ZPLC_MQTT_ALLOW_INSECURE_TLS=y` accepts it, prints a warning, and shows `tls-verify: OFF` in `zplc mqtt status` and `zplc status` for as long as it stays set.
 
@@ -82,7 +82,29 @@ A device that was never configured has MQTT off, no broker, and TLS with a verif
 
 ## Install TLS certificates
 
-A secured broker, such as AWS IoT Core, needs certificates on the board. `zplc cert status` shows whether the CA certificate, the client certificate and the private key are installed, and their sizes. To store one, run `zplc cert begin <ca|client|key> <size>`, send the data with `zplc cert chunk <hex>` as many times as it takes, then `zplc cert commit`. `zplc cert erase <ca|client|key>` removes one. No command prints a stored certificate or key.
+A secured broker, such as AWS IoT Core, needs certificates on the board. `zplc cert status` shows whether the CA certificate, the client certificate and the private key are installed, and their sizes. To store one, run `zplc cert begin <ca|client|key> <size>`, send the data with `zplc cert chunk <hex>` as many times as it takes, then `zplc cert commit`. `zplc cert erase <ca|client|key>` removes one that you stored this way: the board no longer has it, but its data can still be readable in the memory, the private key included. It does not remove the certificate and key that AWS fleet provisioning gave the board, and `zplc cert status` does not show them. No command prints a stored certificate or key.
+
+## Before you hand the board to someone else
+
+After `zplc config reset` and a restart the board stops using and showing the Wi-Fi, MQTT and Azure keys, and after `zplc cert erase` it no longer has the certificate or the private key that you uploaded. The old data can still be readable in the memory for a person who has the board and a programmer. A key or a certificate that you replaced with another can be there too. This holds for every board.
+
+The certificate and key that a board received from AWS fleet provisioning stay whole: no command removes them, and whoever has the board can use them from its shell, with no programmer.
+
+Before you hand a board over:
+
+1. Change the password of the Wi-Fi network, the MQTT password and the Azure key, each one where it was created.
+2. Revoke the client certificate, also the one that the board received from AWS fleet provisioning, and the claim certificate if you used one.
+3. If you stored a network on an ESP32-S3 with `wifi cred add`, a command of Zephyr and not of ZPLC, remove it with `wifi cred delete <SSID>`: `zplc config reset` does not touch it.
+4. Restart the board.
+
+On two kinds of board, one direct command erases the whole memory as an extra step. It also takes the firmware, the program and the retained values, so [flash the firmware](../guides/flash-firmware.md) again after it. These are the commands that the makers of the tools document (before version 5, esptool spells it `erase_flash`); they have not been run on a board for this page.
+
+| Board                                       | Command                                             |
+| ------------------------------------------- | --------------------------------------------------- |
+| ESP32-S3-DevKitC-1                          | `esptool --chip esp32s3 --port <port> erase-flash`  |
+| Raspberry Pi Pico and Waveshare RP2040-Zero | `picotool erase -a`, with the board in BOOTSEL mode |
+
+For the other boards, 2.1 has no tested procedure. On the Arduino GIGA R1, the Arduino Opta and the STM32F746G Discovery the data is in the external memory ([where each board keeps it](../runtime/persistence.md)): erasing the internal flash does not touch it, and on the two Arduino boards it removes their bootloader.
 
 ## Hardware checks
 

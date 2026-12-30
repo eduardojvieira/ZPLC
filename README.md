@@ -9,7 +9,7 @@ ZPLC is one free desktop application that takes you from your first rung of Ladd
 - **Install ZPLC:** [Windows](docs/docs/getting-started/install.md#windows) · [macOS](docs/docs/getting-started/install.md#macos) · [Linux](docs/docs/getting-started/install.md#linux) ([install guide](docs/docs/getting-started/install.md))
 - **First lesson:** [Your first blink in simulation](docs/docs/learn/lessons/first-blink-simulation.md)
 
-> **Status:** ZPLC 2.1 (2.1.0 installers and `SHA256SUMS` are published when the release is cut). Limits and evidence: [Safety and limitations](docs/docs/safety-and-limitations.md) · [Hardware support](docs/docs/reference/capabilities-evidence.md). Every board is cross-build only; no physical board run is recorded.
+> **Status:** ZPLC 2.1. The newest stable release is on [GitHub releases](https://github.com/eduardojvieira/ZPLC/releases), with its `SHA256SUMS`. Limits and evidence: [Safety and limitations](docs/docs/safety-and-limitations.md) · [Hardware support](docs/docs/reference/capabilities-evidence.md). Every board is cross-build only; no physical board run is recorded.
 
 [Download ZPLC](https://github.com/eduardojvieira/ZPLC/releases) · [Documentation](https://eduardojvieira.github.io/ZPLC/) · MIT licence
 
@@ -28,7 +28,7 @@ ZPLC is one free desktop application that takes you from your first rung of Ladd
 ## Download
 
 Installers are files of a [GitHub release](https://github.com/eduardojvieira/ZPLC/releases),
-the only channel that exists today. The 2.1.0 installers and their `SHA256SUMS` are published there when 2.1.0 is cut. Check the file against `SHA256SUMS`, then open it ([Install ZPLC](docs/docs/getting-started/install.md)):
+the only channel that exists today. The newest stable release is there, with its `SHA256SUMS`. Check the file against `SHA256SUMS`, then open it ([Install ZPLC](docs/docs/getting-started/install.md)):
 
 - **Windows:** the `setup-unsigned.exe` installer or `portable-unsigned.exe` ([Windows install steps](docs/docs/getting-started/install.md#windows)). It is unsigned: choose **More info**, then **Run anyway** when SmartScreen warns; Smart App Control blocks it outright.
 - **macOS:** the `.dmg` or `.zip` for your chip (`arm64` or `x64`, [macOS install steps](docs/docs/getting-started/install.md#macos)). The app is signed ad hoc and not notarized: choose **Done**, then **Privacy & Security**, **Open Anyway**.

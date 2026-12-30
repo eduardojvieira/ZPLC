@@ -4,7 +4,8 @@ import { describe, expect, it } from 'bun:test';
 
 import { ROOT, renderPage } from './reference-lib';
 import { GENERATOR, PAGES, SOURCES, schemaRows, sourceErrors } from './generate_source_references';
-import { parseKconfig, parseShellCommands } from './source-parsers';
+import { parseKconfig, parseMcp, parseShellCommands } from './source-parsers';
+import { buildMcpServer, type McpWorkspace } from '../../packages/zplc-ide/src/mcp/server';
 
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const headingLevels = (text: string) => [...text.matchAll(/^(#{1,6}) /gm)].map((match) => match[1]!.length);
@@ -59,6 +60,42 @@ describe('source references: the two languages say the same thing (DOC-008)', ()
         expect(text).toContain(`# ${page.title[lang]}`);
         expect(text.trimEnd().endsWith('.')).toBe(true);
       }
+    }
+  });
+});
+
+describe('source references: every registered MCP input is in the page (DOC-008)', () => {
+  it('lists the same input names as the schemas that the server registers for tools/list', async () => {
+    const parsed = parseMcp(read(SOURCES.mcp));
+    const workspace = {} as McpWorkspace;
+    const first = buildMcpServer(workspace);
+    const proto = Object.getPrototypeOf(first) as Record<string, (...args: unknown[]) => unknown>;
+    const original = proto.registerTool;
+    const schemas = new Map<string, Record<string, unknown>>();
+    proto.registerTool = function (
+      this: unknown,
+      name: string,
+      config: { inputSchema?: { shape?: Record<string, unknown> } },
+      callback: unknown,
+    ) {
+      schemas.set(name, config.inputSchema?.shape ?? {});
+      return original.call(this, name, config, callback);
+    } as never;
+    let server: ReturnType<typeof buildMcpServer> | undefined;
+    try {
+      server = buildMcpServer(workspace);
+    } finally {
+      proto.registerTool = original;
+    }
+    try {
+      expect(schemas.size).toBe(parsed.tools.length);
+      for (const tool of parsed.tools) {
+        expect(schemas.has(tool.name), tool.name).toBe(true);
+        expect([tool.name, [...tool.inputs].sort()]).toEqual([tool.name, Object.keys(schemas.get(tool.name) ?? {}).sort()]);
+      }
+    } finally {
+      await server?.close();
+      await first.close();
     }
   });
 });

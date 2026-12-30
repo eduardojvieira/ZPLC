@@ -185,8 +185,12 @@ type UnknownRecord = Record<string, unknown>;
 
 const MAX_FAILURE_CHECKS = 8;
 
+/** How the message of a refused scenario begins, and what stands before each problem that is of its plant map. */
+export const SCENARIO_PREFIX = 'Invalid test scenario: ';
+export const SCENE_MAP_PREFIX = 'scene map: ';
+
 function fail(message: string): never {
-  throw new Error(`Invalid test scenario: ${message}`);
+  throw new Error(`${SCENARIO_PREFIX}${message}`);
 }
 function record(value: unknown, path: string): UnknownRecord {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(`${path} must be an object`);
@@ -470,9 +474,16 @@ export function readWatch(watch: ResolvedWatch, bytes: Uint8Array): boolean | nu
   }
 }
 
+/** A name that the build does not have. It holds only the programs that a task runs, so then that is the cause (AI-23). */
+function unknownSignal(debugMap: DebugMap, signal: string): string {
+  const [program, variable] = signal.split('.');
+  const notRun = variable !== undefined && !Object.hasOwn(debugMap.pou, program!);
+  return `unknown signal ${signal}${notRun ? `: no program ${program} runs in a task (names are case-sensitive)` : ''}`;
+}
+
 function resolve(debugMap: DebugMap, signal: string, expectedRegion: 'IPI' | 'OPI', value: boolean): ResolvedSignal {
   const found = findSignalVariable(debugMap, signal);
-  if (!found) fail(`unknown signal ${signal}`);
+  if (!found) fail(unknownSignal(debugMap, signal));
   validateAddress(found.variable, debugMap, expectedRegion, found.signal);
   return { signal: found.signal, address: found.variable.addr, bitOffset: found.variable.bitOffset!, value };
 }
@@ -480,7 +491,7 @@ function resolve(debugMap: DebugMap, signal: string, expectedRegion: 'IPI' | 'OP
 /** A numeric condition on a program variable: an output or a local, read from memory after each scan. */
 function resolveVariableValue(debugMap: DebugMap, signal: string, expected: unknown, where: string): ResolvedSignal {
   const found = findSignalVariable(debugMap, signal);
-  if (!found) fail(`unknown signal ${signal}`);
+  if (!found) fail(unknownSignal(debugMap, signal));
   const { variable } = found;
   if (variable.type === 'BOOL') fail(`${where} must be boolean`);
   if (!NUMERIC_TYPES.has(variable.type) || variable.children !== undefined)
@@ -510,7 +521,7 @@ function resolveNumeric(
   region: 'IPI' | 'OPI',
 ): { signal: ResolvedSignal; numeric: NumericBinding } | string {
   const found = findSignalVariable(debugMap, signal);
-  if (!found) return `unknown signal ${signal}`;
+  if (!found) return unknownSignal(debugMap, signal);
   const { variable } = found;
   const size = type === 'INT' ? 2 : 4;
   if (variable.type !== type || variable.region !== region || variable.size !== size)
@@ -623,16 +634,23 @@ function bindScene(input: unknown, context: SceneScenarioContext, debugMap: Debu
   for (const [name, mapped] of Object.entries(port.map.signals)) {
     const plantSignal = plantSignals.get(name);
     if (!plantSignal || plantSignal.direction !== mapped.direction)
-      problems.push(`scene map: "${name}" is not a ${mapped.direction} signal of the scene`);
+      problems.push(`${SCENE_MAP_PREFIX}"${name}" is not a ${mapped.direction} signal of the scene`);
     else if (mapped.type !== 'BOOL') {
       const region = mapped.direction === 'command' ? 'OPI' : 'IPI';
       const bound = resolveNumeric(debugMap, mapped.point, mapped.type, region);
-      if (typeof bound === 'string') problems.push(`scene map: "${name}": ${bound}`);
+      if (typeof bound === 'string') problems.push(`${SCENE_MAP_PREFIX}"${name}": ${bound}`);
       else if (mapped.direction === 'command') commands.push({ name, point: mapped.point, ...bound });
       else sensors.push({ name, ...bound });
-    } else if (mapped.direction === 'command')
-      commands.push({ name, point: mapped.point, signal: resolve(debugMap, mapped.point, 'OPI', false) });
-    else sensors.push({ name, signal: resolve(debugMap, mapped.point, 'IPI', false) });
+    } else {
+      // every problem of the map says that it is of the map: the tools name the file to correct by it
+      try {
+        const signal = resolve(debugMap, mapped.point, mapped.direction === 'command' ? 'OPI' : 'IPI', false);
+        if (mapped.direction === 'command') commands.push({ name, point: mapped.point, signal });
+        else sensors.push({ name, signal });
+      } catch (error) {
+        problems.push(`${SCENE_MAP_PREFIX}"${name}": ${(error as Error).message.replace(SCENARIO_PREFIX, '')}`);
+      }
+    }
   }
   if (problems.length > 0) fail(problems.join('; '));
   return { port, script: block.script, commands, sensors };

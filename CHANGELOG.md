@@ -320,6 +320,11 @@ and version when the release is cut (see `RELEASING.md`).
   command line showed them. The live check of Structured Text obeys the `warnings` option of the project. The tab no longer
   says "No problems found" under a problem of the live check.
 - The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
+- The monitor of a function block says **Live** only while the program runs, and **Paused** or **Stopped** when it does not. In
+  2.0.1 it said **Live** beside a stopped program.
+- The dialog of a deploy that is refused because the program and the firmware are of different versions is whole in the language
+  of the interface, and says what to do. In 2.0.1 a part of it was in English in every language.
+- A right answer of a self-check in a lesson gives its verdict once: "Correct. Yes." is now "Correct."
 - **`zplc-hil` repeats Stop and force release until confirmed.** It warns in capitals when the program may still be
   running.
 - **`zplc-hil` stops the board on signals.** It handles SIGINT (Ctrl+C), SIGTERM and SIGHUP (not on Windows); a second
@@ -356,7 +361,8 @@ and version when the release is cut (see `RELEASING.md`).
   ESP32-S3 also reads certificates signed with SHA-384.
 - `zplc ntp sync` is refused while a program runs, because Stop would wait for the time server, and says when the server is
   off. In 2.0.1 it answered that the time was -1.
-- `zplc config reset` forgets the Wi-Fi network and its password too. In 2.0.1 they stayed on the ESP32-S3.
+- After `zplc config reset` and a restart the board no longer uses or shows the Wi-Fi network and its password. In 2.0.1 the ESP32-S3 kept
+  using them. The old data can still be readable in the memory: see the known limits.
 - A plant frame answers the outputs of the sequence that it names, also when a scan runs in the middle.
 - The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle and Stop
   answers. The memory of the crypto library has a lock, which two connections at once need.
@@ -542,6 +548,12 @@ loop) or manual.
   **Continue the path:** before any lesson is passed. Left to 2.2. Evidence: host (screen captures).
 - The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
   Evidence: host (read in the code; the screen captures find no way to open it).
+- After `zplc config reset` and a restart a board stops using and showing the Wi-Fi, MQTT and Azure keys, and after
+  `zplc cert erase` it no longer has the certificate or the private key that you uploaded, but the old data can still be
+  readable in its memory for a person who has the board and a programmer. The same holds for a key that you replaced with
+  another. The certificate and key that a board received from AWS fleet provisioning stay whole: no command removes them.
+  Before you hand a board over, change those keys and revoke those certificates: see
+  `docs/docs/operations/shell.md`. It holds for every board. Erasing the old data is planned for 2.2. Evidence: host (a simulated flash); no board was measured.
 - In a very low window, a long list of files to recover can be taller than the window, and the dialog does not scroll.
   Evidence: host (read in the code).
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
@@ -554,6 +566,8 @@ loop) or manual.
 
 ### Details for contributors
 
+- Every reader of the support level of a board knows `serial-hil`: ZPLC, the MCP server, the manifest of the release and its notes.
+  `scripts/release/evidence-level-readers.test.ts` asks each of them and fails when two disagree.
 - Zephyr 4.5.1 (`west.yml`): run `west update` in your workspace. The firmware needs CMake 3.28; the runtime of your computer
   still builds with 3.20. A board overlay declares its partitions with `compatible = "zephyr,mapped-partition"`.
 - FRZ-004: `tools/ci/scope-list.test.ts` fails when a row of the 2.1.0 scope list says that a commit is merged, or not

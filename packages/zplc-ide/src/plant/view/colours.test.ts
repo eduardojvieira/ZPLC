@@ -4,10 +4,12 @@
  */
 import { describe, expect, it } from 'bun:test';
 import { contrastRatio } from '../../theme/color';
-import type { BodyPose } from '../contracts';
+import type { BodyPose, PlantSceneFile } from '../contracts';
+import { createPlantCore } from '../core/plantCore';
 import { paletteFor, type DisplayMode } from './displayModes';
 import { itemToneOf } from './geometry';
 import { hallLook, partColour, roleLook } from './look';
+import { partModel } from './models';
 
 const hsl = (hex: number) => {
   const [r, g, b] = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => v / 255) as [number, number, number];
@@ -129,6 +131,54 @@ describe('material roles of the composed models (VIS-014, VIS-015)', () => {
       expect(liquid.opacity).toBeGreaterThan(glass.opacity);
       expect(glass.colour).not.toBe(liquid.colour);
     }
+  });
+});
+
+describe('readouts and dials are read in every display mode (VIS-009)', () => {
+  const CONFIG: Readonly<Record<string, Record<string, number | string>>> = {
+    'numeric-display': { type: 'REAL', min: 0, max: 1, unit: 'm', decimals: 2 },
+    potentiometer: { min: 0, max: 100, initial: 50 },
+  };
+  /** The marks of a part, by the names of their slots, with less than `least` to 1 against the piece they lie on (material colours). */
+  const below = async (part: string, marks: RegExp, ground: string, least: number, modes: readonly DisplayMode[] = MODES) => {
+    const scene: PlantSceneFile = {
+      schemaVersion: 1,
+      name: 'readout',
+      parts: [{ id: 'it', part, name: 'It', position: [0, 0.5, 0], rotationYDeg: 0, config: CONFIG[part] ?? {} }],
+      cameras: [],
+    };
+    const core = await createPlantCore(scene);
+    core.advance(5);
+    const view = core.snapshot().parts.find((p) => p.id === 'it')!;
+    core.dispose();
+    const pieces = partModel(view, { travel: 0, scenePart: scene.parts[0] })!;
+    const roles = [...new Set(pieces.filter((p) => marks.test(p.slot)).map((p) => p.role))];
+    expect(roles.length).toBeGreaterThan(0);
+    const under = pieces.find((p) => p.slot === ground)!.role;
+    return modes.flatMap((mode) => {
+      const palette = paletteFor({ mode, reducedMotion: false });
+      const hex = (role: typeof under) => `#${roleLook(role, part, palette).colour.toString(16).padStart(6, '0')}`;
+      return roles
+        .map((role) => ({ role, ratio: contrastRatio(hex(role), hex(under)) }))
+        .filter(({ ratio }) => ratio < least)
+        .map(({ role, ratio }) => `${mode} ${part} ${role} ${ratio.toFixed(2)}`);
+    });
+  };
+
+  it('VIS-009 the digits of every readout have at least 4.5 to 1 against their window', async () => {
+    expect([
+      ...(await below('numeric-display', /^d\d+-/, 'window', 4.5)),
+      ...(await below('scale', /^(digit|point)-/, 'display', 4.5)),
+      ...(await below('vision-sensor', /^code-/, 'display', 4.5)),
+    ]).toEqual([]);
+  });
+
+  it('VIS-009 the marks of a potentiometer have at least 3 to 1 against its dial, and in high contrast its bars too', async () => {
+    expect([
+      ...(await below('potentiometer', /^(tick|scale)-/, 'dial-plate', 3)),
+      // In light and dark an unlit bar is dim, as an unlit lamp is; a person who chose high contrast sees the empty scale as well.
+      ...(await below('potentiometer', /^bar-/, 'meter-window', 3, ['high-contrast'])),
+    ]).toEqual([]);
   });
 });
 

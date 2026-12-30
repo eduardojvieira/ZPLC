@@ -748,6 +748,10 @@ const CASES: Record<TemplateKey, [messages: () => string | string[] | Promise<st
   'compiler.il.boolVariable': [() => il('LD Start', 'S N'), ["S necesita una variable BOOL y 'N' es INT"]],
   'compiler.il.openText': [() => il("LD 'abc"), ['Falta el apóstrofo que cierra el texto']],
   // test files
+  'compiler.test.signalNoTask': [
+    () => scenario({}, { 'Fill.Lamp': true }),
+    ['no existe la señal Fill.Lamp: ninguna tarea ejecuta un programa Fill (los nombres distinguen mayúsculas y minúsculas)'],
+  ],
   'compiler.test.signal': [() => scenario({}, { 'Main.Lmap': true }), ['el programa no tiene la señal Main.Lmap']],
   'compiler.test.align': [() => expects({ atMs: 5 }), ['expectations[0].atMs debe ser múltiplo de tickMs']],
   'compiler.test.integer': [() => expects({ atMs: -1 }), ['expectations[0].atMs debe ser un entero']],

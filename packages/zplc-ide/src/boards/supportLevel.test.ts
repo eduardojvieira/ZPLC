@@ -29,6 +29,46 @@ describe('support level derived from evidence records (IO-015)', () => {
     expect(level.records).toHaveLength(1);
   });
 
+  test('a passing serial-hil record raises the board to serial-hil only with its evidence and its exception', () => {
+    const exception = { by: 'the coordinator', order: 'bench by serial port, version 2', date: '2026-12-28' };
+    const serial = record({ evidence_level: 'serial-hil', evidence: 'serial-hil', exception });
+    expect(supportLevelFromRecords('b', [['records/s.json', serial]])).toEqual({
+      level: 'serial-hil',
+      records: [
+        { ref: 'records/s.json', firmwareVersion: '2.0.0-rc.4', commit: '0123456789abcdef0123456789abcdef01234567', result: 'pass' },
+      ],
+    });
+    for (const bad of [
+      { ...serial, exception: undefined },
+      { ...serial, exception: { ...exception, date: '' } },
+      { ...serial, evidence: 'hardware' },
+      { ...serial, evidence_level: 'hardware' },
+      { ...serial, emulator: { name: 'rp2040js', version: '1', patch_sha256: null } },
+    ])
+      expect(supportLevelFromRecords('b', [['records/s.json', bad]])).toEqual({ level: 'cross-build', records: [] });
+  });
+
+  test('a failing serial-hil record is listed and raises nothing, and human-hil wins over serial-hil when both pass', () => {
+    const exception = { by: 'the coordinator', order: 'bench by serial port, version 2', date: '2026-12-28' };
+    const serial = record({ evidence_level: 'serial-hil', evidence: 'serial-hil', exception });
+    expect(supportLevelFromRecords('b', [['records/s.json', { ...serial, result: 'fail' }]])).toMatchObject({
+      level: 'cross-build',
+      records: [{ ref: 'records/s.json', result: 'fail' }],
+    });
+    expect(
+      supportLevelFromRecords('b', [
+        ['records/s.json', serial],
+        ['records/h.json', record()],
+      ]).level,
+    ).toBe('human-hil');
+    expect(
+      supportLevelFromRecords('b', [
+        ['records/s.json', serial],
+        ['records/h.json', record({ result: 'fail' })],
+      ]).level,
+    ).toBe('serial-hil');
+  });
+
   test('a record for another board, without a commit or with a bad hash is ignored', () => {
     for (const bad of [
       record({ board_id: 'other' }),

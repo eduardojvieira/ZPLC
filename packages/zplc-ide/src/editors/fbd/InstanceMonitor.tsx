@@ -13,6 +13,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Clock, Hash, ToggleLeft, Zap } from 'lucide-react';
 import { useDebugValues } from '../../hooks/useDebugValue';
+import { useProgramState } from '../../monitoring/useMonitor';
 import { useIDEStore } from '../../store/useIDEStore';
 import { getDefaultPorts } from '../../models/fbd';
 import { Button, Dialog, SignalValue } from '../../ui';
@@ -92,7 +93,18 @@ function formatPortValue(value: unknown, type: string): string {
 // =============================================================================
 
 export function InstanceMonitor({ instanceName, blockType, onClose }: InstanceMonitorProps): React.ReactElement {
-  const debugMode = useIDEStore((state) => state.debug.mode);
+  const attached = useIDEStore((state) => state.debug.mode !== 'none');
+  const program = useProgramState();
+  // the session stays after a stop: only a program that runs has live values, and a paused one has the ones of its last scan
+  const state = !attached
+    ? 'editors.fbd.offline'
+    : program === 'running'
+      ? 'editors.fbd.live'
+      : program === 'paused' || program === 'held'
+        ? 'studio.status.state.paused'
+        : program === 'error' || program === 'faulted'
+          ? 'studio.status.state.fault'
+          : 'studio.status.state.stopped';
   const addWatchVariable = useIDEStore((state) => state.addWatchVariable);
 
   // Get port definitions for this block type
@@ -145,8 +157,8 @@ export function InstanceMonitor({ instanceName, blockType, onClose }: InstanceMo
     >
       {/* Status bar */}
       <div className="px-4 py-2 bg-[var(--color-surface-700)] border-b border-[var(--color-surface-600)] flex items-center gap-2">
-        <SignalValue tone={debugMode !== 'none' ? 'true' : 'unknown'} className="text-xs">
-          {debugMode !== 'none' ? t('editors.fbd.live') : t('editors.fbd.offline')}
+        <SignalValue tone={state === 'editors.fbd.live' ? 'true' : 'unknown'} className="text-xs">
+          {t(state)}
         </SignalValue>
       </div>
 

@@ -1756,6 +1756,7 @@
   "IO-015": [
     {"kind":"unit","ref":"packages/zplc-ide/src/boards/supportLevel.test.ts","test":"support level derived from evidence records (IO-015)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/cli/toolApi.test.ts","test":"derives the support level of a board from the evidence records it references (IO-015)"},
+    {"kind":"unit","ref":"scripts/release/evidence-level-readers.test.ts","test":"every reader of the support level knows the same three levels (IO-015, REL-022)"},
     {"kind":"unit","ref":"tools/hil/test_board_io_description.py","test":"SupportLevelTests","note":"Python unit test run by the docs-and-truth job of ci.yml; it is not in the scanned file kinds. The level is derived from evidence records and no hand-set field exists; no record exists yet."},
     {"kind":"py-test","ref":"tools/hil/test_hil_serial_level.py","test":"HIL-009, IO-015: the level of a record that a program made on a real board, and what it never becomes"}
   ],
@@ -3691,6 +3692,7 @@
   ],
   "REL-022": [
     {"kind":"unit","ref":"packages/zplc-ide/scripts/release-config.test.ts","test":"the release builds the firmware of every board and ships it in its own chain (REL-022, REL-025)","partial":true,"note":"asserts the parsed electron-builder and workflow configuration, not the produced installer or a run of the workflow; only a hosted release run proves it (VF-021). The script that the jobs run was run for real on this machine, for all seven boards of the manifest, from a clean checkout (scripts/release/firmware-images.ts build): the images, their sizes and checksums are in the report of that run, and no release run has produced the set."},
+    {"kind":"unit","ref":"scripts/release/evidence-level-readers.test.ts","test":"every reader of the support level knows the same three levels (IO-015, REL-022)"},
     {"kind":"unit","ref":"scripts/release/firmware-images.test.ts","test":"how an image is flashed, from the build that made it (REL-022, REL-025)"},
     {"kind":"unit","ref":"scripts/release/firmware-images.test.ts","test":"one board (REL-022)"},
     {"kind":"unit","ref":"scripts/release/firmware-images.test.ts","test":"the evidence level of a board (REL-022)"},
@@ -3822,6 +3824,7 @@
     {"kind":"unit","ref":"tools/docs/generate_function_reference.test.ts","test":"function reference: the pages list every name, in both languages (DOC-007)"}
   ],
   "DOC-008": [
+    {"kind":"unit","ref":"tools/docs/generate_source_references.test.ts","test":"source references: every registered MCP input is in the page (DOC-008)"},
     {"kind":"unit","ref":"tools/docs/generate_source_references.test.ts","test":"source references: every source is understood (DOC-008)"},
     {"kind":"unit","ref":"tools/docs/generate_source_references.test.ts","test":"source references: the project file schema is flattened to its fields (DOC-008)"},
     {"kind":"unit","ref":"tools/docs/generate_source_references.test.ts","test":"source references: the two languages say the same thing (DOC-008)"},
