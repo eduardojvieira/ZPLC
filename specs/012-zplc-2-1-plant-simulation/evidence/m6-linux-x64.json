@@ -1,0 +1,135 @@
+{
+  "schema": "zplc.m6-evidence/1",
+  "claim": "Host, native simulator, QEMU, emulation and target build. No board was used: this file says nothing about hardware.",
+  "commit": "78f00e36c724a0cc4738d3de3a098c9c35fc4383",
+  "dirtyTree": false,
+  "date": "2026-12-30",
+  "platform": "linux-x64",
+  "tools": {
+    "zephyr": "4.5.1",
+    "python": "3.13.13",
+    "gcc": "16.2.1",
+    "pyserial": "3.5"
+  },
+  "runs": [
+    {
+      "name": "run.sh host",
+      "level": "host",
+      "result": "pass",
+      "seconds": 21
+    },
+    {
+      "name": "run.sh host32",
+      "level": "host",
+      "result": "pass",
+      "seconds": 24
+    },
+    {
+      "name": "run.sh native",
+      "level": "native-sim",
+      "result": "pass",
+      "passed": 52,
+      "total": 52,
+      "unit": "Twister scenarios",
+      "seconds": 99
+    },
+    {
+      "name": "run.sh native32",
+      "level": "native-sim",
+      "result": "pass",
+      "passed": 52,
+      "total": 52,
+      "unit": "Twister scenarios",
+      "seconds": 115
+    },
+    {
+      "name": "run.sh qemu-m3",
+      "level": "qemu",
+      "result": "pass",
+      "passed": 30,
+      "total": 30,
+      "unit": "Twister scenarios",
+      "seconds": 81
+    },
+    {
+      "name": "run.sh app-native",
+      "level": "emulated",
+      "result": "pass",
+      "seconds": 40
+    },
+    {
+      "name": "run.sh size",
+      "level": "target-build",
+      "result": "pass",
+      "passed": 7,
+      "total": 7,
+      "unit": "boards within budget",
+      "seconds": 121
+    },
+    {
+      "name": "firmware/tests/app_plant_link/test_app_plant_link.py",
+      "level": "native-sim",
+      "result": "pass"
+    },
+    {
+      "name": "tools/hil/test_hil_*.py",
+      "level": "emulated",
+      "result": "pass",
+      "passed": 413,
+      "total": 413,
+      "unit": "tests in 21 files; with the application on native_sim, a whole session of the serial bench from its folder alone, plant mode included"
+    }
+  ],
+  "boards": [
+    {
+      "board": "arduino-giga-r1-m7",
+      "flashBytes": 232900,
+      "flashBudget": 244224,
+      "ramBytes": 247436,
+      "ramBudget": 259840
+    },
+    {
+      "board": "arduino-opta-wifi-m7",
+      "flashBytes": 410592,
+      "flashBudget": 431616,
+      "ramBytes": 419892,
+      "ramBudget": 435968
+    },
+    {
+      "board": "esp32-s3-devkitc",
+      "flashBytes": 1090804,
+      "flashBudget": 1147904,
+      "ramBytes": 2613148,
+      "ramBudget": 2673920
+    },
+    {
+      "board": "nucleo-h743zi",
+      "flashBytes": 392920,
+      "flashBudget": 412672,
+      "ramBytes": 425716,
+      "ramBudget": 441856
+    },
+    {
+      "board": "rpi-pico-rp2040",
+      "flashBytes": 193608,
+      "flashBudget": 203008,
+      "ramBytes": 189368,
+      "ramBudget": 197888
+    },
+    {
+      "board": "stm32f746g-disco",
+      "flashBytes": 330404,
+      "flashBudget": 346624,
+      "ramBytes": 229748,
+      "ramBudget": 240384
+    },
+    {
+      "board": "waveshare-rp2040-zero",
+      "flashBytes": 182320,
+      "flashBudget": 191232,
+      "ramBytes": 186096,
+      "ramBudget": 194560
+    }
+  ],
+  "hosted": "The IDE tests, the types, the lint and the format run in ci.yml 52793327536 (22 of 22 jobs) on the commit that this merge holds."
+}
