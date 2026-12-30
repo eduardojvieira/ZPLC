@@ -56,8 +56,9 @@ const DebugEdge = memo(({ id, sourceX, sourceY, targetX, targetY, sourcePosition
       {/* Value label - only show when debugging and has value */}
       {hasValue && (
         <EdgeLabelRenderer>
+          {/* the fill of a state lets what is under it show: on its own ground, the wire does not cross out the value */}
           <div
-            className="nodrag nopan pointer-events-none"
+            className="nodrag nopan pointer-events-none rounded bg-[var(--color-surface-800)]"
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,

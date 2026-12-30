@@ -52,6 +52,7 @@ export function ProblemsPanel({
 }): React.ReactElement {
   const { t, locale } = useT();
   const plant = usePlantProblems();
+  const buildState = checked ? t('panel.problems.empty.checked') : t('panel.problems.empty.unchecked');
   return (
     <div className="p-2 space-y-1">
       <div className="pb-1 text-xs tabular-nums text-[var(--color-surface-300)] border-b border-[var(--color-surface-700)]">{summary}</div>
@@ -61,6 +62,10 @@ export function ProblemsPanel({
           <p role="status" className="px-2 py-1 text-xs text-[var(--color-surface-300)]">
             {t('panel.problems.earlierBuild')}
           </p>
+        )}
+        {/* with a problem of the live check below, the build says its own state here: "No problems found" would deny that problem */}
+        {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && live.length > 0 && (
+          <p className="px-2 py-1 text-xs text-[var(--color-surface-300)]">{buildState}</p>
         )}
         {buildMessages.length === 0
           ? null
@@ -217,13 +222,8 @@ export function ProblemsPanel({
           })}
         </section>
       )}
-      {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && (
-        <CommandEmptyState
-          title={t('panel.problems.empty.title')}
-          description={checked ? t('panel.problems.empty.checked') : t('panel.problems.empty.unchecked')}
-          actions={['build.compile']}
-          region="problems"
-        />
+      {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && live.length === 0 && (
+        <CommandEmptyState title={t('panel.problems.empty.title')} description={buildState} actions={['build.compile']} region="problems" />
       )}
     </div>
   );
