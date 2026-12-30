@@ -4,6 +4,7 @@
  * before it answers, so nothing private crosses the boundary.
  */
 import * as z from 'zod/v4';
+import { SUPPORT_LEVELS } from '../boards/supportLevel';
 import { FAULT_CAUSES } from '../../shared/programFault';
 import type { McpToolName } from './server';
 
@@ -153,7 +154,7 @@ export const boardSummarySchema = z
       .string()
       .max(128)
       .regex(/^[a-z0-9][a-z0-9_/-]*$/),
-    validationLevel: z.enum(['cross-build', 'human-hil']),
+    validationLevel: z.enum(SUPPORT_LEVELS),
   })
   .strict();
 export const boardsResultSchema = z
@@ -205,7 +206,7 @@ export const toolchainResultSchema = z
               .object({
                 ideId: z.string().max(64),
                 zephyrBoard: z.string().max(128),
-                validationLevel: z.enum(['cross-build', 'human-hil']),
+                validationLevel: z.enum(SUPPORT_LEVELS),
               })
               .strict(),
           )

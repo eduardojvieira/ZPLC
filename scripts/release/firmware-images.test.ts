@@ -457,9 +457,10 @@ describe('the evidence level of a board (REL-022)', () => {
     expect(new Set(Object.values(levels))).toEqual(new Set(['cross-build']));
   });
 
-  test('a board at serial-hil goes in the manifest at cross-build: the ZPLC that reads it refuses a level it does not know', () => {
+  test('each known level goes in the manifest as it is, and a level nobody knows stops the release', () => {
     expect(manifestLevel('human-hil')).toBe('human-hil');
-    expect(manifestLevel('serial-hil')).toBe('cross-build');
+    expect(manifestLevel('serial-hil')).toBe('serial-hil');
     expect(manifestLevel('cross-build')).toBe('cross-build');
+    expect(() => manifestLevel('emulated')).toThrow(/unknown support level/);
   });
 });
