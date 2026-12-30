@@ -164,7 +164,8 @@ midieron en una placa. En las placas RP2040 y la ESP32-S3 un hilo que desborda s
 reinicia la placa en STOP. La ESP32-S3 tiene memoria para una sesión TLS y lee certificados firmados con SHA-384. Una
 conexión TLS verificada comprueba las fechas del certificado y una credencial de Azure necesita la hora, así que active el
 servidor de hora con `zplc ntp enable` (o `zplc ntp server <nombre>` en una planta sin salida a internet); `zplc ntp sync`
-se rechaza mientras corre un programa. `zplc config reset` olvida la red Wi-Fi y su contraseña, y un corte de energía
+se rechaza mientras corre un programa. Después de `zplc config reset` la placa ya no usa ni muestra la red Wi-Fi y su
+contraseña; los datos viejos pueden seguir legibles en la memoria ([qué hacer antes de entregar una placa](../operations/shell.md#antes-de-entregar-la-placa-a-otra-persona)). Un corte de energía
 mientras la Nucleo-H743ZI guarda ya no termina sus guardados (se mostró en una flash simulada, no en una placa). La
 STM32F746G Discovery usa su generador de números aleatorios de hardware, así que puede guardar una clave y ofrecer
 sesiones autenticadas; su puerto Modbus RTU (D0, D1 y D9) está en la referencia de placas.
