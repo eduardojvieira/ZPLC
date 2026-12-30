@@ -8,7 +8,10 @@ import * as supportLevel from '../../packages/zplc-ide/src/boards/supportLevel';
 import { presentFirmwareImage } from '../../packages/zplc-ide/src/boards/firmwareImage';
 import { parseFirmwareImage, type FirmwareImage } from '../../packages/zplc-ide/electron/firmwareImagesProtocol';
 import { boardSummarySchema, toolchainResultSchema } from '../../packages/zplc-ide/src/mcp/resultSchemas';
-import { presentFirmwareBuildResult, presentToolchainInspectResult } from '../../packages/zplc-ide/src/components/settings/toolchainPresentation';
+import {
+  presentFirmwareBuildResult,
+  presentToolchainInspectResult,
+} from '../../packages/zplc-ide/src/components/settings/toolchainPresentation';
 import { useAppSettings } from '../../packages/zplc-ide/src/store/useAppSettings';
 import * as firmwareImages from './firmware-images';
 import { collectRunResults } from './run-results';
@@ -163,12 +166,10 @@ const notesInput = (level: Level): RunResults => ({
 });
 
 const LEVEL_TEXT: Record<Level, string> = {
-  'cross-build':
-    'cross-build (the firmware builds for the board and fits its flash and RAM budget; it has not been flashed or run on it)',
+  'cross-build': 'cross-build (the firmware builds for the board and fits its flash and RAM budget; it has not been flashed or run on it)',
   'serial-hil':
     'serial-hil (a program ran this image on the real board through its serial port and it passed; nobody measured an output from outside)',
-  'human-hil':
-    'human-hil (a person ran a recorded procedure on the board, and the record names the firmware version and image it covers)',
+  'human-hil': 'human-hil (a person ran a recorded procedure on the board, and the record names the firmware version and image it covers)',
 };
 
 function runResultsFor(level: Level, root: string): RunResults {
@@ -217,9 +218,7 @@ describe('every reader of the support level knows the same three levels (IO-015,
 
       expect(pythonLevel(BOARD_ID, refs, root)).toBe(level);
       expect(supportLevel.supportLevelFromRecords(BOARD_ID, pairs).level).toBe(level);
-      expect(
-        await supportLevel.supportLevelFromFiles(BOARD_ID, refs, async (ref) => readFileSync(join(root, ref), 'utf8')),
-      ).toBe(level);
+      expect(await supportLevel.supportLevelFromFiles(BOARD_ID, refs, async (ref) => readFileSync(join(root, ref), 'utf8'))).toBe(level);
 
       expect(firmwareImages.manifestLevel(level)).toBe(level);
       expect(parseFirmwareImage(image(level), 'missing')?.evidenceLevel).toBe(level);
@@ -266,43 +265,64 @@ describe('every reader of the support level knows the same three levels (IO-015,
 describe('a record that gives nothing keeps the board at cross-build in Python and in TypeScript alike', () => {
   const cases: Array<[string, Record<string, unknown>]> = [
     ['a serial-hil record without its exception', record({ evidence_level: 'serial-hil', evidence: 'serial-hil' })],
-    ['a serial-hil record missing a field of its exception', record({
-      evidence_level: 'serial-hil',
-      evidence: 'serial-hil',
-      exception: { by: EXCEPTION.by, order: EXCEPTION.order },
-    })],
-    ['a serial-hil record with a blank field of its exception', record({
-      evidence_level: 'serial-hil',
-      evidence: 'serial-hil',
-      exception: { ...EXCEPTION, by: ' ' },
-    })],
+    [
+      'a serial-hil record missing a field of its exception',
+      record({
+        evidence_level: 'serial-hil',
+        evidence: 'serial-hil',
+        exception: { by: EXCEPTION.by, order: EXCEPTION.order },
+      }),
+    ],
+    [
+      'a serial-hil record with a blank field of its exception',
+      record({
+        evidence_level: 'serial-hil',
+        evidence: 'serial-hil',
+        exception: { ...EXCEPTION, by: ' ' },
+      }),
+    ],
     ['a serial-hil record without its evidence', record({ evidence_level: 'serial-hil', exception: EXCEPTION })],
-    ['a serial-hil record whose evidence says hardware', record({ evidence_level: 'serial-hil', evidence: 'hardware', exception: EXCEPTION })],
+    [
+      'a serial-hil record whose evidence says hardware',
+      record({ evidence_level: 'serial-hil', evidence: 'hardware', exception: EXCEPTION }),
+    ],
     ['a serial-hil record whose level says hardware', record({ evidence_level: 'hardware', evidence: 'serial-hil', exception: EXCEPTION })],
-    ['a serial-hil record without evidence_level', Object.fromEntries(
-      Object.entries(record({ evidence: 'serial-hil', exception: EXCEPTION })).filter(([key]) => key !== 'evidence_level'),
-    )],
-    ['a serial-hil record that names an emulator', record({
-      evidence_level: 'serial-hil',
-      evidence: 'serial-hil',
-      exception: EXCEPTION,
-      emulator: { name: 'rp2040js', version: '1', patch_sha256: null },
-    })],
-    ['a failing serial-hil record', record({
-      evidence_level: 'serial-hil',
-      evidence: 'serial-hil',
-      exception: EXCEPTION,
-      result: 'fail',
-    })],
+    [
+      'a serial-hil record without evidence_level',
+      Object.fromEntries(
+        Object.entries(record({ evidence: 'serial-hil', exception: EXCEPTION })).filter(([key]) => key !== 'evidence_level'),
+      ),
+    ],
+    [
+      'a serial-hil record that names an emulator',
+      record({
+        evidence_level: 'serial-hil',
+        evidence: 'serial-hil',
+        exception: EXCEPTION,
+        emulator: { name: 'rp2040js', version: '1', patch_sha256: null },
+      }),
+    ],
+    [
+      'a failing serial-hil record',
+      record({
+        evidence_level: 'serial-hil',
+        evidence: 'serial-hil',
+        exception: EXCEPTION,
+        result: 'fail',
+      }),
+    ],
     ['a failing hardware record', record({ result: 'fail' })],
     ['a hardware record that carries an exception', record({ exception: EXCEPTION })],
     ['a hardware record of another board', record({ board_id: 'rpi-pico-rp2040-other' })],
-    ['a serial-hil record of another board', record({
-      evidence_level: 'serial-hil',
-      evidence: 'serial-hil',
-      exception: EXCEPTION,
-      board_id: 'rpi-pico-rp2040-other',
-    })],
+    [
+      'a serial-hil record of another board',
+      record({
+        evidence_level: 'serial-hil',
+        evidence: 'serial-hil',
+        exception: EXCEPTION,
+        board_id: 'rpi-pico-rp2040-other',
+      }),
+    ],
   ];
 
   for (const [name, value] of cases) {
@@ -310,9 +330,9 @@ describe('a record that gives nothing keeps the board at cross-build in Python a
       const { root, refs } = writeRecords('negative', [value]);
       expect(pythonLevel(BOARD_ID, refs, root)).toBe('cross-build');
       expect(supportLevel.supportLevelFromRecords(BOARD_ID, [[refs[0]!, value]]).level).toBe('cross-build');
-      expect(
-        await supportLevel.supportLevelFromFiles(BOARD_ID, refs, async (ref) => readFileSync(join(root, ref), 'utf8')),
-      ).toBe('cross-build');
+      expect(await supportLevel.supportLevelFromFiles(BOARD_ID, refs, async (ref) => readFileSync(join(root, ref), 'utf8'))).toBe(
+        'cross-build',
+      );
     });
   }
 });
