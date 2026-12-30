@@ -23,12 +23,6 @@ describe('the release binaries (REL-026)', () => {
     expect(new Set(TARGETS.map((target) => target.bun)).size).toBe(TARGETS.length);
   });
 
-  test('are built in the release by the Bun of their own runner, which has nothing to download', () => {
-    const release = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
-    for (const os of ['linux', 'darwin', 'windows'])
-      expect(release).toContain(`/bun-${os}-\${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}.zip`);
-  });
-
   test('name each file <tool>-<version>-<os>-<arch>, lower case, with .exe on Windows only', () => {
     const cli = TOOLS.find((tool) => tool.name === 'zplc-cli')!;
     const mcp = TOOLS.find((tool) => tool.name === 'zplc-mcp')!;

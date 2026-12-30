@@ -217,6 +217,16 @@ describe('the workflow lint', () => {
       const file = 'https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip';
       expect(withBun(`bun-download-url: ${file}`)).toEqual([]);
     });
+
+    it('names an ARM64 runner that takes the Bun of another architecture (rehearsals 52596637557 and 52800811135)', () => {
+      const url = (arm: string) =>
+        'bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/' +
+        `bun-windows-\${{ matrix.arch == 'arm64' && '${arm}' || 'x64' }}.zip`;
+      expect(withBun(url('x64-baseline'))).toEqual([
+        'release.yml job build step "Setup Bun": an arm64 runner takes the aarch64 Bun, not another one under emulation',
+      ]);
+      expect(withBun(url('aarch64'))).toEqual([]);
+    });
   });
 
   it('names a job that exports Zephyr before the Python packages of Zephyr, in one step or in two', () => {

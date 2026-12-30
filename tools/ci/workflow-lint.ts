@@ -99,8 +99,12 @@ export function lintWorkflows(workflows: Record<string, string>, longestShardMin
         // Zephyr 4.5: every Zephyr job of run 52535447255 ended here with "No module named 'jsonschema'"
         if (/west"? zephyr-export/.test(step.run ?? '') && !/west"? packages pip --install[^]*west"? zephyr-export/.test(commands))
           problems.push(`${at}: runs west zephyr-export before west packages pip --install, whose packages it imports`);
-        if (step.uses?.startsWith('oven-sh/setup-bun@') && !BUN_FILE.test(String(step.with?.['bun-download-url'] ?? '')))
+        const bun = step.uses?.startsWith('oven-sh/setup-bun@') ? String(step.with?.['bun-download-url'] ?? '') : undefined;
+        if (bun !== undefined && !BUN_FILE.test(bun))
           problems.push(`${at}: must take Bun 1.3.14 from GitHub, with bun-download-url and no bun-version`);
+        // An emulated Bun has to extract the runtime of ARM64 for the standalone executables, and on Windows it cannot (52800811135)
+        if (bun !== undefined && /'arm64' && '(?!aarch64')/.test(bun))
+          problems.push(`${at}: an arm64 runner takes the aarch64 Bun, not another one under emulation`);
         const options = { ...workflow.env, ...job.env, ...step.env }.NODE_OPTIONS;
         const builds = buildsIde(step.run ?? '', step['working-directory']);
         if (builds && options !== IDE_BUILD_NODE_OPTIONS)
