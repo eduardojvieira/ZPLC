@@ -364,7 +364,8 @@ and version when the release is cut (see `RELEASING.md`).
 - After `zplc config reset` and a restart the board no longer uses or shows the Wi-Fi network and its password. In 2.0.1 the ESP32-S3 kept
   using them. The old data can still be readable in the memory: see the known limits.
 - MQTT that you switch off, with `zplc config set mqtt_enabled 0` or `zplc config reset`, ends the session that is open. In 2.0.1 the
-  board went on publishing, and took commands, until it restarted or lost the network.
+  board went on publishing, and took commands, until it restarted or lost the network. The broker then publishes the last will, so a
+  Sparkplug host shows the board as offline.
 - A plant frame answers the outputs of the sequence that it names, also when a scan runs in the middle.
 - The start of the services runs below the scan: while a cloud connection opens, a program that starts keeps its cycle and Stop
   answers. The memory of the crypto library has a lock, which two connections at once need.
