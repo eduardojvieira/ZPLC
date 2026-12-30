@@ -10,7 +10,7 @@ import { commandById, type CommandId } from '../commands/registry';
 import { shortcutText, withShortcut } from '../commands/shortcutLabels';
 import { useProjectTitle } from '../learn/useProjectTitle';
 import { useShellLayout } from '../store/useShellLayout';
-import { IconButton, MenuButton } from '../ui';
+import { IconButton, MenuButton, Tooltip } from '../ui';
 
 /** What the bar shows only above the compact width, and the compact shell offers here instead. */
 const OVERFLOW: readonly CommandId[] = [
@@ -29,9 +29,11 @@ export function CommandBarCenter() {
   return (
     <>
       <div className="flex min-w-0 flex-1 items-center justify-center px-2">
-        <span data-project-name className="truncate text-sm text-[var(--color-surface-200)]">
-          {projectTitle}
-        </span>
+        <Tooltip content={projectTitle} placement="bottom" describes={false}>
+          <span data-project-name data-tooltip={projectTitle ?? undefined} className="truncate text-sm text-[var(--color-surface-200)]">
+            {projectTitle}
+          </span>
+        </Tooltip>
       </div>
       <IconButton
         label={withShortcut(t('commandBar.inspector'), 'view.toggleSecondarySidebar')}
