@@ -186,11 +186,11 @@ type UnknownRecord = Record<string, unknown>;
 const MAX_FAILURE_CHECKS = 8;
 
 /** How the message of a refused scenario begins, and what stands before each problem that is of its plant map. */
-export const SCENARIO_PROBLEM = 'Invalid test scenario: ';
-export const SCENE_MAP_PROBLEM = 'scene map: ';
+export const SCENARIO_PREFIX = 'Invalid test scenario: ';
+export const SCENE_MAP_PREFIX = 'scene map: ';
 
 function fail(message: string): never {
-  throw new Error(`${SCENARIO_PROBLEM}${message}`);
+  throw new Error(`${SCENARIO_PREFIX}${message}`);
 }
 function record(value: unknown, path: string): UnknownRecord {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(`${path} must be an object`);
@@ -634,11 +634,11 @@ function bindScene(input: unknown, context: SceneScenarioContext, debugMap: Debu
   for (const [name, mapped] of Object.entries(port.map.signals)) {
     const plantSignal = plantSignals.get(name);
     if (!plantSignal || plantSignal.direction !== mapped.direction)
-      problems.push(`${SCENE_MAP_PROBLEM}"${name}" is not a ${mapped.direction} signal of the scene`);
+      problems.push(`${SCENE_MAP_PREFIX}"${name}" is not a ${mapped.direction} signal of the scene`);
     else if (mapped.type !== 'BOOL') {
       const region = mapped.direction === 'command' ? 'OPI' : 'IPI';
       const bound = resolveNumeric(debugMap, mapped.point, mapped.type, region);
-      if (typeof bound === 'string') problems.push(`${SCENE_MAP_PROBLEM}"${name}": ${bound}`);
+      if (typeof bound === 'string') problems.push(`${SCENE_MAP_PREFIX}"${name}": ${bound}`);
       else if (mapped.direction === 'command') commands.push({ name, point: mapped.point, ...bound });
       else sensors.push({ name, ...bound });
     } else {
@@ -648,7 +648,7 @@ function bindScene(input: unknown, context: SceneScenarioContext, debugMap: Debu
         if (mapped.direction === 'command') commands.push({ name, point: mapped.point, signal });
         else sensors.push({ name, signal });
       } catch (error) {
-        problems.push(`${SCENE_MAP_PROBLEM}"${name}": ${(error as Error).message.replace(SCENARIO_PROBLEM, '')}`);
+        problems.push(`${SCENE_MAP_PREFIX}"${name}": ${(error as Error).message.replace(SCENARIO_PREFIX, '')}`);
       }
     }
   }

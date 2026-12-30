@@ -2,7 +2,7 @@ import { validatePlantMap, type PlantMapV2 } from '../plants/plantMap';
 import { checkSceneFacts } from '../plant/ci/sceneCheck';
 import type { PlantSceneFile } from '../plant/contracts';
 import { parseScene } from '../plant/core/scene';
-import { SCENE_MAP_PROBLEM } from '../test-engine';
+import { SCENE_MAP_PREFIX } from '../test-engine';
 import { readWorkspaceProjectFile, type ToolDiagnostic } from '../cli/workspace';
 
 export const SCENE_FILE_MAX_BYTES = 512 * 1024;
@@ -52,7 +52,7 @@ export async function loadSceneContext(
 }
 
 /** Whether what does not bind is a signal of the plant map; any other problem is of the scenario (AI-23). */
-export const isMapProblem = (error: unknown): boolean => error instanceof Error && error.message.includes(SCENE_MAP_PROBLEM);
+export const isMapProblem = (error: unknown): boolean => error instanceof Error && error.message.includes(SCENE_MAP_PREFIX);
 
 /** The diagnostic for a scene scenario whose signals do not bind to the program, in the file where the author fixes it. */
 export const sceneBindingProblem = (file: string, error: unknown): ToolDiagnostic =>

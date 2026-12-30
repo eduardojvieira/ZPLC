@@ -16,6 +16,7 @@ it('LF-04 no answer of the course says its verdict twice, in either language', (
   const pages = loadLessonPackages().packages.flatMap(({ reading }) => (reading ? [reading.en, reading.es] : []));
   const answers = pages.flatMap((page) => quizzesOf(parseReading(page))).flatMap((quiz) => quiz.options);
   expect(answers.filter((option) => option.correct).length).toBeGreaterThan(500);
-  const verdict = /^(?:yes|right|correct|sí|correcto|exacto|not quite|incorrect|incorrecto|no del todo)(?=[\s.,:;!]|$)/i;
+  // a verdict is the word on its own: "Sí empieza, porque…" is a sentence
+  const verdict = /^(?:yes|right|correct|sí|correcto|exacto|not quite|incorrect|incorrecto|no del todo)(?=[.,:;!]|$)/i;
   expect(answers.map(afterVerdict).filter((text) => text === '' || verdict.test(text))).toEqual([]);
 });

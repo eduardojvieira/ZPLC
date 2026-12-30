@@ -15,6 +15,7 @@ import { translatorFor } from '../i18n';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { NativeAdapter, type NativeSimulationApi } from './nativeAdapter';
 import { DEVICE_ADMISSION_CODE, DeviceAdmissionError } from './deviceHandshake';
+import { draftMismatchMessage } from './draftCounter';
 import { deployRefusalText, refusalText } from './refusalText';
 import { createWasmSimulationApi } from './wasmRuntime';
 
@@ -106,6 +107,19 @@ describe('why ZPLC sent no program (WE-20)', () => {
       if (code === DEVICE_ADMISSION_CODE.RESULT_UNKNOWN) expect(text).toBeNull();
       else expect(text).toMatch(/^[A-Z][^{}]+\.$/);
     }
+  });
+
+  it('LF-05 gives the numbers of the detail in the language of the interface', () => {
+    const { BYTECODE_ABI_MISMATCH, ARTIFACT_TOO_LARGE } = DEVICE_ADMISSION_CODE;
+    const es = (code: (typeof DEVICE_ADMISSION_CODE)[keyof typeof DEVICE_ADMISSION_CODE], detail: string) =>
+      deployRefusalText(new DeviceAdmissionError(code, detail), translatorFor('es').t);
+    expect(es(BYTECODE_ABI_MISMATCH, draftMismatchMessage(5, 6))).toEndWith('de ZPLC. (borrador de contrato 5 frente a 6)');
+    expect(es(BYTECODE_ABI_MISMATCH, draftMismatchMessage(5, null))).toEndWith('(borrador de contrato 5 frente a 0)');
+    const large = 'The program is 512 bytes and this device accepts at most 256.';
+    expect(es(ARTIFACT_TOO_LARGE, large)).toEndWith('(El programa pesa 512 bytes y la placa acepta como máximo 256)');
+    expect(deployRefusalText(new DeviceAdmissionError(BYTECODE_ABI_MISMATCH, draftMismatchMessage(5, 6)), t)).toEndWith(
+      '(contract draft 5 against 6)',
+    );
   });
 });
 
