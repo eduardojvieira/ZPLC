@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { TARGETS, TOOLS, binaryName, buildCommand, hostTarget, withRetries } from './binaries';
+import { TARGETS, TOOLS, binaryName, buildCommand, hostTarget } from './binaries';
 
 const root = join(import.meta.dir, '..', '..');
 const version = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string }).version;
@@ -23,19 +23,10 @@ describe('the release binaries (REL-026)', () => {
     expect(new Set(TARGETS.map((target) => target.bun)).size).toBe(TARGETS.length);
   });
 
-  test('a build that a cut download ends is tried again, and one that always fails is still a failure', () => {
-    const run = (...statuses: number[]) => {
-      const waits: number[] = [];
-      let calls = 0;
-      const status = withRetries(
-        () => statuses[calls++]!,
-        (ms) => waits.push(ms),
-      );
-      return { status, calls, waits };
-    };
-    expect(run(0)).toEqual({ status: 0, calls: 1, waits: [] });
-    expect(run(1, 0)).toEqual({ status: 0, calls: 2, waits: [10_000] });
-    expect(run(1, 1, 7)).toEqual({ status: 7, calls: 3, waits: [10_000, 20_000] });
+  test('are built in the release by the Bun of their own runner, which has nothing to download', () => {
+    const release = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+    for (const os of ['linux', 'darwin', 'windows'])
+      expect(release).toContain(`/bun-${os}-\${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}.zip`);
   });
 
   test('name each file <tool>-<version>-<os>-<arch>, lower case, with .exe on Windows only', () => {

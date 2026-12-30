@@ -552,8 +552,9 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          # On Windows on Arm, the x64 Bun under emulation, as before: the rehearsed one.
-          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-windows-${{ matrix.arch == 'arm64' && 'x64-baseline' || 'x64' }}.zip
+          # The Bun of the runner's own architecture: another one has to download and extract the runtime of the target for the
+          # standalone executables, and the extraction fails on Windows (rehearsals 52596637557 and 52800811135).
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-windows-${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}.zip
 
       - name: Install dependencies
         shell: bash
