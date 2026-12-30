@@ -42,4 +42,12 @@ describe('the title of the open project (ST-11)', () => {
   it('is the name of the project once another project is open', () => {
     expect(open(6, 'en')).toEqual(['plant_belt_to_sensor_ladder_starter', 'plant_belt_to_sensor_ladder_starter']);
   });
+
+  it('is whole under the pointer where a small window cuts it (UXV-004)', async () => {
+    dom.patchStore(useIDEStore, { projectName: 'plant_belt_to_sensor_ladder_starter', projectSession: 7 } as never);
+    dom.patchStore(useLearnUi, { workspace: { lessonId: lesson.id, session: 7 } });
+    const { user } = dom.render(<CommandBarCenter />, { locale: 'es' });
+    await user.hover(document.querySelector('[data-project-name]')!);
+    expect((await dom.screen.findByRole('tooltip')).textContent).toBe(lesson.text.es.title);
+  });
 });

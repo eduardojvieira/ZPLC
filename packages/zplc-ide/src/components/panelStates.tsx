@@ -16,7 +16,7 @@ function QuietTitle({ title }: { title: string }) {
 
 interface CommandEmptyStateProps {
   title: string;
-  description: string;
+  description?: string;
   /** The commands that could be the next step, in order of preference: the first one the state offers is shown. */
   actions: readonly CommandId[];
   /** With a region, running the action marks it seen and the empty state is then only its title. */

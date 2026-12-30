@@ -457,7 +457,16 @@ export const ROUTES: Route[] = [
     ),
     marker: present('[data-faceplate]'),
   },
-  { surface: 'shell.commandBar', state: 'paused', launch: 'simulation', script: withSession(`return await (${STEADY_PAUSE});`) },
+  // with the Watch in front, which says that the simulation is paused; with Output it is the picture of the online values (XR-03)
+  {
+    surface: 'shell.commandBar',
+    state: 'paused',
+    launch: 'simulation',
+    script: withSession(
+      `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); const ide = useIDEStore.getState(); ` +
+        `if (ide.isConsoleCollapsed) ide.toggleConsole(); ide.setActiveConsoleTab('watch'); return await (${STEADY_PAUSE});`,
+    ),
+  },
 
   // the plant lesson of journey 52 in the native simulator, then its grade (learn.check runs the lesson's tests in it)
   {

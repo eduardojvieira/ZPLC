@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 import boardManifest from '../../../../firmware/app/boards/boards.json';
 import kit from '../../lessons/kit.json';
@@ -294,7 +294,7 @@ describe('WS-13, WS-14, WS-16, WS-18 and CS-17 keep the Spanish words of the cou
         .replace(/`[^`]*`/g, '');
     const learnDocs = join(DOCS, 'i18n/es/docusaurus-plugin-content-docs/current/learn');
     const docs = markdownFiles(learnDocs)
-      .filter((file) => !file.endsWith('/glossary.md') && !file.endsWith('/course-outline.md'))
+      .filter((file) => !['glossary.md', 'course-outline.md'].includes(basename(file)))
       .map((file) => [relative(learnDocs, file), prose(readFileSync(file, 'utf8'))] as const);
     const texts: ReadonlyArray<readonly [string, string]> = [
       ...lessonTexts(),

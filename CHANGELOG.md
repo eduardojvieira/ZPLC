@@ -244,7 +244,8 @@ and version when the release is cut (see `RELEASING.md`).
   Tests or **Fit to view** and **Add rung** in a narrow Ladder editor, which moves them under the program name.
 - In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the **Live I/O** rows stack
   one cell per line, each led by its column name, and the replay of a run shows the whole name of its scenario.
-- A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...".
+- A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...". In the
+  command bar of a small window it is whole when you point at it.
 - ZPLC no longer reads every example project and the text of every lesson before it shows its window: the examples load when
   you open the first one, and the lessons after the window shows.
 - A sidebar that was hidden when ZPLC started opens at 280 px. In 2.0 it could open at its minimum of 200 px.
@@ -276,7 +277,7 @@ and version when the release is cut (see `RELEASING.md`).
   2.0.1 now notices a changed program that was built with 2.1, and does not restore the retained values of the earlier one.
 - Ladder, FBD and SFC have a table of the variables of the program, and a variable can also be declared while you draw.
 - The actions of an SFC step and the priority of a transition are edited in a panel.
-- FBD draws every pin and wire of a block. An SFC condition is shown whole, or cut with "…" and whole when you point at it.
+- FBD draws every pin and wire of a block, and a wire no longer crosses out the live value drawn on it. An SFC condition is shown whole, or cut with "…" and whole when you point at it.
 - Ladder shows the name of a contact or a coil whole, on two lines when it is long, and the properties of a function block
   say "Rung power" instead of `CONNECTED`; files do not change.
 - In SFC the lines between steps and transitions are continuous. In SFC and FBD, when a panel opens over the diagram, the
@@ -316,7 +317,8 @@ and version when the release is cut (see `RELEASING.md`).
   `src/globals.gvl`, which no build reads. If a project has a `.gvl` file, Build warns that it does not read it and says how
   to move its variables. The project builds as before, and ZPLC does not change the file.
 - **Problems** shows the warnings of a build, in English and Spanish, and a click opens their place. Before, only the
-  command line showed them. The live check of Structured Text obeys the `warnings` option of the project.
+  command line showed them. The live check of Structured Text obeys the `warnings` option of the project. The tab no longer
+  says "No problems found" under a problem of the live check.
 - The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
 - **`zplc-hil` repeats Stop and force release until confirmed.** It warns in capitals when the program may still be
   running.

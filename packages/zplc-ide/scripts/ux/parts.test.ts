@@ -11,7 +11,7 @@ describe('a page taller than the window is pictured in parts (UXV-003)', () => {
     expect(PART_CAP).toBe(8);
   });
 
-  it('pictures the whole reading of the sample lesson, its frame and its try-it', () => {
-    expect(pagedSurfaces()).toEqual(['learn.reading', 'learn.readingFrame', 'learn.tryIt']);
+  it('pictures the whole reading of the sample lesson and its frame; the try-it is a block of the same page', () => {
+    expect(pagedSurfaces()).toEqual(['learn.reading', 'learn.readingFrame']);
   });
 });

@@ -191,11 +191,13 @@ const SHOWN: Record<string, string> = {
   'results.output': 'normal',
   'editor.plant': 'waiting for Run',
 };
-/** The surfaces that are a page taller than the window, pictured in parts (takeParts), and the element inside their scroller. */
+/**
+ * The surfaces that are a page taller than the window, pictured in parts (takeParts), and the element inside their scroller. The try-it
+ * is a block of the page of learn.reading: its own picture shows the block, and the parts of the page are the ones of the reading.
+ */
 const PAGE_OF: Record<string, string> = {
   'learn.reading': '[data-reading-page]',
   'learn.readingFrame': '[data-reading-page]',
-  'learn.tryIt': '[data-reading-page]',
 };
 /**
  * A route script, which can wait longer than the 30 s one CDP call allows (a build, a run, a session starting): started in the page,
@@ -268,6 +270,7 @@ export const pagedSurfaces = (): string[] => Object.keys(PAGE_OF);
 /** Surfaces whose element can lie below the fold of its panel: it is scrolled into view before the marker is read. */
 const SCROLL_TO: Record<string, string> = {
   'activity.plant.group': '[data-navigator-group="plant"]',
+  'plant.operate': '[data-plant-operate]',
   'learn.tryIt': '[data-reading-block="ld-try"]',
   'learn.exercise': '[data-guide-stage]',
   'learn.result': '[data-learn-grade]',
@@ -685,7 +688,8 @@ async function captureCondition(
     const state = plan.stateOf ? await app.eval<string>(plan.stateOf) : plan.state;
     const name = captureName(surfaces, plan.surface.id, state, condition);
     await takeAs(name, plan.surface.id, state, GL_SURFACES.has(plan.surface.id) && !plan.noGl, plan.noGl === true);
-    if (PAGE_OF[plan.surface.id]) await takeParts(name, PAGE_OF[plan.surface.id]!);
+    // once per page: a quiz answered or a try-it running shows its own block, and the rest of the page is the one already pictured
+    if (PAGE_OF[plan.surface.id] && state === 'normal') await takeParts(name, PAGE_OF[plan.surface.id]!);
   };
   /**
    * The rest of a page taller than the window: its scroller is moved one window at a time and each view is pictured as

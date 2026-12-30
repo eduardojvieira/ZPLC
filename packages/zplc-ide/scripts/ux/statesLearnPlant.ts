@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { LESSON_SAMPLE } from './lessonSample';
 import type { LessonKind } from './manifest';
 import { translate } from '../../src/i18n/translate';
+import { COMPACT_MAX_WIDTH } from '../../src/shell/shellDensity';
 import {
   PLANT_LESSON,
   ROUTES as BASE,
@@ -308,7 +309,8 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     state: 'live',
     launch: 'lesson',
     script: faceplate(FIRST_OUTPUT, '', 'end'),
-    marker: `${inView(LAST_INPUT)} && ${inView(FIRST_OUTPUT)}`,
+    // in the compact shell the panel has room for the outputs alone
+    marker: `${inView(FIRST_OUTPUT)} && (innerWidth <= ${COMPACT_MAX_WIDTH} || ${inView(LAST_INPUT)})`,
   },
   // an input set from the faceplate: Start turned on and read back by the program (the pending and applied marks have gone)
   {

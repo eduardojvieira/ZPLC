@@ -1462,7 +1462,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
             data-command-exempt="opens the Save menu: file.save, file.saveAll"
             variant="bare"
             size="sm"
-            className="focus-ring p-2 rounded hover:bg-[var(--color-surface-700)] text-[var(--color-surface-200)]"
+            className={
+              'focus-ring inline-flex items-center gap-1 p-2 rounded hover:bg-[var(--color-surface-700)] ' +
+              'text-[var(--color-surface-200)]'
+            }
             items={[
               {
                 id: 'save',
