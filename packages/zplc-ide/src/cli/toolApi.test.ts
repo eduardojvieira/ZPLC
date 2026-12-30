@@ -3700,7 +3700,8 @@ describe('AIX-013 diagnostics name the place and the accepted values, and projec
       expect(run.evidence.diagnostics as unknown[]).toEqual([
         {
           code: 'SCENE_BINDING_INVALID',
-          message: 'Invalid test scenario: scene map: "EyeFar.detect": unknown signal Fill.Start: no task runs a program Fill',
+          message:
+            'Invalid test scenario: scene map: "EyeFar.detect": unknown signal Fill.Start: no program Fill runs in a task (names are case-sensitive)',
           path: 'plant-map.json',
           acceptedValues: ['Belt.EyeFar', 'Belt.Start'],
         },

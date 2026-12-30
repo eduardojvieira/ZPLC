@@ -191,7 +191,7 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
       return surface(null, 0x78350f, 0.35);
     case 'signalGreenOff':
       return surface(null, 0x14532d, 0.35);
-    // Dark in high contrast too: it always lies on a lighter housing, and digits and marks are read against it (VIS-009).
+    // Dark in high contrast too: digits and marks are read against it, and nearly every one lies on a lighter housing (VIS-009).
     case 'lens':
       return surface(null, 0x0b0f14, 0.12);
     case 'lamp':

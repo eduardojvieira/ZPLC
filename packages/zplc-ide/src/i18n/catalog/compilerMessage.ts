@@ -278,7 +278,7 @@ export const compilerMessageEn = {
   'compiler.il.opened': "')' has no matching opening parenthesis",
   'compiler.il.variable': "{operator} needs a variable, '{value}' is a literal",
   'compiler.il.boolVariable': "{operator} needs a BOOL variable, '{name}' is {type}",
-  'compiler.test.signalNoTask': 'unknown signal {signal}: no task runs a program {program}',
+  'compiler.test.signalNoTask': 'unknown signal {signal}: no program {program} runs in a task (names are case-sensitive)',
   'compiler.test.signal': 'unknown signal {signal}',
   'compiler.test.align': '{place} must align to tickMs',
   'compiler.test.integer': '{place} must be a non-negative integer',
@@ -612,7 +612,8 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.il.opened': 'el paréntesis ) no cierra ninguno',
   'compiler.il.variable': "{operator} necesita una variable y '{value}' es un valor",
   'compiler.il.boolVariable': "{operator} necesita una variable BOOL y '{name}' es {type}",
-  'compiler.test.signalNoTask': 'no existe la señal {signal}: ninguna tarea ejecuta un programa {program}',
+  'compiler.test.signalNoTask':
+    'no existe la señal {signal}: ninguna tarea ejecuta un programa {program} (los nombres distinguen mayúsculas y minúsculas)',
   'compiler.test.signal': 'el programa no tiene la señal {signal}',
   'compiler.test.align': '{place} debe ser múltiplo de tickMs',
   'compiler.test.integer': '{place} debe ser un entero, cero o mayor',

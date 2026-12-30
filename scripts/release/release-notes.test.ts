@@ -144,7 +144,7 @@ describe('the notes open with the downloads, one row per system, linked by their
     );
     expect(insideDetails(text, `(${BASE}zplc-runtime-2.0.0-rc.4-rpi-pico-rp2040.uf2)`)).toBe(true);
     expect(insideDetails(text, `[Firmware manifest](${BASE}zplc-runtime-2.0.0-rc.4.manifest.json)`)).toBe(true);
-    expect(insideDetails(text, 'has not been flashed or run on it')).toBe(true);
+    expect(insideDetails(text, 'no run on the board has passed')).toBe(true);
     // the blocks stay above what changed, and a run with no tool or image has neither block
     expect(text.indexOf('<summary>Runtime firmware for the boards</summary>')).toBeLessThan(text.indexOf('### What changed'));
     const bare = fixture();
@@ -260,7 +260,7 @@ describe('the signing state of every asset comes from the checks of the run (REL
     const text = renderReleaseNotes(results);
     const row = (name: string) => text.split('\n').find((line) => line.startsWith(`| ${name} |`))!;
     expect(row('zplc-runtime-2.0.0-rc.4-rpi-pico-rp2040.uf2')).toContain('Evidence level of the board: cross-build');
-    expect(row('zplc-runtime-2.0.0-rc.4-rpi-pico-rp2040.uf2')).toContain('has not been flashed or run on it');
+    expect(row('zplc-runtime-2.0.0-rc.4-rpi-pico-rp2040.uf2')).toContain('no run on the board has passed');
     expect(row('zplc-runtime-2.0.0-rc.4-rpi-pico-rp2040.uf2')).not.toContain('launched on its own system');
     expect(row('zplc-runtime-2.0.0-rc.4-nucleo-h743zi.bin')).toContain('evidence level of the board is not recorded in this run');
     results.assets.push({

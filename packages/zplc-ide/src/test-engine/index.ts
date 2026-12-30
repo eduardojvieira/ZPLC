@@ -474,11 +474,11 @@ export function readWatch(watch: ResolvedWatch, bytes: Uint8Array): boolean | nu
   }
 }
 
-/** A name that the build does not have. A program that no task runs is not in the build, and then that is the cause (AI-23). */
+/** A name that the build does not have. It holds only the programs that a task runs, so then that is the cause (AI-23). */
 function unknownSignal(debugMap: DebugMap, signal: string): string {
   const [program, variable] = signal.split('.');
   const notRun = variable !== undefined && !Object.hasOwn(debugMap.pou, program!);
-  return `unknown signal ${signal}${notRun ? `: no task runs a program ${program}` : ''}`;
+  return `unknown signal ${signal}${notRun ? `: no program ${program} runs in a task (names are case-sensitive)` : ''}`;
 }
 
 function resolve(debugMap: DebugMap, signal: string, expectedRegion: 'IPI' | 'OPI', value: boolean): ResolvedSignal {

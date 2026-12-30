@@ -180,8 +180,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // With a plant bound the plant session's state decides: it runs in lock-step and leaves the debug controller paused (PLS-003, D-26).
   const plantBound = transport.kind === 'plant';
   const isRunning = plantBound ? transport.state === 'running' : vmState === 'running';
-  useRunNotice(isRunning);
   const isPaused = plantBound ? transport.state === 'paused' || transport.state === 'held' : vmState === 'paused';
+  useRunNotice(isRunning ? 'running' : isPaused ? 'paused' : 'stopped');
   // A simulation that has not started its session is stopped too: Run starts it (FLW-008).
   const isStopped = plantBound
     ? transport.state === 'stopped' || transport.state === 'faulted'
