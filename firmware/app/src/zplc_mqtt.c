@@ -2540,7 +2540,8 @@ static void mqtt_client_thread(void *arg1, void *arg2, void *arg3) {
     /* ── Main publish loop ── */
     uint32_t last_publish_ms = k_uptime_get_32();
 
-    while (s_connected) {
+    /* MQTT that is switched off, by its setting or by a reset of them all, ends the session that is open. */
+    while (s_connected && zplc_config_get_mqtt_enabled()) {
       int err = poll_for_data(100);
       if (err > 0) {
         mqtt_input(&s_client);

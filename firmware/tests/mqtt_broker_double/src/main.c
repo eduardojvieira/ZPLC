@@ -49,6 +49,7 @@ enum bmode { B_GOOD, B_NO_CONNACK, B_REFUSE };
 static volatile enum bmode bmode;
 static volatile bool drop_now;
 static volatile int connects;
+static volatile int closings; /* sessions that the client ended, not this broker */
 static volatile int publishes;
 static volatile int subscribes;
 static char last_topic[128];
@@ -304,6 +305,7 @@ static void broker(void *a, void *b, void *c) {
       }
       n = (int)zsock_recv(conn, buf, sizeof(buf), 0);
       if (n <= 0) {
+        closings++;
         break;
       }
       for (size_t at = 0U; at + 2U <= (size_t)n;) { /* several packets may arrive in one read */
@@ -793,5 +795,24 @@ static void commands_keep_arriving(zplc_mqtt_protocol_t protocol) {
 ZTEST(mqtt_broker_double, test_j_commands_of_qos_2_keep_arriving_on_3_1_1) { commands_keep_arriving(ZPLC_MQTT_PROTOCOL_3_1_1); }
 
 ZTEST(mqtt_broker_double, test_k_commands_of_qos_2_keep_arriving_on_5_0) { commands_keep_arriving(ZPLC_MQTT_PROTOCOL_5_0); }
+
+/* Who switches MQTT off, or resets the settings, wants no more data out and no more commands in: not after the next restart, now. */
+ZTEST(mqtt_broker_double, test_l_mqtt_that_is_switched_off_ends_its_open_session) {
+  int before_closings, before_connects;
+
+  session_up();
+  before_closings = closings;
+  before_connects = connects;
+  zplc_config_set_mqtt_enabled(false);
+  k_msleep(1500);
+  zexpect_equal(closings - before_closings, 1, "the broker sees the session end");
+  zexpect_false(zplc_mqtt_is_connected(), "and the board does not say that it is connected");
+  k_msleep(3000);
+  zexpect_equal(connects, before_connects, "it does not connect again by itself");
+
+  zplc_config_set_mqtt_enabled(true);
+  session_up();
+  zassert_equal(connects - before_connects, 1, "it connects again when MQTT is switched on");
+}
 
 ZTEST_SUITE(mqtt_broker_double, NULL, setup, before, NULL, NULL);
