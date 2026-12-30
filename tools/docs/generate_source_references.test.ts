@@ -80,7 +80,7 @@ describe('source references: every registered MCP input is in the page (DOC-008)
     ) {
       schemas.set(name, config.inputSchema?.shape ?? {});
       return original.call(this, name, config, callback);
-    };
+    } as never;
     let server: ReturnType<typeof buildMcpServer> | undefined;
     try {
       server = buildMcpServer(workspace);
