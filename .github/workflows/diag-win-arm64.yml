@@ -1,0 +1,187 @@
+# Diagnostic of the red job of rehearsal 52800811135: the Windows ARM64 job of release.yml, with its correction, and nothing else.
+# It has no secret, makes no release and publishes nothing.
+name: diag-win-arm64
+on:
+  push:
+    branches: [diag/win-arm64-bun]
+permissions:
+  contents: read
+  actions: read
+
+env:
+  NODE_VERSION: '20'
+  # Retry config for transient CDN failures
+  ELECTRON_BUILDER_CACHE: ~/.cache/electron-builder
+
+jobs:
+  build-windows:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90 # not measured here (Windows packaging): install, Chocolatey LLVM, package, install and launch checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: windows-11-vs2026-arm
+            cmake_arch: ARM64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
+        with:
+          # The Bun of the runner's own architecture: another one has to download and extract the runtime of the target for the
+          # standalone executables, and the extraction fails on Windows (rehearsals 52596637557 and 52800811135).
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-windows-${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}.zip
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          test -f bun.lock
+          bun install --filter '@zplc/ide' --filter '@zplc/compiler' --frozen-lockfile
+
+      # IDE-025: the IDE build embeds the WebAssembly runtime (clang and wasm-ld), and fails where CI is set without them.
+      - name: Install the WebAssembly toolchain
+        shell: bash
+        run: |
+          choco install llvm --yes --no-progress
+          echo "C:\\Program Files\\LLVM\\bin" >> "$GITHUB_PATH"
+
+      - name: Build dependencies
+        run: |
+          cd packages/zplc-compiler && bun run build
+
+      # REL-025: the manifest of the release firmware and the two learner-board images go inside the installer, so that
+      # Studio shows them with no network. The step is skipped when the firmware set is not available.
+      - name: Download the release firmware set
+        id: firmware
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-firmware-set
+          path: firmware-set
+          run-id: 52800811135
+          github-token: ${{ github.token }}
+
+      - name: Stage the learner-board firmware images for the installer
+        if: ${{ steps.firmware.outcome == 'success' }}
+        run: bun scripts/release/firmware-images.ts stage --bundle firmware-set --out packages/zplc-ide/dist-firmware
+
+      - name: Build native simulator runtime
+        shell: bash
+        run: |
+          cmake -S firmware/lib/zplc_core -B firmware/lib/zplc_core/build -A ${{ matrix.cmake_arch }} -DCMAKE_BUILD_TYPE=Release
+          cmake --build firmware/lib/zplc_core/build --target zplc_runtime --config Release
+          mkdir -p packages/zplc-ide/dist-native
+          if [ -f firmware/lib/zplc_core/build/zplc_runtime.exe ]; then
+            cp firmware/lib/zplc_core/build/zplc_runtime.exe packages/zplc-ide/dist-native/
+          else
+            cp firmware/lib/zplc_core/build/Release/zplc_runtime.exe packages/zplc-ide/dist-native/
+          fi
+
+      # REL-026: the CLI and the MCP server as standalone executables, built and run on this architecture. They are built before
+      # the installer because the installer carries the same zplc-mcp (resources/zplc-mcp).
+      - name: Build and smoke the standalone CLI and MCP server (Windows ${{ matrix.arch }})
+        run: bun scripts/release/binaries.ts --targets win-${{ matrix.arch }} --out dist-bin --smoke --native
+
+      - name: Stage zplc-mcp for the installer
+        working-directory: packages/zplc-ide
+        run: bun scripts/stage-mcp.ts --from ../../dist-bin
+
+      - name: Build Electron app (Windows ${{ matrix.arch }})
+        working-directory: packages/zplc-ide
+        shell: pwsh
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          # 7-Zip picks its ARM64 filter for arm64 executables, which the extractor inside the NSIS setup does not know: the
+          # arm64 setup then exits 0 and installs no executable. BCJ is a filter it knows; x64 keeps the default.
+          ELECTRON_BUILDER_7Z_FILTER: ${{ matrix.arch == 'arm64' && 'BCJ' || '' }}
+        run: |
+          bun run build:assets
+          bun run build
+          bun run electron:compile
+          bun x electron-builder --win --${{ matrix.arch }} --publish never
+
+      - name: Validate Windows build artifacts
+        working-directory: packages/zplc-ide
+        shell: bash
+        run: bun run smoke:desktop-builds windows ${{ matrix.arch }}
+
+      - name: Launch packaged Windows app
+        working-directory: packages/zplc-ide
+        run: bun run smoke:desktop-packaged
+
+      # REL-036: the setup is run silently (NSIS: /S, and /D= last, the folder it installs to) and the installed
+      # application is launched; the portable executable is launched as it is. Both on this architecture.
+      - name: Install the setup silently and launch the installed application
+        working-directory: packages/zplc-ide
+        env:
+          RELEASE_VERSION: 2.0.1
+        shell: pwsh
+        run: |
+          $setup = @(Get-ChildItem dist-electron -Filter '*-setup-unsigned.exe')
+          if ($setup.Count -ne 1) { throw "Expected exactly one setup executable, found $($setup.Count)" }
+          $target = Join-Path $env:RUNNER_TEMP 'zplc-installed'
+          $install = Start-Process -FilePath $setup[0].FullName -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "The silent install exited with $($install.ExitCode)" }
+          $executable = Join-Path $target 'zplc.exe'
+          if (-not (Test-Path $executable)) {
+            # The arm64 setup exits 0 and leaves nothing under /D (rehearsals 40109115910 and 40118359942): say where it went.
+            $roots = @($target, "$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path $_) }
+            $found = @(Get-ChildItem -Path $roots -Filter 'zplc.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue | ForEach-Object FullName)
+            throw "The installer left no $executable; zplc.exe is at: $(if ($found.Count) { $found -join ', ' } else { 'nowhere searched' })"
+          }
+          $env:ZPLC_PACKAGED_EXECUTABLE = $executable
+          bun run smoke:desktop-packaged
+          if ($LASTEXITCODE -ne 0) { throw "The installed application did not launch" }
+          bun ../../tools/ci/release/install-record.ts write --version $env:RELEASE_VERSION --out ../../install-records $setup[0].FullName
+          if ($LASTEXITCODE -ne 0) { throw "The record of the installation could not be written" }
+
+      - name: Launch the portable executable
+        working-directory: packages/zplc-ide
+        env:
+          RELEASE_VERSION: 2.0.1
+        shell: pwsh
+        run: |
+          $portable = @(Get-ChildItem dist-electron -Filter '*-portable-unsigned.exe')
+          if ($portable.Count -ne 1) { throw "Expected exactly one portable executable, found $($portable.Count)" }
+          $env:ZPLC_PACKAGED_EXECUTABLE = $portable[0].FullName
+          bun run smoke:desktop-packaged
+          if ($LASTEXITCODE -ne 0) { throw "The portable executable did not launch" }
+          bun ../../tools/ci/release/install-record.ts write --version $env:RELEASE_VERSION --out ../../install-records $portable[0].FullName
+          if ($LASTEXITCODE -ne 0) { throw "The record of the launch could not be written" }
+
+      # REL-034, REL-019: the unpacked application holds the example projects, the lessons and the licence notices.
+      - name: Check the content of the packaged application
+        working-directory: packages/zplc-ide
+        env:
+          ZPLC_REQUIRE_FIRMWARE: ${{ steps.firmware.outcome == 'success' && '1' || '0' }}
+        run: bun run smoke:packaged-content
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-${{ matrix.arch }}
+          path: |
+            packages/zplc-ide/dist-electron/*-setup-unsigned.exe
+            packages/zplc-ide/dist-electron/*-portable-unsigned.exe
+            dist-bin/*
+          retention-days: 7
+
+      # REL-036: one record per installer that a step above opened; the evidence job of the platform checks them.
+      - name: Upload the install records
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-install-records-${{ matrix.arch }}
+          path: install-records/*.json
+          if-no-files-found: error
+          retention-days: 7
+
