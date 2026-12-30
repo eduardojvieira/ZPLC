@@ -298,14 +298,148 @@ export interface Mcp {
   resources: McpResource[];
 }
 
+const QUOTES = new Set(["'", '"', '`']);
+const IDENTIFIER = /^[A-Za-z_$][\w$]*/;
+
+/** The index after a string or template literal that starts at `start`; its quotes and escapes are not source code. */
+function skipString(text: string, start: number): number {
+  const quote = text[start]!;
+  let index = start + 1;
+  while (index < text.length) {
+    if (text[index] === '\\') {
+      index += 2;
+      continue;
+    }
+    if (text[index] === quote) return index + 1;
+    index += 1;
+  }
+  throw new Error('source-parsers: unterminated string while reading the MCP inputs');
+}
+
+/** The index of the first code character at or after `start`, past whitespace and comments. */
+function skipTrivia(text: string, start: number): number {
+  let index = start;
+  while (index < text.length) {
+    const char = text[index]!;
+    if (/\s/.test(char)) {
+      index += 1;
+      continue;
+    }
+    if (char === '/' && text[index + 1] === '/') {
+      const end = text.indexOf('\n', index + 2);
+      index = end < 0 ? text.length : end + 1;
+      continue;
+    }
+    if (char === '/' && text[index + 1] === '*') {
+      const end = text.indexOf('*/', index + 2);
+      if (end < 0) throw new Error('source-parsers: unterminated block comment while reading the MCP inputs');
+      index = end + 2;
+      continue;
+    }
+    break;
+  }
+  return index;
+}
+
+/** The index of the `}` that closes the `{` at `open`, ignoring braces in strings and comments. */
+function matchingBrace(text: string, open: number): number {
+  let depth = 0;
+  let index = open;
+  while (index < text.length) {
+    const char = text[index]!;
+    if (QUOTES.has(char)) {
+      index = skipString(text, index);
+      continue;
+    }
+    if (char === '/' && text[index + 1] === '/') {
+      const end = text.indexOf('\n', index + 2);
+      index = end < 0 ? text.length : end + 1;
+      continue;
+    }
+    if (char === '/' && text[index + 1] === '*') {
+      const end = text.indexOf('*/', index + 2);
+      if (end < 0) throw new Error('source-parsers: unterminated block comment while reading the MCP inputs');
+      index = end + 2;
+      continue;
+    }
+    if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+    index += 1;
+  }
+  throw new Error('source-parsers: unterminated z.object({ ... }) while reading the MCP inputs');
+}
+
+/** The keys of the object body between `start` and `end`, whatever each value is; nested objects stay inside their value. */
+function objectKeys(text: string, start: number, end: number): string[] {
+  const keys: string[] = [];
+  let index = start;
+  while (true) {
+    index = skipTrivia(text, index);
+    if (index >= end) return keys;
+    if (text[index] === ',') {
+      index += 1;
+      continue;
+    }
+    let key: string;
+    if (QUOTES.has(text[index]!)) {
+      const next = skipString(text, index);
+      key = text.slice(index + 1, next - 1).replace(/\\(['"\\])/g, '$1');
+      index = next;
+    } else {
+      const identifier = IDENTIFIER.exec(text.slice(index, end));
+      if (!identifier)
+        throw new Error(`source-parsers: expected an input field name near ${JSON.stringify(text.slice(index, index + 32))}`);
+      key = identifier[0];
+      index += key.length;
+    }
+    index = skipTrivia(text, index);
+    if (text[index] !== ':') throw new Error(`source-parsers: expected ':' after the input field ${key}`);
+    index += 1;
+    keys.push(key);
+    let depth = 0;
+    while (index < end) {
+      const char = text[index]!;
+      if (QUOTES.has(char)) {
+        index = skipString(text, index);
+        continue;
+      }
+      if (char === '/' && text[index + 1] === '/') {
+        const lineEnd = text.indexOf('\n', index + 2);
+        index = lineEnd < 0 || lineEnd > end ? end : lineEnd + 1;
+        continue;
+      }
+      if (char === '/' && text[index + 1] === '*') {
+        const commentEnd = text.indexOf('*/', index + 2);
+        if (commentEnd < 0 || commentEnd > end) throw new Error('source-parsers: unterminated block comment in an MCP input');
+        index = commentEnd + 2;
+        continue;
+      }
+      if (char === '(' || char === '[' || char === '{') depth += 1;
+      else if (char === ')' || char === ']' || char === '}') depth -= 1;
+      else if (char === ',' && depth === 0) {
+        index += 1;
+        break;
+      }
+      index += 1;
+    }
+  }
+}
+
 export function parseMcp(source: string): Mcp {
   const text = flattenConcatenations(source);
   const inputs = new Map<string, string[]>();
-  for (const match of text.matchAll(/^const (\w+_INPUT) = z\s*\.object\(\{([\s\S]*?)\}\)\s*\.strict\(\);/gm)) {
-    inputs.set(
-      match[1]!,
-      [...match[2]!.matchAll(/(\w+):\s*z\s*\./g)].map((field) => field[1]!),
-    );
+  for (const match of text.matchAll(/^const (\w+_INPUT)\s*=\s*/gm)) {
+    const from = match.index + match[0].length;
+    const next = text.indexOf('\nconst ', from);
+    const limit = next < 0 ? text.length : next;
+    const segment = text.slice(from, limit);
+    const objectCall = /\.object\s*\(\s*\{/.exec(segment);
+    if (!objectCall) continue;
+    const open = from + objectCall.index + objectCall[0].lastIndexOf('{');
+    inputs.set(match[1]!, objectKeys(text, open + 1, matchingBrace(text, open)));
   }
   const annotations = new Map<string, boolean>();
   for (const match of text.matchAll(/^const (\w+) = \{\s*readOnlyHint: (true|false)/gm)) annotations.set(match[1]!, match[2] === 'true');

@@ -110,6 +110,32 @@ describe('source readers: the command line, MCP and the protocol (DOC-008)', () 
     expect(() => parseMcp(source.replace("['scenario_run']", "['scenario_run', 'other']"))).toThrow(/differ/);
   });
 
+  it('reads every key of an MCP input object, whatever its value, and no key of a nested object or a comment', () => {
+    const source = [
+      'const SCENARIO_INPUT = z',
+      '  .object({',
+      '    scenarioId: SCENARIO_ID, // comment: z.string()',
+      '    /* block: z.number(), */',
+      '    nested: z',
+      '      .object({',
+      "        inner: z.literal('}'),",
+      '        // hidden: z.boolean(),',
+      '      })',
+      '      .strict(),',
+      "    note: z.string().describe('a comma, a brace } and // no comment: x: z.string()'),",
+      '    tail: SHARED_CONSTANT,',
+      '  })',
+      '  .strict();',
+      'const READ_ONLY = { readOnlyHint: true, destructiveHint: false } as const;',
+      "export const MCP_TOOL_NAMES = ['scenario_run'] as const;",
+      "export const MCP_RESOURCE_URIS = ['zplc://project/manifest'] as const;",
+      "server.registerTool('scenario_run', { title: 'Run one scenario', description: 'Run one.', inputSchema: SCENARIO_INPUT, " +
+        'annotations: READ_ONLY }, () => 1);',
+      "resource('zplc://project/manifest', async () => ({}));",
+    ].join('\n');
+    expect(parseMcp(source).tools[0]?.inputs).toEqual(['scenarioId', 'nested', 'note', 'tail']);
+  });
+
   it('reads the methods of the session protocol and the parameters of each', () => {
     const source = [
       '#define ZPLC_NATIVE_PROTOCOL_VERSION "1.0"',
