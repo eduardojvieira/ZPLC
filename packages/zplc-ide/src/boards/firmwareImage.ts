@@ -15,6 +15,7 @@ export const noFlashNotice = (): string => t('boards.firmware.notice');
 
 const LEVEL_KEY: Record<FirmwareEvidenceLevel, MessageKey> = {
   'cross-build': 'boards.firmware.level.crossBuild',
+  'serial-hil': 'boards.firmware.level.serialHil',
   'human-hil': 'boards.firmware.level.humanHil',
 };
 

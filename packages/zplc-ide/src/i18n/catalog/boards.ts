@@ -4,6 +4,8 @@ export const boardsEn = {
   'boards.firmware.notice': `The ${PRODUCT_NAME} application does not flash a board. You follow these steps yourself, on your computer.`,
   'boards.firmware.level.crossBuild':
     'cross-build: the firmware builds for this board and fits its flash and RAM budget. It has not been flashed or run on the board.',
+  'boards.firmware.level.serialHil':
+    'serial-hil: a program ran this image on the real board through its serial port, and it passed. Nobody measured an output from outside. The record names the firmware version and image it covers; check that it names this one.',
   'boards.firmware.level.humanHil':
     'human-hil: a person ran a recorded procedure on this board. The record names the firmware version and image it covers; check that it names this one.',
   'boards.firmware.location.changed':
@@ -42,6 +44,8 @@ export const boardsEs: Record<keyof typeof boardsEn, string> = {
   'boards.firmware.notice': `La aplicación ${PRODUCT_NAME} no graba ninguna placa. Usted sigue estos pasos en su computadora.`,
   'boards.firmware.level.crossBuild':
     'cross-build: el firmware compila para esta placa y cabe en su presupuesto de flash y RAM. No se ha grabado ni ejecutado en la placa.',
+  'boards.firmware.level.serialHil':
+    'serial-hil: un programa ejecutó esta imagen en la placa real por su puerto serie, y pasó. Nadie midió una salida desde afuera. El registro nombra la versión del firmware y la imagen que cubre; compruebe que nombra esta.',
   'boards.firmware.level.humanHil':
     'human-hil: una persona ejecutó un procedimiento registrado en esta placa. El registro nombra la versión del firmware y la imagen que cubre; compruebe que nombra esta.',
   'boards.firmware.location.changed':
