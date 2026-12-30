@@ -260,7 +260,7 @@ export async function holdRoute(
 }
 
 /** The most pictures of one page; a page that needs more is reported in the notes of the run. */
-export const PART_CAP = 8;
+export const PART_CAP = 16;
 /** How many pictures a page of this height takes in a window of that height (part 1 included), and how many it would need. */
 export function partsOf(height: number, client: number): { count: number; needed: number } {
   const needed = Math.max(1, Math.ceil(height / client));
