@@ -270,6 +270,7 @@ export const pagedSurfaces = (): string[] => Object.keys(PAGE_OF);
 /** Surfaces whose element can lie below the fold of its panel: it is scrolled into view before the marker is read. */
 const SCROLL_TO: Record<string, string> = {
   'activity.plant.group': '[data-navigator-group="plant"]',
+  'plant.operate': '[data-plant-operate]',
   'learn.tryIt': '[data-reading-block="ld-try"]',
   'learn.exercise': '[data-guide-stage]',
   'learn.result': '[data-learn-grade]',

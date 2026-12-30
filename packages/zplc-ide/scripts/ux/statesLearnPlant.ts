@@ -308,7 +308,8 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     state: 'live',
     launch: 'lesson',
     script: faceplate(FIRST_OUTPUT, '', 'end'),
-    marker: `${inView(LAST_INPUT)} && ${inView(FIRST_OUTPUT)}`,
+    // in the compact shell the panel has room for the outputs alone
+    marker: `${inView(FIRST_OUTPUT)} && (innerWidth < 1100 || ${inView(LAST_INPUT)})`,
   },
   // an input set from the faceplate: Start turned on and read back by the program (the pending and applied marks have gone)
   {

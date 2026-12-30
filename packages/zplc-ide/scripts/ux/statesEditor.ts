@@ -204,9 +204,11 @@ export const EDITOR_ROUTES: Route[] = [
     state: 'live values',
     launch: 'simulation',
     script: withRunning(`${WATCH} ${STEADY}`),
+    // the smallest window has room for one row under the sticky head: the last one, HighAlarm
     marker:
       `${shown('[role="tabpanel"][aria-labelledby="console-tab-watch"]')} && [...document.querySelectorAll('tbody tr')]` +
-      `.some((r) => r.firstElementChild?.textContent === 'Level' && r.children[1]?.innerText.trim() === '84' && ${shownAt('r')})`,
+      `.some((r) => ['Level 84', 'HighAlarm TRUE'].includes(r.firstElementChild?.textContent + ' ' + r.children[1]?.innerText.trim()) && ` +
+      `${shownAt('r')})`,
     after: RELEASE,
   },
   {
@@ -216,7 +218,9 @@ export const EDITOR_ROUTES: Route[] = [
     // the marker judges the box of the first row, which the scroll to the last one can leave under the sticky head: reveal its row
     script: withRunning(
       `const forced = await (async () => { ${WATCH} ${FORCED} })(); if (forced !== 'ran') return forced; ` +
-        `${reveal(`${FORCE_BOX}?.closest('tr')`, 'center')} return 'ran';`,
+        // in the smallest window the middle of the list is under its sticky head
+        `${reveal(`${FORCE_BOX}?.closest('tr')`, 'center')} ` +
+        `if (!${shownAt(FORCE_BOX)}) { ${reveal(`${FORCE_BOX}?.closest('tr')`, 'end')} } return 'ran';`,
     ),
     marker: `${FORCE_BOX}?.checked === true && ${shownAt(FORCE_BOX)}`,
     after: RELEASE,
