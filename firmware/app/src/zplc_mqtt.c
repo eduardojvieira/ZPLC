@@ -1428,6 +1428,9 @@ static int handle_incoming_publish(struct mqtt_client *client, const struct mqtt
   if (rc != 0) {
     return abort_incoming_publish(client, rc);
   }
+  if (!zplc_config_get_mqtt_enabled()) { /* switched off while it arrived: it writes nothing */
+    return abort_incoming_publish(client, -ECANCELED);
+  }
   s_publish_buf[payload_len] = '\0';
 
   char topic[TOPIC_WILDCARD_BUFFER_SIZE];
@@ -1854,6 +1857,10 @@ static void mqtt_evt_handler(struct mqtt_client *const client, const struct mqtt
     if (evt->result != 0) {
       LOG_ERR("MQTT CONNACK failed: %d", evt->result);
       s_last_error = evt->result;
+      break;
+    }
+    if (!zplc_config_get_mqtt_enabled()) { /* switched off while it connected: no birth, no subscriptions */
+      (void)mqtt_abort(client);
       break;
     }
     s_connected = true;
@@ -2540,9 +2547,13 @@ static void mqtt_client_thread(void *arg1, void *arg2, void *arg3) {
     /* ── Main publish loop ── */
     uint32_t last_publish_ms = k_uptime_get_32();
 
-    /* MQTT that is switched off, by its setting or by a reset of them all, ends the session that is open. */
-    while (s_connected && zplc_config_get_mqtt_enabled()) {
+    while (s_connected) {
       int err = poll_for_data(100);
+
+      /* Switched off, by its setting or by a reset of them all: nothing more is taken or sent. */
+      if (!zplc_config_get_mqtt_enabled()) {
+        break;
+      }
       if (err > 0) {
         mqtt_input(&s_client);
       } else if (err < 0 && err != -EAGAIN && err != -EINVAL) {
@@ -2569,7 +2580,11 @@ static void mqtt_client_thread(void *arg1, void *arg2, void *arg3) {
     fb_drain_requests(false);
     fb_subscriptions_unsent();
 
-    if (s_client.protocol_version == MQTT_VERSION_3_1_1) {
+    if (!zplc_config_get_mqtt_enabled()) {
+      /* No DISCONNECT: with one the broker drops the last will, and the plant goes on showing this board as online. */
+      (void)mqtt_abort(&s_client);
+      s_last_error = 0;
+    } else if (s_client.protocol_version == MQTT_VERSION_3_1_1) {
       mqtt_disconnect(&s_client, NULL);
     } else {
       struct mqtt_disconnect_param dis = {.reason_code = MQTT_DISCONNECT_NORMAL};

@@ -45,11 +45,14 @@ int64_t zplc_time_get_unix_ms(void) { return 1700000000000LL; }
 #define PORT 18830
 
 /* ---- the broker double ---- */
-enum bmode { B_GOOD, B_NO_CONNACK, B_REFUSE };
+enum bmode { B_GOOD, B_NO_CONNACK, B_REFUSE, B_LATE };
 static volatile enum bmode bmode;
 static volatile bool drop_now;
 static volatile int connects;
 static volatile int closings; /* sessions that the client ended, not this broker */
+static volatile int goodbyes; /* DISCONNECT packets */
+/* A message that goes in two parts: all but the end of its payload, and that end. */
+static volatile enum { HALF_NONE, HALF_FIRST, HALF_REST } half;
 static volatile int publishes;
 static volatile int subscribes;
 static char last_topic[128];
@@ -113,6 +116,9 @@ static void handle(int conn, const uint8_t *p, size_t len, bool *v5) {
     memset((void *)flights, 0, sizeof(flights)); /* a clean session */
     if (bmode == B_NO_CONNACK) {
       return;
+    }
+    if (bmode == B_LATE) {
+      k_msleep(1500);
     }
     if (bmode == B_REFUSE) {
       ack[3] = *v5 ? 0x87 : 0x05;
@@ -192,6 +198,9 @@ static void handle(int conn, const uint8_t *p, size_t len, bool *v5) {
     send_all(conn, ack, n);
     break;
   }
+  case 14:
+    goodbyes++;
+    break;
   case 12: {
     const uint8_t pong[2] = {0xD0, 0};
 
@@ -293,6 +302,17 @@ static void broker(void *a, void *b, void *c) {
 
       if (inject_pending && deliver(conn, v5)) {
         inject_pending = 0;
+      }
+      if (half != HALF_NONE) {
+        uint8_t whole[300];
+        const size_t all = put_publish(whole, 0U, v5, 0U);
+
+        if (half == HALF_FIRST) {
+          send_all(conn, whole, all - 2U);
+        } else {
+          send_all(conn, whole + all - 2U, 2U);
+        }
+        half = HALF_NONE;
       }
       if (inject_release != 0U) {
         const uint8_t release[4] = {0x62, 0x02, 0, inject_release};
@@ -797,22 +817,95 @@ ZTEST(mqtt_broker_double, test_j_commands_of_qos_2_keep_arriving_on_3_1_1) { com
 ZTEST(mqtt_broker_double, test_k_commands_of_qos_2_keep_arriving_on_5_0) { commands_keep_arriving(ZPLC_MQTT_PROTOCOL_5_0); }
 
 /* Who switches MQTT off, or resets the settings, wants no more data out and no more commands in: not after the next restart, now. */
-ZTEST(mqtt_broker_double, test_l_mqtt_that_is_switched_off_ends_its_open_session) {
-  int before_closings, before_connects;
+static void off_ends_the_session(zplc_mqtt_protocol_t protocol) {
+  int before_closings, before_goodbyes, before_connects;
 
-  session_up();
+  zplc_config_set_mqtt_lwt_enabled(true);
+  zplc_config_set_mqtt_group_id("G");
+  reconnect_as(ZPLC_MQTT_PROFILE_SPARKPLUG_B, protocol);
+  k_msleep(300);
   before_closings = closings;
+  before_goodbyes = goodbyes;
   before_connects = connects;
   zplc_config_set_mqtt_enabled(false);
-  k_msleep(1500);
+  k_msleep(1000);
   zexpect_equal(closings - before_closings, 1, "the broker sees the session end");
+  zexpect_equal(goodbyes, before_goodbyes, "with no DISCONNECT, so it tells the plant with the last will");
   zexpect_false(zplc_mqtt_is_connected(), "and the board does not say that it is connected");
-  k_msleep(3000);
+  k_msleep(2000);
   zexpect_equal(connects, before_connects, "it does not connect again by itself");
 
+  zplc_config_set_mqtt_lwt_enabled(false);
+  zplc_config_set_mqtt_profile(ZPLC_MQTT_PROFILE_GENERIC_BROKER);
   zplc_config_set_mqtt_enabled(true);
   session_up();
   zassert_equal(connects - before_connects, 1, "it connects again when MQTT is switched on");
+}
+
+ZTEST(mqtt_broker_double, test_l_mqtt_switched_off_ends_its_session_on_3_1_1) { off_ends_the_session(ZPLC_MQTT_PROTOCOL_3_1_1); }
+
+ZTEST(mqtt_broker_double, test_m_mqtt_switched_off_ends_its_session_on_5_0) { off_ends_the_session(ZPLC_MQTT_PROTOCOL_5_0); }
+
+ZTEST(mqtt_broker_double, test_n_mqtt_switched_off_while_it_connects_publishes_nothing) {
+  const int before_connects = connects;
+  int before_publishes, before_subscribes;
+
+  zplc_config_set_mqtt_profile(ZPLC_MQTT_PROFILE_SPARKPLUG_B);
+  bmode = B_LATE;
+  drop_now = true;
+  zplc_mqtt_request_backoff_reset();
+  for (int i = 0; i < 1000 && connects == before_connects; i++) {
+    k_msleep(5);
+  }
+  zassert_equal(connects - before_connects, 1, "it is connecting");
+  before_publishes = publishes;
+  before_subscribes = subscribes;
+  zplc_config_set_mqtt_enabled(false);
+  k_msleep(3000);
+  zexpect_equal(publishes, before_publishes, "no birth is published");
+  zexpect_equal(subscribes, before_subscribes, "nothing is subscribed");
+  zexpect_false(zplc_mqtt_is_connected());
+
+  zplc_config_set_mqtt_profile(ZPLC_MQTT_PROFILE_GENERIC_BROKER);
+  zplc_config_set_mqtt_enabled(true);
+  session_up();
+}
+
+ZTEST(mqtt_broker_double, test_o_no_command_is_written_after_mqtt_is_switched_off) {
+  uint32_t before_writes;
+
+  load_setpoint();
+  reconnect_as(ZPLC_MQTT_PROFILE_GENERIC_BROKER, ZPLC_MQTT_PROTOCOL_3_1_1);
+  k_msleep(300);
+  strcpy(inject_topic, last_filter);
+  strcpy(inject_payload, "300");
+  inject_qos = 0U;
+  for (int i = 0; i < 12; i++) { /* at another moment of the wait of the client each time */
+    session_up();
+    k_msleep(150 + 9 * i);
+    before_writes = writes();
+    zplc_config_set_mqtt_enabled(false);
+    inject_pending = 1;
+    k_msleep(300);
+    inject_pending = 0;
+    zexpect_equal(writes(), before_writes, "time %d: a command that is sent after it", i);
+    zplc_config_set_mqtt_enabled(true);
+  }
+
+  /* A command whose payload stopped half way, and whose rest arrives when MQTT is off. */
+  session_up();
+  k_msleep(150);
+  before_writes = writes();
+  half = HALF_FIRST;
+  k_msleep(300);
+  zplc_config_set_mqtt_enabled(false);
+  k_msleep(300);
+  half = HALF_REST;
+  k_msleep(500);
+  zexpect_equal(writes(), before_writes, "a command that was half way");
+  zexpect_false(zplc_mqtt_is_connected());
+  zplc_config_set_mqtt_enabled(true);
+  session_up();
 }
 
 ZTEST_SUITE(mqtt_broker_double, NULL, setup, before, NULL, NULL);
