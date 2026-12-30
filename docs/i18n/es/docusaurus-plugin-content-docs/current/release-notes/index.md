@@ -239,6 +239,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   servidor está apagado. En 2.0.1 respondía que la hora era -1.
 - Después de `zplc config reset` y de un reinicio la placa ya no usa ni muestra la red Wi-Fi y su contraseña. En 2.0.1 la ESP32-S3 las seguía
   usando. Los datos viejos pueden seguir legibles en la memoria: vea los límites conocidos.
+- Al apagar MQTT, con `zplc config set mqtt_enabled 0` o con `zplc config reset`, termina la sesión que está abierta. En 2.0.1 la placa
+  seguía publicando, y recibía comandos, hasta que se reiniciaba o perdía la red.
 - El arranque de los servicios corre debajo del ciclo de escaneo: mientras se abre una conexión en la nube, un programa
   que arranca conserva su ciclo y Detener responde. La memoria de la biblioteca criptográfica tiene un candado, que dos
   conexiones a la vez necesitan. Una placa que pierde su concesión de red ya no informa la dirección que tenía.
