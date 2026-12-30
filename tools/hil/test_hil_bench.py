@@ -97,11 +97,11 @@ class FakeBoard(hil_devices.ShellDevice):
         if self.state != "running":
             return
         running = now - self.started
-        if self.program == "overrun" and running > (300 if "starved-shell" in self.defects else 5):
+        if self.program == "overrun" and running > (0 if "fault-at-once" in self.defects else 800 if "starved-shell" in self.defects else 505):
             # one scan of more than the VM's instruction budget is a VM watchdog fault (ZPLC_VM_WATCHDOG), not an overrun
             tripped = int(self.values.get("iterations", 8000)) * hil_steps.OVERRUN_ITERATION_COST > self.budget
             self.state, self.fault = "error", "vm_fault" if tripped else "deadline_miss"
-        if self.program == "fault" and running > 200:
+        if self.program == "fault" and running > (0 if "fault-at-once" in self.defects else 500):
             self.state, self.fault = "error", "vm_fault"
         if self.program == "hang" and running >= 1000 + (900 if "watchdog-late" in self.defects else 0):
             self.power_cycle("watchdog")
@@ -132,8 +132,9 @@ class FakeBoard(hil_devices.ShellDevice):
 
     def program_outputs(self):
         if self.state == "running":
-            return {"timer": int(self.now() - self.started >= self.PT + (400 if "timer-slow" in self.defects else 0)),
-                    "deploy-a": 0x05, "deploy-b": 0x0A, "overrun": 1, "fault": 1, "hang": 1}.get(self.program, 0)
+            running = self.now() - self.started  # the first scan of a task comes one interval after the start
+            return {"timer": int(running >= self.PT + (400 if "timer-slow" in self.defects else 0)), "deploy-a": 0x05,
+                    "deploy-b": 0x0A, "overrun": int(running >= 1), "fault": int(running >= 10), "hang": 1}.get(self.program, 0)
         if self.state == "error" and {"overrun-keeps-outputs", "fault-keeps-outputs"} & self.defects:
             return 1
         return 0
@@ -200,7 +201,7 @@ class FakeBoard(hil_devices.ShellDevice):
             _, name, values = text.split(":", 2) if text.startswith("PROG:") else ("", "fixture", "{}")
             self.program, self.values, self.staging, self.state = name, json.loads(values), None, "idle"
             return f"OK: Program loaded ({self.expected} bytes)\r\n"
-        if "starved-shell" in self.defects and self.state == "running" and (words[:3] == ["zplc", "status", "--json"] or command == "zplc dbg peek"):
+        if "starved-shell" in self.defects and self.state == "running" and self.now() - self.started > 500 and (words[:3] == ["zplc", "status", "--json"] or command == "zplc dbg peek"):
             return ""  # an overrunning scan at a higher priority than the shell (RT-013) leaves the shell no time to answer
         if words[:3] == ["zplc", "status", "--json"]:
             cycles = int((self.now() - self.started) // 10) if self.state == "running" else 0
@@ -427,9 +428,15 @@ class StepTests(Quiet):
 
     def test_outputs_off_after_an_overrun_and_after_a_fatal_fault(self):
         good, _ = self.passes_and_fails("overrun-fault-outputs-off", "overrun-keeps-outputs")
-        self.assertEqual(good["measurements"]["fault"], "deadline_miss")
+        self.assertEqual((good["measurements"]["fault"], good["measurements"]["outputs_before"]), ("deadline_miss", 1))
         good, _ = self.passes_and_fails("fatal-fault-outputs-off", "fault-keeps-outputs")
         self.assertEqual((good["measurements"]["fault"], good["measurements"]["outputs_before"]), ("vm_fault", 1))
+
+    def test_a_fault_before_the_output_was_seen_on_shows_nothing(self):
+        for step_id in ("overrun-fault-outputs-off", "fatal-fault-outputs-off"):
+            entry, _ = self.step(step_id, ("fault-at-once",))
+            self.assertEqual(entry["result"], "fail", step_id)
+            self.assertIn("not seen on before the fault", entry["detail"])
 
     def test_the_overrun_program_stays_inside_the_boards_instruction_budget(self):
         """A scan longer than the budget is a VM watchdog fault by design (CONFIG_ZPLC_VM_CYCLE_INSTRUCTION_BUDGET):

@@ -90,9 +90,10 @@ END_PROGRAM
     # the step sizes the loop to half the budget the image reports, which is still many milliseconds on a board.
     "overrun": (1, """
 PROGRAM Main
-VAR i : DINT; acc : DINT; q AT %QX0.0 : BOOL; END_VAR
+VAR n : INT; i : DINT; acc : DINT; q AT %QX0.0 : BOOL; END_VAR
 q := TRUE;
-FOR i := 1 TO {iterations} DO acc := acc + i; END_FOR;
+n := n + 1;
+IF n > 500 THEN FOR i := 1 TO {iterations} DO acc := acc + i; END_FOR; END_IF;
 END_PROGRAM
 """),
     "fault": (10, """
@@ -100,7 +101,7 @@ PROGRAM Main
 VAR n : INT; zero : INT; r : INT; q AT %QX0.0 : BOOL; END_VAR
 q := TRUE;
 n := n + 1;
-IF n > 20 THEN r := n / zero; END_IF;
+IF n > 50 THEN r := n / zero; END_IF;
 END_PROGRAM
 """),
     "hang": (10, """
@@ -560,21 +561,24 @@ class BenchSteps:
     def _fault_leaves_outputs_off(self, program: str, reason: str, **values):
         """Run a program that faults and wait, up to FAULT_WAIT_S on the bench clock, for the runtime to latch a fault.
 
+        Both programs run half a second of good scans first, and the output must be seen on in it: an output that is
+        read off only after the fault shows nothing (the overrun step of record 22c26acb read 0 before and 0 after).
+
         The wait is for the latch, not a fixed time: on Espressif QEMU the board's clock ran at about a sixth of the
         host's, so 1 s of the bench was 160 ms of the board, fewer scans than the fault program needs."""
         self.deploy_program(program, **values)
         started = self.now()
         self.tester.send("zplc start")
+        driven, status = None, {}
         try:
-            self.wait(0.05)
-            try:
-                driven = self.outputs()
-            except AssertionError:  # the shell is starved already: the latch is what ends the wait, not this read
-                driven = None
-            status = self.status()
             # an overrunning scan can starve the shell, whose answer is then missing: only a latched fault ends the wait
             while status.get("fault", {}).get("reason") in (None, "none") and self.now() - started < FAULT_WAIT_S * 1000:
-                self.wait(0.1)
+                self.wait(0.05)
+                if not driven:  # a slow emulator has not run its first scan at the first look
+                    try:
+                        driven = self.outputs()
+                    except AssertionError:  # no answer: look again
+                        pass
                 status = self.status()
             latched_after = self.now() - started
             after = self.outputs()
@@ -587,9 +591,11 @@ class BenchSteps:
         )
         if fault != reason:
             raise AssertionError(f"the fault latched is {fault!r}, not {reason!r} (state {status.get('state')!r} after {latched_after:.0f} ms)")
+        if not driven:
+            raise AssertionError(f"the output was not seen on before the fault (read: {driven}), so this shows nothing")
         if after:
             raise AssertionError(f"the outputs are 0x{after:02x} after the {reason} fault, not off")
-        return f"{reason} latched after {latched_after:.0f} ms, outputs off (0x{after:02x})"
+        return f"{reason} latched after {latched_after:.0f} ms, outputs on before (0x{driven:02x}) and off after (0x{after:02x})"
 
     def overrun_fault(self):
         options = self.record["firmware"].get("build_options") or {}
